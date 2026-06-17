@@ -526,15 +526,15 @@ export default function ConfigPanel({
               <col className="w-20" />          {/* Browser */}
               <col className="w-32" />          {/* Actions */}
             </colgroup>
-            <TableHeader className="sticky top-0 bg-card z-10">
-              <TableRow className="text-[11px] h-7">
+            <TableHeader className="sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[10px] text-muted-foreground/70">
+              <TableRow className="text-xs h-7">
                 <SortableTh col="#" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>#</SortableTh>
-                <TableHead className="py-0 text-[11px] h-7">Proxy</TableHead>
-                <TableHead className="py-0 text-[11px] h-7">IP / Geo</TableHead>
+                <TableHead className="py-0 text-xs h-7">Proxy</TableHead>
+                <TableHead className="py-0 text-xs h-7">IP / Geo</TableHead>
                 <SortableTh col="proxyStatus" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Proxy Status</SortableTh>
                 <SortableTh col="url" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>URL</SortableTh>
                 <SortableTh col="browserStatus" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Browser</SortableTh>
-                <TableHead className="py-0 text-[11px] h-7">Actions</TableHead>
+                <TableHead className="py-0 text-xs h-7">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -556,7 +556,7 @@ export default function ConfigPanel({
                   <TableRow key={i}
                     onMouseEnter={() => onHoverSlot(i)}
                     onMouseLeave={() => onHoverSlot(null)}
-                    className={cn('text-[11px] h-8 transition-colors', isHovered && 'bg-amber-400/8 outline outline-1 outline-amber-400/35')}
+                    className={cn('text-xs h-9 transition-colors', isHovered && 'bg-amber-400/8 outline outline-1 outline-amber-400/35')}
                   >
                     {/* # */}
                     <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>
@@ -600,7 +600,7 @@ export default function ConfigPanel({
                         <TooltipTrigger asChild>
                           <button
                             onClick={() => v && !v.dead && navigator.clipboard.writeText(v.ip).catch(() => {})}
-                            className={cn('truncate block font-mono text-[10px] text-blue-300/80 w-full text-left', v && !v.dead ? 'cursor-pointer hover:text-blue-300' : 'cursor-default')}
+                            className={cn('truncate block font-mono text-xs text-blue-300/80 w-full text-left', v && !v.dead ? 'cursor-pointer hover:text-blue-300' : 'cursor-default')}
                           >
                             {geoDisplay}
                           </button>
@@ -619,7 +619,7 @@ export default function ConfigPanel({
                       <div className="flex items-center gap-1">
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <span className={cn('text-[10px] font-medium cursor-default', v?.dead ? 'text-destructive font-semibold' : v ? 'text-[hsl(var(--success))]' : live ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground/40')}>
+                            <span className={cn('text-xs font-semibold cursor-default', v?.dead ? 'text-destructive' : v ? 'text-[hsl(var(--success))]' : live ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground/40')}>
                               {proxyStatusLabel !== '—' ? `● ${proxyStatusLabel}` : '—'}
                             </span>
                           </TooltipTrigger>
@@ -689,7 +689,7 @@ export default function ConfigPanel({
                               className={cn('w-1.5 h-1.5 rounded-full shrink-0', rawStatus === 'loading' && 'status-pulse')}
                               style={{ background: color }}
                             />
-                            <span className="text-[10px] font-mono" style={{ color: rawStatus === 'empty' ? undefined : color }}>
+                            <span className="text-xs font-medium" style={{ color: rawStatus === 'empty' ? undefined : color }}>
                               {label}
                             </span>
                           </div>
@@ -742,7 +742,7 @@ function SortableTh({ col, sortCol, sortDir, onSort, children, className }: {
   const active = col === sortCol
   return (
     <TableHead
-      className={cn('py-0 text-[11px] h-7 cursor-pointer select-none hover:text-foreground', active && 'text-primary', className)}
+      className={cn('py-0 text-xs h-7 cursor-pointer select-none hover:text-foreground', active && 'text-primary', className)}
       onClick={() => onSort(col)}
     >
       {children}

@@ -581,12 +581,25 @@ export default function App(): JSX.Element {
                             </Button>
                         </Tip>
 
-                        {/* Cell chrome toggle — show/hide the 32px browser bar in all cells */}
-                        <Tip content={chromeVisible ? 'Hide browser bar for all cells' : 'Show browser bar for all cells'}>
-                            <Button size='iconXs' variant='ghost' onClick={toggleChromeVisible}>
+                        {/* Chrome bar toggle — clearly labeled button that's harder to accidentally click */}
+                        <Tip content={
+                            <span>
+                                <strong>{chromeVisible ? 'Hide' : 'Show'} browser bars</strong><br />
                                 {chromeVisible
-                                    ? <PanelTopOpen className='h-3.5 w-3.5 text-muted-foreground' />
-                                    : <PanelTopClose className='h-3.5 w-3.5 text-amber-400' />}
+                                    ? 'Hides the back/forward/URL strip on all live cells to maximise browser content area.'
+                                    : 'Shows the back/forward/URL strip on all live cells.'}
+                            </span>
+                        }>
+                            <Button
+                                size='xs'
+                                variant={chromeVisible ? 'ghost' : 'secondary'}
+                                className={cn('gap-1', !chromeVisible && 'text-amber-400 border border-amber-500/40')}
+                                onClick={toggleChromeVisible}
+                            >
+                                {chromeVisible
+                                    ? <PanelTopOpen className='h-3 w-3' />
+                                    : <PanelTopClose className='h-3 w-3' />}
+                                <span className='text-[11px]'>{chromeVisible ? 'Bars' : 'Bars'}</span>
                             </Button>
                         </Tip>
 
