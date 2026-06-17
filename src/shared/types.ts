@@ -98,3 +98,8 @@ export interface GridStatePayload {
   gap: number
   cells: CellInfo[]
 }
+
+/** Sent from renderer when the config panel opens or closes. */
+export interface PanelHeightArgs {
+  panelHeight: number  // 0 when closed, CONFIG_PANEL_HEIGHT when open
+}

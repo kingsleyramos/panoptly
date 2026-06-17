@@ -25,6 +25,9 @@ export const IPC = {
 
   // Grid state push (main -> renderer, send)
   GRID_STATE_UPDATE: 'grid:state-update',
+
+  // Config panel drawer height (renderer -> main, invoke)
+  PANEL_HEIGHT_CHANGE: 'panel:height-change',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]
