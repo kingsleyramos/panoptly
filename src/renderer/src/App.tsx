@@ -40,7 +40,8 @@ export default function App(): JSX.Element {
   const [slotStatuses, setSlotStatuses] = useState<Map<number, CellStatus>>(new Map())
   const [proxyVerified, setProxyVerified] = useState<Map<number, CellProxyVerifiedPayload>>(new Map())
   const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([])
-  const [panelOpen, setPanelOpen] = useState(false)
+  // Open by default — the config panel is the primary workflow entry point
+  const [panelOpen, setPanelOpen] = useState(true)
   const [stats, setStats] = useState<StatsPayload>({ cpuPercent: 0, ramMb: 0 })
   const [mobileEmulation, setMobileEmulation] = useState(false)
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
@@ -76,6 +77,9 @@ export default function App(): JSX.Element {
   useEffect(() => window.panoptly.on.cellProxyVerified(d => {
     setProxyVerified(prev => new Map(prev).set(d.slotIndex, d))
   }), [])
+
+  // Sync initial panel height to main process (panel starts open)
+  useEffect(() => { window.panoptly.panel.setHeight(CONFIG_PANEL_HEIGHT) }, [])
 
   useEffect(() => window.panoptly.on.parkedTrayUpdate(d => setParkedCells(d.cells)), [])
   useEffect(() => window.panoptly.on.statsUpdate(d => setStats(d)), [])
