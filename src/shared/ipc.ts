@@ -19,6 +19,9 @@ export const IPC = {
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
   OPEN_HELP: 'app:open-help',
+  // Temporarily hide/show all cells so React popovers render above them
+  CELLS_HIDE: 'cells:hide',
+  CELLS_SHOW: 'cells:show',
 
   PANEL_HEIGHT_CHANGE: 'panel:height-change',
 

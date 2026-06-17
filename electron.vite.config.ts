@@ -6,10 +6,7 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
-        output: {
-          format: 'cjs',
-          entryFileNames: '[name].js'
-        }
+        output: { format: 'cjs', entryFileNames: '[name].js' }
       }
     },
     plugins: [externalizeDepsPlugin()]
@@ -17,10 +14,7 @@ export default defineConfig({
   preload: {
     build: {
       rollupOptions: {
-        output: {
-          format: 'cjs',
-          entryFileNames: '[name].js'
-        }
+        output: { format: 'cjs', entryFileNames: '[name].js' }
       }
     },
     plugins: [externalizeDepsPlugin()]
@@ -28,9 +22,12 @@ export default defineConfig({
   renderer: {
     resolve: {
       alias: {
-        '@renderer': resolve('src/renderer/src')
+        '@renderer': resolve('src/renderer/src'),
+        // @/ resolves to the renderer src root — used by shadcn/ui components
+        '@': resolve('src/renderer/src'),
       }
     },
     plugins: [react()]
+    // PostCSS (Tailwind) is auto-discovered from postcss.config.cjs in project root
   }
 })
