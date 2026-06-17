@@ -289,6 +289,57 @@ Architecture constraints (enforced throughout):
 
 ---
 
+## Testing
+
+The project uses **Vitest** for unit tests and **React Testing Library** for component tests. No Electron runtime is required to run the suite.
+
+```bash
+npm run test          # watch mode (re-runs on file save)
+npm run test:run      # single pass (use in CI)
+npm run test:ui       # Vitest browser UI at localhost:51204
+npm run test:coverage # generate HTML coverage report in coverage/
+```
+
+### What is tested
+
+| File | Cases | Covers |
+|------|-------|--------|
+| `shared/proxyParser` | 25 | Both proxy formats, boundary ports, invalid input, whitespace trimming |
+| `shared/layout` | 17 | Even/uneven grids, gap math, custom weights, zero-dimension guards |
+| `renderer/lib/cellStatus` | 14 | Priority ordering (error › loading › live › idle › empty), stale-status scenario |
+| `renderer/lib/exportData` | 21 | CSV RFC 4180 escaping, TSV tab replacement, JSON round-trip, liveOnly filter |
+| `renderer/lib/proxyErrorMessages` | 14 | Per-error-type labels and actionable messages |
+| `renderer/lib/gridPresets` | 8 | Structure integrity, ordering, no duplicates, one 'default' tag |
+| `renderer/components/CellChrome` | 20 | Render, URL bar, nav buttons, IP copy, mute toggle, close |
+| `renderer/components/ParkedTray` | 9 | Null on empty, count badge, expand/collapse, remount/destroy calls |
+
+### Test structure
+
+```
+src/test/
+  setup.ts                           # @testing-library/jest-dom + window.panoptly mock
+  shared/
+    proxyParser.test.ts
+    layout.test.ts
+  renderer/
+    lib/
+      cellStatus.test.ts
+      exportData.test.ts
+      proxyErrorMessages.test.ts
+      gridPresets.test.ts
+    components/
+      CellChrome.test.tsx
+      ParkedTray.test.tsx
+```
+
+### What is not tested (yet)
+
+- **Electron main process IPC handlers** — require a live Electron runtime; suited for Playwright E2E tests in a future pass
+- **App.tsx / ConfigPanel** — large stateful components; planned once the component API stabilises
+- **Session save/load** — requires `fs` and `dialog` mocks; planned for integration tests
+
+---
+
 ## Development notes
 
 **Developer Mode (Windows):** required once to allow symlink creation during `npm run build:win`. Enable in Settings → System → For Developers → Developer Mode.
