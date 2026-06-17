@@ -35,6 +35,8 @@ import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
     CONFIG_PANEL_HEIGHT,
+    DEFAULT_GRID_GAP,
+    GRID_DRAG_HANDLE_HEIGHT,
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
 } from '../../shared/constants';
@@ -56,7 +58,6 @@ import type {
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
-const DEFAULT_GAP = 10;
 
 // Batch launch defaults — will become user-configurable in the settings panel
 const LAUNCH_CONCURRENCY = 5; // max parallel sessions per wave
@@ -81,7 +82,7 @@ export default function App(): JSX.Element {
     const [gridState, setGridState] = useState<GridStatePayload>({
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
-        gap: DEFAULT_GAP,
+        gap: DEFAULT_GRID_GAP,
         cells: [],
     });
     const [rowInput, setRowInput] = useState(String(DEFAULT_ROWS));
@@ -364,13 +365,15 @@ export default function App(): JSX.Element {
         ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT)
         : 0;
     const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight;
+    const gridTopOffset =
+        (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
     const slotRects = computeLayout(
         Array(gridState.cols).fill(1),
         Array(gridState.rows).fill(1),
         gridState.gap,
         width - GRID_OUTER_PAD * 2,
-        cellAreaHeight - GRID_TOP_PAD - GRID_OUTER_PAD,
+        cellAreaHeight - gridTopOffset - GRID_OUTER_PAD,
     );
 
     return (
@@ -578,7 +581,7 @@ export default function App(): JSX.Element {
                             className='absolute left-0 right-0 z-20 flex items-center justify-center cursor-ns-resize'
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,
-                                height: GRID_TOP_PAD,
+                                height: GRID_DRAG_HANDLE_HEIGHT,
                                 background: 'hsl(222 38% 10%)',
                                 borderTop: '1px solid hsl(222 38% 18%)',
                                 borderBottom: '1px solid hsl(222 38% 18%)',
@@ -617,7 +620,7 @@ export default function App(): JSX.Element {
                                 style={{
                                     position: 'absolute',
                                     left: rect.x + GRID_OUTER_PAD,
-                                    top: rect.y + GRID_TOP_PAD,
+                                    top: rect.y + gridTopOffset,
                                     width: rect.width,
                                     height: rect.height,
                                 }}
