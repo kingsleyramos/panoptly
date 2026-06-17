@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { toast } from 'sonner'
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -114,13 +115,16 @@ export default function ConfigPanel({
     setUrlValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
   }, [totalSlots])
 
+  const [applyLoading, setApplyLoading] = useState(false)
   const [closeAllConfirm, setCloseAllConfirm] = useState(false)
   const overlayReloadAll = useCellOverlay()
 
   const handleCloseAll = (): void => {
     if (!closeAllConfirm) { setCloseAllConfirm(true); return }
+    const count = allRows.filter(r => r.live).length
     setCloseAllConfirm(false)
     window.panoptly.closeAll()
+    toast.warning(`Closed ${count} cell${count !== 1 ? 's' : ''}`)
   }
 
   const overlayProxy  = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
@@ -144,12 +148,37 @@ export default function ConfigPanel({
   }, [cells])
 
   const handleApplyAll = (): void => {
-    onApply(Array.from({ length: totalSlots }, (_, i) => ({
+    const rows = Array.from({ length: totalSlots }, (_, i) => ({
       slotIndex: i,
       proxy: proxyValues[i] ? parseProxyLine(proxyValues[i]) : null,
       url: urlValues[i] || navStates.get(i)?.url || '',
       status: slotStatuses.get(i) ?? 'idle',
-    })))
+    }))
+
+    // Count what's about to happen before dispatching
+    const launching = rows.filter(r => r.proxy?.valid).length
+    const navigating = rows.filter(r => !r.proxy?.valid && !!r.url).length
+    const skipping = rows.filter(r => !r.proxy?.valid && !r.url).length
+
+    const id = toast.loading(
+      launching > 0
+        ? `Launching ${launching} cell${launching !== 1 ? 's' : ''}…`
+        : `Navigating ${navigating} cell${navigating !== 1 ? 's' : ''}…`
+    )
+
+    onApply(rows)
+
+    // Brief delay so the loading state is visible, then resolve to summary
+    setTimeout(() => {
+      const parts: string[] = []
+      if (launching  > 0) parts.push(`${launching} launched`)
+      if (navigating > 0) parts.push(`${navigating} navigated`)
+      if (skipping   > 0) parts.push(`${skipping} skipped`)
+      toast.success(parts.join(' · '), { id })
+      setApplyLoading(false)
+    }, 700)
+
+    setApplyLoading(true)
   }
 
   const applyProxyImport = (): void => {
@@ -305,33 +334,50 @@ export default function ConfigPanel({
           {/* ── Batch operations ─────────────────────────────────── */}
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-          {/* Verify All — re-run IP echo on every live cell */}
+          {/* Verify All */}
           <Button
-            size="xs" variant="outline"
-            className="shrink-0 gap-1"
+            size="xs" variant="outline" className="shrink-0 gap-1"
             title="Re-verify proxy exit IP for every live cell"
-            onClick={() => window.panoptly.verifyAll()}
+            onClick={() => {
+              const n = allRows.filter(r => r.live).length
+              if (n === 0) { toast.error('No live cells to verify'); return }
+              window.panoptly.verifyAll()
+              toast.loading(`Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`, {
+                duration: 14000,  // IP echo timeout is 12s, give a little extra
+                description: 'Results will update in the table as they arrive',
+              })
+            }}
           >
             <ShieldCheck className="h-3 w-3" /> Verify All
           </Button>
 
-          {/* Reload All — dropdown for mode selection */}
+          {/* Reload All */}
           <DropdownMenu onOpenChange={overlayReloadAll}>
             <DropdownMenuTrigger asChild>
               <Button size="xs" variant="outline" className="shrink-0 gap-1" title="Reload all live cells">
                 <RotateCcw className="h-3 w-3" /> Reload All <ChevronDown className="h-2.5 w-2.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 text-xs">
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('normal')}>Reload</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-56 text-xs">
+              {([
+                ['normal',             'Reload'],
+                ['hard',               'Hard reload (ignore cache)'],
+                ['hard-clear-cookies', 'Hard reload + clear cookies'],
+                ['clear-all',          'Clear all & reload'],
+              ] as const).map(([mode, label]) => (
+                <DropdownMenuItem key={mode} onClick={() => {
+                  const n = allRows.filter(r => r.live).length
+                  if (n === 0) { toast.error('No live cells to reload'); return }
+                  window.panoptly.reloadAll(mode)
+                  toast(`Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`)
+                }}>
+                  {label}
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Close All — two-click confirmation to avoid accidental closes */}
+          {/* Close All — two-click confirmation */}
           <Button
             size="xs"
             variant={closeAllConfirm ? 'destructive' : 'outline'}
@@ -347,19 +393,22 @@ export default function ConfigPanel({
 
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-          {/* Copy all verified IPs — common end-of-session QA action */}
+          {/* Copy all verified IPs */}
           <Button size="xs" variant="outline" className="shrink-0" onClick={() => {
             const verified = allRows
               .filter(r => r.verification && !r.verification.dead)
               .map(r => `${r.i}\t${r.verification!.ip}\t${r.verification!.geo}\t${r.displayUrl}`)
-            if (verified.length === 0) return
+            if (verified.length === 0) { toast.error('No verified IPs to copy'); return }
             navigator.clipboard.writeText(verified.join('\n')).catch(() => {})
+            toast.success(`Copied ${verified.length} IP${verified.length !== 1 ? 's' : ''} to clipboard`)
           }}>
             Copy IPs
           </Button>
 
-          <Button size="xs" onClick={handleApplyAll} className="shrink-0">
-            Apply All to Grid
+          <Button size="xs" onClick={handleApplyAll} disabled={applyLoading} className="shrink-0 min-w-[110px]">
+            {applyLoading
+              ? <><span className="inline-block h-3 w-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin mr-1" />Applying…</>
+              : 'Apply All to Grid'}
           </Button>
         </div>
 
