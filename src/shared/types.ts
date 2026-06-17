@@ -75,6 +75,12 @@ export interface SetIpEchoUrlArgs { url: string }
 export interface VerifyCellArgs { slotIndex: number }
 export interface ReloadAllArgs { mode: ReloadMode }
 
+export interface ExportResultsArgs {
+  content: string                    // fully-formatted string ready to write
+  filename: string                   // suggested filename (without path)
+  extension: 'csv' | 'tsv' | 'json'
+}
+
 export interface ParkedCellInfo {
   partition: string; originalSlotIndex: number; persistent: boolean; lastUrl?: string
 }

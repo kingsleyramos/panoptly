@@ -14,7 +14,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedCellInfo, ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   SessionFile, CellState, StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
-  ReloadAllArgs,
+  ReloadAllArgs, ExportResultsArgs,
 } from '../shared/types'
 
 // Mobile user-agent string used when emulation is enabled (§4)
@@ -602,6 +602,21 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
   pushGridState()
   pushParkedTray()
 })
+ipcMain.handle(IPC.EXPORT_RESULTS, async (_e, args: ExportResultsArgs): Promise<boolean> => {
+  if (!mainWindow) return false
+  const { filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: 'Export Results',
+    defaultPath: join(app.getPath('downloads'), args.filename),
+    filters: [
+      { name: args.extension.toUpperCase(), extensions: [args.extension] },
+      { name: 'All Files', extensions: ['*'] },
+    ],
+  })
+  if (!filePath) return false
+  await writeFile(filePath, args.content, 'utf-8')
+  return true
+})
+
 // Renderer calls this on mount so it gets current state even if it missed the
 // did-finish-load push (which fires before React effects register listeners).
 ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState())
