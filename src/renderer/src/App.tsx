@@ -214,20 +214,20 @@ export default function App(): JSX.Element {
           <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
 
           {/* ── CENTER ZONE — Quick Launch (primary action) ──────── */}
-          {/* This is where most daily work happens — give it visual priority */}
-          <div className="flex items-center gap-1.5 flex-1 min-w-0 px-1">
+          {/* Subtle inset pill signals this is the interactive focus of the toolbar */}
+          <div className="flex items-center gap-1.5 flex-1 min-w-0 px-2 py-1 rounded-md bg-secondary/25 border border-border/30 mx-1">
             <Input
               placeholder="proxy  (user:pass@host:port)"
               value={proxyLine}
               onChange={e => setProxyLine(e.target.value)}
-              className="h-6 flex-1 min-w-0 text-xs bg-secondary/40"
+              className="h-6 flex-1 min-w-0 text-xs bg-transparent border-border/50"
             />
             <Input
               placeholder="URL"
               value={launchUrl}
               onChange={e => setLaunchUrl(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && quickLaunch()}
-              className="h-6 flex-[2] min-w-0 text-xs bg-secondary/40"
+              className="h-6 flex-[2] min-w-0 text-xs bg-transparent border-border/50"
             />
             <Tip content={
               <span>
