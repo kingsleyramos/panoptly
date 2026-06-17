@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { parseProxyLine } from '../../shared/proxyParser'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { getDisplayStatus, STATUS_COLOR } from './lib/cellStatus'
+import { buildExportRows, toCSV, toTSV, toJSON } from './lib/exportData'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import type {
   CellStatus, CellInfo, CellNavStatePayload, CellProxyVerifiedPayload, ProxyConfig,
@@ -134,6 +135,7 @@ export default function ConfigPanel({
   const [applyLoading, setApplyLoading] = useState(false)
   const [closeAllConfirm, setCloseAllConfirm] = useState(false)
   const overlayReloadAll = useCellOverlay()
+  const overlayExport    = useCellOverlay()
 
   const handleCloseAll = (): void => {
     if (!closeAllConfirm) { setCloseAllConfirm(true); return }
@@ -412,17 +414,56 @@ export default function ConfigPanel({
 
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-          {/* Copy all verified IPs */}
-          <Button size="xs" variant="outline" className="shrink-0" onClick={() => {
-            const verified = allRows
-              .filter(r => r.verification && !r.verification.dead)
-              .map(r => `${r.i}\t${r.verification!.ip}\t${r.verification!.geo}\t${r.displayUrl}`)
-            if (verified.length === 0) { toast.error('No verified IPs to copy'); return }
-            navigator.clipboard.writeText(verified.join('\n')).catch(() => {})
-            toast.success(`Copied ${verified.length} IP${verified.length !== 1 ? 's' : ''} to clipboard`)
-          }}>
-            Copy IPs
-          </Button>
+          {/* Export dropdown */}
+          <DropdownMenu onOpenChange={overlayExport}>
+            <DropdownMenuTrigger asChild>
+              <Button size="xs" variant="outline" className="shrink-0 gap-1" title="Export results to file or clipboard">
+                <Download className="h-3 w-3" /> Export <ChevronDown className="h-2.5 w-2.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 text-xs">
+              {/* File export options */}
+              {([
+                ['csv',  'Export CSV (all rows)',   false],
+                ['csv',  'Export CSV (live only)',  true],
+                ['tsv',  'Export TSV (all rows)',   false],
+                ['json', 'Export JSON (all rows)',  false],
+              ] as const).map(([ext, label, liveOnly]) => (
+                <DropdownMenuItem key={`${ext}-${liveOnly}`} onClick={async () => {
+                  const rows = buildExportRows(allRows, liveOnly)
+                  if (rows.length === 0) { toast.error('No data to export'); return }
+                  const content = ext === 'csv' ? toCSV(rows) : ext === 'tsv' ? toTSV(rows) : toJSON(rows)
+                  const ts = new Date().toISOString().slice(0, 10)
+                  const filename = `panoptly-${ts}.${ext}`
+                  const saved = await window.panoptly.exportResults({ content, filename, extension: ext })
+                  if (saved) toast.success(`Exported ${rows.length} row${rows.length !== 1 ? 's' : ''} → ${filename}`)
+                }}>
+                  {label}
+                </DropdownMenuItem>
+              ))}
+
+              <DropdownMenuSeparator />
+
+              {/* Clipboard options */}
+              <DropdownMenuItem onClick={() => {
+                const rows = buildExportRows(allRows, true)
+                const ips = rows.filter(r => r.ip).map(r => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`)
+                if (ips.length === 0) { toast.error('No verified IPs to copy'); return }
+                navigator.clipboard.writeText(ips.join('\n')).catch(() => {})
+                toast.success(`Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`)
+              }}>
+                Copy IPs to clipboard
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => {
+                const rows = buildExportRows(allRows)
+                const tsv  = toTSV(rows)
+                navigator.clipboard.writeText(tsv).catch(() => {})
+                toast.success(`Copied ${rows.length} rows as TSV (paste into spreadsheet)`)
+              }}>
+                Copy all as TSV (for spreadsheet)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Button size="xs" onClick={handleApplyAll} disabled={applyLoading} className="shrink-0 min-w-[110px]">
             {applyLoading
