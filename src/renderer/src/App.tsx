@@ -3,10 +3,11 @@ import { computeLayout } from '../../shared/layout'
 import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, CONFIG_PANEL_HEIGHT } from '../../shared/constants'
 import CellChrome from './CellChrome'
 import ConfigPanel from './ConfigPanel'
+import ParkedTray from './ParkedTray'
 import type { RowEntry } from './ConfigPanel'
 import type {
   GridStatePayload, CellInfo, CellNavStatePayload,
-  CellStatus, CellProxyVerifiedPayload,
+  CellStatus, CellProxyVerifiedPayload, ParkedCellInfo,
 } from '../../shared/types'
 
 const DEFAULT_COLS = 15
@@ -17,18 +18,14 @@ function useWindowSize(): { width: number; height: number } {
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight })
   useEffect(() => {
     const h = (): void => setSize({ width: window.innerWidth, height: window.innerHeight })
-    window.addEventListener('resize', h)
-    return () => window.removeEventListener('resize', h)
+    window.addEventListener('resize', h); return () => window.removeEventListener('resize', h)
   }, [])
   return size
 }
 
 export default function App(): JSX.Element {
   const { width, height } = useWindowSize()
-
-  const [gridState, setGridState] = useState<GridStatePayload>({
-    rows: DEFAULT_ROWS, cols: DEFAULT_COLS, gap: DEFAULT_GAP, cells: [],
-  })
+  const [gridState, setGridState] = useState<GridStatePayload>({ rows: DEFAULT_ROWS, cols: DEFAULT_COLS, gap: DEFAULT_GAP, cells: [] })
   const [rowInput, setRowInput] = useState(String(DEFAULT_ROWS))
   const [colInput, setColInput] = useState(String(DEFAULT_COLS))
   const [proxyLine, setProxyLine] = useState('')
@@ -36,28 +33,28 @@ export default function App(): JSX.Element {
   const [navStates, setNavStates] = useState<Map<number, CellNavStatePayload>>(new Map())
   const [slotStatuses, setSlotStatuses] = useState<Map<number, CellStatus>>(new Map())
   const [proxyVerified, setProxyVerified] = useState<Map<number, CellProxyVerifiedPayload>>(new Map())
+  const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([])
   const [panelOpen, setPanelOpen] = useState(false)
 
   useEffect(() => window.panoptly.on.gridStateUpdate((d) => {
     setGridState(d); setRowInput(String(d.rows)); setColInput(String(d.cols))
   }), [])
-
   useEffect(() => window.panoptly.on.cellNavState((d) => {
     setNavStates(prev => new Map(prev).set(d.slotIndex, d))
   }), [])
-
   useEffect(() => window.panoptly.on.cellStatusUpdate((d) => {
     const idx = parseInt(d.cellId.replace('cell-', ''), 10)
     if (!isNaN(idx)) setSlotStatuses(prev => new Map(prev).set(idx, d.status))
   }), [])
-
   useEffect(() => window.panoptly.on.cellProxyVerified((d) => {
     setProxyVerified(prev => new Map(prev).set(d.slotIndex, d))
   }), [])
+  useEffect(() => window.panoptly.on.parkedTrayUpdate((d) => {
+    setParkedCells(d.cells)
+  }), [])
 
   const togglePanel = useCallback((): void => {
-    const next = !panelOpen
-    setPanelOpen(next)
+    const next = !panelOpen; setPanelOpen(next)
     window.panoptly.panel.setHeight(next ? CONFIG_PANEL_HEIGHT : 0)
   }, [panelOpen])
 
@@ -82,14 +79,11 @@ export default function App(): JSX.Element {
   const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight
 
   const slotRects = computeLayout(
-    Array(gridState.cols).fill(1),
-    Array(gridState.rows).fill(1),
-    gridState.gap,
-    width,
-    cellAreaHeight,
+    Array(gridState.cols).fill(1), Array(gridState.rows).fill(1),
+    gridState.gap, width, cellAreaHeight,
   )
-
   const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
+  const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', background: '#0a0a14' }}>
@@ -100,9 +94,7 @@ export default function App(): JSX.Element {
         display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px',
         background: '#0f0f23', borderBottom: '1px solid #2a2a4a', zIndex: 10,
       }}>
-        <span style={{ color: '#e8e8e8', fontWeight: 700, fontSize: 15, marginRight: 4, whiteSpace: 'nowrap' }}>
-          Panoptly
-        </span>
+        <span style={{ color: '#e8e8e8', fontWeight: 700, fontSize: 15, marginRight: 4, whiteSpace: 'nowrap' }}>Panoptly</span>
         <label style={labelStyle}>Rows</label>
         <input value={rowInput} onChange={e => setRowInput(e.target.value)}
           onBlur={applyGridSize} onKeyDown={e => e.key === 'Enter' && applyGridSize()}
@@ -112,11 +104,9 @@ export default function App(): JSX.Element {
           onBlur={applyGridSize} onKeyDown={e => e.key === 'Enter' && applyGridSize()}
           style={{ ...inputStyle, width: 44 }} type="number" min={1} max={30} />
         <div style={{ width: 1, height: 28, background: '#2a2a4a', margin: '0 4px' }} />
-        <input placeholder="proxy" value={proxyLine} onChange={e => setProxyLine(e.target.value)}
-          style={{ ...inputStyle, flex: 1 }} />
+        <input placeholder="proxy" value={proxyLine} onChange={e => setProxyLine(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
         <input placeholder="URL" value={launchUrl} onChange={e => setLaunchUrl(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && launchSlot(0)}
-          style={{ ...inputStyle, flex: 2 }} />
+          onKeyDown={e => e.key === 'Enter' && launchSlot(0)} style={{ ...inputStyle, flex: 2 }} />
         <button onClick={() => launchSlot(0)} style={btnStyle}>Launch →0</button>
         <div style={{ flex: 1 }} />
         <button onClick={togglePanel}
@@ -146,11 +136,7 @@ export default function App(): JSX.Element {
               {isLive ? (
                 <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
               ) : (
-                <div style={{
-                  height: CELL_CHROME_HEIGHT, flexShrink: 0,
-                  background: '#0c0c1c', borderBottom: '1px solid #1e1e30',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
+                <div style={{ height: CELL_CHROME_HEIGHT, flexShrink: 0, background: '#0c0c1c', borderBottom: '1px solid #1e1e30', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <button onClick={() => launchSlot(i)} title={`Launch cell ${i}`} style={plusBtnStyle}>+</button>
                 </div>
               )}
@@ -159,6 +145,9 @@ export default function App(): JSX.Element {
           )
         })}
       </div>
+
+      {/* ── Parked cell tray ─────────────────────────────────────── */}
+      <ParkedTray cells={parkedCells} totalSlots={gridState.rows * gridState.cols} occupiedSlots={occupiedSlots} />
     </div>
   )
 }
