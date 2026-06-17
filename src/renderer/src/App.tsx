@@ -167,10 +167,13 @@ export default function App(): JSX.Element {
 
         {/* ── Toolbar ─────────────────────────────────────────────── */}
         <div
-          className="absolute top-0 left-0 right-0 z-10 flex items-center gap-1.5 px-3 bg-card border-b border-border"
+          className="absolute top-0 left-0 right-0 z-10 flex items-center gap-1.5 px-3 toolbar-surface"
           style={{ height: CHROME_HEIGHT }}
         >
-          <span className="font-bold text-sm text-foreground mr-1 tracking-tight">Panoptly</span>
+          {/* Brand wordmark */}
+          <span className="font-semibold text-[13px] tracking-tight mr-1">
+            <span className="text-primary">Pan</span><span className="text-foreground">optly</span>
+          </span>
 
           <Separator orientation="vertical" className="h-5" />
 
@@ -318,26 +321,30 @@ export default function App(): JSX.Element {
                 onMouseLeave={() => setHoveredSlot(null)}
                 style={{ position: 'absolute', left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
                 className={cn(
-                  'flex flex-col bg-[#0d0d1a] box-border transition-[border-color]',
+                  'flex flex-col box-border transition-all duration-150',
+                  isLive ? 'bg-background' : 'bg-card',
                   isHovered
-                    ? 'border-2 border-cyan-400 shadow-[inset_0_0_0_1px_rgb(34_211_238)] z-[2]'
-                    : 'border border-[#1a1a2c] z-[1]',
+                    ? 'border-2 border-cyan-400 shadow-[0_0_0_1px_rgb(34_211_238_/_0.4),0_0_16px_-2px_rgb(34_211_238_/_0.15)] z-[2]'
+                    : 'border border-border/60 z-[1]',
                 )}
               >
                 {isLive ? (
                   <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
                 ) : (
                   <div
-                    className="flex items-center justify-center bg-card border-b border-border shrink-0"
+                    className="flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0"
                     style={{ height: CELL_CHROME_HEIGHT }}
                   >
-                    <Button size="iconXs" variant="ghost" className="text-muted-foreground/40 hover:text-muted-foreground"
+                    <Button size="iconXs" variant="ghost" className="text-muted-foreground/25 hover:text-muted-foreground/70"
                       title={`Launch slot ${i}`} onClick={() => launchSlot(i)}>
                       +
                     </Button>
                   </div>
                 )}
-                <div className="flex-1 bg-[#080810]" />
+                {/* Empty cell: subtle dot-grid gives premium depth without distraction */}
+                {!isLive && (
+                  <div className="flex-1 bg-dot-grid bg-background opacity-60" />
+                )}
               </div>
             )
           })}

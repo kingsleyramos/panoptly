@@ -44,8 +44,25 @@ const config: Config = {
       },
       borderRadius: {
         lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)',
+        md: 'calc(var(--radius) - 1px)',
+        sm: 'calc(var(--radius) - 2px)',
+      },
+      boxShadow: {
+        // Subtle inset shadow for inputs — depth without glow
+        'inset-sm': 'inset 0 1px 2px hsl(0 0% 0% / 0.3)',
+        // Colored glow for primary elements
+        'glow-sky': '0 0 12px hsl(199 89% 48% / 0.25)',
+      },
+      backgroundImage: {
+        // Dot-grid background for empty areas — premium feel
+        'dot-grid':
+          'radial-gradient(circle, hsl(240 4% 20% / 0.5) 1px, transparent 1px)',
+      },
+      backgroundSize: {
+        'dot-grid': '20px 20px',
+      },
+      fontSize: {
+        '2xs': ['10px', '14px'],
       },
     },
   },

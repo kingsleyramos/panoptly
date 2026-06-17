@@ -50,7 +50,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
         style={{ height: CELL_CHROME_HEIGHT }}
         className={cn(
           'flex items-center gap-0.5 px-1 shrink-0 border-b',
-          isDead ? 'bg-destructive/10 border-destructive/30' : 'bg-card border-border',
+          isDead ? 'bg-destructive/8 border-destructive/20' : 'bg-card/80 border-border/60',
         )}
       >
         {/* Back */}

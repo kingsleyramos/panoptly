@@ -199,10 +199,10 @@ export default function ConfigPanel({
 
   return (
     <TooltipProvider delayDuration={400}>
-      <div className="flex h-full flex-col bg-card border-b border-border overflow-hidden">
+      <div className="flex h-full flex-col bg-card/95 border-b border-border/60 overflow-hidden">
 
         {/* ── Single combined toolbar + filter row ─────────────── */}
-        <div className="flex items-center gap-1.5 px-3 py-1 shrink-0 border-b border-border/50 bg-card/80">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 border-b border-border/50 bg-secondary/30">
 
           {/* Import Proxies */}
           <Popover onOpenChange={overlayProxy}>
