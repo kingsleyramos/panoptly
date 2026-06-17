@@ -5,7 +5,7 @@
 @layer base {
   /*
    * Panoptly — VS Code Dark-inspired neutral theme with amber accent.
-   * Surfaces avoid navy tint and follow VS Code's charcoal workbench feel.
+   * Surfaces follow VS Code's charcoal workbench feel.
    */
   :root {
     --background:          0 0% 7%;       /* #121212 editor/workbench background    */

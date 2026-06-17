@@ -3,10 +3,11 @@
 // so they can never drift apart — satisfying §3 rule 3.
 
 /** Height of the global React toolbar at the top of the window. */
-export const CHROME_HEIGHT = 60
+export const CHROME_HEIGHT = 64
+export const TOOLBAR_ROW_HEIGHT = 32
 
 /** Height of the per-cell chrome strip (back/fwd/reload/URL bar) inside each slot. */
-export const CELL_CHROME_HEIGHT = 32
+export const CELL_CHROME_HEIGHT = 34
 
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260

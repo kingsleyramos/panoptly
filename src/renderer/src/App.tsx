@@ -36,6 +36,7 @@ import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
     CONFIG_PANEL_HEIGHT,
+    TOOLBAR_ROW_HEIGHT,
     DEFAULT_GRID_GAP,
     GRID_DRAG_HANDLE_HEIGHT,
     GRID_OUTER_PAD,
@@ -402,8 +403,8 @@ export default function App(): JSX.Element {
                     style={
                         {
                             backdropFilter: 'blur(16px) saturate(160%)',
-                            background: 'hsl(222 44% 6% / 0.92)',
-                            borderBottom: '1px solid hsl(222 38% 16%)',
+                            background: 'hsl(0 0% 9% / 0.96)',
+                            borderBottom: '1px solid hsl(0 0% 18%)',
                             height: CHROME_HEIGHT,
                             WebkitAppRegion: 'drag',
                         } as React.CSSProperties
@@ -412,7 +413,7 @@ export default function App(): JSX.Element {
                     {/* ── ROW 1: Logo + Menus + Quick Launch + CPU/RAM + Window controls ── */}
                     <div
                         className='flex items-center flex-1 min-h-0'
-                        style={{height: 30}}
+                        style={{height: TOOLBAR_ROW_HEIGHT}}
                     >
                         {/* Logo + native menus */}
                         <div
@@ -445,7 +446,7 @@ export default function App(): JSX.Element {
                                     onClick={() =>
                                         window.panoptly.window.showMenu(name)
                                     }
-                                    className='px-2.5 h-full text-[12px] text-muted-foreground hover:text-foreground hover:bg-white/5'
+                                    className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5'
                                 >
                                     {name}
                                 </button>
@@ -470,7 +471,7 @@ export default function App(): JSX.Element {
                             statusCounts.dead >
                             0 && (
                             <div
-                                className='flex items-center gap-1 text-[10px] tabular-nums shrink-0 mr-1.5'
+                                className='flex items-center gap-1.5 text-[11px] tabular-nums shrink-0 mr-2'
                                 style={
                                     {
                                         WebkitAppRegion: 'no-drag',
@@ -478,17 +479,17 @@ export default function App(): JSX.Element {
                                 }
                             >
                                 {statusCounts.live > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
+                                    <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
                                         ● {statusCounts.live} live
                                     </span>
                                 )}
                                 {statusCounts.loading > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse'>
+                                    <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse'>
                                         ● {statusCounts.loading} loading
                                     </span>
                                 )}
                                 {statusCounts.dead > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-destructive/12 text-destructive border border-destructive/20'>
+                                    <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-destructive/12 text-destructive border border-destructive/20'>
                                         ● {statusCounts.dead} dead
                                     </span>
                                 )}
@@ -497,7 +498,7 @@ export default function App(): JSX.Element {
 
                         {/* CPU / RAM — bright enough to read at a glance */}
                         <span
-                            className='text-[11px] text-muted-foreground tabular-nums select-none shrink-0 mr-4'
+                            className='text-[12px] text-muted-foreground tabular-nums select-none shrink-0 mr-4'
                             style={
                                 {
                                     WebkitAppRegion: 'no-drag',
@@ -576,13 +577,13 @@ export default function App(): JSX.Element {
                         className='flex items-center px-3 gap-1.5 border-t border-border/20'
                         style={
                             {
-                                height: 30,
+                                height: TOOLBAR_ROW_HEIGHT,
                                 WebkitAppRegion: 'no-drag',
                             } as React.CSSProperties
                         }
                     >
                         <Tip content='Grid rows — press Enter to apply'>
-                            <span className='text-[11px] text-muted-foreground select-none font-medium'>
+                            <span className='text-[12px] text-muted-foreground select-none font-medium'>
                                 Rows
                             </span>
                         </Tip>
@@ -596,11 +597,11 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-6 w-11 text-xs text-center px-1 focus-visible:ring-0'
+                            className='h-7 w-12 text-[13px] text-center px-1.5 focus-visible:ring-0'
                         />
 
                         <Tip content='Grid columns — press Enter to apply'>
-                            <span className='text-[11px] text-muted-foreground select-none font-medium'>
+                            <span className='text-[12px] text-muted-foreground select-none font-medium'>
                                 Cols
                             </span>
                         </Tip>
@@ -614,7 +615,7 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-6 w-11 text-xs text-center px-1 focus-visible:ring-0'
+                            className='h-7 w-12 text-[13px] text-center px-1.5 focus-visible:ring-0'
                         />
 
                         <Popover onOpenChange={overlayPresets}>
@@ -622,15 +623,15 @@ export default function App(): JSX.Element {
                                 <Button
                                     size='xs'
                                     variant='ghost'
-                                    className='gap-0.5 px-1.5 text-muted-foreground hover:text-foreground'
+                                    className='gap-1 px-2 text-muted-foreground hover:text-foreground'
                                     title='Grid size presets'
                                 >
-                                    <Grip className='h-3 w-3' />
-                                    <ChevronDown className='h-2.5 w-2.5' />
+                                    <Grip className='h-3.5 w-3.5' />
+                                    <ChevronDown className='h-3 w-3' />
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent align='start' className='w-64 p-3'>
-                                <p className='text-[11px] font-semibold text-foreground mb-2'>
+                                <p className='text-[12px] font-semibold text-foreground mb-2'>
                                     Grid Presets
                                 </p>
                                 {(() => {
@@ -675,13 +676,13 @@ export default function App(): JSX.Element {
                                                                 );
                                                             }}
                                                             className={cn(
-                                                                'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center cursor-pointer',
+                                                                 'flex flex-col items-center justify-center rounded-md border py-2.5 px-1.5 text-center cursor-pointer',
                                                                 isActive
                                                                     ? 'border-primary bg-primary/10 text-primary'
                                                                     : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
                                                             )}
                                                         >
-                                                            <span className='text-[11px] font-semibold tabular-nums leading-none'>
+                                                            <span className='text-[12px] font-semibold tabular-nums leading-none'>
                                                                 {preset.label}
                                                             </span>
                                                             {preset.tag && (
@@ -694,7 +695,7 @@ export default function App(): JSX.Element {
                                                 })}
                                             </div>
                                             <p
-                                                className='text-[11px] text-muted-foreground min-h-[16px]'
+                                                className='text-[12px] text-muted-foreground min-h-[18px]'
                                                 style={{
                                                     opacity: hovered ? 1 : 0,
                                                 }}
@@ -733,7 +734,7 @@ export default function App(): JSX.Element {
                                     <LayoutGrid className='h-3 w-3' />
                                 )}
                                 {!panelOpen && (
-                                    <span className='text-[11px]'>Config</span>
+                                     <span className='text-[12px]'>Config</span>
                                 )}
                             </Button>
                         </Tip>
@@ -744,14 +745,14 @@ export default function App(): JSX.Element {
                         />
 
                         {/* Quick Launch */}
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0 px-2 py-0.5 rounded-md bg-secondary/25 border border-border/30 h-[22px]'>
+                        <div className='flex items-center gap-2 flex-1 min-w-0 px-2.5 py-0.5 rounded-md bg-secondary/40 border border-border/60 h-6'>
                             <Input
                                 placeholder='proxy (user:pass@host:port)'
                                 value={proxyLine}
                                 onChange={(e) => setProxyLine(e.target.value)}
-                                className='h-5 flex-1 min-w-0 text-xs bg-transparent border-0 shadow-none focus-visible:ring-0 px-1'
+                                className='h-6 flex-1 min-w-0 text-[13px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
                             />
-                            <div className='w-px h-3 bg-border/50 shrink-0' />
+                            <div className='w-px h-4 bg-border/70 shrink-0' />
                             <Input
                                 placeholder='URL'
                                 value={launchUrl}
@@ -759,14 +760,14 @@ export default function App(): JSX.Element {
                                 onKeyDown={(e) =>
                                     e.key === 'Enter' && quickLaunch()
                                 }
-                                className='h-5 flex-[2] min-w-0 text-xs bg-transparent border-0 shadow-none focus-visible:ring-0 px-1'
+                                className='h-6 flex-[2] min-w-0 text-[13px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
                             />
                             <Button
                                 size='xs'
                                 onClick={quickLaunch}
-                                className='gap-1 shrink-0 h-5 text-[11px] px-2'
+                                className='gap-1.5 shrink-0 h-6 text-[12px] px-2.5'
                             >
-                                <Zap className='h-3 w-3' /> Quick Launch
+                                <Zap className='h-3.5 w-3.5' /> Quick Launch
                             </Button>
                         </div>
                     </div>
@@ -804,9 +805,9 @@ export default function App(): JSX.Element {
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,
                                 height: GRID_DRAG_HANDLE_HEIGHT,
-                                background: 'hsl(222 38% 10%)',
-                                borderTop: '1px solid hsl(222 38% 18%)',
-                                borderBottom: '1px solid hsl(222 38% 18%)',
+                                background: 'hsl(0 0% 12%)',
+                                borderTop: '1px solid hsl(0 0% 22%)',
+                                borderBottom: '1px solid hsl(0 0% 22%)',
                             }}
                         >
                             <div className='flex items-center gap-0.5'>
@@ -875,12 +876,12 @@ export default function App(): JSX.Element {
                                         {info?.muted && (
                                             <VolumeX className='h-2.5 w-2.5 text-amber-400/50' />
                                         )}
-                                        <span className='text-[9px] font-mono text-muted-foreground/30 leading-none'>
+                                        <span className='text-[10px] font-mono text-muted-foreground/40 leading-none'>
                                             #{i}
                                         </span>
                                     </div>
                                     {info?.label && (
-                                        <span className='text-[8px] text-amber-400/55 leading-none truncate italic'>
+                                        <span className='text-[9px] text-amber-400/60 leading-none truncate italic'>
                                             {info.label}
                                         </span>
                                     )}
@@ -919,7 +920,7 @@ export default function App(): JSX.Element {
                                         {i === 0 &&
                                             occupiedSlots.size === 0 && (
                                                 <div className='absolute inset-0 flex flex-col items-center justify-center gap-1.5 opacity-100'>
-                                                    <p className='text-[10px] text-muted-foreground/50 text-center px-2 leading-relaxed'>
+                                                    <p className='text-[11px] text-muted-foreground/55 text-center px-2 leading-relaxed'>
                                                         Paste proxies in the
                                                         <br />
                                                         Config panel, then
@@ -948,10 +949,10 @@ export default function App(): JSX.Element {
                     theme='dark'
                     toastOptions={{
                         style: {
-                            background: 'hsl(222 42% 9%)',
-                            border: '1px solid hsl(222 38% 16%)',
-                            color: 'hsl(210 40% 96%)',
-                            fontSize: '12px',
+                            background: 'hsl(0 0% 15%)',
+                            border: '1px solid hsl(0 0% 26%)',
+                            color: 'hsl(0 0% 82%)',
+                            fontSize: '13px',
                         },
                     }}
                 />

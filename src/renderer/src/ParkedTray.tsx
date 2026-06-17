@@ -41,9 +41,9 @@ export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props):
         className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
       >
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        <Badge variant="secondary" className="h-4 text-[10px] px-1.5">{cells.length}</Badge>
+        <Badge variant="secondary" className="h-5 text-[11px] px-2">{cells.length}</Badge>
         <span>parked cell{cells.length !== 1 ? 's' : ''}</span>
-        <span className="ml-auto text-[10px] text-muted-foreground/60">
+        <span className="ml-auto text-[11px] text-muted-foreground/60">
           {open ? 'click to collapse' : 'click to expand'}
         </span>
       </button>
@@ -54,7 +54,7 @@ export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props):
           <div className="max-h-40 overflow-auto">
             <Table>
               <TableHeader>
-                <TableRow className="text-[10px]">
+                <TableRow className="text-[11px]">
                   <TableHead className="h-6 py-1">Slot</TableHead>
                   <TableHead className="h-6 py-1">Partition</TableHead>
                   <TableHead className="h-6 py-1">Last URL</TableHead>
@@ -73,7 +73,7 @@ export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props):
                       {cell.lastUrl ?? '—'}
                     </TableCell>
                     <TableCell className="py-1">
-                      <Badge variant={cell.persistent ? 'default' : 'secondary'} className="text-[10px] h-4 px-1">
+                      <Badge variant={cell.persistent ? 'default' : 'secondary'} className="text-[11px] h-5 px-2">
                         {cell.persistent ? 'persist' : 'fresh'}
                       </Badge>
                     </TableCell>

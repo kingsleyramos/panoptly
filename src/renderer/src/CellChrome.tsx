@@ -55,7 +55,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
       <div
         style={{ height: CELL_CHROME_HEIGHT }}
         className={cn(
-          'flex items-center gap-0.5 px-1 shrink-0 border-b',
+          'flex items-center gap-1 px-1.5 shrink-0 border-b',
           isDead ? 'bg-destructive/8 border-destructive/20' : muted ? 'bg-amber-500/5 border-border/60' : 'bg-card/80 border-border/60',
         )}
       >
@@ -100,7 +100,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
           onFocus={() => setFocused(true)}
           onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
           onKeyDown={e => { if (e.key === 'Enter') commitUrl() }}
-          className="h-5 flex-1 min-w-0 text-[11px] px-2 bg-input/60 border-border/50 rounded-sm"
+          className="h-6 flex-1 min-w-0 text-[12px] px-2.5 bg-input/70 border-border/60 rounded-sm"
           placeholder="URL"
         />
 
@@ -118,12 +118,12 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
               navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
             }}
             className={cn(
-              'flex items-center gap-1 shrink-0 rounded-sm px-0.5 transition-colors',
+              'flex items-center gap-1 shrink-0 rounded-sm px-1 transition-colors',
               isDead
                 ? 'text-destructive cursor-default'
                 : proxyVerified
-                  ? 'text-[hsl(var(--success))] text-[10px] max-w-[88px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
-                  : 'text-muted-foreground text-[10px] cursor-default',
+                  ? 'text-[hsl(var(--success))] text-[11px] max-w-[96px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
+                  : 'text-muted-foreground text-[11px] cursor-default',
             )}
           >
             {isDead
