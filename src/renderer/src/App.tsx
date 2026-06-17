@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { Toaster } from 'sonner'
 import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle, ChevronDown, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -93,7 +93,11 @@ export default function App(): JSX.Element {
 
   // ── Derived state ──────────────────────────────────────────────────────
 
-  const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
+  // Memoized — gridState.cells only changes on GRID_STATE_UPDATE, not on hover/resize
+  const cellMap = useMemo(
+    () => new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c])),
+    [gridState.cells],
+  )
   const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
 
   // Status summary counts — derived from live cell statuses
