@@ -37,7 +37,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
     window.panoptly.cell.loadUrl(slotIndex, url); setFocused(false)
   }
 
-  const reload = (mode: ReloadMode): void => window.panoptly.cell.reload(slotIndex, mode)
+  const reload = (mode: ReloadMode): void => {
+    void window.panoptly.cell.reload(slotIndex, mode)
+  }
 
   const isDead = proxyVerified?.dead === true
   // Dead: show short error label instead of "Unreachable" — more specific
