@@ -7,7 +7,7 @@ import ParkedTray from './ParkedTray'
 import type { RowEntry } from './ConfigPanel'
 import type {
   GridStatePayload, CellInfo, CellNavStatePayload,
-  CellStatus, CellProxyVerifiedPayload, ParkedCellInfo,
+  CellStatus, CellProxyVerifiedPayload, ParkedCellInfo, StatsPayload,
 } from '../../shared/types'
 
 const DEFAULT_COLS = 15
@@ -35,6 +35,8 @@ export default function App(): JSX.Element {
   const [proxyVerified, setProxyVerified] = useState<Map<number, CellProxyVerifiedPayload>>(new Map())
   const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([])
   const [panelOpen, setPanelOpen] = useState(false)
+  const [stats, setStats] = useState<StatsPayload>({ cpuPercent: 0, ramMb: 0 })
+  const [mobileEmulation, setMobileEmulation] = useState(false)
 
   useEffect(() => window.panoptly.on.gridStateUpdate((d) => {
     setGridState(d); setRowInput(String(d.rows)); setColInput(String(d.cols))
@@ -52,6 +54,13 @@ export default function App(): JSX.Element {
   useEffect(() => window.panoptly.on.parkedTrayUpdate((d) => {
     setParkedCells(d.cells)
   }), [])
+  useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), [])
+  useEffect(() => window.panoptly.on.mobileEmulationState((d) => setMobileEmulation(d.enabled)), [])
+
+  const toggleMobile = useCallback((): void => {
+    const next = !mobileEmulation
+    window.panoptly.settings.setMobileEmulation(next)
+  }, [mobileEmulation])
 
   const togglePanel = useCallback((): void => {
     const next = !panelOpen; setPanelOpen(next)
@@ -109,6 +118,20 @@ export default function App(): JSX.Element {
           onKeyDown={e => e.key === 'Enter' && launchSlot(0)} style={{ ...inputStyle, flex: 2 }} />
         <button onClick={() => launchSlot(0)} style={btnStyle}>Launch →0</button>
         <div style={{ flex: 1 }} />
+
+        {/* Live stats: CPU + RAM summed across all processes via app.getAppMetrics() */}
+        <span style={{ color: '#5a5a8a', fontSize: 11, whiteSpace: 'nowrap' }}>
+          CPU {stats.cpuPercent.toFixed(1)}% · RAM {stats.ramMb.toFixed(0)} MB
+        </span>
+
+        <div style={{ width: 1, height: 28, background: '#2a2a4a', margin: '0 4px' }} />
+
+        {/* Mobile emulation toggle */}
+        <button onClick={toggleMobile} title="Toggle mobile emulation (UA + device)"
+          style={{ ...btnStyle, background: mobileEmulation ? '#1e4a3a' : '#1e1e3a', border: `1px solid ${mobileEmulation ? '#22c55e' : '#3a3a5a'}`, color: mobileEmulation ? '#22c55e' : '#6b7280' }}>
+          📱 Mobile
+        </button>
+
         <button onClick={() => window.panoptly.session.save()} style={{ ...btnStyle, background: '#1e3a1e' }}>💾 Save</button>
         <button onClick={() => window.panoptly.session.load()} style={{ ...btnStyle, background: '#1e2a3a' }}>📂 Load</button>
         <button onClick={togglePanel}

@@ -8,6 +8,7 @@ import type {
   GridSetSizeArgs, GridStatePayload, ReloadMode,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
+  StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
 } from '../shared/types'
 
 const api = {
@@ -43,6 +44,8 @@ const api = {
   settings: {
     setIpEchoUrl: (url: string): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_IP_ECHO_URL, { url } as SetIpEchoUrlArgs),
+    setMobileEmulation: (enabled: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_MOBILE_EMULATION, { enabled } as SetMobileEmulationArgs),
   },
 
   session: {
@@ -77,6 +80,14 @@ const api = {
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: ParkedTrayPayload): void => cb(d)
       ipcRenderer.on(IPC.PARKED_TRAY_UPDATE, l); return () => ipcRenderer.removeListener(IPC.PARKED_TRAY_UPDATE, l)
+    },
+    statsUpdate: (cb: (d: StatsPayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: StatsPayload): void => cb(d)
+      ipcRenderer.on(IPC.STATS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.STATS_UPDATE, l)
+    },
+    mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: MobileEmulationStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.MOBILE_EMULATION_STATE, l); return () => ipcRenderer.removeListener(IPC.MOBILE_EMULATION_STATE, l)
     },
   },
 }
