@@ -1,33 +1,40 @@
-// Typed IPC channel names shared between main process and renderer.
-// Import from both sides to keep the contract in sync.
-
 export const IPC = {
-  // Lifecycle
   PING: 'ping',
 
-  // Cell launch (renderer -> main, invoke)
+  // Cell launch / close / relaunch (renderer -> main, invoke)
   CELL_LAUNCH: 'cell:launch',
+  CELL_CLOSE: 'cell:close',
 
-  // Per-cell navigation controls (renderer -> main, invoke)
+  // Per-cell nav (renderer -> main, invoke)
   CELL_NAVIGATE_BACK: 'cell:navigate-back',
   CELL_NAVIGATE_FORWARD: 'cell:navigate-forward',
   CELL_RELOAD: 'cell:reload',
   CELL_LOAD_URL: 'cell:load-url',
 
-  // Cell status push (main -> renderer, send)
+  // Main -> renderer pushes
   CELL_STATUS_UPDATE: 'cell:status-update',
-
-  // Cell navigation state push (main -> renderer, send)
   CELL_NAV_STATE: 'cell:nav-state',
+  CELL_PROXY_VERIFIED: 'cell:proxy-verified',
+
+  // Proxy verification (renderer -> main, invoke)
+  VERIFY_CELL: 'cell:verify',
+  SET_IP_ECHO_URL: 'set-ip-echo-url',
 
   // Grid layout (renderer -> main, invoke)
   GRID_SET_SIZE: 'grid:set-size',
 
-  // Grid state push (main -> renderer, send)
+  // Grid state push (main -> renderer)
   GRID_STATE_UPDATE: 'grid:state-update',
 
-  // Config panel drawer height (renderer -> main, invoke)
+  // Config panel drawer (renderer -> main, invoke)
   PANEL_HEIGHT_CHANGE: 'panel:height-change',
+
+  // Parked-cell tray (main -> renderer push)
+  PARKED_TRAY_UPDATE: 'parked:tray-update',
+
+  // Parked-cell actions (renderer -> main, invoke)
+  PARKED_REMOUNT: 'parked:remount',
+  PARKED_DESTROY: 'parked:destroy',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

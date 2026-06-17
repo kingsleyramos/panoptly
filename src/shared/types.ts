@@ -1,10 +1,7 @@
 // Data models shared between main process and renderer.
-// These are plain data types — no Electron imports allowed here.
 
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error'
 export type CellState = 'empty' | 'live' | 'parked'
-
-/** Four reload modes described in §4. */
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
 
 export interface ProxyConfig {
@@ -12,8 +9,8 @@ export interface ProxyConfig {
   port: number
   username?: string
   password?: string
-  raw: string       // original input line
-  valid: boolean    // false if the line failed to parse
+  raw: string
+  valid: boolean
 }
 
 export interface Cell {
@@ -48,30 +45,17 @@ export interface CellLaunchArgs {
   slotIndex: number
   proxyLine: string
   url: string
+  /** If true, reuse the existing persist: session; default false = fresh in-memory session. */
+  reuseSession?: boolean
 }
 
-export interface CellLaunchResult {
-  cellId: string
-}
+export interface CellLaunchResult { cellId: string }
 
-export interface CellStatusUpdatePayload {
-  cellId: string
-  status: CellStatus
-}
+export interface CellStatusUpdatePayload { cellId: string; status: CellStatus }
 
-export interface CellNavArgs {
-  slotIndex: number
-}
-
-export interface CellReloadArgs {
-  slotIndex: number
-  mode: ReloadMode
-}
-
-export interface CellLoadUrlArgs {
-  slotIndex: number
-  url: string
-}
+export interface CellNavArgs { slotIndex: number }
+export interface CellReloadArgs { slotIndex: number; mode: ReloadMode }
+export interface CellLoadUrlArgs { slotIndex: number; url: string }
 
 export interface CellNavStatePayload {
   slotIndex: number
@@ -81,10 +65,16 @@ export interface CellNavStatePayload {
   isLoading: boolean
 }
 
-export interface GridSetSizeArgs {
-  rows: number
-  cols: number
+export interface CellProxyVerifiedPayload {
+  slotIndex: number
+  ip: string
+  geo: string
+  dead: boolean
 }
+
+export interface CellCloseArgs { slotIndex: number }
+
+export interface GridSetSizeArgs { rows: number; cols: number }
 
 export interface CellInfo {
   slotIndex: number
@@ -99,7 +89,27 @@ export interface GridStatePayload {
   cells: CellInfo[]
 }
 
-/** Sent from renderer when the config panel opens or closes. */
-export interface PanelHeightArgs {
-  panelHeight: number  // 0 when closed, CONFIG_PANEL_HEIGHT when open
+export interface PanelHeightArgs { panelHeight: number }
+export interface SetIpEchoUrlArgs { url: string }
+export interface VerifyCellArgs { slotIndex: number }
+
+/** Parked cell entry pushed to the renderer for the tray. */
+export interface ParkedCellInfo {
+  partition: string
+  originalSlotIndex: number
+  persistent: boolean
+  lastUrl?: string
+}
+
+export interface ParkedTrayPayload {
+  cells: ParkedCellInfo[]
+}
+
+export interface ParkedRemountArgs {
+  partition: string
+  targetSlotIndex: number
+}
+
+export interface ParkedDestroyArgs {
+  partition: string
 }
