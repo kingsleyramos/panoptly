@@ -196,7 +196,9 @@ async function remountCell(partition: string, targetSlotIndex: number): Promise<
 
   const wc = view.webContents
   const nav = (): void => pushNavState(targetSlotIndex, wc)
-  wc.on('did-start-loading', nav); wc.on('did-stop-loading', nav)
+  // did-stop-loading removed: fires redundantly with did-finish-load/did-fail-load
+  // and adds one extra IPC round-trip per page load per cell.
+  wc.on('did-start-loading', nav)
   wc.on('did-finish-load', nav); wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav)
   wc.on('did-start-loading', () => { cell.status = 'loading'; pushGridState() })
   wc.on('did-finish-load', () => { cell.status = 'live'; pushGridState() })
@@ -517,7 +519,24 @@ function createWindow(): void {
   if (process.env['ELECTRON_RENDERER_URL']) mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   else mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
 
-  mainWindow.on('resize', () => { layoutAllCells(); pushGridState() })
+  // Debounce resize: the native event fires at monitor refresh rate (60-144fps).
+  // Each call does setBounds × N cells + IPC serialisation — far too often.
+  // 8ms debounce keeps layout feeling instant while capping at ~125fps max.
+  let resizeDebounce: ReturnType<typeof setTimeout> | null = null
+  mainWindow.on('resize', () => {
+    if (resizeDebounce) clearTimeout(resizeDebounce)
+    resizeDebounce = setTimeout(() => {
+      layoutAllCells()
+      pushGridState()
+      resizeDebounce = null
+    }, 8)
+  })
+
+  // Clear stats interval when window is closed to prevent dangling timers
+  mainWindow.on('closed', () => {
+    if (statsIntervalId) { clearInterval(statsIntervalId); statsIntervalId = null }
+    if (resizeDebounce)  { clearTimeout(resizeDebounce);  resizeDebounce  = null }
+  })
   mainWindow.webContents.on('did-finish-load', () => {
     pushGridState(); pushParkedTray()
     mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, { enabled: mobileEmulation } as MobileEmulationStatePayload)
@@ -787,7 +806,9 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
     cell.status = status; event.sender.send(IPC.CELL_STATUS_UPDATE, { cellId, status } as CellStatusUpdatePayload); pushGridState()
   }
   const nav = (): void => pushNavState(slotIndex, wc)
-  wc.on('did-start-loading', nav); wc.on('did-stop-loading', nav)
+  // did-stop-loading removed: fires redundantly with did-finish-load/did-fail-load
+  // and adds one extra IPC round-trip per page load per cell.
+  wc.on('did-start-loading', nav)
   wc.on('did-finish-load', nav); wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav)
   wc.on('did-start-loading', () => pushStatus('loading'))
   wc.on('did-finish-load', () => pushStatus('live'))
