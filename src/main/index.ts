@@ -125,7 +125,7 @@ function buildGridState(): GridStatePayload {
   const total = gridRows * gridCols
   for (let i = 0; i < total; i++) {
     const a = activeCells.get(i)
-    cells.push({ slotIndex: i, state: a ? 'live' : 'empty', status: a?.status ?? 'idle' })
+    cells.push({ slotIndex: i, state: a ? 'live' : 'empty', status: a?.status ?? 'idle', label: a?.proxy?.label })
   }
   return { rows: gridRows, cols: gridCols, gap, cells }
 }

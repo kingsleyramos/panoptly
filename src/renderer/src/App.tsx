@@ -383,10 +383,15 @@ export default function App(): JSX.Element {
                   />
                 )}
 
-                {/* Slot number */}
-                <span className="absolute top-1 right-1.5 text-[9px] font-mono text-muted-foreground/30 select-none pointer-events-none z-10 leading-none">
-                  #{i}
-                </span>
+                {/* Slot number + proxy label (if set) */}
+                <div className="absolute top-1 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]">
+                  <span className="text-[9px] font-mono text-muted-foreground/30 leading-none">#{i}</span>
+                  {info?.label && (
+                    <span className="text-[8px] text-amber-400/55 leading-none truncate italic">
+                      {info.label}
+                    </span>
+                  )}
+                </div>
                 {isLive ? (
                   <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
                 ) : (

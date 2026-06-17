@@ -118,6 +118,19 @@ export default function ConfigPanel({
     setUrlValues(prev => grow(prev))
   }, [totalSlots])
 
+  // When cells are updated (e.g. after a session load), seed labelValues from
+  // any labels that came back through GridStatePayload → CellInfo.label
+  useEffect(() => {
+    const hasLabels = cells.some(c => c.label)
+    if (!hasLabels) return
+    setLabelValues(prev => {
+      const next = [...prev]
+      while (next.length < totalSlots) next.push('')
+      cells.forEach(c => { if (c.label && next[c.slotIndex] === '') next[c.slotIndex] = c.label })
+      return next.slice(0, totalSlots)
+    })
+  }, [cells])
+
   const [applyLoading, setApplyLoading] = useState(false)
   const [closeAllConfirm, setCloseAllConfirm] = useState(false)
   const overlayReloadAll = useCellOverlay()

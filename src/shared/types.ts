@@ -61,7 +61,12 @@ export interface CellProxyVerifiedPayload {
 
 export interface GridSetSizeArgs { rows: number; cols: number }
 
-export interface CellInfo { slotIndex: number; state: CellState; status: CellStatus }
+export interface CellInfo {
+  slotIndex: number
+  state: CellState
+  status: CellStatus
+  label?: string   // proxy nickname if set at launch time
+}
 
 export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }
 
