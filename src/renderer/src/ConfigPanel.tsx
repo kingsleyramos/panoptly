@@ -299,16 +299,30 @@ export default function ConfigPanel({
 
         {/* ── Table ─────────────────────────────────────────────── */}
         <ScrollArea className="flex-1">
-          <Table>
+          {/*
+            table-fixed: column widths driven by <th> widths.
+            Fixed cols get explicit w-[Npx]; Proxy and URL get no width
+            so they share all remaining space (approx 40/60 split via colgroup).
+          */}
+          <Table className="table-fixed w-full">
+            <colgroup>
+              <col className="w-9" />          {/* # */}
+              <col className="w-[22%]" />       {/* Proxy — flexible */}
+              <col className="w-44" />          {/* IP / Geo */}
+              <col className="w-28" />          {/* Proxy Status */}
+              <col className="w-[28%]" />       {/* URL — flexible */}
+              <col className="w-20" />          {/* Browser */}
+              <col className="w-32" />          {/* Actions */}
+            </colgroup>
             <TableHeader className="sticky top-0 bg-card z-10">
               <TableRow className="text-[11px] h-7">
-                <SortableTh col="#" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort} className="w-8">#</SortableTh>
+                <SortableTh col="#" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>#</SortableTh>
                 <TableHead className="py-0 text-[11px] h-7">Proxy</TableHead>
                 <TableHead className="py-0 text-[11px] h-7">IP / Geo</TableHead>
                 <SortableTh col="proxyStatus" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Proxy Status</SortableTh>
                 <SortableTh col="url" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>URL</SortableTh>
                 <SortableTh col="browserStatus" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Browser</SortableTh>
-                <TableHead className="py-0 text-[11px] h-7 w-36">Actions</TableHead>
+                <TableHead className="py-0 text-[11px] h-7">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -357,8 +371,8 @@ export default function ConfigPanel({
                       </Tooltip>
                     </TableCell>
 
-                    {/* IP / Geo */}
-                    <TableCell className="py-0 max-w-[180px]">
+                    {/* IP / Geo — fixed width, truncates long strings */}
+                    <TableCell className="py-0 max-w-0 overflow-hidden">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="truncate block font-mono text-[10px] text-blue-300/80 cursor-default">
@@ -373,8 +387,8 @@ export default function ConfigPanel({
                       </Tooltip>
                     </TableCell>
 
-                    {/* Proxy Status */}
-                    <TableCell className="py-0">
+                    {/* Proxy Status — fixed width */}
+                    <TableCell className="py-0 overflow-hidden">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className={cn('text-[10px] font-medium cursor-default', v?.dead ? 'text-destructive font-semibold' : v ? 'text-[hsl(var(--success))]' : live ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground/40')}>
@@ -385,8 +399,8 @@ export default function ConfigPanel({
                       </Tooltip>
                     </TableCell>
 
-                    {/* URL */}
-                    <TableCell className="py-0 w-44">
+                    {/* URL — flexible width, clips with tooltip */}
+                    <TableCell className="py-0 max-w-0 overflow-hidden">
                       <Input
                         value={displayUrl}
                         onChange={e => setUrlValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
