@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   ChevronLeft, ChevronRight, RotateCcw, X, ChevronDown,
-  RefreshCw, CheckCircle2, Wifi, ShieldOff, Volume2, VolumeX,
+  RefreshCw, Wifi, ShieldOff, Volume2, VolumeX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,9 +20,10 @@ interface Props {
   navState?: CellNavStatePayload
   proxyVerified?: CellProxyVerifiedPayload
   muted?: boolean
+  hasProxy?: boolean
 }
 
-export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false }: Props): JSX.Element {
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
   const overlayDropdown = useCellOverlay()
@@ -104,36 +105,40 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
           placeholder="URL"
         />
 
-        {/* IP / geo badge — click to copy IP to clipboard */}
-        <Tip content={
-          proxyVerified
-            ? isDead
-              ? getProxyErrorMessage(proxyVerified)   // actionable multi-line message
-              : `${proxyVerified.ip} · ${proxyVerified.geo}\nClick to copy IP`
-            : 'Verifying proxy…'
-        }>
-          <button
-            onClick={() => {
-              if (!proxyVerified || isDead) return
-              navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
-            }}
-            className={cn(
-              'flex items-center gap-1 shrink-0 rounded-sm px-1 transition-colors',
-              isDead
-                ? 'text-destructive cursor-default'
+        {/* IP / geo badge — click to copy IP; shows "—" when no proxy configured */}
+        {!hasProxy ? (
+          <span className='text-[11px] text-muted-foreground/40 px-1 shrink-0 select-none'>—</span>
+        ) : (
+          <Tip content={
+            proxyVerified
+              ? isDead
+                ? getProxyErrorMessage(proxyVerified)
+                : `${proxyVerified.ip} · ${proxyVerified.geo}\nClick to copy IP`
+              : 'Verifying proxy…'
+          }>
+            <button
+              onClick={() => {
+                if (!proxyVerified || isDead) return
+                navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+              }}
+              className={cn(
+                'flex items-center gap-1 shrink-0 rounded-sm px-1 transition-colors',
+                isDead
+                  ? 'text-destructive cursor-default'
+                  : proxyVerified
+                    ? 'text-[hsl(var(--success))] text-[11px] max-w-[96px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
+                    : 'text-muted-foreground text-[11px] cursor-default',
+              )}
+            >
+              {isDead
+                ? <ShieldOff className="h-3 w-3 shrink-0" />
                 : proxyVerified
-                  ? 'text-[hsl(var(--success))] text-[11px] max-w-[96px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
-                  : 'text-muted-foreground text-[11px] cursor-default',
-            )}
-          >
-            {isDead
-              ? <ShieldOff className="h-3 w-3 shrink-0" />
-              : proxyVerified
-                ? <Wifi className="h-2.5 w-2.5 shrink-0" />
-                : null}
-            {!isDead && ipLabel}
-          </button>
-        </Tip>
+                  ? <Wifi className="h-2.5 w-2.5 shrink-0" />
+                  : null}
+              {!isDead && ipLabel}
+            </button>
+          </Tip>
+        )}
 
         {/* Mute / unmute this cell */}
         <Tip content={muted ? 'Unmute this cell' : 'Mute this cell'}>
@@ -144,13 +149,6 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
             onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
           >
             {muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-          </Button>
-        </Tip>
-
-        {/* Re-verify */}
-        <Tip content="Re-verify proxy">
-          <Button variant="ghost" size="iconXs" onClick={() => window.panoptly.cell.verify(slotIndex)}>
-            <CheckCircle2 className="h-3 w-3" />
           </Button>
         </Tip>
 

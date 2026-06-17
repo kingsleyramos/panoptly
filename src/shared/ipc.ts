@@ -44,6 +44,9 @@ export const IPC = {
   // Export results to file (renderer → main, invoke)
   EXPORT_RESULTS: 'export:results',
 
+  // Trigger export from native menu (main → renderer, send)
+  TRIGGER_EXPORT: 'export:trigger',
+
   // Staggered batch launch (renderer → main, invoke)
   // Replaces N individual CELL_LAUNCH calls with a single coordinated launch
   // that respects a concurrency limit and inter-batch delay.

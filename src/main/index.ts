@@ -555,120 +555,138 @@ const HELP_HTML = `<!DOCTYPE html>
 <title>Panoptly — User Guide</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: #12122a; color: #c8c8e8;
-         padding: 24px 28px; font-size: 13px; line-height: 1.6; }
-  h1 { font-size: 20px; color: #e8e8ff; margin-bottom: 20px; }
-  h2 { font-size: 14px; color: #9090e0; margin: 20px 0 6px;
-       border-bottom: 1px solid #2a2a4a; padding-bottom: 4px; }
-  p, li { color: #b0b0d0; margin-bottom: 4px; }
-  ul, ol { padding-left: 20px; margin-bottom: 8px; }
-  li { margin-bottom: 3px; }
-  code { background: #1e1e3a; padding: 1px 5px; border-radius: 3px;
-         font-size: 11px; color: #c0d0ff; font-family: monospace; }
-  pre { background: #0a0a1e; padding: 10px 14px; border-radius: 4px;
-        font-size: 11px; color: #c0d0ff; margin: 8px 0; font-family: monospace; line-height: 1.5; }
-  b { color: #c8c8ff; }
-  .row { display: flex; gap: 10px; margin-bottom: 4px; }
-  .label { color: #8888c8; font-weight: 600; min-width: 140px; flex-shrink: 0; }
-  .green { color: #22c55e; } .amber { color: #f59e0b; } .red { color: #ef4444; }
-  footer { margin-top: 24px; color: #3a3a6a; font-size: 11px; border-top: 1px solid #2a2a3a; padding-top: 12px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+         background: #141414; color: #d4d4d4; padding: 28px 32px 36px;
+         font-size: 13px; line-height: 1.65; }
+  h1 { font-size: 18px; font-weight: 700; color: #f0f0f0; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .subtitle { font-size: 12px; color: #666; margin-bottom: 28px; }
+  h2 { font-size: 11px; font-weight: 700; color: #888; letter-spacing: 0.06em; text-transform: uppercase;
+       margin: 28px 0 10px; border-bottom: 1px solid #2a2a2a; padding-bottom: 6px; }
+  p { color: #bbb; margin-bottom: 8px; }
+  ul, ol { padding-left: 18px; margin-bottom: 10px; }
+  li { color: #bbb; margin-bottom: 4px; }
+  b, strong { color: #e0e0e0; font-weight: 600; }
+  code { background: #1e1e1e; border: 1px solid #333; padding: 1px 6px; border-radius: 4px;
+         font-size: 11px; color: #9cdcfe; font-family: 'Cascadia Code', 'Consolas', monospace; }
+  pre { background: #1a1a1a; border: 1px solid #2e2e2e; padding: 12px 16px; border-radius: 6px;
+        font-size: 11px; color: #9cdcfe; margin: 8px 0 12px; font-family: 'Cascadia Code', 'Consolas', monospace;
+        line-height: 1.6; }
+  .row { display: flex; gap: 12px; margin-bottom: 6px; align-items: baseline; }
+  .label { color: #c8c8c8; font-weight: 600; min-width: 160px; flex-shrink: 0; font-size: 12px; }
+  kbd { display: inline-block; background: #1e1e1e; border: 1px solid #444; border-bottom-width: 2px;
+        padding: 1px 6px; border-radius: 4px; font-size: 10px; font-family: monospace; color: #ccc; }
+  .green { color: #4ade80; } .amber { color: #fbbf24; } .red { color: #f87171; } .blue { color: #60a5fa; }
+  .tip { background: #1a1f2e; border: 1px solid #2a3448; border-left: 3px solid #3b82f6;
+         padding: 8px 12px; border-radius: 4px; margin: 10px 0; font-size: 12px; color: #94a3b8; }
+  footer { margin-top: 32px; color: #3a3a3a; font-size: 11px; border-top: 1px solid #222; padding-top: 14px; }
+  a { color: #60a5fa; text-decoration: none; }
 </style>
 </head>
 <body>
-<h1>Panoptly — User Guide</h1>
+<h1><span style="color:#f59e0b">Pan</span>optly</h1>
+<div class="subtitle">User Guide · v0.2</div>
 
 <h2>What is Panoptly?</h2>
-<p>A QA tool that shows a grid of fully-functional, independently-proxied browsers in one window.
-Each cell is a real browser with its own proxy, cookies, and session — completely isolated from every other cell.
+<p>A multi-browser grid tool that opens many fully isolated browser sessions in one window.
+Each cell has its own proxy, cookies, and session — completely separate from every other cell.
 Use it to test websites across many proxy exit IPs simultaneously.</p>
 
 <h2>Quick Start</h2>
 <ol>
-  <li>Set <b>Rows</b> and <b>Cols</b> in the toolbar to size your grid.</li>
-  <li>Type a URL in the toolbar URL field (e.g. <code>https://example.com</code>).</li>
-  <li>Click the <b>Quick Launch</b> button (lightning bolt icon) to open that URL in every cell.</li>
-  <li>Or click the grid icon button to open the Config panel → use <b>Proxies ▾</b> / <b>URLs ▾</b> to import, then <b>Apply All to Grid</b>.</li>
+  <li>Set <b>Rows</b> and <b>Cols</b> in the toolbar to define your grid size.</li>
+  <li>Type a URL in the <b>Quick Launch</b> URL field (e.g. <code>https://example.com</code>).</li>
+  <li>Click <b>⚡ Quick Launch</b> to open that URL in every empty cell.</li>
+  <li>Or use the Config panel: import proxies + URLs, then click <b>Launch / Navigate All</b>.</li>
 </ol>
 
-<h2>Toolbar (left → right)</h2>
-<div class="row"><span class="label">Rows / Cols</span><span>Grid dimensions. Change and press Enter to resize instantly. Shrinking parks excess cells; growing remounts them.</span></div>
-<div class="row"><span class="label">Proxy field</span><span>Single proxy line for Quick Launch. Formats: <code>user:pass@host:port</code> · <code>host:port:user:pass</code> · <code>host:port</code></span></div>
-<div class="row"><span class="label">URL field</span><span>URL to load when using Quick Launch.</span></div>
-<div class="row"><span class="label">⚡ Quick Launch</span><span>Proxy filled → launch/relaunch every slot with that proxy. No proxy → navigate live cells; launch empty cells directly.</span></div>
-<div class="row"><span class="label">Mobile (phone icon)</span><span>Toggles mobile emulation: iPhone user-agent + 390×844 viewport. Turns green when enabled.</span></div>
-<div class="row"><span class="label">Save (disk icon)</span><span>Save grid layout, proxies, and URLs to a JSON file.</span></div>
-<div class="row"><span class="label">Load (folder icon)</span><span>Load a saved session — cells return as parked/dormant for you to activate.</span></div>
-<div class="row"><span class="label">Grid icon button</span><span>Opens/closes the Config panel below the toolbar.</span></div>
-<div class="row"><span class="label">? (circle) icon</span><span>Opens this user guide. Also available via Help menu or F1.</span></div>
+<h2>Menu Bar</h2>
+<div class="row"><span class="label">File → Save Session</span><span>Saves the current grid layout, proxies, and URLs to a JSON file. <kbd>Ctrl+S</kbd></span></div>
+<div class="row"><span class="label">File → Load Session</span><span>Restores a saved session — cells come back as parked/dormant. <kbd>Ctrl+O</kbd></span></div>
+<div class="row"><span class="label">File → Export</span><span>Export results to CSV, TSV, or JSON, or copy IPs/data to clipboard. <kbd>Ctrl+Shift+I</kbd> copies IPs.</span></div>
+<div class="row"><span class="label">Edit → Settings</span><span>Configure the IP Echo URL used for proxy verification. <kbd>Ctrl+,</kbd></span></div>
+<div class="row"><span class="label">Grid → Verify All</span><span>Re-run proxy verification for every live cell. <kbd>Ctrl+Shift+E</kbd></span></div>
+<div class="row"><span class="label">Grid → Reload All</span><span>Reload all live cells (normal or hard reload). <kbd>Ctrl+Shift+R</kbd></span></div>
+<div class="row"><span class="label">Grid → Presets</span><span>Jump to a common grid layout: 1×1, 2×3, 3×4, 5×6. <kbd>Ctrl+1–6</kbd></span></div>
+<div class="row"><span class="label">View → Proxy Labels</span><span>Toggle proxy nickname labels visible in the grid cells.</span></div>
+<div class="row"><span class="label">Help → User Guide</span><span>Opens this window. <kbd>F1</kbd></span></div>
+
+<h2>Toolbar</h2>
+<div class="row"><span class="label">Rows / Cols</span><span>Grid dimensions. Change and press <kbd>Enter</kbd> to resize. Shrinking parks excess cells; growing remounts them.</span></div>
+<div class="row"><span class="label">Grid preset (⠿)</span><span>Pick a common grid size from the dropdown. Shows rows × cols and description.</span></div>
+<div class="row"><span class="label">Config toggle</span><span>Opens or closes the Config panel. The panel is resizable — drag the amber dot handle.</span></div>
+<div class="row"><span class="label">Proxy field</span><span>Single proxy for Quick Launch. Formats: <code>user:pass@host:port</code> · <code>host:port:user:pass</code> · <code>host:port</code></span></div>
+<div class="row"><span class="label">URL field</span><span>URL to load when Quick Launch is triggered. Press <kbd>Enter</kbd> to launch.</span></div>
+<div class="row"><span class="label">⚡ Quick Launch</span><span>Proxy filled → launch/relaunch every slot. No proxy → navigate live cells, launch empty ones.</span></div>
 
 <h2>Config Panel</h2>
-<p>Open with the grid icon button in the toolbar. The panel is <b>resizable</b> — drag the handle at the bottom edge to adjust height.</p>
-<p>The single toolbar row contains:</p>
+<p>Drag the amber dot handle below it to resize. The toolbar contains:</p>
 <ul>
-  <li><b>Proxies ▾</b> — Opens a numbered import list. Paste proxies one per line; line 0 → slot 0.</li>
-  <li><b>URLs ▾</b> — Same but for URLs.</li>
-  <li><b>Filter dropdowns</b> — Filter the table by Proxy Status, Browser status, or URL.</li>
-  <li><b>Gear icon (⚙)</b> — Opens IP Echo URL settings.</li>
-  <li><b>Apply All to Grid</b> — Fans every configured proxy + URL out to the matching slot.</li>
+  <li><b>Proxies ▾</b> — Bulk import: paste one proxy per line. Line 0 → slot 0, etc.</li>
+  <li><b>URLs ▾</b> — Same, but for URLs.</li>
+  <li><b>Filter dropdowns</b> — Filter the table by IP/Geo, Proxy Status, URL, or Browser state.</li>
+  <li><b>Mute All / Verify All / Reload All / Close All</b> — Batch operations on all live cells.</li>
+  <li><b>Launch / Navigate All</b> — Apply every configured proxy + URL to its slot.</li>
 </ul>
-<p>The table always shows <b>every grid slot</b>:</p>
+<p>The table shows every grid slot:</p>
 <ul>
-  <li><b>#</b> — Slot index (0-based). Click header to sort.</li>
-  <li><b>Proxy</b> — Editable inline. Press Enter to relaunch the cell with the new proxy.</li>
-  <li><b>IP / Geo</b> — Verified exit IP and location (City, Region, Country).</li>
-  <li><b>Proxy Status</b> — <span class="green">● Verified</span> · <span class="red">● Unreachable</span> (hover for reason) · <span class="amber">● Checking…</span></li>
-  <li><b>URL</b> — Editable inline. Press Enter to navigate the live cell immediately.</li>
-  <li><b>Browser</b> — <span class="green">● live</span> · <span class="amber">● loading</span> · <span class="red">● error</span> · empty</li>
-  <li><b>Actions</b> — Back / Forward / Reload / Mute(🔊) / Close icons for live cells; Launch button for empty slots.</li>
+  <li><b>#</b> — Slot index (0-based). Click to sort.</li>
+  <li><b>Proxy</b> — Editable inline. Press <kbd>Enter</kbd> to relaunch with the new proxy.</li>
+  <li><b>IP / Geo</b> — Verified exit IP and location. Click to copy the IP.</li>
+  <li><b>Proxy Status</b> — <span class="green">Verified</span> · <span class="red">Unreachable</span> (hover for reason) · <span class="amber">Checking…</span></li>
+  <li><b>URL</b> — Editable. Press <kbd>Enter</kbd> to navigate the live cell immediately.</li>
+  <li><b>Browser</b> — <span class="green">● live</span> · <span class="amber">● loading</span> · <span class="red">● error</span></li>
+  <li><b>Actions</b> — Back / Forward / <b>Stop</b> (while loading) or <b>Reload</b> (when live) / Mute / Close. Empty slots show a Launch button.</li>
 </ul>
-<p><b>Hover highlight:</b> hover a table row → the matching browser cell gets a <span style="color:#22d3ee">cyan</span> border, and vice versa.</p>
+<p><b>Hover highlight:</b> hover a table row → the matching grid cell gets an amber outline, and vice versa.</p>
 
 <h2>Per-Cell Browser Chrome</h2>
-<p>Each live cell has a compact strip at the top (32 px):</p>
+<p>Each live cell has a compact 32px strip at the top:</p>
 <ul>
-  <li><b>Left/Right chevron icons</b> — Back and Forward navigation.</li>
-  <li><b>Rotate icon</b> — Reload. Click the chevron-down next to it for: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
-  <li><b>URL bar</b> — Shows current page URL. Edit and press Enter to navigate.</li>
-  <li><b>WiFi / WiFi-off icon + IP text</b> — Verified proxy exit IP. WiFi-off = verification failed (hover for reason). Click to copy IP.</li>
-  <li><b>Speaker icon (Volume2 / VolumeX)</b> — Mute or unmute audio for this cell. Turns amber when muted. The page keeps running — audio is suppressed, not paused.</li>
-  <li><b>Check-circle icon</b> — Re-run proxy verification for this cell.</li>
-  <li><b>Refresh icon</b> — Relaunch dropdown: <i>Fresh session</i> (clean, no cookies) or <i>Reuse session</i> (keeps cookies).</li>
-  <li><b>X icon</b> — Close the cell completely (destroys session).</li>
+  <li><b>← →</b> — Back and Forward navigation.</li>
+  <li><b>✕ / ↺</b> — Stop loading (while page loads) or Reload. Click the arrow for reload options: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
+  <li><b>URL bar</b> — Current URL. Edit and press <kbd>Enter</kbd> to navigate.</li>
+  <li><b>WiFi / ShieldOff icon + IP</b> — Proxy exit IP. <span class="green">WiFi</span> = verified. <span class="red">ShieldOff</span> = failed (hover for reason). Click to copy IP. <span style="color:#666">—</span> = no proxy configured.</li>
+  <li><b>Speaker icon</b> — Mute/unmute this cell. Amber = muted. Audio is suppressed without pausing the page.</li>
+  <li><b>↻ Relaunch</b> — Fresh session (clean) or Reuse session (keeps cookies).</li>
+  <li><b>✕ Close</b> — Close the cell and destroy its session.</li>
 </ul>
+
+<h2>Exporting Data</h2>
+<p>Use <b>File → Export</b> from the menu bar. Options:</p>
+<ul>
+  <li>Export CSV / TSV / JSON — all rows or live-only — saved via a native file dialog.</li>
+  <li>Copy IPs to clipboard — tab-separated: IP, Geo, Label/Proxy. <kbd>Ctrl+Shift+I</kbd></li>
+  <li>Copy as TSV — paste directly into Google Sheets or Excel.</li>
+</ul>
+<div class="tip">The Config panel must be open to export (it holds the live session data).</div>
 
 <h2>Audio</h2>
-<p>Each browser cell plays audio by default — Electron WebContentsViews are full Chromium renderers with standard Web Audio support. With many cells open this can get loud.</p>
-<p>Mute controls are available in three places:</p>
+<p>Each cell plays audio independently. Mute controls:</p>
 <ul>
-  <li><b>Cell chrome</b> — Speaker icon mutes/unmutes that individual cell.</li>
-  <li><b>Config panel Quick Actions column</b> — Speaker icon per table row.</li>
-  <li><b>Config panel batch ops</b> — <b>Mute All</b> / <b>Unmute All</b> smart toggle affects every live cell at once.</li>
+  <li><b>Cell chrome</b> — Speaker icon mutes/unmutes that cell.</li>
+  <li><b>Config panel Actions column</b> — Speaker icon per row.</li>
+  <li><b>Mute All / Unmute All</b> — Smart toggle in the Config panel toolbar.</li>
 </ul>
-<p>A <b>VolumeX badge</b> appears next to the slot number in the top-right corner of each muted cell so you can see audio state at a glance without opening the config panel. Unmuting restores audio instantly without reloading the page.</p>
+<p>A muted cell shows a VolumeX badge next to its slot number in the top-right corner.</p>
 
 <h2>Proxy Formats</h2>
-<pre>user:pass@host:port      (@ separator — recommended)
-host:port:user:pass      (colon separated)
-host:port                (unauthenticated / direct)</pre>
-<p>Invalid lines are flagged per-row and skipped — they never fail the whole batch.</p>
+<pre>user:pass@host:port      (recommended)
+host:port:user:pass      (colon-separated)
+host:port                (unauthenticated)</pre>
 
 <h2>Proxy Verification</h2>
-<p>On launch, each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its own
-proxy session to confirm the proxy works and reveal its exit IP. Results appear in the cell chrome and Config
-table. Click the <b>check-circle icon</b> in the cell chrome to re-verify manually. Change the IP Echo URL via the
-<b>gear icon (⚙)</b> in the Config panel toolbar.</p>
+<p>On launch, each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its proxy to confirm it works and reveal the exit IP. Change the URL via <b>Edit → Settings</b>.</p>
+<p>Cells without a proxy show <b>—</b> in the proxy status area instead of running verification.</p>
 
 <h2>Parked Cells</h2>
 <p>When the grid shrinks, excess cells are <b>parked</b> — session preserved, browser suspended.
-A tray at the bottom lists parked cells: the <b>Remount</b> button (rotate icon) restores a cell; the <b>X button</b> removes it permanently.
-Growing the grid back auto-remounts parked cells at their original slots.</p>
+A tray at the bottom shows parked cells: <b>Remount</b> restores a cell to an open slot; <b>✕</b> removes it permanently.
+Expanding the grid auto-remounts parked cells.</p>
 
 <h2>Save / Load Sessions</h2>
-<p>The <b>Save</b> button (disk icon) writes a <code>.json</code> file: grid layout + proxies + URLs. Parked cells are included (non-lossy).
-The <b>Load</b> button (folder icon) restores a session — all cells come back as parked/dormant for you to activate.
-Default location: <code>%APPDATA%\\Panoptly\\sessions\\</code></p>
+<p>Sessions are JSON files containing the grid layout, proxies, and URLs. Parked cells are included. Default save location: <code>%APPDATA%\\Panoptly\\sessions\\</code></p>
 
-<footer>Panoptly v0.1.0 · Close this window when done.</footer>
+<footer>Panoptly · Press F1 to reopen this guide · Close window when done.</footer>
 </body>
 </html>`;
 
@@ -790,6 +808,19 @@ function createWindow(): void {
                     label: 'Load Session',
                     accelerator: 'CmdOrCtrl+O',
                     click: () => loadSession(),
+                },
+                {type: 'separator'},
+                {
+                    label: 'Export',
+                    submenu: [
+                        {label: 'Export CSV (all rows)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'csv-all')},
+                        {label: 'Export CSV (live only)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'csv-live')},
+                        {label: 'Export TSV (all rows)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'tsv-all')},
+                        {label: 'Export JSON (all rows)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'json-all')},
+                        {type: 'separator'},
+                        {label: 'Copy IPs to Clipboard', accelerator: 'CmdOrCtrl+Shift+I', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'copy-ips')},
+                        {label: 'Copy as TSV (for spreadsheet)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'copy-tsv')},
+                    ],
                 },
                 {type: 'separator'},
                 {role: 'quit'},

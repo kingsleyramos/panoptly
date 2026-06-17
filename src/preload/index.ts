@@ -151,6 +151,10 @@ const api = {
       const l = (_: IpcRendererEvent, d: { visible: boolean }): void => cb(d)
       ipcRenderer.on(IPC.CHROME_VISIBLE_CHANGE, l); return () => ipcRenderer.removeListener(IPC.CHROME_VISIBLE_CHANGE, l)
     },
+    triggerExport: (cb: (format: string) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, format: string): void => cb(format)
+      ipcRenderer.on(IPC.TRIGGER_EXPORT, l); return () => ipcRenderer.removeListener(IPC.TRIGGER_EXPORT, l)
+    },
   },
 }
 

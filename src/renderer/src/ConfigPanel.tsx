@@ -16,11 +16,9 @@ import {
     Plus,
     ShieldCheck,
     AlertTriangle,
-    Download,
     Volume2,
     VolumeX,
     RefreshCcw,
-    Check,
     MoreHorizontal,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -58,6 +56,8 @@ import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {getDisplayStatus, STATUS_COLOR} from './lib/cellStatus';
 import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
+
+export type ExportFormat = 'csv-all' | 'csv-live' | 'tsv-all' | 'json-all' | 'copy-ips' | 'copy-tsv';
 import {
     getProxyErrorLabel,
     getProxyErrorMessage,
@@ -89,6 +89,7 @@ interface Props {
     onApply: (rows: RowEntry[]) => void;
     onCloseCell: (slotIndex: number) => void;
     showProxyLabels: boolean;
+    onRegisterExport?: (fn: ((format: ExportFormat) => void) | null) => void;
 }
 
 type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
@@ -171,6 +172,7 @@ export default function ConfigPanel({
     onApply,
     onCloseCell,
     showProxyLabels,
+    onRegisterExport,
 }: Props): JSX.Element {
     const [proxyValues, setProxyValues] = useState<string[]>([]);
     const [labelValues, setLabelValues] = useState<string[]>([]); // per-slot proxy nicknames
@@ -293,7 +295,7 @@ export default function ConfigPanel({
     const [applyLoading, setApplyLoading] = useState(false);
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
-    const overlayExport = useCellOverlay();
+
 
     const handleCloseAll = (): void => {
         if (!closeAllConfirm) {
@@ -483,6 +485,41 @@ export default function ConfigPanel({
             proxyVerified,
         ],
     );
+
+    // Keep a live ref so the stable export callback always reads the current allRows
+    const allRowsRef = useRef(allRows);
+    allRowsRef.current = allRows;
+
+    const handleTriggerExport = useCallback(async (format: ExportFormat): Promise<void> => {
+        const rows = allRowsRef.current;
+        if (format === 'copy-ips') {
+            const exportRows = buildExportRows(rows, true);
+            const ips = exportRows.filter((r) => r.ip).map((r) => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`);
+            if (ips.length === 0) { toast.error('No verified IPs to copy'); return; }
+            navigator.clipboard.writeText(ips.join('\n')).catch(() => {});
+            toast.success(`Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`);
+            return;
+        }
+        if (format === 'copy-tsv') {
+            const exportRows = buildExportRows(rows);
+            navigator.clipboard.writeText(toTSV(exportRows)).catch(() => {});
+            toast.success(`Copied ${exportRows.length} rows as TSV`);
+            return;
+        }
+        const liveOnly = format === 'csv-live';
+        const ext = format.startsWith('json') ? 'json' : format.startsWith('tsv') ? 'tsv' : 'csv';
+        const exportRows = buildExportRows(rows, liveOnly);
+        if (exportRows.length === 0) { toast.error('No data to export'); return; }
+        const content = ext === 'json' ? toJSON(exportRows) : ext === 'tsv' ? toTSV(exportRows) : toCSV(exportRows);
+        const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${ext}`;
+        const saved = await window.panoptly.exportResults({content, filename, extension: ext as 'csv' | 'tsv' | 'json'});
+        if (saved) toast.success(`Exported ${exportRows.length} rows → ${filename}`);
+    }, []);
+
+    useEffect(() => {
+        onRegisterExport?.(handleTriggerExport);
+        return () => onRegisterExport?.(null);
+    }, [handleTriggerExport, onRegisterExport]);
 
     const uniqueProxyStatuses = useMemo(
         () => [...new Set(allRows.map((r) => r.proxyStatusKey))],
@@ -1029,119 +1066,6 @@ export default function ConfigPanel({
 
                     <Separator orientation='vertical' className='h-4 mx-0.5' />
 
-                    {/* Export dropdown */}
-                    <DropdownMenu onOpenChange={overlayExport}>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                size='xs'
-                                variant='outline'
-                                className={cn(
-                                    'shrink-0',
-                                    TOOLBAR_TRIGGER_CLASS,
-                                )}
-                                title='Export results to file or clipboard'
-                            >
-                                <Download className='h-3.5 w-3.5' /> Export{' '}
-                                <ChevronDown
-                                    className={TOOLBAR_CHEVRON_CLASS}
-                                />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align='end'
-                            className='w-56 text-xs'
-                        >
-                            {/* File export options */}
-                            {(
-                                [
-                                    ['csv', 'Export CSV (all rows)', false],
-                                    ['csv', 'Export CSV (live only)', true],
-                                    ['tsv', 'Export TSV (all rows)', false],
-                                    ['json', 'Export JSON (all rows)', false],
-                                ] as const
-                            ).map(([ext, label, liveOnly]) => (
-                                <DropdownMenuItem
-                                    key={`${ext}-${liveOnly}`}
-                                    onClick={async () => {
-                                        const rows = buildExportRows(
-                                            allRows,
-                                            liveOnly,
-                                        );
-                                        if (rows.length === 0) {
-                                            toast.error('No data to export');
-                                            return;
-                                        }
-                                        const content =
-                                            ext === 'csv'
-                                                ? toCSV(rows)
-                                                : ext === 'tsv'
-                                                  ? toTSV(rows)
-                                                  : toJSON(rows);
-                                        const ts = new Date()
-                                            .toISOString()
-                                            .slice(0, 10);
-                                        const filename = `panoptly-${ts}.${ext}`;
-                                        const saved =
-                                            await window.panoptly.exportResults(
-                                                {
-                                                    content,
-                                                    filename,
-                                                    extension: ext,
-                                                },
-                                            );
-                                        if (saved)
-                                            toast.success(
-                                                `Exported ${rows.length} row${rows.length !== 1 ? 's' : ''} → ${filename}`,
-                                            );
-                                    }}
-                                >
-                                    {label}
-                                </DropdownMenuItem>
-                            ))}
-
-                            <DropdownMenuSeparator />
-
-                            {/* Clipboard options */}
-                            <DropdownMenuItem
-                                onClick={() => {
-                                    const rows = buildExportRows(allRows, true);
-                                    const ips = rows
-                                        .filter((r) => r.ip)
-                                        .map(
-                                            (r) =>
-                                                `${r.ip}\t${r.geo}\t${r.label || r.proxy}`,
-                                        );
-                                    if (ips.length === 0) {
-                                        toast.error('No verified IPs to copy');
-                                        return;
-                                    }
-                                    navigator.clipboard
-                                        .writeText(ips.join('\n'))
-                                        .catch(() => {});
-                                    toast.success(
-                                        `Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`,
-                                    );
-                                }}
-                            >
-                                Copy IPs to clipboard
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => {
-                                    const rows = buildExportRows(allRows);
-                                    const tsv = toTSV(rows);
-                                    navigator.clipboard
-                                        .writeText(tsv)
-                                        .catch(() => {});
-                                    toast.success(
-                                        `Copied ${rows.length} rows as TSV (paste into spreadsheet)`,
-                                    );
-                                }}
-                            >
-                                Copy all as TSV (for spreadsheet)
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-
                     <Button
                         size='xs'
                         onClick={handleApplyAll}
@@ -1641,6 +1565,19 @@ export default function ConfigPanel({
                                                             >
                                                                 <ChevronRight className='h-3 w-3' />
                                                             </ActionBtn>
+                                                            {status === 'loading' ? (
+                                                                <ActionBtn
+                                                                    title='Stop loading'
+                                                                    onClick={() =>
+                                                                        window.panoptly.cell.reload(
+                                                                            i,
+                                                                            'normal',
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <X className='h-3 w-3' />
+                                                                </ActionBtn>
+                                                            ) : (
                                                             <ActionBtn
                                                                 title='Reload'
                                                                 onClick={() =>
@@ -1652,6 +1589,7 @@ export default function ConfigPanel({
                                                             >
                                                                 <RotateCcw className='h-3 w-3' />
                                                             </ActionBtn>
+                                                            )}
                                                             <ActionBtn
                                                                 title={
                                                                     muted
