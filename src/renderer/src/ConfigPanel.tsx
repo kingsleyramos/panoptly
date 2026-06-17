@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { toast } from 'sonner'
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -114,13 +115,16 @@ export default function ConfigPanel({
     setUrlValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
   }, [totalSlots])
 
+  const [applyLoading, setApplyLoading] = useState(false)
   const [closeAllConfirm, setCloseAllConfirm] = useState(false)
   const overlayReloadAll = useCellOverlay()
 
   const handleCloseAll = (): void => {
     if (!closeAllConfirm) { setCloseAllConfirm(true); return }
+    const count = allRows.filter(r => r.live).length
     setCloseAllConfirm(false)
     window.panoptly.closeAll()
+    toast.warning(`Closed ${count} cell${count !== 1 ? 's' : ''}`)
   }
 
   const overlayProxy  = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
@@ -144,12 +148,37 @@ export default function ConfigPanel({
   }, [cells])
 
   const handleApplyAll = (): void => {
-    onApply(Array.from({ length: totalSlots }, (_, i) => ({
+    const rows = Array.from({ length: totalSlots }, (_, i) => ({
       slotIndex: i,
       proxy: proxyValues[i] ? parseProxyLine(proxyValues[i]) : null,
       url: urlValues[i] || navStates.get(i)?.url || '',
       status: slotStatuses.get(i) ?? 'idle',
-    })))
+    }))
+
+    // Count what's about to happen before dispatching
+    const launching = rows.filter(r => r.proxy?.valid).length
+    const navigating = rows.filter(r => !r.proxy?.valid && !!r.url).length
+    const skipping = rows.filter(r => !r.proxy?.valid && !r.url).length
+
+    const id = toast.loading(
+      launching > 0
+        ? `Launching ${launching} cell${launching !== 1 ? 's' : ''}…`
+        : `Navigating ${navigating} cell${navigating !== 1 ? 's' : ''}…`
+    )
+
+    onApply(rows)
+
+    // Brief delay so the loading state is visible, then resolve to summary
+    setTimeout(() => {
+      const parts: string[] = []
+      if (launching  > 0) parts.push(`${launching} launched`)
+      if (navigating > 0) parts.push(`${navigating} navigated`)
+      if (skipping   > 0) parts.push(`${skipping} skipped`)
+      toast.success(parts.join(' · '), { id })
+      setApplyLoading(false)
+    }, 700)
+
+    setApplyLoading(true)
   }
 
   const applyProxyImport = (): void => {
@@ -358,8 +387,10 @@ export default function ConfigPanel({
             Copy IPs
           </Button>
 
-          <Button size="xs" onClick={handleApplyAll} className="shrink-0">
-            Apply All to Grid
+          <Button size="xs" onClick={handleApplyAll} disabled={applyLoading} className="shrink-0 min-w-[110px]">
+            {applyLoading
+              ? <><span className="inline-block h-3 w-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin mr-1" />Applying…</>
+              : 'Apply All to Grid'}
           </Button>
         </div>
 
