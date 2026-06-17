@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,6 +19,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { parseProxyLine } from '../../shared/proxyParser'
+import { useCellOverlay } from './hooks/useCellOverlay'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import type {
   CellStatus, CellInfo, CellNavStatePayload, CellProxyVerifiedPayload, ProxyConfig,
@@ -112,6 +113,10 @@ export default function ConfigPanel({
     setUrlValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
   }, [totalSlots])
 
+  const overlayProxy  = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
+  const overlayUrl    = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
+  const overlayEcho   = useCellOverlay()
+
   const cellMap = new Map(cells.map(c => [c.slotIndex, c]))
   const isLive = (i: number): boolean => cellMap.get(i)?.state === 'live'
 
@@ -196,11 +201,11 @@ export default function ConfigPanel({
     <TooltipProvider delayDuration={400}>
       <div className="flex h-full flex-col bg-card border-b border-border overflow-hidden">
 
-        {/* ── Toolbar ──────────────────────────────────────────── */}
-        <div className="flex items-center gap-2 px-3 py-1.5 shrink-0 border-b border-border/50">
+        {/* ── Single combined toolbar + filter row ─────────────── */}
+        <div className="flex items-center gap-1.5 px-3 py-1 shrink-0 border-b border-border/50 bg-card/80">
 
           {/* Import Proxies */}
-          <Popover onOpenChange={open => { if (open) setImportProxyText(proxyValues.join('\n')) }}>
+          <Popover onOpenChange={overlayProxy}>
             <PopoverTrigger asChild>
               <Button variant="outline" size="xs">
                 Proxies <ChevronDown className="h-3 w-3" />
@@ -220,7 +225,7 @@ export default function ConfigPanel({
           </Popover>
 
           {/* Import URLs */}
-          <Popover onOpenChange={open => { if (open) setImportUrlText(urlValues.join('\n')) }}>
+          <Popover onOpenChange={overlayUrl}>
             <PopoverTrigger asChild>
               <Button variant="outline" size="xs">
                 URLs <ChevronDown className="h-3 w-3" />
@@ -239,41 +244,57 @@ export default function ConfigPanel({
             </PopoverContent>
           </Popover>
 
-          <Separator orientation="vertical" className="h-5" />
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-          {/* IP Echo URL */}
-          <Label className="text-xs text-muted-foreground shrink-0">IP Echo</Label>
-          <Input value={ipEchoUrl} onChange={e => handleIpEchoChange(e.target.value)}
-            className="h-6 w-48 text-xs" title="URL used to verify proxy exit IPs — must return JSON with an 'ip' field" />
-
-          <div className="flex-1" />
-
-          {/* Stats */}
-          {validCount > 0 && (
-            <span className="text-[11px] text-muted-foreground">
-              <span className="text-[hsl(var(--success))]">{validCount} valid</span>
-              {invalidCount > 0 && <span className="text-destructive"> · {invalidCount} invalid</span>}
-            </span>
-          )}
-
-          <Button size="sm" onClick={handleApplyAll} className="px-6 h-7 text-xs">
-            Apply All to Grid
-          </Button>
-        </div>
-
-        {/* ── Filter row ────────────────────────────────────────── */}
-        <div className="flex items-center gap-2 px-3 py-1 shrink-0 border-b border-border/30 bg-muted/20 text-xs">
-          <span className="text-muted-foreground/60">Filter:</span>
+          {/* Filters */}
+          <span className="text-[10px] text-muted-foreground/50 shrink-0">Filter:</span>
           <FilterSelect value={filterProxyStatus} options={uniqueProxyStatuses} onChange={setFilterProxyStatus} placeholder="Proxy Status" />
           <FilterSelect value={filterBrowserStatus} options={uniqueBrowserStatuses} onChange={setFilterBrowserStatus} placeholder="Browser" />
-          <FilterSelect value={filterUrl} options={uniqueUrls} onChange={setFilterUrl} placeholder="URL" maxLen={36} />
+          <FilterSelect value={filterUrl} options={uniqueUrls} onChange={setFilterUrl} placeholder="URL" maxLen={32} />
           {(filterProxyStatus !== 'all' || filterBrowserStatus !== 'all' || filterUrl !== 'all') && (
             <button onClick={() => { setFilterProxyStatus('all'); setFilterBrowserStatus('all'); setFilterUrl('all') }}
-              className="text-muted-foreground hover:text-foreground underline text-[11px]">
+              className="text-muted-foreground/60 hover:text-foreground underline text-[10px] shrink-0">
               clear
             </button>
           )}
-          <span className="ml-auto text-muted-foreground/50 text-[10px]">{tableRows.length}/{totalSlots}</span>
+
+          <div className="flex-1" />
+
+          {/* Row count */}
+          <span className="text-[10px] text-muted-foreground/40 tabular-nums shrink-0">{tableRows.length}/{totalSlots}</span>
+
+          {/* Proxy count */}
+          {validCount > 0 && (
+            <span className="text-[10px] shrink-0">
+              <span className="text-[hsl(var(--success))]">{validCount}✓</span>
+              {invalidCount > 0 && <span className="text-destructive"> {invalidCount}✗</span>}
+            </span>
+          )}
+
+          {/* IP Echo settings — tucked in a small popover to save space */}
+          <Popover onOpenChange={overlayEcho}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="iconXs" title="IP Echo URL settings">
+                <Settings2 className="h-3 w-3 text-muted-foreground/50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 p-3" align="end">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">IP Echo URL</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Fetched through each cell's proxy to verify the exit IP.<br/>
+                  Must return JSON with an <code className="text-[10px] bg-muted px-1 rounded">ip</code> field.
+                </p>
+                <Input value={ipEchoUrl} onChange={e => handleIpEchoChange(e.target.value)} className="h-7 text-xs" />
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
+
+          <Button size="xs" onClick={handleApplyAll} className="shrink-0">
+            Apply All to Grid
+          </Button>
         </div>
 
         {/* ── Table ─────────────────────────────────────────────── */}
@@ -309,7 +330,7 @@ export default function ConfigPanel({
                   <TableRow key={i}
                     onMouseEnter={() => onHoverSlot(i)}
                     onMouseLeave={() => onHoverSlot(null)}
-                    className={cn('text-[11px] h-8 transition-colors', isHovered && 'bg-[hsl(var(--ring))]/10 outline outline-1 outline-[hsl(var(--ring))]/25')}
+                    className={cn('text-[11px] h-8 transition-colors', isHovered && 'bg-cyan-400/10 outline outline-1 outline-cyan-400/40')}
                   >
                     {/* # */}
                     <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>

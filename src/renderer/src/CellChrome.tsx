@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   ChevronLeft, ChevronRight, RotateCcw, X, ChevronDown,
-  RefreshCw, CheckCircle2, Wifi, WifiOff,
+  RefreshCw, CheckCircle2, Wifi, ShieldOff,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { useCellOverlay } from './hooks/useCellOverlay'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, ReloadMode } from '../../shared/types'
 
@@ -22,6 +23,7 @@ interface Props {
 export default function CellChrome({ slotIndex, navState, proxyVerified }: Props): JSX.Element {
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
+  const overlayDropdown = useCellOverlay()
 
   useEffect(() => {
     if (!focused && navState?.url !== undefined) setUrlInput(navState.url)
@@ -36,8 +38,10 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
   const reload = (mode: ReloadMode): void => window.panoptly.cell.reload(slotIndex, mode)
 
   const isDead = proxyVerified?.dead === true
-  const ipLabel = proxyVerified
-    ? (isDead ? 'Unreachable' : [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · '))
+  // For dead proxies we show only the icon (no text) — "Unreachable" was too wide
+  const ipLabel = proxyVerified && !isDead
+    ? [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')
+    : proxyVerified ? null   // dead: icon-only
     : '…'
 
   return (
@@ -66,7 +70,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
         </Tip>
 
         {/* Reload dropdown */}
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={overlayDropdown}>
           <Tip content="Reload">
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="iconXs">
@@ -94,21 +98,26 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
           placeholder="URL"
         />
 
-        {/* IP / geo badge */}
+        {/* IP / geo badge — dead proxy shows ShieldOff icon only (no text, saves space) */}
         <Tip content={
           proxyVerified
             ? isDead
-              ? 'Proxy verification failed — proxy may be unreachable, have wrong credentials, or block the verification endpoint.'
+              ? 'Proxy unreachable — verification failed. The proxy may be down, have wrong credentials, or block the IP-echo endpoint.'
               : `Exit IP: ${proxyVerified.ip}\nLocation: ${proxyVerified.geo}`
             : 'Verifying proxy…'
         }>
           <span className={cn(
-            'flex items-center gap-1 text-[10px] max-w-[90px] truncate shrink-0 cursor-default',
-            isDead ? 'text-destructive font-semibold' : proxyVerified ? 'text-[hsl(var(--success))]' : 'text-muted-foreground',
+            'flex items-center gap-1 shrink-0 cursor-default',
+            isDead
+              ? 'text-destructive'
+              : proxyVerified ? 'text-[hsl(var(--success))] text-[10px] max-w-[88px] truncate'
+              : 'text-muted-foreground text-[10px]',
           )}>
-            {proxyVerified
-              ? isDead ? <WifiOff className="h-2.5 w-2.5 shrink-0" /> : <Wifi className="h-2.5 w-2.5 shrink-0" />
-              : null}
+            {isDead
+              ? <ShieldOff className="h-3 w-3 shrink-0" />
+              : proxyVerified
+                ? <Wifi className="h-2.5 w-2.5 shrink-0" />
+                : null}
             {ipLabel}
           </span>
         </Tip>
@@ -121,7 +130,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
         </Tip>
 
         {/* Relaunch dropdown */}
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={overlayDropdown}>
           <Tip content="Relaunch options">
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="iconXs">

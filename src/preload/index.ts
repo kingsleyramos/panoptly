@@ -16,6 +16,9 @@ const api = {
 
   getGridState: (): Promise<GridStatePayload> => ipcRenderer.invoke(IPC.GET_GRID_STATE),
   openHelp: (): Promise<void> => ipcRenderer.invoke(IPC.OPEN_HELP),
+  // Call before opening any React popover/dropdown so cells don't render on top
+  hideCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_HIDE),
+  showCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_SHOW),
 
   cell: {
     launch: (slotIndex: number, proxyLine: string, url: string, reuseSession = false): Promise<CellLaunchResult> =>

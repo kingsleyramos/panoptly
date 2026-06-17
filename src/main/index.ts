@@ -404,44 +404,53 @@ Use it to test websites across many proxy exit IPs simultaneously.</p>
 <ol>
   <li>Set <b>Rows</b> and <b>Cols</b> in the toolbar to size your grid.</li>
   <li>Type a URL in the toolbar URL field (e.g. <code>https://example.com</code>).</li>
-  <li>Click <b>⚡ Launch All</b> to open that URL in every cell.</li>
-  <li>Or open <b>☰ Config</b> → paste proxies via <b>Proxies ▾</b>, set a URL, click <b>Apply All to Grid</b>.</li>
+  <li>Click the <b>Quick Launch</b> button (lightning bolt icon) to open that URL in every cell.</li>
+  <li>Or click the grid icon button to open the Config panel → use <b>Proxies ▾</b> / <b>URLs ▾</b> to import, then <b>Apply All to Grid</b>.</li>
 </ol>
 
-<h2>Toolbar</h2>
+<h2>Toolbar (left → right)</h2>
 <div class="row"><span class="label">Rows / Cols</span><span>Grid dimensions. Change and press Enter to resize instantly. Shrinking parks excess cells; growing remounts them.</span></div>
-<div class="row"><span class="label">Proxy field</span><span>Single proxy for ⚡ Launch All. Formats: <code>user:pass@host:port</code> · <code>host:port:user:pass</code> · <code>host:port</code></span></div>
-<div class="row"><span class="label">URL field</span><span>URL to load when using ⚡ Launch All.</span></div>
-<div class="row"><span class="label">⚡ Launch All</span><span>Proxy provided → launch/relaunch every slot with that proxy. No proxy → navigate live cells; launch empty cells with direct connection.</span></div>
-<div class="row"><span class="label">📱 Mobile</span><span>Toggles mobile emulation: iPhone user-agent + 390×844 viewport. Green = enabled.</span></div>
-<div class="row"><span class="label">💾 Save / 📂 Load</span><span>Save/load grid layout, proxies, and URLs as a JSON file. On load, cells return as parked/dormant.</span></div>
-<div class="row"><span class="label">☰ Config</span><span>Opens/closes the configuration panel.</span></div>
-<div class="row"><span class="label">⚙ Settings</span><span>Configure advanced options like the IP Echo URL.</span></div>
+<div class="row"><span class="label">Proxy field</span><span>Single proxy line for Quick Launch. Formats: <code>user:pass@host:port</code> · <code>host:port:user:pass</code> · <code>host:port</code></span></div>
+<div class="row"><span class="label">URL field</span><span>URL to load when using Quick Launch.</span></div>
+<div class="row"><span class="label">⚡ Quick Launch</span><span>Proxy filled → launch/relaunch every slot with that proxy. No proxy → navigate live cells; launch empty cells directly.</span></div>
+<div class="row"><span class="label">Mobile (phone icon)</span><span>Toggles mobile emulation: iPhone user-agent + 390×844 viewport. Turns green when enabled.</span></div>
+<div class="row"><span class="label">Save (disk icon)</span><span>Save grid layout, proxies, and URLs to a JSON file.</span></div>
+<div class="row"><span class="label">Load (folder icon)</span><span>Load a saved session — cells return as parked/dormant for you to activate.</span></div>
+<div class="row"><span class="label">Grid icon button</span><span>Opens/closes the Config panel below the toolbar.</span></div>
+<div class="row"><span class="label">? (circle) icon</span><span>Opens this user guide. Also available via Help menu or F1.</span></div>
 
-<h2>Config Panel (☰ Config)</h2>
-<p>Click <b>Proxies ▾</b> or <b>URLs ▾</b> to import a list (one per line; line 0 = slot 0).
-Click <b>Apply All to Grid</b> to fan everything out.</p>
+<h2>Config Panel</h2>
+<p>Open with the grid icon button in the toolbar. The panel is <b>resizable</b> — drag the handle at the bottom edge to adjust height.</p>
+<p>The single toolbar row contains:</p>
+<ul>
+  <li><b>Proxies ▾</b> — Opens a numbered import list. Paste proxies one per line; line 0 → slot 0.</li>
+  <li><b>URLs ▾</b> — Same but for URLs.</li>
+  <li><b>Filter dropdowns</b> — Filter the table by Proxy Status, Browser status, or URL.</li>
+  <li><b>Gear icon (⚙)</b> — Opens IP Echo URL settings.</li>
+  <li><b>Apply All to Grid</b> — Fans every configured proxy + URL out to the matching slot.</li>
+</ul>
 <p>The table always shows <b>every grid slot</b>:</p>
 <ul>
-  <li><b>#</b> — Slot index (0-based).</li>
-  <li><b>Proxy</b> — Editable. Press Enter to relaunch the cell with the new proxy.</li>
+  <li><b>#</b> — Slot index (0-based). Click header to sort.</li>
+  <li><b>Proxy</b> — Editable inline. Press Enter to relaunch the cell with the new proxy.</li>
   <li><b>IP / Geo</b> — Verified exit IP and location (City, Region, Country).</li>
   <li><b>Proxy Status</b> — <span class="green">● Verified</span> · <span class="red">● Unreachable</span> (hover for reason) · <span class="amber">● Checking…</span></li>
-  <li><b>URL</b> — Editable. Press Enter to navigate the live cell immediately.</li>
+  <li><b>URL</b> — Editable inline. Press Enter to navigate the live cell immediately.</li>
   <li><b>Browser</b> — <span class="green">● live</span> · <span class="amber">● loading</span> · <span class="red">● error</span> · empty</li>
-  <li><b>Quick Actions</b> — ← → ⟳ ✕ for live cells; <b>+ Launch</b> for empty slots.</li>
+  <li><b>Actions</b> — Back / Forward / Reload / Close icons for live cells; Launch button for empty slots.</li>
 </ul>
-<p><b>Hover highlight:</b> hover a table row → matching cell gets a cyan border, and vice versa.</p>
+<p><b>Hover highlight:</b> hover a table row → the matching browser cell gets a <span style="color:#22d3ee">cyan</span> border, and vice versa.</p>
 
 <h2>Per-Cell Browser Chrome</h2>
+<p>Each live cell has a compact strip at the top (32 px):</p>
 <ul>
-  <li><b>← →</b> Back / Forward navigation.</li>
-  <li><b>⟳ ▾</b> Reload. Click ▾ for: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
-  <li><b>URL bar</b> Current page URL — edit and press Enter to navigate.</li>
-  <li><b>IP badge</b> Verified proxy exit IP. <b>✗ Unreachable</b> = verification failed.</li>
-  <li><b>✓</b> Re-run proxy verification for this cell.</li>
-  <li><b>↺ ▾</b> Relaunch: <i>Fresh session</i> (clean, no cookies) or <i>Reuse session</i> (keeps cookies).</li>
-  <li><b>✕</b> Close the cell completely (destroys session).</li>
+  <li><b>Left/Right chevron icons</b> — Back and Forward navigation.</li>
+  <li><b>Rotate icon</b> — Reload. The icon also acts as a dropdown — click the chevron-down next to it for: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
+  <li><b>URL bar</b> — Shows current page URL. Edit and press Enter to navigate.</li>
+  <li><b>WiFi / WiFi-off icon + IP text</b> — Verified proxy exit IP. WiFi-off + "Unreachable" = verification failed (hover for reason).</li>
+  <li><b>Check-circle icon</b> — Re-run proxy verification for this cell.</li>
+  <li><b>Refresh icon</b> — Relaunch dropdown: <i>Fresh session</i> (clean, no cookies) or <i>Reuse session</i> (keeps cookies).</li>
+  <li><b>X icon</b> — Close the cell completely (destroys session).</li>
 </ul>
 
 <h2>Proxy Formats</h2>
@@ -453,16 +462,17 @@ host:port                (unauthenticated / direct)</pre>
 <h2>Proxy Verification</h2>
 <p>On launch, each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its own
 proxy session to confirm the proxy works and reveal its exit IP. Results appear in the cell chrome and Config
-table. Click <b>✓</b> to re-verify manually. Change the IP Echo URL in <b>⚙ Settings</b>.</p>
+table. Click the <b>check-circle icon</b> in the cell chrome to re-verify manually. Change the IP Echo URL via the
+<b>gear icon (⚙)</b> in the Config panel toolbar.</p>
 
 <h2>Parked Cells</h2>
 <p>When the grid shrinks, excess cells are <b>parked</b> — session preserved, browser suspended.
-A tray at the bottom lists parked cells: <b>↩ Remount</b> restores a cell, <b>✕ Destroy</b> removes it permanently.
+A tray at the bottom lists parked cells: the <b>Remount</b> button (rotate icon) restores a cell; the <b>X button</b> removes it permanently.
 Growing the grid back auto-remounts parked cells at their original slots.</p>
 
 <h2>Save / Load Sessions</h2>
-<p><b>💾 Save</b> writes a <code>.json</code> file: grid layout + proxies + URLs. Parked cells are included (non-lossy).
-<b>📂 Load</b> restores a session — all cells come back as parked/dormant for you to activate.
+<p>The <b>Save</b> button (disk icon) writes a <code>.json</code> file: grid layout + proxies + URLs. Parked cells are included (non-lossy).
+The <b>Load</b> button (folder icon) restores a session — all cells come back as parked/dormant for you to activate.
 Default location: <code>%APPDATA%\\Panoptly\\sessions\\</code></p>
 
 <footer>Panoptly v0.1.0 · Close this window when done.</footer>
@@ -527,6 +537,24 @@ function createWindow(): void {
 
 ipcMain.handle(IPC.PING, () => 'pong from main')
 ipcMain.handle(IPC.OPEN_HELP, () => openHelpWindow())
+
+// WebContentsViews always composite above the renderer; temporarily remove them
+// so React popovers/dropdowns can be seen, then restore with correct bounds.
+ipcMain.handle(IPC.CELLS_HIDE, (): void => {
+  if (!mainWindow) return
+  for (const cell of activeCells.values()) {
+    mainWindow.contentView.removeChildView(cell.view)
+  }
+})
+
+ipcMain.handle(IPC.CELLS_SHOW, (): void => {
+  if (!mainWindow) return
+  for (const cell of activeCells.values()) {
+    const bounds = getCellViewBounds(cell.slotIndex)
+    if (bounds) cell.view.setBounds(bounds)
+    mainWindow.contentView.addChildView(cell.view)
+  }
+})
 // Renderer calls this on mount so it gets current state even if it missed the
 // did-finish-load push (which fires before React effects register listeners).
 ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState())

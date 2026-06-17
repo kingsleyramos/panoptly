@@ -320,7 +320,7 @@ export default function App(): JSX.Element {
                 className={cn(
                   'flex flex-col bg-[#0d0d1a] box-border transition-[border-color]',
                   isHovered
-                    ? 'border-2 border-[hsl(var(--ring))] shadow-[inset_0_0_0_1px_hsl(var(--ring))] z-[2]'
+                    ? 'border-2 border-cyan-400 shadow-[inset_0_0_0_1px_rgb(34_211_238)] z-[2]'
                     : 'border border-[#1a1a2c] z-[1]',
                 )}
               >
