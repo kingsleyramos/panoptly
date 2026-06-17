@@ -1315,9 +1315,7 @@ export default function App(): JSX.Element {
 
 function Kbd({k}: {k: string}): JSX.Element {
     return (
-        <span className='ml-auto text-[11px] opacity-30 font-mono pl-4 shrink-0'>
-            {k}
-        </span>
+        <span className='ml-auto pl-6 text-[12px] opacity-50 shrink-0'>{k}</span>
     );
 }
 
@@ -1331,9 +1329,7 @@ function Tip({
     return (
         <Tooltip>
             <TooltipTrigger asChild>{children}</TooltipTrigger>
-            <TooltipContent className='text-xs max-w-52 leading-relaxed'>
-                {content}
-            </TooltipContent>
+            <TooltipContent className='max-w-56'>{content}</TooltipContent>
         </Tooltip>
     );
 }

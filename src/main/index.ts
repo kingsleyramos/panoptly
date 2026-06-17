@@ -813,13 +813,56 @@ function createWindow(): void {
                 {
                     label: 'Export',
                     submenu: [
-                        {label: 'Export CSV (all rows)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'csv-all')},
-                        {label: 'Export CSV (live only)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'csv-live')},
-                        {label: 'Export TSV (all rows)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'tsv-all')},
-                        {label: 'Export JSON (all rows)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'json-all')},
+                        {
+                            label: 'Export CSV (all rows)',
+                            click: () =>
+                                mainWindow?.webContents.send(
+                                    IPC.TRIGGER_EXPORT,
+                                    'csv-all',
+                                ),
+                        },
+                        {
+                            label: 'Export CSV (live only)',
+                            click: () =>
+                                mainWindow?.webContents.send(
+                                    IPC.TRIGGER_EXPORT,
+                                    'csv-live',
+                                ),
+                        },
+                        {
+                            label: 'Export TSV (all rows)',
+                            click: () =>
+                                mainWindow?.webContents.send(
+                                    IPC.TRIGGER_EXPORT,
+                                    'tsv-all',
+                                ),
+                        },
+                        {
+                            label: 'Export JSON (all rows)',
+                            click: () =>
+                                mainWindow?.webContents.send(
+                                    IPC.TRIGGER_EXPORT,
+                                    'json-all',
+                                ),
+                        },
                         {type: 'separator'},
-                        {label: 'Copy IPs to Clipboard', accelerator: 'CmdOrCtrl+Shift+I', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'copy-ips')},
-                        {label: 'Copy as TSV (for spreadsheet)', click: () => mainWindow?.webContents.send(IPC.TRIGGER_EXPORT, 'copy-tsv')},
+                        {
+                            label: 'Copy IPs to Clipboard',
+                            accelerator: 'CmdOrCtrl+Shift+I',
+                            click: () =>
+                                mainWindow?.webContents.send(
+                                    IPC.TRIGGER_EXPORT,
+                                    'copy-ips',
+                                ),
+                        },
+                        {
+                            label: 'Copy as TSV (for spreadsheet)',
+                            click: () =>
+                                mainWindow?.webContents.send(
+                                    IPC.TRIGGER_EXPORT,
+                                    'copy-tsv',
+                                ),
+                        },
                     ],
                 },
                 {type: 'separator'},
@@ -831,7 +874,7 @@ function createWindow(): void {
             submenu: [
                 {
                     label: 'Settings…',
-                    accelerator: 'CmdOrCtrl+,',
+                    accelerator: 'CmdOrCtrl+',
                     click: () => {
                         mainWindow?.webContents.send(IPC.OPEN_SETTINGS);
                     },

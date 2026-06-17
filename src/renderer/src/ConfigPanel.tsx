@@ -18,7 +18,6 @@ import {
     AlertTriangle,
     Volume2,
     VolumeX,
-    RefreshCcw,
     MoreHorizontal,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -556,6 +555,65 @@ export default function ConfigPanel({
         onRegisterExport?.(handleTriggerExport);
         return () => onRegisterExport?.(null);
     }, [handleTriggerExport, onRegisterExport]);
+
+    // ── Automatic proxy re-verification ───────────────────────────────────────
+    // Tracks the last time verify() was called per slot (from this polling loop).
+    // Initialised/updated whenever a proxyVerified result arrives so we don't
+    // double-fire immediately after a cell launches and runs its own verification.
+    const lastVerifyTimeRef = useRef<Map<number, number>>(new Map());
+
+    // Stamp the clock whenever any proxyVerified result comes in
+    useEffect(() => {
+        const now = Date.now();
+        for (const [slot] of proxyVerified) {
+            if (!lastVerifyTimeRef.current.has(slot)) {
+                lastVerifyTimeRef.current.set(slot, now);
+            }
+        }
+    }, [proxyVerified]);
+
+    // Poll every 15 s; re-verify dead proxies every 30 s, healthy every 3 min
+    const POLL_MS         = 15_000;
+    const RETRY_DEAD_MS   = 30_000;
+    const RECHECK_OK_MS   = 3 * 60_000;
+
+    useEffect(() => {
+        const tick = (): void => {
+            const now = Date.now();
+            for (const row of allRowsRef.current) {
+                if (!row.live || !row.rawProxy.trim()) continue;
+                if (row.proxyStatusKey === 'checking') continue;
+
+                const elapsed = now - (lastVerifyTimeRef.current.get(row.i) ?? 0);
+                const isDead  = row.proxyStatusKey === 'unreachable';
+                const isOk    = row.proxyStatusKey === 'verified';
+
+                if ((isDead && elapsed >= RETRY_DEAD_MS) || (isOk && elapsed >= RECHECK_OK_MS)) {
+                    window.panoptly.cell.verify(row.i);
+                    lastVerifyTimeRef.current.set(row.i, now);
+                }
+            }
+        };
+        const id = setInterval(tick, POLL_MS);
+        return () => clearInterval(id);
+    }, []); // stable — reads from allRowsRef
+
+    // Debounce re-verify when proxy text changes while cell is live
+    const debounceVerifyRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+
+    const scheduleVerify = useCallback((slotIndex: number): void => {
+        const existing = debounceVerifyRef.current.get(slotIndex);
+        if (existing) clearTimeout(existing);
+        const id = setTimeout(() => {
+            debounceVerifyRef.current.delete(slotIndex);
+            const row = allRowsRef.current.find((r) => r.i === slotIndex);
+            if (row?.live && row.rawProxy.trim()) {
+                window.panoptly.cell.verify(slotIndex);
+                lastVerifyTimeRef.current.set(slotIndex, Date.now());
+            }
+        }, 1500);
+        debounceVerifyRef.current.set(slotIndex, id);
+    }, []);
 
     const uniqueProxyStatuses = useMemo(
         () => [...new Set(allRows.map((r) => r.proxyStatusKey))],
@@ -1281,23 +1339,16 @@ export default function ConfigPanel({
                                                         <TooltipTrigger asChild>
                                                             <Input
                                                                 value={rawProxy}
-                                                                onChange={(e) =>
+                                                                onChange={(e) => {
                                                                     setProxyValues(
-                                                                        (
-                                                                            prev,
-                                                                        ) => {
-                                                                            const n =
-                                                                                [
-                                                                                    ...prev,
-                                                                                ];
-                                                                            n[
-                                                                                i
-                                                                            ] =
-                                                                                e.target.value;
+                                                                        (prev) => {
+                                                                            const n = [...prev];
+                                                                            n[i] = e.target.value;
                                                                             return n;
                                                                         },
-                                                                    )
-                                                                }
+                                                                    );
+                                                                    scheduleVerify(i);
+                                                                }}
                                                                 onKeyDown={(
                                                                     e,
                                                                 ) =>
@@ -1319,7 +1370,7 @@ export default function ConfigPanel({
                                                         </TooltipTrigger>
                                                         {parsedProxy &&
                                                             !proxyValid && (
-                                                                <TooltipContent className='text-xs max-w-56 leading-relaxed'>
+                                                                <TooltipContent className='max-w-56'>
                                                                     Invalid
                                                                     proxy
                                                                     format.
@@ -1365,10 +1416,10 @@ export default function ConfigPanel({
                                                         </button>
                                                     </TooltipTrigger>
                                                     {v && !v.dead && (
-                                                        <TooltipContent className='text-xs leading-relaxed'>
+                                                        <TooltipContent>
                                                             IP: {v.ip} · {v.geo}
                                                             <br />
-                                                            <span className='text-muted-foreground'>
+                                                            <span className='opacity-60'>
                                                                 Click to copy IP
                                                             </span>
                                                         </TooltipContent>
@@ -1376,14 +1427,14 @@ export default function ConfigPanel({
                                                 </Tooltip>
                                             </TableCell>
 
-                                            {/* Proxy Status + re-verify button */}
+                                            {/* Proxy Status */}
                                             <TableCell className='py-0 overflow-hidden'>
                                                 <div className='flex items-center gap-1'>
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
                                                             <span
                                                                 className={cn(
-                                                                    'text-s font-semibold cursor-default',
+                                                                    'text-xs font-semibold cursor-default whitespace-nowrap',
                                                                     hasProxy &&
                                                                         v?.dead
                                                                         ? 'text-destructive'
@@ -1404,36 +1455,12 @@ export default function ConfigPanel({
                                                         {failTooltip && (
                                                             <TooltipContent
                                                                 side='top'
-                                                                className='text-xs max-w-64 leading-relaxed'
+                                                                className='max-w-64'
                                                             >
                                                                 {failTooltip}
                                                             </TooltipContent>
                                                         )}
                                                     </Tooltip>
-                                                    {live && (
-                                                        <Tooltip>
-                                                            <TooltipTrigger
-                                                                asChild
-                                                            >
-                                                                <button
-                                                                    onClick={() =>
-                                                                        window.panoptly.cell.verify(
-                                                                            i,
-                                                                        )
-                                                                    }
-                                                                    className='flex items-center justify-center h-6 w-6 rounded hover:bg-accent text-muted-foreground/50 hover:text-primary transition-colors'
-                                                                >
-                                                                    <RefreshCcw className='h-3.5 w-3.5' />
-                                                                </button>
-                                                            </TooltipTrigger>
-                                                            <TooltipContent
-                                                                side='top'
-                                                                className='text-xs leading-relaxed'
-                                                            >
-                                                                Re-verify proxy
-                                                            </TooltipContent>
-                                                        </Tooltip>
-                                                    )}
                                                 </div>
                                             </TableCell>
 

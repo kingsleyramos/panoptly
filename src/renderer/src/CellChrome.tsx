@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
-  ChevronLeft, ChevronRight, RotateCcw, X, ChevronDown,
+  ChevronLeft, ChevronRight, RotateCcw, X,
   RefreshCw, Wifi, ShieldOff, Volume2, VolumeX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
@@ -43,152 +42,138 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
   }
 
   const isDead = proxyVerified?.dead === true
-  // Dead: show short error label instead of "Unreachable" — more specific
   const ipLabel = proxyVerified && !isDead
     ? [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')
-    : proxyVerified ? getProxyErrorLabel(proxyVerified)  // e.g. "Auth failed", "Timed out"
+    : proxyVerified ? getProxyErrorLabel(proxyVerified)
     : '…'
 
-  // side="top" on all TooltipContent so they appear above the cell chrome,
-  // not into the WebContentsView viewport area below which is a native overlay.
+  const proxyTitle = proxyVerified
+    ? isDead
+      ? getProxyErrorMessage(proxyVerified)
+      : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
+    : 'Verifying proxy…'
+
   return (
-    <TooltipProvider delayDuration={700}>
-      <div
-        style={{ height: CELL_CHROME_HEIGHT }}
-        className={cn(
-          'flex items-center gap-1 px-1.5 shrink-0 border-b',
-          isDead ? 'bg-destructive/8 border-destructive/20' : muted ? 'bg-amber-500/5 border-border/60' : 'bg-card/80 border-border/60',
-        )}
+    <div
+      style={{ height: CELL_CHROME_HEIGHT }}
+      className={cn(
+        'flex items-center gap-1 px-1.5 shrink-0 border-b',
+        isDead ? 'bg-destructive/8 border-destructive/20' : muted ? 'bg-amber-500/5 border-border/60' : 'bg-card/80 border-border/60',
+      )}
+    >
+      {/* Back */}
+      <Button
+        variant="ghost" size="iconXs"
+        title="Back"
+        disabled={!navState?.canGoBack}
+        onClick={() => window.panoptly.cell.navigateBack(slotIndex)}
       >
-        {/* Back */}
-        <Tip content="Back">
-          <Button variant="ghost" size="iconXs" disabled={!navState?.canGoBack}
-            onClick={() => window.panoptly.cell.navigateBack(slotIndex)}>
-            <ChevronLeft className="h-3 w-3" />
+        <ChevronLeft className="h-3 w-3" />
+      </Button>
+
+      {/* Forward */}
+      <Button
+        variant="ghost" size="iconXs"
+        title="Forward"
+        disabled={!navState?.canGoForward}
+        onClick={() => window.panoptly.cell.navigateForward(slotIndex)}
+      >
+        <ChevronRight className="h-3 w-3" />
+      </Button>
+
+      {/* Reload / Stop dropdown */}
+      <DropdownMenu onOpenChange={overlayDropdown}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="iconXs" title={navState?.isLoading ? 'Stop' : 'Reload'}>
+            {navState?.isLoading ? <X className="h-3 w-3" /> : <RotateCcw className="h-3 w-3" />}
           </Button>
-        </Tip>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-52">
+          <DropdownMenuItem onClick={() => reload('normal')}>Reload</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-        {/* Forward */}
-        <Tip content="Forward">
-          <Button variant="ghost" size="iconXs" disabled={!navState?.canGoForward}
-            onClick={() => window.panoptly.cell.navigateForward(slotIndex)}>
-            <ChevronRight className="h-3 w-3" />
+      {/* URL bar */}
+      <Input
+        value={urlInput}
+        onChange={e => setUrlInput(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
+        onKeyDown={e => { if (e.key === 'Enter') commitUrl() }}
+        className="h-6 flex-1 min-w-0 text-[11px] px-2.5 bg-input/70 border-border/60 rounded-sm focus-visible:ring-0 focus-visible:border-primary/70"
+        placeholder="URL"
+      />
+
+      {/* IP / geo badge — click to copy IP; shows "—" when no proxy configured */}
+      {!hasProxy ? (
+        <span className='text-[11px] text-muted-foreground/40 px-1 shrink-0 select-none'>—</span>
+      ) : (
+        <button
+          title={proxyTitle}
+          onClick={() => {
+            if (!proxyVerified || isDead) return
+            navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+          }}
+          className={cn(
+            'flex items-center gap-1 shrink-0 rounded-sm px-1 transition-colors',
+            isDead
+              ? 'text-destructive cursor-default'
+              : proxyVerified
+                ? 'text-[hsl(var(--success))] text-[11px] max-w-[96px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
+                : 'text-muted-foreground text-[11px] cursor-default',
+          )}
+        >
+          {isDead
+            ? <ShieldOff className="h-3 w-3 shrink-0" />
+            : proxyVerified
+              ? <Wifi className="h-2.5 w-2.5 shrink-0" />
+              : null}
+          {!isDead && ipLabel}
+        </button>
+      )}
+
+      {/* Mute / unmute */}
+      <Button
+        variant="ghost" size="iconXs"
+        title={muted ? 'Unmute this cell' : 'Mute this cell'}
+        aria-label={muted ? 'Unmute this cell' : 'Mute this cell'}
+        className={muted ? 'text-amber-400 hover:text-amber-300' : ''}
+        onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
+      >
+        {muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+      </Button>
+
+      {/* Relaunch dropdown */}
+      <DropdownMenu onOpenChange={overlayDropdown}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="iconXs" title="Relaunch options">
+            <RefreshCw className="h-2.5 w-2.5" />
           </Button>
-        </Tip>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
+            Fresh session (clean)
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
+            Reuse session (keep cookies)
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-        {/* Reload dropdown */}
-        <DropdownMenu onOpenChange={overlayDropdown}>
-          <Tip content="Reload">
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="iconXs">
-                {navState?.isLoading ? <X className="h-3 w-3" /> : <RotateCcw className="h-3 w-3" />}
-              </Button>
-            </DropdownMenuTrigger>
-          </Tip>
-          <DropdownMenuContent align="start" className="w-52 text-xs">
-            <DropdownMenuItem onClick={() => reload('normal')}>Reload</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* URL bar */}
-        <Input
-          value={urlInput}
-          onChange={e => setUrlInput(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
-          onKeyDown={e => { if (e.key === 'Enter') commitUrl() }}
-          className="h-6 flex-1 min-w-0 text-[11px] px-2.5 bg-input/70 border-border/60 rounded-sm focus-visible:ring-0 focus-visible:border-primary/70"
-          placeholder="URL"
-        />
-
-        {/* IP / geo badge — click to copy IP; shows "—" when no proxy configured */}
-        {!hasProxy ? (
-          <span className='text-[11px] text-muted-foreground/40 px-1 shrink-0 select-none'>—</span>
-        ) : (
-          <Tip content={
-            proxyVerified
-              ? isDead
-                ? getProxyErrorMessage(proxyVerified)
-                : `${proxyVerified.ip} · ${proxyVerified.geo}\nClick to copy IP`
-              : 'Verifying proxy…'
-          }>
-            <button
-              onClick={() => {
-                if (!proxyVerified || isDead) return
-                navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
-              }}
-              className={cn(
-                'flex items-center gap-1 shrink-0 rounded-sm px-1 transition-colors',
-                isDead
-                  ? 'text-destructive cursor-default'
-                  : proxyVerified
-                    ? 'text-[hsl(var(--success))] text-[11px] max-w-[96px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
-                    : 'text-muted-foreground text-[11px] cursor-default',
-              )}
-            >
-              {isDead
-                ? <ShieldOff className="h-3 w-3 shrink-0" />
-                : proxyVerified
-                  ? <Wifi className="h-2.5 w-2.5 shrink-0" />
-                  : null}
-              {!isDead && ipLabel}
-            </button>
-          </Tip>
-        )}
-
-        {/* Mute / unmute this cell */}
-        <Tip content={muted ? 'Unmute this cell' : 'Mute this cell'}>
-          <Button
-            variant="ghost" size="iconXs"
-            aria-label={muted ? 'Unmute this cell' : 'Mute this cell'}
-            className={muted ? 'text-amber-400 hover:text-amber-300' : ''}
-            onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
-          >
-            {muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-          </Button>
-        </Tip>
-
-        {/* Relaunch dropdown */}
-        <DropdownMenu onOpenChange={overlayDropdown}>
-          <Tip content="Relaunch options">
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="iconXs">
-                <RefreshCw className="h-2.5 w-2.5" />
-              </Button>
-            </DropdownMenuTrigger>
-          </Tip>
-          <DropdownMenuContent align="end" className="w-52 text-xs">
-            <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
-              Fresh session (clean)
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
-              Reuse session (keep cookies)
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* Close */}
-        <Tip content="Close cell">
-          <Button variant="ghost" size="iconXs" aria-label="Close cell"
-            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-            onClick={() => window.panoptly.cell.close(slotIndex)}>
-            <X className="h-3 w-3" />
-          </Button>
-        </Tip>
-      </div>
-    </TooltipProvider>
-  )
-}
-
-function Tip({ content, children }: { content: React.ReactNode; children: React.ReactElement }): JSX.Element {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="top" className="text-xs max-w-64 leading-relaxed">{content}</TooltipContent>
-    </Tooltip>
+      {/* Close */}
+      <Button
+        variant="ghost" size="iconXs"
+        title="Close cell"
+        aria-label="Close cell"
+        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+        onClick={() => window.panoptly.cell.close(slotIndex)}
+      >
+        <X className="h-3 w-3" />
+      </Button>
+    </div>
   )
 }
