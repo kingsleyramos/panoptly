@@ -1,15 +1,16 @@
 import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession } from 'electron'
-import type { WebContents } from 'electron'
+import type { WebContents, Session } from 'electron'
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
 import { parseProxyLine } from '../shared/proxyParser'
 import { computeLayout, defaultWeights } from '../shared/layout'
-import { CHROME_HEIGHT, CELL_CHROME_HEIGHT } from '../shared/constants'
+import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, DEFAULT_IP_ECHO_URL } from '../shared/constants'
 import type {
   CellLaunchArgs,
   CellLaunchResult,
   CellStatusUpdatePayload,
   CellNavStatePayload,
+  CellProxyVerifiedPayload,
   CellNavArgs,
   CellReloadArgs,
   CellLoadUrlArgs,
@@ -17,23 +18,23 @@ import type {
   GridStatePayload,
   CellInfo,
   PanelHeightArgs,
+  SetIpEchoUrlArgs,
+  VerifyCellArgs,
 } from '../shared/types'
 
-// Default grid: 15 cols × 2 rows (mobile aspect ratio, §4).
 const DEFAULT_COLS = 15
 const DEFAULT_ROWS = 2
 const DEFAULT_GAP = 4
 
-// ── Grid state ────────────────────────────────────────────────────────────
+// ── State ─────────────────────────────────────────────────────────────────
 
 let gridCols = DEFAULT_COLS
 let gridRows = DEFAULT_ROWS
 let columnWeights = defaultWeights(DEFAULT_COLS)
 let rowWeights = defaultWeights(DEFAULT_ROWS)
 const gap = DEFAULT_GAP
-
-/** Height currently occupied by the config panel drawer (0 = closed). */
 let panelHeight = 0
+let ipEchoUrl = DEFAULT_IP_ECHO_URL
 
 interface ActiveCell {
   view: WebContentsView
@@ -60,16 +61,56 @@ app.on('login', (event, webContents, _details, authInfo, callback) => {
   }
 })
 
+// ── Proxy verification ────────────────────────────────────────────────────
+
+// §4: The verification request goes through the cell's own session so it
+// reflects the actual exit IP of the proxy, not the host machine's IP.
+async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
+  const TIMEOUT_MS = 12000
+
+  let result: CellProxyVerifiedPayload
+  try {
+    const fetchPromise = ses.fetch(ipEchoUrl)
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('verification timeout')), TIMEOUT_MS)
+    )
+    const res = await Promise.race([fetchPromise, timeoutPromise])
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+
+    const data = await res.json() as Record<string, unknown>
+
+    const ip =
+      (data['ip'] as string) ||
+      (data['query'] as string) ||
+      (data['ipAddress'] as string) || ''
+
+    const country =
+      (data['country_code'] as string) ||
+      (data['countryCode'] as string) ||
+      (data['country'] as string) || ''
+
+    const city =
+      (data['city'] as string) ||
+      (data['regionName'] as string) || ''
+
+    const geo = [country, city].filter(Boolean).join(', ')
+
+    result = { slotIndex, ip, geo, dead: false }
+  } catch {
+    result = { slotIndex, ip: '', geo: '', dead: true }
+  }
+
+  mainWindow?.webContents.send(IPC.CELL_PROXY_VERIFIED, result)
+}
+
 // ── Layout helpers ────────────────────────────────────────────────────────
 
 function getSlotRects(): ReturnType<typeof computeLayout> {
   if (!mainWindow) return []
   const [w, h] = mainWindow.getContentSize()
-  // Cell area shrinks when the config panel is open
   return computeLayout(columnWeights, rowWeights, gap, w, h - CHROME_HEIGHT - panelHeight)
 }
 
-// §3 rule 3: single source of truth for bounds — offsets by toolbar + panel + per-cell chrome
 function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
   const rects = getSlotRects()
   const rect = rects[slotIndex]
@@ -139,6 +180,16 @@ function createWindow(): void {
 
 ipcMain.handle(IPC.PING, () => 'pong from main')
 
+ipcMain.handle(IPC.SET_IP_ECHO_URL, (_event, args: SetIpEchoUrlArgs): void => {
+  ipEchoUrl = args.url || DEFAULT_IP_ECHO_URL
+})
+
+ipcMain.handle(IPC.VERIFY_CELL, async (_event, args: VerifyCellArgs): Promise<void> => {
+  const cell = activeCells.get(args.slotIndex)
+  if (!cell) return
+  await verifyProxy(args.slotIndex, cell.view.webContents.session)
+})
+
 ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_event, args: PanelHeightArgs): void => {
   panelHeight = args.panelHeight
   layoutAllCells()
@@ -149,7 +200,6 @@ ipcMain.handle(IPC.GRID_SET_SIZE, (_event, args: GridSetSizeArgs): void => {
   const newCols = Math.max(1, Math.min(args.cols, 30))
   const newRows = Math.max(1, Math.min(args.rows, 20))
   const newSlotCount = newCols * newRows
-
   for (const [slotIndex, cell] of activeCells) {
     if (slotIndex >= newSlotCount) {
       mainWindow?.contentView.removeChildView(cell.view)
@@ -158,7 +208,6 @@ ipcMain.handle(IPC.GRID_SET_SIZE, (_event, args: GridSetSizeArgs): void => {
       sessionCredentials.delete(cell.partition)
     }
   }
-
   gridCols = newCols
   gridRows = newRows
   columnWeights = defaultWeights(newCols)
@@ -224,24 +273,25 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
   pushStatus('loading')
   wc.loadURL(url).catch(() => pushStatus('dead'))
 
+  // §4: trigger proxy verification immediately through the cell's own session
+  verifyProxy(slotIndex, ses)
+
   return { cellId }
 })
 
-ipcMain.handle(IPC.CELL_NAVIGATE_BACK, (_event, args: CellNavArgs): void => {
-  activeCells.get(args.slotIndex)?.view.webContents.goBack()
+ipcMain.handle(IPC.CELL_NAVIGATE_BACK, (_e, a: CellNavArgs): void => {
+  activeCells.get(a.slotIndex)?.view.webContents.goBack()
 })
 
-ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_event, args: CellNavArgs): void => {
-  activeCells.get(args.slotIndex)?.view.webContents.goForward()
+ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_e, a: CellNavArgs): void => {
+  activeCells.get(a.slotIndex)?.view.webContents.goForward()
 })
 
-ipcMain.handle(IPC.CELL_LOAD_URL, (_event, args: CellLoadUrlArgs): void => {
-  const cell = activeCells.get(args.slotIndex)
-  if (!cell) return
-  cell.view.webContents.loadURL(args.url).catch(() => { /* handled by did-fail-load */ })
+ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
+  activeCells.get(a.slotIndex)?.view.webContents.loadURL(a.url).catch(() => {})
 })
 
-ipcMain.handle(IPC.CELL_RELOAD, async (_event, args: CellReloadArgs): Promise<void> => {
+ipcMain.handle(IPC.CELL_RELOAD, async (_e, args: CellReloadArgs): Promise<void> => {
   const cell = activeCells.get(args.slotIndex)
   if (!cell) return
   const wc = cell.view.webContents

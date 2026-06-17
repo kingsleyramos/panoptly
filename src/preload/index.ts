@@ -9,14 +9,15 @@ import type {
   CellReloadArgs,
   CellLoadUrlArgs,
   CellNavStatePayload,
+  CellProxyVerifiedPayload,
   GridSetSizeArgs,
   GridStatePayload,
   ReloadMode,
   PanelHeightArgs,
+  SetIpEchoUrlArgs,
+  VerifyCellArgs,
 } from '../shared/types'
 
-// §3 rule 6: all IPC goes through contextBridge. The renderer accesses ONLY
-// what is exposed here — no direct Node/Electron access.
 const api = {
   ping: (): Promise<string> =>
     ipcRenderer.invoke(IPC.PING),
@@ -32,6 +33,8 @@ const api = {
       ipcRenderer.invoke(IPC.CELL_RELOAD, { slotIndex, mode } as CellReloadArgs),
     loadUrl: (slotIndex: number, url: string): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_LOAD_URL, { slotIndex, url } as CellLoadUrlArgs),
+    verify: (slotIndex: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.VERIFY_CELL, { slotIndex } as VerifyCellArgs),
   },
 
   grid: {
@@ -44,18 +47,28 @@ const api = {
       ipcRenderer.invoke(IPC.PANEL_HEIGHT_CHANGE, { panelHeight } as PanelHeightArgs),
   },
 
+  settings: {
+    setIpEchoUrl: (url: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_IP_ECHO_URL, { url } as SetIpEchoUrlArgs),
+  },
+
   on: {
-    cellStatusUpdate: (cb: (data: CellStatusUpdatePayload) => void): (() => void) => {
+    cellStatusUpdate: (cb: (d: CellStatusUpdatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: CellStatusUpdatePayload): void => cb(d)
       ipcRenderer.on(IPC.CELL_STATUS_UPDATE, l)
       return () => ipcRenderer.removeListener(IPC.CELL_STATUS_UPDATE, l)
     },
-    cellNavState: (cb: (data: CellNavStatePayload) => void): (() => void) => {
+    cellNavState: (cb: (d: CellNavStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: CellNavStatePayload): void => cb(d)
       ipcRenderer.on(IPC.CELL_NAV_STATE, l)
       return () => ipcRenderer.removeListener(IPC.CELL_NAV_STATE, l)
     },
-    gridStateUpdate: (cb: (data: GridStatePayload) => void): (() => void) => {
+    cellProxyVerified: (cb: (d: CellProxyVerifiedPayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: CellProxyVerifiedPayload): void => cb(d)
+      ipcRenderer.on(IPC.CELL_PROXY_VERIFIED, l)
+      return () => ipcRenderer.removeListener(IPC.CELL_PROXY_VERIFIED, l)
+    },
+    gridStateUpdate: (cb: (d: GridStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: GridStatePayload): void => cb(d)
       ipcRenderer.on(IPC.GRID_STATE_UPDATE, l)
       return () => ipcRenderer.removeListener(IPC.GRID_STATE_UPDATE, l)
