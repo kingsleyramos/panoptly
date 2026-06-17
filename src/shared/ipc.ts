@@ -17,6 +17,8 @@ export const IPC = {
 
   GRID_SET_SIZE: 'grid:set-size',
   GRID_STATE_UPDATE: 'grid:state-update',
+  GET_GRID_STATE: 'grid:get-state',
+  OPEN_HELP: 'app:open-help',
 
   PANEL_HEIGHT_CHANGE: 'panel:height-change',
 

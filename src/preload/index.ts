@@ -14,6 +14,9 @@ import type {
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
 
+  getGridState: (): Promise<GridStatePayload> => ipcRenderer.invoke(IPC.GET_GRID_STATE),
+  openHelp: (): Promise<void> => ipcRenderer.invoke(IPC.OPEN_HELP),
+
   cell: {
     launch: (slotIndex: number, proxyLine: string, url: string, reuseSession = false): Promise<CellLaunchResult> =>
       ipcRenderer.invoke(IPC.CELL_LAUNCH, { slotIndex, proxyLine, url, reuseSession } as CellLaunchArgs),
@@ -88,6 +91,10 @@ const api = {
     mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: MobileEmulationStatePayload): void => cb(d)
       ipcRenderer.on(IPC.MOBILE_EMULATION_STATE, l); return () => ipcRenderer.removeListener(IPC.MOBILE_EMULATION_STATE, l)
+    },
+    showHelp: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on('show-help', l); return () => ipcRenderer.removeListener('show-help', l)
     },
   },
 }

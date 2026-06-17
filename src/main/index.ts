@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession, dialog, Menu } from 'electron'
 import type { WebContents, Session } from 'electron'
 import { join } from 'path'
 import { mkdir, writeFile, readFile } from 'fs/promises'
@@ -19,7 +19,7 @@ import type {
 // Mobile user-agent string used when emulation is enabled (§4)
 const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 
-const DEFAULT_COLS = 15
+const DEFAULT_COLS = 3
 const DEFAULT_ROWS = 2
 const DEFAULT_GAP = 4
 
@@ -85,10 +85,13 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     ])
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json() as Record<string, unknown>
-    const ip = (data['ip'] ?? data['query'] ?? data['ipAddress'] ?? '') as string
-    const country = (data['country_code'] ?? data['countryCode'] ?? data['country'] ?? '') as string
-    const city = (data['city'] ?? data['regionName'] ?? '') as string
-    result = { slotIndex, ip, geo: [country, city].filter(Boolean).join(', '), dead: false }
+    const ip      = (data['ip']           ?? data['query']       ?? data['ipAddress']   ?? '') as string
+    const country = (data['country_name'] ?? data['country']     ?? data['countryCode'] ?? data['country_code'] ?? '') as string
+    const region  = (data['region']       ?? data['regionName']  ?? '') as string
+    const city    = (data['city']         ?? '') as string
+    // Format: "City, Region, Country"  (or subset if fields are missing)
+    const geo = [city, region, country].filter(Boolean).join(', ')
+    result = { slotIndex, ip, geo, dead: false }
   } catch {
     result = { slotIndex, ip: '', geo: '', dead: true }
   }
@@ -350,6 +353,122 @@ async function loadSession(): Promise<void> {
 
 // ── Window ────────────────────────────────────────────────────────────────
 
+function openHelpWindow(): void {
+  const win = new BrowserWindow({
+    width: 720, height: 820,
+    title: 'Panoptly — User Guide',
+    parent: mainWindow ?? undefined,
+    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    autoHideMenuBar: true,
+  })
+  const html = Buffer.from(HELP_HTML).toString('base64')
+  win.loadURL(`data:text/html;base64,${html}`)
+}
+
+const HELP_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width"/>
+<title>Panoptly — User Guide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #12122a; color: #c8c8e8;
+         padding: 24px 28px; font-size: 13px; line-height: 1.6; }
+  h1 { font-size: 20px; color: #e8e8ff; margin-bottom: 20px; }
+  h2 { font-size: 14px; color: #9090e0; margin: 20px 0 6px;
+       border-bottom: 1px solid #2a2a4a; padding-bottom: 4px; }
+  p, li { color: #b0b0d0; margin-bottom: 4px; }
+  ul, ol { padding-left: 20px; margin-bottom: 8px; }
+  li { margin-bottom: 3px; }
+  code { background: #1e1e3a; padding: 1px 5px; border-radius: 3px;
+         font-size: 11px; color: #c0d0ff; font-family: monospace; }
+  pre { background: #0a0a1e; padding: 10px 14px; border-radius: 4px;
+        font-size: 11px; color: #c0d0ff; margin: 8px 0; font-family: monospace; line-height: 1.5; }
+  b { color: #c8c8ff; }
+  .row { display: flex; gap: 10px; margin-bottom: 4px; }
+  .label { color: #8888c8; font-weight: 600; min-width: 140px; flex-shrink: 0; }
+  .green { color: #22c55e; } .amber { color: #f59e0b; } .red { color: #ef4444; }
+  footer { margin-top: 24px; color: #3a3a6a; font-size: 11px; border-top: 1px solid #2a2a3a; padding-top: 12px; }
+</style>
+</head>
+<body>
+<h1>Panoptly — User Guide</h1>
+
+<h2>What is Panoptly?</h2>
+<p>A QA tool that shows a grid of fully-functional, independently-proxied browsers in one window.
+Each cell is a real browser with its own proxy, cookies, and session — completely isolated from every other cell.
+Use it to test websites across many proxy exit IPs simultaneously.</p>
+
+<h2>Quick Start</h2>
+<ol>
+  <li>Set <b>Rows</b> and <b>Cols</b> in the toolbar to size your grid.</li>
+  <li>Type a URL in the toolbar URL field (e.g. <code>https://example.com</code>).</li>
+  <li>Click <b>⚡ Launch All</b> to open that URL in every cell.</li>
+  <li>Or open <b>☰ Config</b> → paste proxies via <b>Proxies ▾</b>, set a URL, click <b>Apply All to Grid</b>.</li>
+</ol>
+
+<h2>Toolbar</h2>
+<div class="row"><span class="label">Rows / Cols</span><span>Grid dimensions. Change and press Enter to resize instantly. Shrinking parks excess cells; growing remounts them.</span></div>
+<div class="row"><span class="label">Proxy field</span><span>Single proxy for ⚡ Launch All. Formats: <code>user:pass@host:port</code> · <code>host:port:user:pass</code> · <code>host:port</code></span></div>
+<div class="row"><span class="label">URL field</span><span>URL to load when using ⚡ Launch All.</span></div>
+<div class="row"><span class="label">⚡ Launch All</span><span>Proxy provided → launch/relaunch every slot with that proxy. No proxy → navigate live cells; launch empty cells with direct connection.</span></div>
+<div class="row"><span class="label">📱 Mobile</span><span>Toggles mobile emulation: iPhone user-agent + 390×844 viewport. Green = enabled.</span></div>
+<div class="row"><span class="label">💾 Save / 📂 Load</span><span>Save/load grid layout, proxies, and URLs as a JSON file. On load, cells return as parked/dormant.</span></div>
+<div class="row"><span class="label">☰ Config</span><span>Opens/closes the configuration panel.</span></div>
+<div class="row"><span class="label">⚙ Settings</span><span>Configure advanced options like the IP Echo URL.</span></div>
+
+<h2>Config Panel (☰ Config)</h2>
+<p>Click <b>Proxies ▾</b> or <b>URLs ▾</b> to import a list (one per line; line 0 = slot 0).
+Click <b>Apply All to Grid</b> to fan everything out.</p>
+<p>The table always shows <b>every grid slot</b>:</p>
+<ul>
+  <li><b>#</b> — Slot index (0-based).</li>
+  <li><b>Proxy</b> — Editable. Press Enter to relaunch the cell with the new proxy.</li>
+  <li><b>IP / Geo</b> — Verified exit IP and location (City, Region, Country).</li>
+  <li><b>Proxy Status</b> — <span class="green">● Verified</span> · <span class="red">● Unreachable</span> (hover for reason) · <span class="amber">● Checking…</span></li>
+  <li><b>URL</b> — Editable. Press Enter to navigate the live cell immediately.</li>
+  <li><b>Browser</b> — <span class="green">● live</span> · <span class="amber">● loading</span> · <span class="red">● error</span> · empty</li>
+  <li><b>Quick Actions</b> — ← → ⟳ ✕ for live cells; <b>+ Launch</b> for empty slots.</li>
+</ul>
+<p><b>Hover highlight:</b> hover a table row → matching cell gets a cyan border, and vice versa.</p>
+
+<h2>Per-Cell Browser Chrome</h2>
+<ul>
+  <li><b>← →</b> Back / Forward navigation.</li>
+  <li><b>⟳ ▾</b> Reload. Click ▾ for: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
+  <li><b>URL bar</b> Current page URL — edit and press Enter to navigate.</li>
+  <li><b>IP badge</b> Verified proxy exit IP. <b>✗ Unreachable</b> = verification failed.</li>
+  <li><b>✓</b> Re-run proxy verification for this cell.</li>
+  <li><b>↺ ▾</b> Relaunch: <i>Fresh session</i> (clean, no cookies) or <i>Reuse session</i> (keeps cookies).</li>
+  <li><b>✕</b> Close the cell completely (destroys session).</li>
+</ul>
+
+<h2>Proxy Formats</h2>
+<pre>user:pass@host:port      (@ separator — recommended)
+host:port:user:pass      (colon separated)
+host:port                (unauthenticated / direct)</pre>
+<p>Invalid lines are flagged per-row and skipped — they never fail the whole batch.</p>
+
+<h2>Proxy Verification</h2>
+<p>On launch, each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its own
+proxy session to confirm the proxy works and reveal its exit IP. Results appear in the cell chrome and Config
+table. Click <b>✓</b> to re-verify manually. Change the IP Echo URL in <b>⚙ Settings</b>.</p>
+
+<h2>Parked Cells</h2>
+<p>When the grid shrinks, excess cells are <b>parked</b> — session preserved, browser suspended.
+A tray at the bottom lists parked cells: <b>↩ Remount</b> restores a cell, <b>✕ Destroy</b> removes it permanently.
+Growing the grid back auto-remounts parked cells at their original slots.</p>
+
+<h2>Save / Load Sessions</h2>
+<p><b>💾 Save</b> writes a <code>.json</code> file: grid layout + proxies + URLs. Parked cells are included (non-lossy).
+<b>📂 Load</b> restores a session — all cells come back as parked/dormant for you to activate.
+Default location: <code>%APPDATA%\\Panoptly\\sessions\\</code></p>
+
+<footer>Panoptly v0.1.0 · Close this window when done.</footer>
+</body>
+</html>`
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1400, height: 900, title: 'Panoptly',
@@ -364,11 +483,53 @@ function createWindow(): void {
     mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, { enabled: mobileEmulation } as MobileEmulationStatePayload)
   })
   startStatsPolling()
+
+  // Native menu bar with Help entry
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'File',
+      submenu: [
+        { label: 'Save Session', accelerator: 'CmdOrCtrl+S', click: () => saveSession() },
+        { label: 'Load Session', accelerator: 'CmdOrCtrl+O', click: () => loadSession() },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+        { role: 'toggleDevTools' },
+      ],
+    },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'User Guide',
+          accelerator: 'F1',
+          click: () => openHelpWindow(),
+        },
+      ],
+    },
+  ])
+  Menu.setApplicationMenu(menu)
 }
 
 // ── IPC ───────────────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PING, () => 'pong from main')
+ipcMain.handle(IPC.OPEN_HELP, () => openHelpWindow())
+// Renderer calls this on mount so it gets current state even if it missed the
+// did-finish-load push (which fires before React effects register listeners).
+ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState())
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => { ipEchoUrl = a.url || DEFAULT_IP_ECHO_URL })
 ipcMain.handle(IPC.VERIFY_CELL, async (_e, a: VerifyCellArgs): Promise<void> => {
   const cell = activeCells.get(a.slotIndex); if (cell) await verifyProxy(a.slotIndex, cell.view.webContents.session)
