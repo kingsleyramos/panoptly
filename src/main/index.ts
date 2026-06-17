@@ -15,6 +15,7 @@ import type {
   ParkedCellInfo, ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   SessionFile, CellState, StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
+  CellsLaunchBatchArgs, BatchLaunchItem,
 } from '../shared/types'
 
 // Mobile user-agent string used when emulation is enabled (§4)
@@ -679,6 +680,75 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
   pushGridState()
   pushParkedTray()
 })
+// ── Staggered batch launch ────────────────────────────────────────────────
+// Launches cells in waves of `concurrency` with `delayMs` between each wave.
+// This prevents all sessions hitting their proxies simultaneously, which can
+// trigger rate-limiting on shared proxy endpoints or verification APIs.
+
+async function launchOneCell(item: BatchLaunchItem, event: Electron.IpcMainInvokeEvent): Promise<void> {
+  if (!mainWindow) return
+  const { slotIndex, proxyLine, url, reuseSession = false } = item
+
+  // Inline of CELL_LAUNCH logic to avoid double IPC overhead
+  const proxy     = parseProxyLine(proxyLine)
+  const partition = reuseSession ? `persist:cell-${slotIndex}` : `cell-${slotIndex}-${Date.now()}`
+  const cellId    = `cell-${slotIndex}`
+
+  const existing = activeCells.get(slotIndex)
+  if (existing) {
+    mainWindow.contentView.removeChildView(existing.view)
+    existing.view.webContents.close()
+    activeCells.delete(slotIndex)
+    sessionCredentials.delete(existing.partition)
+  }
+
+  const ses = electronSession.fromPartition(partition)
+  if (proxy.valid) {
+    await ses.setProxy({ proxyRules: `${proxy.host}:${proxy.port}` })
+    if (proxy.username && proxy.password)
+      sessionCredentials.set(partition, { username: proxy.username, password: proxy.password })
+  }
+
+  const view = new WebContentsView({ webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false } })
+  const bounds = getCellViewBounds(slotIndex)
+  if (bounds) view.setBounds(bounds)
+  mainWindow.contentView.addChildView(view)
+
+  const cell: ActiveCell = { view, partition, persistent: reuseSession, slotIndex, status: 'loading', proxy: proxy.valid ? proxy : undefined, muted: false }
+  activeCells.set(slotIndex, cell)
+
+  const wc = view.webContents
+  const pushStatus = (status: ActiveCell['status']): void => {
+    cell.status = status
+    event.sender.send(IPC.CELL_STATUS_UPDATE, { cellId, status } as CellStatusUpdatePayload)
+    pushGridState()
+  }
+  const nav = (): void => pushNavState(slotIndex, wc)
+  wc.on('did-start-loading', nav)
+  wc.on('did-finish-load', nav); wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav)
+  wc.on('did-start-loading', () => pushStatus('loading'))
+  wc.on('did-finish-load',   () => pushStatus('live'))
+  wc.on('did-fail-load',     () => pushStatus('dead'))
+
+  if (mobileEmulation) applyMobileEmulation(wc, true)
+
+  pushStatus('loading')
+  wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'))
+  verifyProxy(slotIndex, ses)
+}
+
+ipcMain.handle(IPC.CELLS_LAUNCH_BATCH, async (event, args: CellsLaunchBatchArgs): Promise<void> => {
+  const { items, concurrency, delayMs } = args
+  // Process in waves of `concurrency` items, waiting `delayMs` between waves
+  for (let i = 0; i < items.length; i += concurrency) {
+    const wave = items.slice(i, i + concurrency)
+    await Promise.all(wave.map(item => launchOneCell(item, event)))
+    if (i + concurrency < items.length && delayMs > 0) {
+      await new Promise<void>(resolve => setTimeout(resolve, delayMs))
+    }
+  }
+})
+
 // ── Audio mute ────────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
