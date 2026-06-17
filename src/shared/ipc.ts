@@ -17,6 +17,8 @@ export const IPC = {
 
   GRID_SET_SIZE: 'grid:set-size',
   GRID_STATE_UPDATE: 'grid:state-update',
+  // Pull current grid state on demand (avoids race with did-finish-load push)
+  GET_GRID_STATE: 'grid:get-state',
 
   PANEL_HEIGHT_CHANGE: 'panel:height-change',
 

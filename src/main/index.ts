@@ -369,6 +369,9 @@ function createWindow(): void {
 // ── IPC ───────────────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PING, () => 'pong from main')
+// Renderer calls this on mount so it gets current state even if it missed the
+// did-finish-load push (which fires before React effects register listeners).
+ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState())
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => { ipEchoUrl = a.url || DEFAULT_IP_ECHO_URL })
 ipcMain.handle(IPC.VERIFY_CELL, async (_e, a: VerifyCellArgs): Promise<void> => {
   const cell = activeCells.get(a.slotIndex); if (cell) await verifyProxy(a.slotIndex, cell.view.webContents.session)

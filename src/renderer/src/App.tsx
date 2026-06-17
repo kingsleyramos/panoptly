@@ -38,9 +38,16 @@ export default function App(): JSX.Element {
   const [stats, setStats] = useState<StatsPayload>({ cpuPercent: 0, ramMb: 0 })
   const [mobileEmulation, setMobileEmulation] = useState(false)
 
-  useEffect(() => window.panoptly.on.gridStateUpdate((d) => {
-    setGridState(d); setRowInput(String(d.rows)); setColInput(String(d.cols))
-  }), [])
+  useEffect(() => {
+    // Pull current state immediately on mount — did-finish-load fires before React
+    // effects register, so the push is often missed. This invoke fills that gap.
+    window.panoptly.getGridState().then(d => {
+      setGridState(d); setRowInput(String(d.rows)); setColInput(String(d.cols))
+    })
+    return window.panoptly.on.gridStateUpdate((d) => {
+      setGridState(d); setRowInput(String(d.rows)); setColInput(String(d.cols))
+    })
+  }, [])
   useEffect(() => window.panoptly.on.cellNavState((d) => {
     setNavStates(prev => new Map(prev).set(d.slotIndex, d))
   }), [])
@@ -73,23 +80,47 @@ export default function App(): JSX.Element {
     window.panoptly.grid.setSize(rows, cols)
   }, [rowInput, colInput])
 
+  // Used by empty-slot "+" buttons for per-slot quick launch
   const launchSlot = useCallback((slotIndex: number): void => {
     window.panoptly.cell.launch(slotIndex, proxyLine, launchUrl)
   }, [proxyLine, launchUrl])
 
+  // "Launch All" — applies the toolbar proxy+URL to every slot:
+  //   • proxy provided  → launch/relaunch ALL slots with that proxy (replaces existing session)
+  //   • no proxy        → navigate live cells; launch empty cells with direct connection
+  const launchAll = useCallback((): void => {
+    const total = gridState.rows * gridState.cols
+    for (let i = 0; i < total; i++) {
+      if (proxyLine.trim()) {
+        window.panoptly.cell.launch(i, proxyLine, launchUrl)
+      } else {
+        const state = cellMap.get(i)?.state
+        if (!state || state === 'empty') {
+          window.panoptly.cell.launch(i, '', launchUrl)
+        } else {
+          window.panoptly.cell.loadUrl(i, launchUrl)
+        }
+      }
+    }
+  }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap])
+
+  // "Apply to Grid" (config panel):
+  //   • valid proxy row → launch/relaunch that slot with the proxy
+  //   • URL-only row    → navigate live cell OR launch empty cell with direct connection
   const handleApply = useCallback((rows: RowEntry[]): void => {
     for (const row of rows) {
       if (row.proxy?.valid) {
-        // Launch (or relaunch) with the specified proxy and URL
         window.panoptly.cell.launch(row.slotIndex, row.proxy.raw, row.url || 'about:blank')
       } else if (row.url) {
-        // No proxy — navigate whatever cell exists at this slot.
-        // The main process ignores this if no cell exists there, so no renderer-side
-        // live-check is needed (and avoids stale-cellMap false negatives).
-        window.panoptly.cell.loadUrl(row.slotIndex, row.url)
+        const state = cellMap.get(row.slotIndex)?.state
+        if (!state || state === 'empty') {
+          window.panoptly.cell.launch(row.slotIndex, '', row.url)
+        } else {
+          window.panoptly.cell.loadUrl(row.slotIndex, row.url)
+        }
       }
     }
-  }, [])
+  }, [cellMap])
 
   const currentPanelHeight = panelOpen ? CONFIG_PANEL_HEIGHT : 0
   const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight
@@ -123,7 +154,7 @@ export default function App(): JSX.Element {
         <input placeholder="proxy" value={proxyLine} onChange={e => setProxyLine(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
         <input placeholder="URL" value={launchUrl} onChange={e => setLaunchUrl(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && launchSlot(0)} style={{ ...inputStyle, flex: 2 }} />
-        <button onClick={() => launchSlot(0)} style={btnStyle}>Launch →0</button>
+        <button onClick={launchAll} style={btnStyle} title="Launch all slots with this proxy + URL">⚡ Launch All</button>
         <div style={{ flex: 1 }} />
 
         {/* Live stats: CPU + RAM summed across all processes via app.getAppMetrics() */}
