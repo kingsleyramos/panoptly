@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { computeLayout } from '../../shared/layout'
+import { getDisplayStatus, STATUS_COLOR, STATUS_BG } from './lib/cellStatus'
 import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, CONFIG_PANEL_HEIGHT } from '../../shared/constants'
 import { cn } from '@/lib/utils'
 import CellChrome from './CellChrome'
@@ -343,6 +344,9 @@ export default function App(): JSX.Element {
             const info = cellMap.get(i)
             const isLive = info?.state === 'live'
             const isHovered = hoveredSlot === i
+            const displayStatus = getDisplayStatus(slotStatuses.get(i), proxyVerified.get(i), isLive)
+            const accentColor = STATUS_COLOR[displayStatus]
+            const bgTint = STATUS_BG[displayStatus]
             return (
               <div
                 key={i}
@@ -350,14 +354,35 @@ export default function App(): JSX.Element {
                 onMouseLeave={() => setHoveredSlot(null)}
                 style={{ position: 'absolute', left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
                 className={cn(
-                  'flex flex-col box-border transition-all duration-150 relative',
+                  'flex flex-col box-border transition-all duration-150 relative overflow-hidden',
                   isLive ? 'bg-background' : 'bg-card',
+                  bgTint,
                   isHovered
                     ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.35),0_0_20px_-2px_rgb(251_191_36_/_0.2)] z-[2]'
                     : 'border border-border/50 z-[1]',
                 )}
               >
-                {/* Slot number — always visible, helps users correlate grid ↔ config table */}
+                {/* Left accent bar — 3px status strip, pulses when loading */}
+                <div
+                  className={cn(
+                    'absolute left-0 top-0 bottom-0 w-[3px] z-10 transition-colors duration-300',
+                    displayStatus === 'loading' && 'status-pulse',
+                  )}
+                  style={{ background: accentColor }}
+                />
+
+                {/* Status dot — small badge for dense grids where the bar alone may be missed */}
+                {displayStatus !== 'empty' && (
+                  <div
+                    className={cn(
+                      'absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full z-10 pointer-events-none shrink-0',
+                      displayStatus === 'loading' && 'status-pulse',
+                    )}
+                    style={{ background: accentColor }}
+                  />
+                )}
+
+                {/* Slot number */}
                 <span className="absolute top-1 right-1.5 text-[9px] font-mono text-muted-foreground/30 select-none pointer-events-none z-10 leading-none">
                   #{i}
                 </span>

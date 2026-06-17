@@ -66,6 +66,17 @@
   ::-webkit-scrollbar-thumb:hover { background: hsl(222 38% 28%); }
 }
 
+@layer utilities {
+  /* Pulse animation for loading cells — makes in-progress state clearly dynamic */
+  @keyframes status-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.35; }
+  }
+  .status-pulse {
+    animation: status-pulse 1.6s ease-in-out infinite;
+  }
+}
+
 @layer components {
   /* Floating surfaces: glass over navy with amber-tinted shadow */
   [data-radix-popper-content-wrapper] > * {
