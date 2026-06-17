@@ -45,6 +45,11 @@ const api = {
       ipcRenderer.invoke(IPC.SET_IP_ECHO_URL, { url } as SetIpEchoUrlArgs),
   },
 
+  session: {
+    save: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_SAVE),
+    load: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_LOAD),
+  },
+
   parked: {
     remount: (partition: string, targetSlotIndex: number): Promise<void> =>
       ipcRenderer.invoke(IPC.PARKED_REMOUNT, { partition, targetSlotIndex } as ParkedRemountArgs),
