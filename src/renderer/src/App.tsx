@@ -90,6 +90,13 @@ export default function App(): JSX.Element {
   const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
   const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
 
+  // Status summary counts — derived from live cell statuses
+  const statusCounts = {
+    live:    [...slotStatuses.values()].filter(s => s === 'live').length,
+    loading: [...slotStatuses.values()].filter(s => s === 'loading').length,
+    dead:    [...slotStatuses.values()].filter(s => s === 'dead' || s === 'error').length,
+  }
+
   // ── Actions ────────────────────────────────────────────────────────────
 
   const applyGridSize = useCallback((): void => {
@@ -227,9 +234,26 @@ export default function App(): JSX.Element {
 
           <div className="flex-1" />
 
-          {/* Stats */}
-          <span className="text-[10px] text-muted-foreground/60 whitespace-nowrap tabular-nums">
-            CPU {stats.cpuPercent.toFixed(1)}% · {stats.ramMb.toFixed(0)} MB
+          {/* Cell status summary — at-a-glance health across all slots */}
+          {(statusCounts.live + statusCounts.loading + statusCounts.dead) > 0 && (
+            <div className="flex items-center gap-2 text-[10px] tabular-nums whitespace-nowrap">
+              {statusCounts.live > 0 && (
+                <span className="text-[hsl(var(--success))]">● {statusCounts.live} live</span>
+              )}
+              {statusCounts.loading > 0 && (
+                <span className="text-[hsl(var(--warning))]">● {statusCounts.loading} loading</span>
+              )}
+              {statusCounts.dead > 0 && (
+                <span className="text-destructive">● {statusCounts.dead} dead</span>
+              )}
+            </div>
+          )}
+
+          <Separator orientation="vertical" className="h-4" />
+
+          {/* Resource stats — less prominent, secondary info */}
+          <span className="text-[10px] text-muted-foreground/40 whitespace-nowrap tabular-nums">
+            {stats.cpuPercent.toFixed(1)}% · {stats.ramMb.toFixed(0)} MB
           </span>
 
           <Separator orientation="vertical" className="h-5" />
