@@ -334,33 +334,50 @@ export default function ConfigPanel({
           {/* ── Batch operations ─────────────────────────────────── */}
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-          {/* Verify All — re-run IP echo on every live cell */}
+          {/* Verify All */}
           <Button
-            size="xs" variant="outline"
-            className="shrink-0 gap-1"
+            size="xs" variant="outline" className="shrink-0 gap-1"
             title="Re-verify proxy exit IP for every live cell"
-            onClick={() => window.panoptly.verifyAll()}
+            onClick={() => {
+              const n = allRows.filter(r => r.live).length
+              if (n === 0) { toast.error('No live cells to verify'); return }
+              window.panoptly.verifyAll()
+              toast.loading(`Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`, {
+                duration: 14000,  // IP echo timeout is 12s, give a little extra
+                description: 'Results will update in the table as they arrive',
+              })
+            }}
           >
             <ShieldCheck className="h-3 w-3" /> Verify All
           </Button>
 
-          {/* Reload All — dropdown for mode selection */}
+          {/* Reload All */}
           <DropdownMenu onOpenChange={overlayReloadAll}>
             <DropdownMenuTrigger asChild>
               <Button size="xs" variant="outline" className="shrink-0 gap-1" title="Reload all live cells">
                 <RotateCcw className="h-3 w-3" /> Reload All <ChevronDown className="h-2.5 w-2.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 text-xs">
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('normal')}>Reload</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-56 text-xs">
+              {([
+                ['normal',             'Reload'],
+                ['hard',               'Hard reload (ignore cache)'],
+                ['hard-clear-cookies', 'Hard reload + clear cookies'],
+                ['clear-all',          'Clear all & reload'],
+              ] as const).map(([mode, label]) => (
+                <DropdownMenuItem key={mode} onClick={() => {
+                  const n = allRows.filter(r => r.live).length
+                  if (n === 0) { toast.error('No live cells to reload'); return }
+                  window.panoptly.reloadAll(mode)
+                  toast(`Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`)
+                }}>
+                  {label}
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Close All — two-click confirmation to avoid accidental closes */}
+          {/* Close All — two-click confirmation */}
           <Button
             size="xs"
             variant={closeAllConfirm ? 'destructive' : 'outline'}
@@ -376,13 +393,14 @@ export default function ConfigPanel({
 
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
-          {/* Copy all verified IPs — common end-of-session QA action */}
+          {/* Copy all verified IPs */}
           <Button size="xs" variant="outline" className="shrink-0" onClick={() => {
             const verified = allRows
               .filter(r => r.verification && !r.verification.dead)
               .map(r => `${r.i}\t${r.verification!.ip}\t${r.verification!.geo}\t${r.displayUrl}`)
-            if (verified.length === 0) return
+            if (verified.length === 0) { toast.error('No verified IPs to copy'); return }
             navigator.clipboard.writeText(verified.join('\n')).catch(() => {})
+            toast.success(`Copied ${verified.length} IP${verified.length !== 1 ? 's' : ''} to clipboard`)
           }}>
             Copy IPs
           </Button>
