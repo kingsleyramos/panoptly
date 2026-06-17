@@ -79,10 +79,16 @@ export default function App(): JSX.Element {
 
   const handleApply = useCallback((rows: RowEntry[]): void => {
     for (const row of rows) {
-      if (!row.proxy?.valid) continue
-      window.panoptly.cell.launch(row.slotIndex, row.proxy.raw, row.url || 'about:blank')
+      if (row.proxy?.valid) {
+        // Launch (or relaunch) with the specified proxy and URL
+        window.panoptly.cell.launch(row.slotIndex, row.proxy.raw, row.url || 'about:blank')
+      } else if (row.url && cellMap.get(row.slotIndex)?.state === 'live') {
+        // No proxy specified — navigate the existing live cell to the new URL
+        window.panoptly.cell.loadUrl(row.slotIndex, row.url)
+      }
+      // Invalid proxy + no live cell: skip (can't launch without a proxy)
     }
-  }, [])
+  }, [cellMap])
 
   const currentPanelHeight = panelOpen ? CONFIG_PANEL_HEIGHT : 0
   const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight

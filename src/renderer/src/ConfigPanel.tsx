@@ -34,7 +34,12 @@ export default function ConfigPanel({ totalSlots, slotStatuses, onApply }: Props
   const rows = useMemo((): RowEntry[] => {
     const proxyLines = proxyText.split('\n').map(l => l.trim()).filter(Boolean)
     const urlLines = urlText.split('\n').map(l => l.trim()).filter(Boolean)
-    return Array.from({ length: Math.max(proxyLines.length, 1) }, (_, i) => {
+    // When proxies are empty, generate a row per slot so a URL-only Apply can
+    // navigate all live cells without needing a proxy to be specified.
+    const rowCount = proxyLines.length > 0
+      ? proxyLines.length
+      : (useSingleUrl ? totalSlots : urlLines.length)
+    return Array.from({ length: Math.max(rowCount, 1) }, (_, i) => {
       const raw = proxyLines[i] ?? ''
       const proxy = raw ? parseProxyLine(raw) : null
       const url = useSingleUrl ? singleUrl : (urlLines[i] ?? '')
