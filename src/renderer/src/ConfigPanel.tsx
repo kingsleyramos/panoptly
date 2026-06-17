@@ -1,857 +1,1667 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { toast } from 'sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX, RefreshCcw, Check, Tag } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import React, {useState, useEffect, useRef, useCallback, useMemo} from 'react';
+import {toast} from 'sonner';
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    RotateCcw,
+    X,
+    Plus,
+    ShieldCheck,
+    AlertTriangle,
+    Download,
+    Volume2,
+    VolumeX,
+    RefreshCcw,
+    Check,
+    Tag,
+} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
+import {Label} from '@/components/ui/label';
+import {Badge} from '@/components/ui/badge';
+import {Separator} from '@/components/ui/separator';
+import {ScrollArea} from '@/components/ui/scroll-area';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
-} from '@/components/ui/dropdown-menu'
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import {
-  Popover, PopoverContent, PopoverTrigger,
-} from '@/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
-import { parseProxyLine } from '../../shared/proxyParser'
-import { useCellOverlay } from './hooks/useCellOverlay'
-import { getDisplayStatus, STATUS_COLOR } from './lib/cellStatus'
-import { buildExportRows, toCSV, toTSV, toJSON } from './lib/exportData'
-import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
-import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+    DropdownMenuCheckboxItem,
+} from '@/components/ui/dropdown-menu';
+import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {cn} from '@/lib/utils';
+import {parseProxyLine} from '../../shared/proxyParser';
+import {useCellOverlay} from './hooks/useCellOverlay';
+import {getDisplayStatus, STATUS_COLOR} from './lib/cellStatus';
+import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
+import {
+    getProxyErrorLabel,
+    getProxyErrorMessage,
+} from './lib/proxyErrorMessages';
+import {DEFAULT_IP_ECHO_URL} from '../../shared/constants';
 import type {
-  CellStatus, CellInfo, CellNavStatePayload, CellProxyVerifiedPayload, ProxyConfig,
-} from '../../shared/types'
+    CellStatus,
+    CellInfo,
+    CellNavStatePayload,
+    CellProxyVerifiedPayload,
+    ProxyConfig,
+} from '../../shared/types';
 
 export interface RowEntry {
-  slotIndex: number
-  proxy: ProxyConfig | null
-  url: string
-  status: CellStatus
+    slotIndex: number;
+    proxy: ProxyConfig | null;
+    url: string;
+    status: CellStatus;
 }
 
 interface Props {
-  totalSlots: number
-  cells: CellInfo[]
-  navStates: Map<number, CellNavStatePayload>
-  slotStatuses: Map<number, CellStatus>
-  proxyVerified: Map<number, CellProxyVerifiedPayload>
-  hoveredSlot: number | null
-  onHoverSlot: (slot: number | null) => void
-  onApply: (rows: RowEntry[]) => void
-  onCloseCell: (slotIndex: number) => void
+    totalSlots: number;
+    cells: CellInfo[];
+    navStates: Map<number, CellNavStatePayload>;
+    slotStatuses: Map<number, CellStatus>;
+    proxyVerified: Map<number, CellProxyVerifiedPayload>;
+    hoveredSlot: number | null;
+    onHoverSlot: (slot: number | null) => void;
+    onApply: (rows: RowEntry[]) => void;
+    onCloseCell: (slotIndex: number) => void;
 }
 
-type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url'
-type SortDir = 'asc' | 'desc'
+type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
+type SortDir = 'asc' | 'desc';
 
 // ── Numbered textarea ──────────────────────────────────────────────────────
 
-function NumberedTextarea({ value, onChange, placeholder, minLines = 6 }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; minLines?: number
+function NumberedTextarea({
+    value,
+    onChange,
+    placeholder,
+    minLines = 6,
+}: {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+    minLines?: number;
 }): JSX.Element {
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const numbersRef = useRef<HTMLDivElement>(null)
-  const lines = value.split('\n')
-  const lineCount = Math.max(lines.length, minLines)
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const numbersRef = useRef<HTMLDivElement>(null);
+    const lines = value.split('\n');
+    const lineCount = Math.max(lines.length, minLines);
 
-  const syncScroll = (): void => {
-    if (textareaRef.current && numbersRef.current)
-      numbersRef.current.scrollTop = textareaRef.current.scrollTop
-  }
+    const syncScroll = (): void => {
+        if (textareaRef.current && numbersRef.current)
+            numbersRef.current.scrollTop = textareaRef.current.scrollTop;
+    };
 
-  return (
-    <div className="flex flex-1 overflow-hidden rounded-md border border-border text-xs font-mono">
-      <div ref={numbersRef} className="shrink-0 select-none overflow-hidden bg-muted/40 px-2 pt-2 text-right text-muted-foreground/50" style={{ lineHeight: '18px', minWidth: 28 }}>
-        {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i}</div>)}
-      </div>
-      <Textarea
-        ref={textareaRef as React.RefObject<HTMLTextAreaElement>}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        onScroll={syncScroll}
-        placeholder={placeholder}
-        className="flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-xs font-mono focus-visible:ring-0 overflow-x-auto"
-        wrap="off"  /* prevent line-wrapping — each line is one entry */
-        style={{ lineHeight: '18px' }}
-      />
-    </div>
-  )
+    return (
+        <div className='flex flex-1 overflow-hidden rounded-md border border-border text-xs font-mono'>
+            <div
+                ref={numbersRef}
+                className='shrink-0 select-none overflow-hidden bg-muted/40 px-2 pt-2 text-right text-muted-foreground/50'
+                style={{lineHeight: '18px', minWidth: 28}}
+            >
+                {Array.from({length: lineCount}, (_, i) => (
+                    <div key={i}>{i}</div>
+                ))}
+            </div>
+            <Textarea
+                ref={textareaRef as React.RefObject<HTMLTextAreaElement>}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                onScroll={syncScroll}
+                placeholder={placeholder}
+                className='flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-xs font-mono focus-visible:ring-0 overflow-x-auto'
+                wrap='off' /* prevent line-wrapping — each line is one entry */
+                style={{lineHeight: '18px'}}
+            />
+        </div>
+    );
 }
 
 // ── Status badge ───────────────────────────────────────────────────────────
 
 const STATUS_CLASS: Record<string, string> = {
-  live:    'bg-[hsl(var(--success))]/20 text-[hsl(var(--success))] border-[hsl(var(--success))]/30',
-  loading: 'bg-[hsl(var(--warning))]/20 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/30',
-  error:   'bg-destructive/20 text-destructive border-destructive/30',
-  dead:    'bg-destructive/20 text-destructive border-destructive/30',
-  idle:    'bg-muted text-muted-foreground border-border',
-  empty:   'bg-muted/40 text-muted-foreground/50 border-border/50',
-}
+    live: 'bg-[hsl(var(--success))]/20 text-[hsl(var(--success))] border-[hsl(var(--success))]/30',
+    loading:
+        'bg-[hsl(var(--warning))]/20 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/30',
+    error: 'bg-destructive/20 text-destructive border-destructive/30',
+    dead: 'bg-destructive/20 text-destructive border-destructive/30',
+    idle: 'bg-muted text-muted-foreground border-border',
+    empty: 'bg-muted/40 text-muted-foreground/50 border-border/50',
+};
 
 // ── Main component ─────────────────────────────────────────────────────────
 
 export default function ConfigPanel({
-  totalSlots, cells, navStates, slotStatuses, proxyVerified,
-  hoveredSlot, onHoverSlot, onApply, onCloseCell,
+    totalSlots,
+    cells,
+    navStates,
+    slotStatuses,
+    proxyVerified,
+    hoveredSlot,
+    onHoverSlot,
+    onApply,
+    onCloseCell,
 }: Props): JSX.Element {
-  const [proxyValues, setProxyValues] = useState<string[]>([])
-  const [labelValues, setLabelValues] = useState<string[]>([])   // per-slot proxy nicknames
-  const [urlValues, setUrlValues] = useState<string[]>([])
-  // Local editing state for URL inputs — prevents React controlled-input focus loss
-  // when allRows recomputes mid-keystroke (the standard "uncontrolled while focused" pattern)
-  const [urlEditing, setUrlEditing] = useState<Map<number, string>>(new Map())
-  const [importProxyText, setImportProxyText] = useState('')
-  const [importUrlText, setImportUrlText] = useState('')
-  const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL)
+    const [proxyValues, setProxyValues] = useState<string[]>([]);
+    const [labelValues, setLabelValues] = useState<string[]>([]); // per-slot proxy nicknames
+    const [urlValues, setUrlValues] = useState<string[]>([]);
+    // Local editing state for URL inputs — prevents React controlled-input focus loss
+    // when allRows recomputes mid-keystroke (the standard "uncontrolled while focused" pattern)
+    const [urlEditing, setUrlEditing] = useState<Map<number, string>>(
+        new Map(),
+    );
+    const [importProxyText, setImportProxyText] = useState('');
+    const [importUrlText, setImportUrlText] = useState('');
+    const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL);
 
-  const [sortCol, setSortCol] = useState<SortCol>('#')
-  const [sortDir, setSortDir] = useState<SortDir>('asc')
-  const [filterProxyStatus, setFilterProxyStatus] = useState<string[]>([])
-  const [filterBrowserStatus, setFilterBrowserStatus] = useState<string[]>([])
-  const [filterUrl, setFilterUrl] = useState<string[]>([])
-  const [filterGeo, setFilterGeo] = useState<string[]>([])
-  const [showProxyLabels, setShowProxyLabels] = useState(false)
+    const [sortCol, setSortCol] = useState<SortCol>('#');
+    const [sortDir, setSortDir] = useState<SortDir>('asc');
+    const [filterProxyStatus, setFilterProxyStatus] = useState<string[]>([]);
+    const [filterBrowserStatus, setFilterBrowserStatus] = useState<string[]>(
+        [],
+    );
+    const [filterUrl, setFilterUrl] = useState<string[]>([]);
+    const [filterGeo, setFilterGeo] = useState<string[]>([]);
+    const [showProxyLabels, setShowProxyLabels] = useState(false);
 
-  useEffect(() => {
-    const grow = (arr: string[]): string[] => { const n = [...arr]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) }
-    setProxyValues(prev => grow(prev))
-    setLabelValues(prev => grow(prev))
-    setUrlValues(prev => grow(prev))
-  }, [totalSlots])
+    useEffect(() => {
+        const grow = (arr: string[]): string[] => {
+            const n = [...arr];
+            while (n.length < totalSlots) n.push('');
+            return n.slice(0, totalSlots);
+        };
+        setProxyValues((prev) => grow(prev));
+        setLabelValues((prev) => grow(prev));
+        setUrlValues((prev) => grow(prev));
+    }, [totalSlots]);
 
-  // Keep import textareas in sync with table values so they always reflect current state.
-  // The onOpen callback already loads values on popover open, but this covers cases
-  // like session load where values change while the popover isn't open.
-  useEffect(() => { setImportProxyText(proxyValues.join('\n')) }, [proxyValues])
-  useEffect(() => { setImportUrlText(urlValues.join('\n')) }, [urlValues])
+    // Keep import textareas in sync with table values so they always reflect current state.
+    // The onOpen callback already loads values on popover open, but this covers cases
+    // like session load where values change while the popover isn't open.
+    useEffect(() => {
+        setImportProxyText(proxyValues.join('\n'));
+    }, [proxyValues]);
+    useEffect(() => {
+        setImportUrlText(urlValues.join('\n'));
+    }, [urlValues]);
 
-  // When cells are updated (e.g. after a session load), seed labelValues from
-  // any labels that came back through GridStatePayload → CellInfo.label
-  useEffect(() => {
-    const hasLabels = cells.some(c => c.label)
-    if (!hasLabels) return
-    setLabelValues(prev => {
-      const next = [...prev]
-      while (next.length < totalSlots) next.push('')
-      cells.forEach(c => { if (c.label && next[c.slotIndex] === '') next[c.slotIndex] = c.label })
-      return next.slice(0, totalSlots)
-    })
-  }, [cells])
+    // When cells are updated (e.g. after a session load), seed labelValues from
+    // any labels that came back through GridStatePayload → CellInfo.label
+    useEffect(() => {
+        const hasLabels = cells.some((c) => c.label);
+        if (!hasLabels) return;
+        setLabelValues((prev) => {
+            const next = [...prev];
+            while (next.length < totalSlots) next.push('');
+            cells.forEach((c) => {
+                if (c.label && next[c.slotIndex] === '')
+                    next[c.slotIndex] = c.label;
+            });
+            return next.slice(0, totalSlots);
+        });
+    }, [cells]);
 
-  const [applyLoading, setApplyLoading] = useState(false)
-  const [closeAllConfirm, setCloseAllConfirm] = useState(false)
-  const overlayReloadAll = useCellOverlay()
-  const overlayExport    = useCellOverlay()
+    useEffect(() => {
+        setProxyValues((prev) => {
+            const next = [...prev];
+            let changed = false;
+            while (next.length < totalSlots) next.push('');
+            cells.forEach((c) => {
+                if (c.state !== 'live' || !c.proxy?.raw) return;
+                if (next[c.slotIndex] === '') {
+                    next[c.slotIndex] = c.proxy.raw;
+                    changed = true;
+                }
+            });
+            const sliced = next.slice(0, totalSlots);
+            return changed || sliced.length !== prev.length ? sliced : prev;
+        });
+    }, [cells, totalSlots]);
 
-  const handleCloseAll = (): void => {
-    if (!closeAllConfirm) { setCloseAllConfirm(true); return }
-    const count = allRows.filter(r => r.live).length
-    setCloseAllConfirm(false)
-    window.panoptly.closeAll()
-    toast.warning(`Closed ${count} cell${count !== 1 ? 's' : ''}`)
-  }
+    useEffect(() => {
+        setUrlValues((prev) => {
+            const next = [...prev];
+            let changed = false;
+            while (next.length < totalSlots) next.push('');
+            for (const [slotIndex, nav] of navStates) {
+                if (!nav.url || nav.url === 'about:blank') continue;
+                if (next[slotIndex] === '') {
+                    next[slotIndex] = nav.url;
+                    changed = true;
+                }
+            }
+            const sliced = next.slice(0, totalSlots);
+            return changed || sliced.length !== prev.length ? sliced : prev;
+        });
+    }, [navStates, totalSlots]);
 
-  const overlayProxy       = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
-  const overlayUrl         = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
-  const overlayEcho        = useCellOverlay()
-  const overlayFilterProxy   = useCellOverlay()
-  const overlayFilterBrowser = useCellOverlay()
-  const overlayFilterUrl     = useCellOverlay()
-  const overlayFilterGeo     = useCellOverlay()
+    const [applyLoading, setApplyLoading] = useState(false);
+    const [closeAllConfirm, setCloseAllConfirm] = useState(false);
+    const overlayReloadAll = useCellOverlay();
+    const overlayExport = useCellOverlay();
 
-  const cellMap = useMemo(() => new Map(cells.map(c => [c.slotIndex, c])), [cells])
+    const handleCloseAll = (): void => {
+        if (!closeAllConfirm) {
+            setCloseAllConfirm(true);
+            return;
+        }
+        const count = allRows.filter((r) => r.live).length;
+        setCloseAllConfirm(false);
+        window.panoptly.closeAll();
+        toast.warning(`Closed ${count} cell${count !== 1 ? 's' : ''}`);
+    };
 
-  const commitProxy = useCallback((i: number, raw: string): void => {
-    const proxy = parseProxyLine(raw)
-    if (!raw.trim() || !proxy.valid) return
-    window.panoptly.cell.launch(i, raw, urlValues[i] || navStates.get(i)?.url || 'about:blank')
-  }, [urlValues, navStates])
+    const overlayProxy = useCellOverlay(() =>
+        setImportProxyText(proxyValues.join('\n')),
+    );
+    const overlayUrl = useCellOverlay(() =>
+        setImportUrlText(urlValues.join('\n')),
+    );
+    const overlayEcho = useCellOverlay();
+    const overlayFilterProxy = useCellOverlay();
+    const overlayFilterBrowser = useCellOverlay();
+    const overlayFilterUrl = useCellOverlay();
+    const overlayFilterGeo = useCellOverlay();
 
-  const commitUrl = useCallback((i: number, url: string): void => {
-    if (!url.trim()) return
-    const normalized = url.startsWith('http') ? url : `https://${url}`
-    if (cellMap.get(i)?.state === 'live') window.panoptly.cell.loadUrl(i, normalized)
-    setUrlValues(prev => { const n = [...prev]; n[i] = normalized; return n })
-  }, [cells])
+    const cellMap = useMemo(
+        () => new Map(cells.map((c) => [c.slotIndex, c])),
+        [cells],
+    );
 
-  const handleApplyAll = (): void => {
-    const rows = Array.from({ length: totalSlots }, (_, i) => ({
-      slotIndex: i,
-      proxy: proxyValues[i]
-        ? { ...parseProxyLine(proxyValues[i]), label: labelValues[i] || undefined }
-        : null,
-      url: urlValues[i] || navStates.get(i)?.url || '',
-      status: slotStatuses.get(i) ?? 'idle',
-    }))
+    const commitProxy = useCallback(
+        (i: number, raw: string): void => {
+            const proxy = parseProxyLine(raw);
+            if (!raw.trim() || !proxy.valid) return;
+            window.panoptly.cell.launch(
+                i,
+                raw,
+                urlValues[i] || navStates.get(i)?.url || 'about:blank',
+            );
+        },
+        [urlValues, navStates],
+    );
 
-    // Count what's about to happen before dispatching
-    const launching = rows.filter(r => r.proxy?.valid).length
-    const navigating = rows.filter(r => !r.proxy?.valid && !!r.url).length
-    const skipping = rows.filter(r => !r.proxy?.valid && !r.url).length
+    const commitUrl = useCallback(
+        (i: number, url: string): void => {
+            if (!url.trim()) return;
+            const normalized = url.startsWith('http') ? url : `https://${url}`;
+            if (cellMap.get(i)?.state === 'live')
+                window.panoptly.cell.loadUrl(i, normalized);
+            setUrlValues((prev) => {
+                const n = [...prev];
+                n[i] = normalized;
+                return n;
+            });
+        },
+        [cells],
+    );
 
-    const id = toast.loading(
-      launching > 0
-        ? `Launching ${launching} cell${launching !== 1 ? 's' : ''}…`
-        : `Navigating ${navigating} cell${navigating !== 1 ? 's' : ''}…`
-    )
-
-    onApply(rows)
-
-    // Brief delay so the loading state is visible, then resolve to summary
-    setTimeout(() => {
-      const parts: string[] = []
-      if (launching  > 0) parts.push(`${launching} launched`)
-      if (navigating > 0) parts.push(`${navigating} navigated`)
-      if (skipping   > 0) parts.push(`${skipping} skipped`)
-      toast.success(parts.join(' · '), { id })
-      setApplyLoading(false)
-    }, 700)
-
-    setApplyLoading(true)
-  }
-
-  const applyProxyImport = (): void => {
-    const lines = importProxyText.split('\n')
-    setProxyValues(prev => { const n = [...prev]; lines.forEach((l, i) => { if (i < totalSlots) n[i] = l.trim() }); return n })
-  }
-
-  const applyUrlImport = (): void => {
-    const lines = importUrlText.split('\n')
-    setUrlValues(prev => { const n = [...prev]; lines.forEach((l, i) => { if (i < totalSlots) n[i] = l.trim() }); return n })
-  }
-
-  const handleIpEchoChange = (val: string): void => {
-    setIpEchoUrl(val)
-    window.panoptly.settings.setIpEchoUrl(val)
-  }
-
-  const toggleSort = (col: SortCol): void => {
-    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
-    else { setSortCol(col); setSortDir('asc') }
-  }
-
-  // allRows — memoized. Rebuilds only when data changes, NOT on hover/sort/filter.
-  // Previously rebuilt on every mouse-move (hoveredSlot → re-render → allRows rebuilt
-  // for 30 slots including parseProxyLine × 30). This was the hottest path in the UI.
-  const allRows = useMemo(() =>
-    Array.from({ length: totalSlots }, (_, i) => {
-      const live         = cellMap.get(i)?.state === 'live'
-      const status       = live ? (slotStatuses.get(i) ?? 'idle') : null
-      const currentUrl   = live ? (navStates.get(i)?.url ?? '') : ''
-      const rawProxy     = proxyValues[i] ?? ''
-      const label        = labelValues[i] ?? ''
-      const parsedProxy  = rawProxy ? parseProxyLine(rawProxy) : null
-      const verification = live ? proxyVerified.get(i) : undefined
-      const displayUrl   = urlValues[i] || currentUrl
-      const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
-      const geoKey = verification && !verification.dead ? (verification.geo || '—') : '—'
-      const muted = cellMap.get(i)?.muted ?? false
-      return { i, live, muted, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, geoKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
-    }),
-    // hoveredSlot is intentionally NOT in deps — hover should never rebuild rows
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [totalSlots, cellMap, slotStatuses, navStates, proxyValues, labelValues, urlValues, proxyVerified],
-  )
-
-  const uniqueProxyStatuses   = useMemo(() => [...new Set(allRows.map(r => r.proxyStatusKey))], [allRows])
-  const uniqueBrowserStatuses = useMemo(() => [...new Set(allRows.map(r => r.browserStatusKey))], [allRows])
-  const uniqueUrls            = useMemo(() => [...new Set(allRows.map(r => r.urlKey).filter(u => u !== 'none'))], [allRows])
-  const uniqueGeos            = useMemo(() => [...new Set(allRows.map(r => r.geoKey).filter(g => g !== '—'))], [allRows])
-
-  // tableRows — derived from allRows + filter/sort state
-  const tableRows = useMemo(() => {
-    const filtered = allRows.filter(r =>
-      (filterProxyStatus.length === 0 || filterProxyStatus.includes(r.proxyStatusKey)) &&
-      (filterBrowserStatus.length === 0 || filterBrowserStatus.includes(r.browserStatusKey)) &&
-      (filterUrl.length === 0 || filterUrl.includes(r.urlKey)) &&
-      (filterGeo.length === 0 || filterGeo.includes(r.geoKey))
-    )
-    return [...filtered].sort((a, b) => {
-      let cmp = 0
-      if (sortCol === '#') cmp = a.i - b.i
-      else if (sortCol === 'proxyStatus')   cmp = a.proxyStatusKey.localeCompare(b.proxyStatusKey)
-      else if (sortCol === 'browserStatus') cmp = a.browserStatusKey.localeCompare(b.browserStatusKey)
-      else if (sortCol === 'url')           cmp = a.urlKey.localeCompare(b.urlKey)
-      return sortDir === 'asc' ? cmp : -cmp
-    })
-  }, [allRows, filterProxyStatus, filterBrowserStatus, filterUrl, sortCol, sortDir])
-
-  const validCount    = proxyValues.filter(l => l && parseProxyLine(l).valid).length
-  const liveCellCount = allRows.filter(r => r.live).length
-  const invalidCount = proxyValues.filter(l => l && !parseProxyLine(l).valid).length
-
-  return (
-    <TooltipProvider delayDuration={400}>
-      <div className="flex h-full flex-col bg-card/95 border-b border-border/60 overflow-hidden">
-
-        {/* ── Single combined toolbar + filter row ─────────────── */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 border-b border-border/40" style={{ backdropFilter: 'blur(12px)', background: 'hsl(222 42% 7% / 0.7)' }}>
-
-          {/* Import Proxies */}
-          <Popover onOpenChange={overlayProxy}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="xs">
-                Proxies <ChevronDown className="h-3 w-3" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[600px] p-3" align="start">
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold">Import Proxies</Label>
-                <p className="text-[11px] text-muted-foreground">One per line. Line 0 → slot 0, etc.</p>
-                <div className="h-44 flex">
-                  <NumberedTextarea value={importProxyText} onChange={setImportProxyText}
-                    placeholder={'user:pass@host:port\nhost:port:user:pass'} minLines={8} />
-                </div>
-                <Button size="xs" className="w-full" onClick={applyProxyImport}>Apply to Table</Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {/* Import URLs */}
-          <Popover onOpenChange={overlayUrl}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="xs">
-                URLs <ChevronDown className="h-3 w-3" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[600px] p-3" align="start">
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold">Import URLs</Label>
-                <p className="text-[11px] text-muted-foreground">One per line. Line 0 → slot 0, etc.</p>
-                <div className="h-44 flex">
-                  <NumberedTextarea value={importUrlText} onChange={setImportUrlText}
-                    placeholder={'https://example.com\nhttps://other.com'} minLines={8} />
-                </div>
-                <Button size="xs" className="w-full" onClick={applyUrlImport}>Apply to Table</Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          <Separator orientation="vertical" className="h-4 mx-0.5" />
-
-          {/* Filters */}
-          <span className="text-[10px] text-muted-foreground/50 shrink-0">Filter:</span>
-          <MultiFilterDropdown
-            values={filterProxyStatus} options={uniqueProxyStatuses} onChange={setFilterProxyStatus}
-            placeholder="Proxy Status" onOpenChange={overlayFilterProxy}
-          />
-          <MultiFilterDropdown
-            values={filterBrowserStatus} options={uniqueBrowserStatuses} onChange={setFilterBrowserStatus}
-            placeholder="Browser" onOpenChange={overlayFilterBrowser}
-          />
-          <MultiFilterDropdown
-            values={filterUrl} options={uniqueUrls} onChange={setFilterUrl}
-            placeholder="URL" maxLen={28} onOpenChange={overlayFilterUrl}
-          />
-          <MultiFilterDropdown
-            values={filterGeo} options={uniqueGeos} onChange={setFilterGeo}
-            placeholder="Country" maxLen={24} onOpenChange={overlayFilterGeo}
-          />
-          {(filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterGeo.length > 0) && (
-            <button onClick={() => { setFilterProxyStatus([]); setFilterBrowserStatus([]); setFilterUrl([]); setFilterGeo([]) }}
-              className="text-muted-foreground/60 hover:text-foreground underline text-[10px] shrink-0">
-              clear
-            </button>
-          )}
-
-          <Separator orientation="vertical" className="h-4 mx-0.5" />
-
-          {/* Proxy label column toggle */}
-          <button
-            onClick={() => setShowProxyLabels(p => !p)}
-            title={showProxyLabels ? 'Hide proxy nickname column' : 'Show proxy nickname column'}
-            className={cn(
-              'flex items-center gap-1 text-[10px] rounded px-1.5 py-0.5 border border-border/40 transition-colors shrink-0',
-              showProxyLabels
-                ? 'text-amber-400 border-amber-500/40 bg-amber-500/8'
-                : 'text-muted-foreground/50 hover:text-foreground hover:border-border',
-            )}
-          >
-            <Tag className="h-2.5 w-2.5" /> Labels
-          </button>
-
-          <div className="flex-1" />
-
-          {/* Row count */}
-          {/* Only show filter count when a filter is active so it's clear what changed */}
-          {tableRows.length < totalSlots && (
-            <span className="text-[10px] text-amber-400/70 tabular-nums shrink-0">
-              {tableRows.length} of {totalSlots} slots
-            </span>
-          )}
-
-          {/* Proxy count */}
-          {validCount > 0 && (
-            <span className="text-[10px] shrink-0">
-              <span className="text-[hsl(var(--success))]">{validCount}✓</span>
-              {invalidCount > 0 && <span className="text-destructive"> {invalidCount}✗</span>}
-            </span>
-          )}
-
-          {/* IP Echo URL moved to Edit > Settings in the native menu bar */}
-
-          <Separator orientation="vertical" className="h-4 mx-0.5" />
-
-          {/* Mute All / Unmute All — toggle based on current state */}
-          {(() => {
-            const anyMuted = allRows.some(r => r.live && r.muted)
-            return (
-              <Button
-                size="xs" variant="outline" className="shrink-0 gap-1"
-                disabled={liveCellCount === 0}
-                title={liveCellCount === 0 ? 'No live cells' : anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-                onClick={() => {
-                  if (anyMuted) {
-                    window.panoptly.unmuteAll()
-                    toast('All cells unmuted')
-                  } else {
-                    window.panoptly.muteAll()
-                    toast('All cells muted')
+    const handleApplyAll = (): void => {
+        const rows = Array.from({length: totalSlots}, (_, i) => ({
+            slotIndex: i,
+            proxy: proxyValues[i]
+                ? {
+                      ...parseProxyLine(proxyValues[i]),
+                      label: labelValues[i] || undefined,
                   }
-                }}
-              >
-                {anyMuted
-                  ? <><Volume2 className="h-3 w-3" /> Unmute All</>
-                  : <><VolumeX className="h-3 w-3" /> Mute All</>}
-              </Button>
-            )
-          })()}
+                : null,
+            url: urlValues[i] || navStates.get(i)?.url || '',
+            status: slotStatuses.get(i) ?? 'idle',
+        }));
 
-          {/* Verify All */}
-          <Button
-            size="xs" variant="outline" className="shrink-0 gap-1"
-            disabled={liveCellCount === 0}
-            title={liveCellCount === 0 ? 'No live cells to verify' : 'Re-verify proxy exit IP for every live cell'}
-            onClick={() => {
-              const n = allRows.filter(r => r.live).length
-              if (n === 0) { toast.error('No live cells to verify'); return }
-              window.panoptly.verifyAll()
-              toast.loading(`Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`, {
-                duration: 14000,  // IP echo timeout is 12s, give a little extra
-                description: 'Results will update in the table as they arrive',
-              })
-            }}
-          >
-            <ShieldCheck className="h-3 w-3" /> Verify All
-          </Button>
+        // Count what's about to happen before dispatching
+        const launching = rows.filter((r) => r.proxy?.valid).length;
+        const navigating = rows.filter(
+            (r) => !r.proxy?.valid && !!r.url,
+        ).length;
+        const skipping = rows.filter((r) => !r.proxy?.valid && !r.url).length;
 
-          {/* Reload All */}
-          <DropdownMenu onOpenChange={overlayReloadAll}>
-            <DropdownMenuTrigger asChild>
-              <Button size="xs" variant="outline" className="shrink-0 gap-1" disabled={liveCellCount === 0} title={liveCellCount === 0 ? 'No live cells to reload' : 'Reload all live cells'}>
-                <RotateCcw className="h-3 w-3" /> Reload All <ChevronDown className="h-2.5 w-2.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 text-xs">
-              {([
-                ['normal',             'Reload'],
-                ['hard',               'Hard reload (ignore cache)'],
-                ['hard-clear-cookies', 'Hard reload + clear cookies'],
-                ['clear-all',          'Clear all & reload'],
-              ] as const).map(([mode, label]) => (
-                <DropdownMenuItem key={mode} onClick={() => {
-                  const n = allRows.filter(r => r.live).length
-                  if (n === 0) { toast.error('No live cells to reload'); return }
-                  window.panoptly.reloadAll(mode)
-                  toast(`Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`)
-                }}>
-                  {label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        const id = toast.loading(
+            launching > 0
+                ? `Launching ${launching} cell${launching !== 1 ? 's' : ''}…`
+                : `Navigating ${navigating} cell${navigating !== 1 ? 's' : ''}…`,
+        );
 
-          {/* Close All — two-click confirmation, disabled when nothing is running */}
-          <Button
-            size="xs"
-            variant={closeAllConfirm ? 'destructive' : 'outline'}
-            className="shrink-0 gap-1"
-            disabled={liveCellCount === 0}
-            title={liveCellCount === 0 ? 'No live cells to close' : closeAllConfirm ? 'Click again to confirm — closes ALL cells' : 'Close all live cells'}
-            onClick={handleCloseAll}
-            onBlur={() => setCloseAllConfirm(false)}
-          >
-            {closeAllConfirm
-              ? <><AlertTriangle className="h-3 w-3" /> Confirm Close</>
-              : <><X className="h-3 w-3" /> Close All</>}
-          </Button>
+        onApply(rows);
 
-          <Separator orientation="vertical" className="h-4 mx-0.5" />
+        // Brief delay so the loading state is visible, then resolve to summary
+        setTimeout(() => {
+            const parts: string[] = [];
+            if (launching > 0) parts.push(`${launching} launched`);
+            if (navigating > 0) parts.push(`${navigating} navigated`);
+            if (skipping > 0) parts.push(`${skipping} skipped`);
+            toast.success(parts.join(' · '), {id});
+            setApplyLoading(false);
+        }, 700);
 
-          {/* Export dropdown */}
-          <DropdownMenu onOpenChange={overlayExport}>
-            <DropdownMenuTrigger asChild>
-              <Button size="xs" variant="outline" className="shrink-0 gap-1" title="Export results to file or clipboard">
-                <Download className="h-3 w-3" /> Export <ChevronDown className="h-2.5 w-2.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 text-xs">
-              {/* File export options */}
-              {([
-                ['csv',  'Export CSV (all rows)',   false],
-                ['csv',  'Export CSV (live only)',  true],
-                ['tsv',  'Export TSV (all rows)',   false],
-                ['json', 'Export JSON (all rows)',  false],
-              ] as const).map(([ext, label, liveOnly]) => (
-                <DropdownMenuItem key={`${ext}-${liveOnly}`} onClick={async () => {
-                  const rows = buildExportRows(allRows, liveOnly)
-                  if (rows.length === 0) { toast.error('No data to export'); return }
-                  const content = ext === 'csv' ? toCSV(rows) : ext === 'tsv' ? toTSV(rows) : toJSON(rows)
-                  const ts = new Date().toISOString().slice(0, 10)
-                  const filename = `panoptly-${ts}.${ext}`
-                  const saved = await window.panoptly.exportResults({ content, filename, extension: ext })
-                  if (saved) toast.success(`Exported ${rows.length} row${rows.length !== 1 ? 's' : ''} → ${filename}`)
-                }}>
-                  {label}
-                </DropdownMenuItem>
-              ))}
+        setApplyLoading(true);
+    };
 
-              <DropdownMenuSeparator />
+    const applyProxyImport = (): void => {
+        const lines = importProxyText.split('\n');
+        setProxyValues((prev) => {
+            const n = [...prev];
+            lines.forEach((l, i) => {
+                if (i < totalSlots) n[i] = l.trim();
+            });
+            return n;
+        });
+    };
 
-              {/* Clipboard options */}
-              <DropdownMenuItem onClick={() => {
-                const rows = buildExportRows(allRows, true)
-                const ips = rows.filter(r => r.ip).map(r => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`)
-                if (ips.length === 0) { toast.error('No verified IPs to copy'); return }
-                navigator.clipboard.writeText(ips.join('\n')).catch(() => {})
-                toast.success(`Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`)
-              }}>
-                Copy IPs to clipboard
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => {
-                const rows = buildExportRows(allRows)
-                const tsv  = toTSV(rows)
-                navigator.clipboard.writeText(tsv).catch(() => {})
-                toast.success(`Copied ${rows.length} rows as TSV (paste into spreadsheet)`)
-              }}>
-                Copy all as TSV (for spreadsheet)
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    const applyUrlImport = (): void => {
+        const lines = importUrlText.split('\n');
+        setUrlValues((prev) => {
+            const n = [...prev];
+            lines.forEach((l, i) => {
+                if (i < totalSlots) n[i] = l.trim();
+            });
+            return n;
+        });
+    };
 
-          <Button size="xs" onClick={handleApplyAll} disabled={applyLoading} className="shrink-0 min-w-[110px]">
-            {applyLoading
-              ? <><span className="inline-block h-3 w-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin mr-1" />Applying…</>
-              : 'Launch / Navigate All'}
-          </Button>
-        </div>
+    const handleIpEchoChange = (val: string): void => {
+        setIpEchoUrl(val);
+        window.panoptly.settings.setIpEchoUrl(val);
+    };
 
-        {/* ── Table ─────────────────────────────────────────────── */}
-        {/* Zero-state: nothing in the table yet — guide the user */}
-        {totalSlots === 0 && (
-          <div className="flex-1 flex items-center justify-center text-[11px] text-muted-foreground/40">
-            Set Rows and Cols in the toolbar to define your grid.
-          </div>
-        )}
-        <ScrollArea className="flex-1">
-          {/*
+    const toggleSort = (col: SortCol): void => {
+        if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+        else {
+            setSortCol(col);
+            setSortDir('asc');
+        }
+    };
+
+    // allRows — memoized. Rebuilds only when data changes, NOT on hover/sort/filter.
+    // Previously rebuilt on every mouse-move (hoveredSlot → re-render → allRows rebuilt
+    // for 30 slots including parseProxyLine × 30). This was the hottest path in the UI.
+    const allRows = useMemo(
+        () =>
+            Array.from({length: totalSlots}, (_, i) => {
+                const cell = cellMap.get(i);
+                const live = cell?.state === 'live';
+                const status = live ? (slotStatuses.get(i) ?? 'idle') : null;
+                const currentUrl = live ? (navStates.get(i)?.url ?? '') : '';
+                const rawProxy = proxyValues[i] || cell?.proxy?.raw || '';
+                const label = labelValues[i] ?? '';
+                const parsedProxy = rawProxy ? parseProxyLine(rawProxy) : null;
+                const verification = live ? proxyVerified.get(i) : undefined;
+                const displayUrl = urlValues[i] || currentUrl;
+                const proxyStatusKey = verification
+                    ? verification.dead
+                        ? 'unreachable'
+                        : 'verified'
+                    : live
+                      ? 'checking'
+                      : 'none';
+                const geoKey =
+                    verification && !verification.dead
+                        ? verification.geo || '—'
+                        : '—';
+                const muted = cellMap.get(i)?.muted ?? false;
+                return {
+                    i,
+                    live,
+                    muted,
+                    status,
+                    currentUrl,
+                    rawProxy,
+                    label,
+                    parsedProxy,
+                    verification,
+                    displayUrl,
+                    proxyStatusKey,
+                    geoKey,
+                    browserStatusKey: status ?? 'empty',
+                    urlKey: displayUrl || 'none',
+                };
+            }),
+        // hoveredSlot is intentionally NOT in deps — hover should never rebuild rows
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [
+            totalSlots,
+            cellMap,
+            slotStatuses,
+            navStates,
+            proxyValues,
+            labelValues,
+            urlValues,
+            proxyVerified,
+        ],
+    );
+
+    const uniqueProxyStatuses = useMemo(
+        () => [...new Set(allRows.map((r) => r.proxyStatusKey))],
+        [allRows],
+    );
+    const uniqueBrowserStatuses = useMemo(
+        () => [...new Set(allRows.map((r) => r.browserStatusKey))],
+        [allRows],
+    );
+    const uniqueUrls = useMemo(
+        () => [
+            ...new Set(
+                allRows.map((r) => r.urlKey).filter((u) => u !== 'none'),
+            ),
+        ],
+        [allRows],
+    );
+    const uniqueGeos = useMemo(
+        () => [
+            ...new Set(allRows.map((r) => r.geoKey).filter((g) => g !== '—')),
+        ],
+        [allRows],
+    );
+
+    // tableRows — derived from allRows + filter/sort state
+    const tableRows = useMemo(() => {
+        const filtered = allRows.filter(
+            (r) =>
+                (filterProxyStatus.length === 0 ||
+                    filterProxyStatus.includes(r.proxyStatusKey)) &&
+                (filterBrowserStatus.length === 0 ||
+                    filterBrowserStatus.includes(r.browserStatusKey)) &&
+                (filterUrl.length === 0 || filterUrl.includes(r.urlKey)) &&
+                (filterGeo.length === 0 || filterGeo.includes(r.geoKey)),
+        );
+        return [...filtered].sort((a, b) => {
+            let cmp = 0;
+            if (sortCol === '#') cmp = a.i - b.i;
+            else if (sortCol === 'proxyStatus')
+                cmp = a.proxyStatusKey.localeCompare(b.proxyStatusKey);
+            else if (sortCol === 'browserStatus')
+                cmp = a.browserStatusKey.localeCompare(b.browserStatusKey);
+            else if (sortCol === 'url') cmp = a.urlKey.localeCompare(b.urlKey);
+            return sortDir === 'asc' ? cmp : -cmp;
+        });
+    }, [
+        allRows,
+        filterProxyStatus,
+        filterBrowserStatus,
+        filterUrl,
+        sortCol,
+        sortDir,
+    ]);
+
+    const validCount = proxyValues.filter(
+        (l) => l && parseProxyLine(l).valid,
+    ).length;
+    const liveCellCount = allRows.filter((r) => r.live).length;
+    const invalidCount = proxyValues.filter(
+        (l) => l && !parseProxyLine(l).valid,
+    ).length;
+
+    return (
+        <TooltipProvider delayDuration={400}>
+            <div className='flex h-full flex-col bg-card/95 border-b border-border/60 overflow-hidden'>
+                {/* ── Single combined toolbar + filter row ─────────────── */}
+                <div
+                    className='flex items-center gap-1.5 px-3 py-1.5 shrink-0 border-b border-border/40'
+                    style={{
+                        backdropFilter: 'blur(12px)',
+                        background: 'hsl(222 42% 7% / 0.7)',
+                    }}
+                >
+                    {/* Import Proxies */}
+                    <Popover onOpenChange={overlayProxy}>
+                        <PopoverTrigger asChild>
+                            <Button variant='outline' size='xs'>
+                                Proxies <ChevronDown className='h-3 w-3' />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className='w-[600px] p-3' align='start'>
+                            <div className='space-y-2'>
+                                <Label className='text-xs font-semibold'>
+                                    Import Proxies
+                                </Label>
+                                <p className='text-[11px] text-muted-foreground'>
+                                    One per line. Line 0 → slot 0, etc.
+                                </p>
+                                <div className='h-44 flex'>
+                                    <NumberedTextarea
+                                        value={importProxyText}
+                                        onChange={setImportProxyText}
+                                        placeholder={
+                                            'user:pass@host:port\nhost:port:user:pass'
+                                        }
+                                        minLines={8}
+                                    />
+                                </div>
+                                <Button
+                                    size='xs'
+                                    className='w-full'
+                                    onClick={applyProxyImport}
+                                >
+                                    Apply to Table
+                                </Button>
+                            </div>
+                        </PopoverContent>
+                    </Popover>
+
+                    {/* Import URLs */}
+                    <Popover onOpenChange={overlayUrl}>
+                        <PopoverTrigger asChild>
+                            <Button variant='outline' size='xs'>
+                                URLs <ChevronDown className='h-3 w-3' />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className='w-[600px] p-3' align='start'>
+                            <div className='space-y-2'>
+                                <Label className='text-xs font-semibold'>
+                                    Import URLs
+                                </Label>
+                                <p className='text-[11px] text-muted-foreground'>
+                                    One per line. Line 0 → slot 0, etc.
+                                </p>
+                                <div className='h-44 flex'>
+                                    <NumberedTextarea
+                                        value={importUrlText}
+                                        onChange={setImportUrlText}
+                                        placeholder={
+                                            'https://example.com\nhttps://other.com'
+                                        }
+                                        minLines={8}
+                                    />
+                                </div>
+                                <Button
+                                    size='xs'
+                                    className='w-full'
+                                    onClick={applyUrlImport}
+                                >
+                                    Apply to Table
+                                </Button>
+                            </div>
+                        </PopoverContent>
+                    </Popover>
+
+                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+
+                    {/* Filters */}
+                    <span className='text-[10px] text-muted-foreground/50 shrink-0'>
+                        Filter:
+                    </span>
+                    <MultiFilterDropdown
+                        values={filterProxyStatus}
+                        options={uniqueProxyStatuses}
+                        onChange={setFilterProxyStatus}
+                        placeholder='Proxy Status'
+                        onOpenChange={overlayFilterProxy}
+                    />
+                    <MultiFilterDropdown
+                        values={filterBrowserStatus}
+                        options={uniqueBrowserStatuses}
+                        onChange={setFilterBrowserStatus}
+                        placeholder='Browser'
+                        onOpenChange={overlayFilterBrowser}
+                    />
+                    <MultiFilterDropdown
+                        values={filterUrl}
+                        options={uniqueUrls}
+                        onChange={setFilterUrl}
+                        placeholder='URL'
+                        maxLen={28}
+                        onOpenChange={overlayFilterUrl}
+                    />
+                    <MultiFilterDropdown
+                        values={filterGeo}
+                        options={uniqueGeos}
+                        onChange={setFilterGeo}
+                        placeholder='Country'
+                        maxLen={24}
+                        onOpenChange={overlayFilterGeo}
+                    />
+                    {(filterProxyStatus.length > 0 ||
+                        filterBrowserStatus.length > 0 ||
+                        filterUrl.length > 0 ||
+                        filterGeo.length > 0) && (
+                        <button
+                            onClick={() => {
+                                setFilterProxyStatus([]);
+                                setFilterBrowserStatus([]);
+                                setFilterUrl([]);
+                                setFilterGeo([]);
+                            }}
+                            className='text-muted-foreground/60 hover:text-foreground underline text-[10px] shrink-0'
+                        >
+                            clear
+                        </button>
+                    )}
+
+                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+
+                    {/* Proxy label column toggle */}
+                    <button
+                        onClick={() => setShowProxyLabels((p) => !p)}
+                        title={
+                            showProxyLabels
+                                ? 'Hide proxy nickname field'
+                                : 'Show proxy nickname field'
+                        }
+                        className={cn(
+                            'flex items-center gap-1 text-[10px] rounded px-1.5 py-0.5 border border-border/40 transition-colors shrink-0',
+                            showProxyLabels
+                                ? 'text-amber-400 border-amber-500/40 bg-amber-500/8'
+                                : 'text-muted-foreground/50 hover:text-foreground hover:border-border',
+                        )}
+                    >
+                        <Tag className='h-2.5 w-2.5' /> Proxy Labels
+                    </button>
+
+                    <div className='flex-1' />
+
+                    {/* Row count */}
+                    {/* Only show filter count when a filter is active so it's clear what changed */}
+                    {tableRows.length < totalSlots && (
+                        <span className='text-[10px] text-amber-400/70 tabular-nums shrink-0'>
+                            {tableRows.length} of {totalSlots} slots
+                        </span>
+                    )}
+
+                    {/* Proxy count */}
+                    {validCount > 0 && (
+                        <span className='text-[10px] shrink-0'>
+                            <span className='text-[hsl(var(--success))]'>
+                                {validCount}✓
+                            </span>
+                            {invalidCount > 0 && (
+                                <span className='text-destructive'>
+                                    {' '}
+                                    {invalidCount}✗
+                                </span>
+                            )}
+                        </span>
+                    )}
+
+                    {/* IP Echo URL moved to Edit > Settings in the native menu bar */}
+
+                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+
+                    {/* Mute All / Unmute All — toggle based on current state */}
+                    {(() => {
+                        const anyMuted = allRows.some((r) => r.live && r.muted);
+                        return (
+                            <Button
+                                size='xs'
+                                variant='outline'
+                                className='shrink-0 gap-1'
+                                disabled={liveCellCount === 0}
+                                title={
+                                    liveCellCount === 0
+                                        ? 'No live cells'
+                                        : anyMuted
+                                          ? 'Unmute all cells'
+                                          : 'Mute all cells'
+                                }
+                                onClick={() => {
+                                    if (anyMuted) {
+                                        window.panoptly.unmuteAll();
+                                        toast('All cells unmuted');
+                                    } else {
+                                        window.panoptly.muteAll();
+                                        toast('All cells muted');
+                                    }
+                                }}
+                            >
+                                {anyMuted ? (
+                                    <>
+                                        <Volume2 className='h-3 w-3' /> Unmute
+                                        All
+                                    </>
+                                ) : (
+                                    <>
+                                        <VolumeX className='h-3 w-3' /> Mute All
+                                    </>
+                                )}
+                            </Button>
+                        );
+                    })()}
+
+                    {/* Verify All */}
+                    <Button
+                        size='xs'
+                        variant='outline'
+                        className='shrink-0 gap-1'
+                        disabled={liveCellCount === 0}
+                        title={
+                            liveCellCount === 0
+                                ? 'No live cells to verify'
+                                : 'Re-verify proxy exit IP for every live cell'
+                        }
+                        onClick={() => {
+                            const n = allRows.filter((r) => r.live).length;
+                            if (n === 0) {
+                                toast.error('No live cells to verify');
+                                return;
+                            }
+                            window.panoptly.verifyAll();
+                            toast.loading(
+                                `Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`,
+                                {
+                                    duration: 14000, // IP echo timeout is 12s, give a little extra
+                                    description:
+                                        'Results will update in the table as they arrive',
+                                },
+                            );
+                        }}
+                    >
+                        <ShieldCheck className='h-3 w-3' /> Verify All
+                    </Button>
+
+                    {/* Reload All */}
+                    <DropdownMenu onOpenChange={overlayReloadAll}>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                size='xs'
+                                variant='outline'
+                                className='shrink-0 gap-1'
+                                disabled={liveCellCount === 0}
+                                title={
+                                    liveCellCount === 0
+                                        ? 'No live cells to reload'
+                                        : 'Reload all live cells'
+                                }
+                            >
+                                <RotateCcw className='h-3 w-3' /> Reload All{' '}
+                                <ChevronDown className='h-2.5 w-2.5' />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align='end'
+                            className='w-56 text-xs'
+                        >
+                            {(
+                                [
+                                    ['normal', 'Reload'],
+                                    ['hard', 'Hard reload (ignore cache)'],
+                                    [
+                                        'hard-clear-cookies',
+                                        'Hard reload + clear cookies',
+                                    ],
+                                    ['clear-all', 'Clear all & reload'],
+                                ] as const
+                            ).map(([mode, label]) => (
+                                <DropdownMenuItem
+                                    key={mode}
+                                    onClick={() => {
+                                        const n = allRows.filter(
+                                            (r) => r.live,
+                                        ).length;
+                                        if (n === 0) {
+                                            toast.error(
+                                                'No live cells to reload',
+                                            );
+                                            return;
+                                        }
+                                        window.panoptly.reloadAll(mode);
+                                        toast(
+                                            `Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`,
+                                        );
+                                    }}
+                                >
+                                    {label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    {/* Close All — two-click confirmation, disabled when nothing is running */}
+                    <Button
+                        size='xs'
+                        variant={closeAllConfirm ? 'destructive' : 'outline'}
+                        className='shrink-0 gap-1'
+                        disabled={liveCellCount === 0}
+                        title={
+                            liveCellCount === 0
+                                ? 'No live cells to close'
+                                : closeAllConfirm
+                                  ? 'Click again to confirm — closes ALL cells'
+                                  : 'Close all live cells'
+                        }
+                        onClick={handleCloseAll}
+                        onBlur={() => setCloseAllConfirm(false)}
+                    >
+                        {closeAllConfirm ? (
+                            <>
+                                <AlertTriangle className='h-3 w-3' /> Confirm
+                                Close
+                            </>
+                        ) : (
+                            <>
+                                <X className='h-3 w-3' /> Close All
+                            </>
+                        )}
+                    </Button>
+
+                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+
+                    {/* Export dropdown */}
+                    <DropdownMenu onOpenChange={overlayExport}>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                size='xs'
+                                variant='outline'
+                                className='shrink-0 gap-1'
+                                title='Export results to file or clipboard'
+                            >
+                                <Download className='h-3 w-3' /> Export{' '}
+                                <ChevronDown className='h-2.5 w-2.5' />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align='end'
+                            className='w-56 text-xs'
+                        >
+                            {/* File export options */}
+                            {(
+                                [
+                                    ['csv', 'Export CSV (all rows)', false],
+                                    ['csv', 'Export CSV (live only)', true],
+                                    ['tsv', 'Export TSV (all rows)', false],
+                                    ['json', 'Export JSON (all rows)', false],
+                                ] as const
+                            ).map(([ext, label, liveOnly]) => (
+                                <DropdownMenuItem
+                                    key={`${ext}-${liveOnly}`}
+                                    onClick={async () => {
+                                        const rows = buildExportRows(
+                                            allRows,
+                                            liveOnly,
+                                        );
+                                        if (rows.length === 0) {
+                                            toast.error('No data to export');
+                                            return;
+                                        }
+                                        const content =
+                                            ext === 'csv'
+                                                ? toCSV(rows)
+                                                : ext === 'tsv'
+                                                  ? toTSV(rows)
+                                                  : toJSON(rows);
+                                        const ts = new Date()
+                                            .toISOString()
+                                            .slice(0, 10);
+                                        const filename = `panoptly-${ts}.${ext}`;
+                                        const saved =
+                                            await window.panoptly.exportResults(
+                                                {
+                                                    content,
+                                                    filename,
+                                                    extension: ext,
+                                                },
+                                            );
+                                        if (saved)
+                                            toast.success(
+                                                `Exported ${rows.length} row${rows.length !== 1 ? 's' : ''} → ${filename}`,
+                                            );
+                                    }}
+                                >
+                                    {label}
+                                </DropdownMenuItem>
+                            ))}
+
+                            <DropdownMenuSeparator />
+
+                            {/* Clipboard options */}
+                            <DropdownMenuItem
+                                onClick={() => {
+                                    const rows = buildExportRows(allRows, true);
+                                    const ips = rows
+                                        .filter((r) => r.ip)
+                                        .map(
+                                            (r) =>
+                                                `${r.ip}\t${r.geo}\t${r.label || r.proxy}`,
+                                        );
+                                    if (ips.length === 0) {
+                                        toast.error('No verified IPs to copy');
+                                        return;
+                                    }
+                                    navigator.clipboard
+                                        .writeText(ips.join('\n'))
+                                        .catch(() => {});
+                                    toast.success(
+                                        `Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`,
+                                    );
+                                }}
+                            >
+                                Copy IPs to clipboard
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => {
+                                    const rows = buildExportRows(allRows);
+                                    const tsv = toTSV(rows);
+                                    navigator.clipboard
+                                        .writeText(tsv)
+                                        .catch(() => {});
+                                    toast.success(
+                                        `Copied ${rows.length} rows as TSV (paste into spreadsheet)`,
+                                    );
+                                }}
+                            >
+                                Copy all as TSV (for spreadsheet)
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <Button
+                        size='xs'
+                        onClick={handleApplyAll}
+                        disabled={applyLoading}
+                        className='shrink-0 min-w-[110px]'
+                    >
+                        {applyLoading ? (
+                            <>
+                                <span className='inline-block h-3 w-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin mr-1' />
+                                Applying…
+                            </>
+                        ) : (
+                            'Launch / Navigate All'
+                        )}
+                    </Button>
+                </div>
+
+                {/* ── Table ─────────────────────────────────────────────── */}
+                {/* Zero-state: nothing in the table yet — guide the user */}
+                {totalSlots === 0 && (
+                    <div className='flex-1 flex items-center justify-center text-[11px] text-muted-foreground/40'>
+                        Set Rows and Cols in the toolbar to define your grid.
+                    </div>
+                )}
+                <ScrollArea className='flex-1'>
+                    {/*
             table-fixed: column widths driven by <th> widths.
             Fixed cols get explicit w-[Npx]; Proxy and URL get no width
             so they share all remaining space (approx 40/60 split via colgroup).
           */}
-          <Table className="table-fixed w-full">
-            <colgroup>
-              <col className="w-9" />          {/* # */}
-              <col className="w-[22%]" />       {/* Proxy — flexible */}
-              <col className="w-44" />          {/* IP / Geo */}
-              <col className="w-28" />          {/* Proxy Status */}
-              <col className="w-[28%]" />       {/* URL — flexible */}
-              <col className="w-20" />          {/* Browser */}
-              <col className="w-32" />          {/* Actions */}
-            </colgroup>
-            <TableHeader className="sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[10px] text-muted-foreground">
-              <TableRow className="text-xs h-7">
-                <SortableTh col="#" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>#</SortableTh>
-                <TableHead className="py-0 text-xs h-7">Proxy</TableHead>
-                <TableHead className="py-0 text-xs h-7">IP / Geo</TableHead>
-                <SortableTh col="proxyStatus" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Proxy Status</SortableTh>
-                <SortableTh col="url" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>URL</SortableTh>
-                <SortableTh col="browserStatus" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>Browser</SortableTh>
-                <TableHead className="py-0 text-xs h-7">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tableRows.map(({ i, live, muted, status, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey }) => {
-                const proxyValid = parsedProxy?.valid ?? false
-                const proxyDisplay = parsedProxy
-                  ? (proxyValid ? `${parsedProxy.host}:${parsedProxy.port}` : parsedProxy.raw)
-                  : ''
+                    <Table className='table-fixed w-full'>
+                        <colgroup>
+                            <col className='w-9' /> {/* # */}
+                            <col className='w-[22%]' /> {/* Proxy — flexible */}
+                            <col className='w-44' /> {/* IP / Geo */}
+                            <col className='w-28' /> {/* Proxy Status */}
+                            <col className='w-[28%]' /> {/* URL — flexible */}
+                            <col className='w-20' /> {/* Browser */}
+                            <col className='w-32' /> {/* Actions */}
+                        </colgroup>
+                        <TableHeader className='sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[10px] text-muted-foreground'>
+                            <TableRow className='text-xs h-7'>
+                                <SortableTh
+                                    col='#'
+                                    sortCol={sortCol}
+                                    sortDir={sortDir}
+                                    onSort={toggleSort}
+                                >
+                                    #
+                                </SortableTh>
+                                <TableHead className='py-0 text-xs h-7'>
+                                    Proxy
+                                </TableHead>
+                                <TableHead className='py-0 text-xs h-7'>
+                                    IP / Geo
+                                </TableHead>
+                                <SortableTh
+                                    col='proxyStatus'
+                                    sortCol={sortCol}
+                                    sortDir={sortDir}
+                                    onSort={toggleSort}
+                                >
+                                    Proxy Status
+                                </SortableTh>
+                                <SortableTh
+                                    col='url'
+                                    sortCol={sortCol}
+                                    sortDir={sortDir}
+                                    onSort={toggleSort}
+                                >
+                                    URL
+                                </SortableTh>
+                                <SortableTh
+                                    col='browserStatus'
+                                    sortCol={sortCol}
+                                    sortDir={sortDir}
+                                    onSort={toggleSort}
+                                >
+                                    Browser
+                                </SortableTh>
+                                <TableHead className='py-0 text-xs h-7'>
+                                    Actions
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {tableRows.map(
+                                ({
+                                    i,
+                                    live,
+                                    muted,
+                                    status,
+                                    rawProxy,
+                                    label,
+                                    parsedProxy,
+                                    verification,
+                                    displayUrl,
+                                    proxyStatusKey,
+                                    browserStatusKey,
+                                }) => {
+                                    const proxyValid =
+                                        parsedProxy?.valid ?? false;
+                                    const proxyDisplay = parsedProxy
+                                        ? proxyValid
+                                            ? `${parsedProxy.host}:${parsedProxy.port}`
+                                            : parsedProxy.raw
+                                        : '';
 
-                const v = verification
-                const geoDisplay = v && !v.dead ? [v.ip, v.geo].filter(Boolean).join('  ') : '—'
-                const proxyStatusLabel = v
-                  ? (v.dead ? getProxyErrorLabel(v) : 'Verified')  // specific label e.g. "Auth failed"
-                  : (live ? 'Checking…' : '—')
-                const failTooltip = v?.dead ? getProxyErrorMessage(v) : undefined
-                const isHovered = hoveredSlot === i
+                                    const v = verification;
+                                    const geoDisplay =
+                                        v && !v.dead
+                                            ? [v.ip, v.geo]
+                                                  .filter(Boolean)
+                                                  .join('  ')
+                                            : '—';
+                                    const proxyStatusLabel = v
+                                        ? v.dead
+                                            ? getProxyErrorLabel(v)
+                                            : 'Verified' // specific label e.g. "Auth failed"
+                                        : live
+                                          ? 'Checking…'
+                                          : '—';
+                                    const failTooltip = v?.dead
+                                        ? getProxyErrorMessage(v)
+                                        : undefined;
+                                    const isHovered = hoveredSlot === i;
 
-                return (
-                  <TableRow key={i}
-                    onMouseEnter={() => onHoverSlot(i)}
-                    onMouseLeave={() => onHoverSlot(null)}
-                    className={cn('text-xs h-9', isHovered && 'bg-amber-400/15 outline outline-1 outline-amber-400/40')}
-                  >
-                    {/* # */}
-                    <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>
+                                    return (
+                                        <TableRow
+                                            key={i}
+                                            onMouseEnter={() => onHoverSlot(i)}
+                                            onMouseLeave={() =>
+                                                onHoverSlot(null)
+                                            }
+                                            className={cn(
+                                                'text-xs h-9',
+                                                isHovered &&
+                                                    'bg-amber-400/15 outline outline-1 outline-amber-400/40',
+                                            )}
+                                        >
+                                            {/* # */}
+                                            <TableCell className='py-0 font-mono text-muted-foreground/60 w-8'>
+                                                {i}
+                                            </TableCell>
 
-                    {/* Proxy — optional label on top + proxy line below */}
-                    <TableCell className="py-0.5 w-40">
-                      <div className="flex flex-col gap-0.5">
-                        {/* Label / nickname — hidden by default, shown when Labels toggle is on */}
-                        {showProxyLabels && (
-                          <Input
-                            value={label}
-                            onChange={e => setLabelValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
-                            placeholder="Nickname…"
-                            title="Optional label for this proxy — shown in the cell grid"
-                            className="h-4 text-[10px] px-1.5 border-border/20 bg-input/10 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/30 italic text-amber-400/80 placeholder:text-muted-foreground/25 placeholder:not-italic"
-                          />
-                        )}
-                        {/* Proxy line */}
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Input
-                              value={rawProxy}
-                              onChange={e => setProxyValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
-                              onKeyDown={e => e.key === 'Enter' && commitProxy(i, rawProxy)}
-                              placeholder="host:port…"
-                              className={cn('h-4 text-[10px] font-mono px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30',
-                                parsedProxy && !proxyValid && 'text-destructive')}
-                            />
-                          </TooltipTrigger>
-                          {parsedProxy && !proxyValid && (
-                            <TooltipContent className="text-xs max-w-56">
-                              Invalid proxy format. Expected:<br/>
-                              <code>user:pass@host:port</code> or <code>host:port:user:pass</code>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </div>
-                    </TableCell>
+                                            {/* Proxy — optional label on top + proxy line below */}
+                                            <TableCell className='py-0.5 w-40'>
+                                                <div className='flex flex-col gap-0.5'>
+                                                    {/* Label / nickname — hidden by default, shown when Labels toggle is on */}
+                                                    {showProxyLabels && (
+                                                        <Input
+                                                            value={label}
+                                                            onChange={(e) =>
+                                                                setLabelValues(
+                                                                    (prev) => {
+                                                                        const n =
+                                                                            [
+                                                                                ...prev,
+                                                                            ];
+                                                                        n[i] =
+                                                                            e.target.value;
+                                                                        return n;
+                                                                    },
+                                                                )
+                                                            }
+                                                            placeholder='Nickname…'
+                                                            title='Optional label for this proxy — shown in the cell grid'
+                                                            className='h-4 text-[10px] px-1.5 border-border/20 bg-input/10 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/30 italic text-amber-400/80 placeholder:text-muted-foreground/25 placeholder:not-italic'
+                                                        />
+                                                    )}
+                                                    {/* Proxy line */}
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <Input
+                                                                value={rawProxy}
+                                                                onChange={(e) =>
+                                                                    setProxyValues(
+                                                                        (
+                                                                            prev,
+                                                                        ) => {
+                                                                            const n =
+                                                                                [
+                                                                                    ...prev,
+                                                                                ];
+                                                                            n[
+                                                                                i
+                                                                            ] =
+                                                                                e.target.value;
+                                                                            return n;
+                                                                        },
+                                                                    )
+                                                                }
+                                                                onKeyDown={(
+                                                                    e,
+                                                                ) =>
+                                                                    e.key ===
+                                                                        'Enter' &&
+                                                                    commitProxy(
+                                                                        i,
+                                                                        rawProxy,
+                                                                    )
+                                                                }
+                                                                placeholder='host:port…'
+                                                                className={cn(
+                                                                    'h-4 text-[10px] font-mono px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30',
+                                                                    parsedProxy &&
+                                                                        !proxyValid &&
+                                                                        'text-destructive',
+                                                                )}
+                                                            />
+                                                        </TooltipTrigger>
+                                                        {parsedProxy &&
+                                                            !proxyValid && (
+                                                                <TooltipContent className='text-xs max-w-56'>
+                                                                    Invalid
+                                                                    proxy
+                                                                    format.
+                                                                    Expected:
+                                                                    <br />
+                                                                    <code>
+                                                                        user:pass@host:port
+                                                                    </code>{' '}
+                                                                    or{' '}
+                                                                    <code>
+                                                                        host:port:user:pass
+                                                                    </code>
+                                                                </TooltipContent>
+                                                            )}
+                                                    </Tooltip>
+                                                </div>
+                                            </TableCell>
 
-                    {/* IP / Geo — click to copy the IP address */}
-                    <TableCell className="py-0 max-w-0 overflow-hidden">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            onClick={() => v && !v.dead && navigator.clipboard.writeText(v.ip).catch(() => {})}
-                            className={cn('truncate block font-mono text-xs text-blue-300/80 w-full text-left', v && !v.dead ? 'cursor-pointer hover:text-blue-300' : 'cursor-default')}
-                          >
-                            {geoDisplay}
-                          </button>
-                        </TooltipTrigger>
-                        {v && !v.dead && (
-                          <TooltipContent className="text-xs">
-                            IP: {v.ip} · {v.geo}<br/>
-                            <span className="text-muted-foreground">Click to copy IP</span>
-                          </TooltipContent>
-                        )}
-                      </Tooltip>
-                    </TableCell>
+                                            {/* IP / Geo — click to copy the IP address */}
+                                            <TableCell className='py-0 max-w-0 overflow-hidden'>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <button
+                                                            onClick={() =>
+                                                                v &&
+                                                                !v.dead &&
+                                                                navigator.clipboard
+                                                                    .writeText(
+                                                                        v.ip,
+                                                                    )
+                                                                    .catch(
+                                                                        () => {},
+                                                                    )
+                                                            }
+                                                            className={cn(
+                                                                'truncate block font-mono text-xs text-blue-300/80 w-full text-left',
+                                                                v && !v.dead
+                                                                    ? 'cursor-pointer hover:text-blue-300'
+                                                                    : 'cursor-default',
+                                                            )}
+                                                        >
+                                                            {geoDisplay}
+                                                        </button>
+                                                    </TooltipTrigger>
+                                                    {v && !v.dead && (
+                                                        <TooltipContent className='text-xs'>
+                                                            IP: {v.ip} · {v.geo}
+                                                            <br />
+                                                            <span className='text-muted-foreground'>
+                                                                Click to copy IP
+                                                            </span>
+                                                        </TooltipContent>
+                                                    )}
+                                                </Tooltip>
+                                            </TableCell>
 
-                    {/* Proxy Status + re-verify button */}
-                    <TableCell className="py-0 overflow-hidden">
-                      <div className="flex items-center gap-1">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className={cn('text-xs font-semibold cursor-default', v?.dead ? 'text-destructive' : v ? 'text-[hsl(var(--success))]' : live ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground/40')}>
-                              {proxyStatusLabel !== '—' ? `● ${proxyStatusLabel}` : '—'}
-                            </span>
-                          </TooltipTrigger>
-                          {failTooltip && <TooltipContent side="top" className="text-xs max-w-64">{failTooltip}</TooltipContent>}
-                        </Tooltip>
-                        {live && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                onClick={() => window.panoptly.cell.verify(i)}
-                                className="text-muted-foreground/40 hover:text-primary transition-colors"
-                              >
-                                <RefreshCcw className="h-2.5 w-2.5" />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">Re-verify proxy</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </TableCell>
+                                            {/* Proxy Status + re-verify button */}
+                                            <TableCell className='py-0 overflow-hidden'>
+                                                <div className='flex items-center gap-1'>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <span
+                                                                className={cn(
+                                                                    'text-xs font-semibold cursor-default',
+                                                                    v?.dead
+                                                                        ? 'text-destructive'
+                                                                        : v
+                                                                          ? 'text-[hsl(var(--success))]'
+                                                                          : live
+                                                                            ? 'text-[hsl(var(--warning))]'
+                                                                            : 'text-muted-foreground/40',
+                                                                )}
+                                                            >
+                                                                {proxyStatusLabel !==
+                                                                '—'
+                                                                    ? `● ${proxyStatusLabel}`
+                                                                    : '—'}
+                                                            </span>
+                                                        </TooltipTrigger>
+                                                        {failTooltip && (
+                                                            <TooltipContent
+                                                                side='top'
+                                                                className='text-xs max-w-64'
+                                                            >
+                                                                {failTooltip}
+                                                            </TooltipContent>
+                                                        )}
+                                                    </Tooltip>
+                                                    {live && (
+                                                        <Tooltip>
+                                                            <TooltipTrigger
+                                                                asChild
+                                                            >
+                                                                <button
+                                                                    onClick={() =>
+                                                                        window.panoptly.cell.verify(
+                                                                            i,
+                                                                        )
+                                                                    }
+                                                                    className='text-muted-foreground/40 hover:text-primary transition-colors'
+                                                                >
+                                                                    <RefreshCcw className='h-2.5 w-2.5' />
+                                                                </button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent
+                                                                side='top'
+                                                                className='text-xs'
+                                                            >
+                                                                Re-verify proxy
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    )}
+                                                </div>
+                                            </TableCell>
 
-                    {/* URL — local edit state prevents controlled-input focus loss mid-keystroke */}
-                    <TableCell className="py-0 max-w-0 overflow-hidden">
-                      <Input
-                        value={urlEditing.has(i) ? urlEditing.get(i)! : displayUrl}
-                        onChange={e => setUrlEditing(prev => new Map(prev).set(i, e.target.value))}
-                        onFocus={() => setUrlEditing(prev => new Map(prev).set(i, displayUrl))}
-                        onBlur={() => {
-                          const val = urlEditing.get(i)
-                          setUrlEditing(prev => { const m = new Map(prev); m.delete(i); return m })
-                          if (val !== undefined) {
-                            setUrlValues(prev => { const n=[...prev]; n[i]=val; return n })
-                          }
-                        }}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') {
-                            const val = urlEditing.get(i) ?? displayUrl
-                            commitUrl(i, val)
-                            setUrlEditing(prev => { const m = new Map(prev); m.delete(i); return m })
-                          }
-                        }}
-                        placeholder="https://…"
-                        title={live ? 'Press Enter to navigate' : 'Press Enter to store URL'}
-                        className={cn('h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30', live && 'text-blue-300')}
-                      />
-                    </TableCell>
+                                            {/* URL — local edit state prevents controlled-input focus loss mid-keystroke */}
+                                            <TableCell className='py-0 max-w-0 overflow-hidden'>
+                                                <Input
+                                                    value={
+                                                        urlEditing.has(i)
+                                                            ? urlEditing.get(i)!
+                                                            : displayUrl
+                                                    }
+                                                    onChange={(e) =>
+                                                        setUrlEditing((prev) =>
+                                                            new Map(prev).set(
+                                                                i,
+                                                                e.target.value,
+                                                            ),
+                                                        )
+                                                    }
+                                                    onFocus={() =>
+                                                        setUrlEditing((prev) =>
+                                                            new Map(prev).set(
+                                                                i,
+                                                                displayUrl,
+                                                            ),
+                                                        )
+                                                    }
+                                                    onBlur={() => {
+                                                        const val =
+                                                            urlEditing.get(i);
+                                                        setUrlEditing(
+                                                            (prev) => {
+                                                                const m =
+                                                                    new Map(
+                                                                        prev,
+                                                                    );
+                                                                m.delete(i);
+                                                                return m;
+                                                            },
+                                                        );
+                                                        if (val !== undefined) {
+                                                            setUrlValues(
+                                                                (prev) => {
+                                                                    const n = [
+                                                                        ...prev,
+                                                                    ];
+                                                                    n[i] = val;
+                                                                    return n;
+                                                                },
+                                                            );
+                                                        }
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            const val =
+                                                                urlEditing.get(
+                                                                    i,
+                                                                ) ?? displayUrl;
+                                                            commitUrl(i, val);
+                                                            setUrlEditing(
+                                                                (prev) => {
+                                                                    const m =
+                                                                        new Map(
+                                                                            prev,
+                                                                        );
+                                                                    m.delete(i);
+                                                                    return m;
+                                                                },
+                                                            );
+                                                        }
+                                                    }}
+                                                    placeholder='https://…'
+                                                    title={
+                                                        live
+                                                            ? 'Press Enter to navigate'
+                                                            : 'Press Enter to store URL'
+                                                    }
+                                                    className={cn(
+                                                        'h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30',
+                                                        live && 'text-blue-300',
+                                                    )}
+                                                />
+                                            </TableCell>
 
-                    {/* Browser Status — raw browser load state ONLY (not combined with proxy).
+                                            {/* Browser Status — raw browser load state ONLY (not combined with proxy).
                         Using getDisplayStatus() here caused "error" to stick even after a
                         successful reload because dead proxy verification overrode browser state. */}
-                    <TableCell className="py-0">
-                      {(() => {
-                        // Map raw browser status to a display color — independent of proxy state
-                        const browserColorMap: Record<string, string> = {
-                          live:    STATUS_COLOR.live,
-                          loading: STATUS_COLOR.loading,
-                          dead:    STATUS_COLOR.error,
-                          error:   STATUS_COLOR.error,
-                          idle:    STATUS_COLOR.idle,
-                        }
-                        const rawStatus = live ? (status ?? 'idle') : 'empty'
-                        const color = browserColorMap[rawStatus] ?? STATUS_COLOR.empty
-                        const label = rawStatus === 'dead' ? 'error' : rawStatus
-                        return (
-                          <div className="flex items-center gap-1.5">
-                            <div
-                              className={cn('w-1.5 h-1.5 rounded-full shrink-0', rawStatus === 'loading' && 'status-pulse')}
-                              style={{ background: color }}
-                            />
-                            <span className="text-xs font-medium" style={{ color: rawStatus === 'empty' ? undefined : color }}>
-                              {label}
-                            </span>
-                          </div>
-                        )
-                      })()}
-                    </TableCell>
+                                            <TableCell className='py-0'>
+                                                {(() => {
+                                                    // Map raw browser status to a display color — independent of proxy state
+                                                    const browserColorMap: Record<
+                                                        string,
+                                                        string
+                                                    > = {
+                                                        live: STATUS_COLOR.live,
+                                                        loading:
+                                                            STATUS_COLOR.loading,
+                                                        dead: STATUS_COLOR.error,
+                                                        error: STATUS_COLOR.error,
+                                                        idle: STATUS_COLOR.idle,
+                                                    };
+                                                    const rawStatus = live
+                                                        ? (status ?? 'idle')
+                                                        : 'empty';
+                                                    const color =
+                                                        browserColorMap[
+                                                            rawStatus
+                                                        ] ?? STATUS_COLOR.empty;
+                                                    const label =
+                                                        rawStatus === 'dead'
+                                                            ? 'error'
+                                                            : rawStatus;
+                                                    return (
+                                                        <div className='flex items-center gap-1.5'>
+                                                            <div
+                                                                className={cn(
+                                                                    'w-1.5 h-1.5 rounded-full shrink-0',
+                                                                    rawStatus ===
+                                                                        'loading' &&
+                                                                        'status-pulse',
+                                                                )}
+                                                                style={{
+                                                                    background:
+                                                                        color,
+                                                                }}
+                                                            />
+                                                            <span
+                                                                className='text-xs font-medium'
+                                                                style={{
+                                                                    color:
+                                                                        rawStatus ===
+                                                                        'empty'
+                                                                            ? undefined
+                                                                            : color,
+                                                                }}
+                                                            >
+                                                                {label}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })()}
+                                            </TableCell>
 
-                    {/* Quick Actions */}
-                    <TableCell className="py-0">
-                      <div className="flex gap-1">
-                        {live ? (
-                          <>
-                            <ActionBtn title="Back" onClick={() => window.panoptly.cell.navigateBack(i)}><ChevronLeft className="h-3 w-3" /></ActionBtn>
-                            <ActionBtn title="Forward" onClick={() => window.panoptly.cell.navigateForward(i)}><ChevronRight className="h-3 w-3" /></ActionBtn>
-                            <ActionBtn title="Reload" onClick={() => window.panoptly.cell.reload(i, 'normal')}><RotateCcw className="h-3 w-3" /></ActionBtn>
-                            <ActionBtn
-                              title={muted ? 'Unmute this cell' : 'Mute this cell'}
-                              onClick={() => window.panoptly.cell.setMuted(i, !muted)}
-                            >
-                              {muted
-                                ? <VolumeX className="h-3 w-3 text-amber-400" />
-                                : <Volume2 className="h-3 w-3" />}
-                            </ActionBtn>
-                            <ActionBtn title="Close cell" danger onClick={() => onCloseCell(i)}><X className="h-3 w-3" /></ActionBtn>
-                          </>
-                        ) : (
-                          <Button size="xs" variant="outline"
-                            onClick={() => window.panoptly.cell.launch(i, rawProxy, displayUrl || 'about:blank')}>
-                            <Plus className="h-3 w-3" /> Launch
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </ScrollArea>
-      </div>
-    </TooltipProvider>
-  )
+                                            {/* Quick Actions */}
+                                            <TableCell className='py-0'>
+                                                <div className='flex gap-1'>
+                                                    {live ? (
+                                                        <>
+                                                            <ActionBtn
+                                                                title='Back'
+                                                                onClick={() =>
+                                                                    window.panoptly.cell.navigateBack(
+                                                                        i,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <ChevronLeft className='h-3 w-3' />
+                                                            </ActionBtn>
+                                                            <ActionBtn
+                                                                title='Forward'
+                                                                onClick={() =>
+                                                                    window.panoptly.cell.navigateForward(
+                                                                        i,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <ChevronRight className='h-3 w-3' />
+                                                            </ActionBtn>
+                                                            <ActionBtn
+                                                                title='Reload'
+                                                                onClick={() =>
+                                                                    window.panoptly.cell.reload(
+                                                                        i,
+                                                                        'normal',
+                                                                    )
+                                                                }
+                                                            >
+                                                                <RotateCcw className='h-3 w-3' />
+                                                            </ActionBtn>
+                                                            <ActionBtn
+                                                                title={
+                                                                    muted
+                                                                        ? 'Unmute this cell'
+                                                                        : 'Mute this cell'
+                                                                }
+                                                                onClick={() =>
+                                                                    window.panoptly.cell.setMuted(
+                                                                        i,
+                                                                        !muted,
+                                                                    )
+                                                                }
+                                                            >
+                                                                {muted ? (
+                                                                    <VolumeX className='h-3 w-3 text-amber-400' />
+                                                                ) : (
+                                                                    <Volume2 className='h-3 w-3' />
+                                                                )}
+                                                            </ActionBtn>
+                                                            <ActionBtn
+                                                                title='Close cell'
+                                                                danger
+                                                                onClick={() =>
+                                                                    onCloseCell(
+                                                                        i,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <X className='h-3 w-3' />
+                                                            </ActionBtn>
+                                                        </>
+                                                    ) : (
+                                                        <Button
+                                                            size='xs'
+                                                            variant='outline'
+                                                            onClick={() =>
+                                                                window.panoptly.cell.launch(
+                                                                    i,
+                                                                    rawProxy,
+                                                                    displayUrl ||
+                                                                        'about:blank',
+                                                                )
+                                                            }
+                                                        >
+                                                            <Plus className='h-3 w-3' />{' '}
+                                                            Launch
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                },
+                            )}
+                        </TableBody>
+                    </Table>
+                </ScrollArea>
+            </div>
+        </TooltipProvider>
+    );
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function SortableTh({ col, sortCol, sortDir, onSort, children, className }: {
-  col: SortCol; sortCol: SortCol; sortDir: SortDir; onSort: (c: SortCol) => void; children: React.ReactNode; className?: string
+function SortableTh({
+    col,
+    sortCol,
+    sortDir,
+    onSort,
+    children,
+    className,
+}: {
+    col: SortCol;
+    sortCol: SortCol;
+    sortDir: SortDir;
+    onSort: (c: SortCol) => void;
+    children: React.ReactNode;
+    className?: string;
 }): JSX.Element {
-  const active = col === sortCol
-  return (
-    <TableHead
-      className={cn('py-0 text-xs h-7 cursor-pointer select-none hover:text-foreground', active && 'text-primary', className)}
-      onClick={() => onSort(col)}
-    >
-      {children}
-      <span className="ml-1 text-[9px] opacity-50">{active ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}</span>
-    </TableHead>
-  )
+    const active = col === sortCol;
+    return (
+        <TableHead
+            className={cn(
+                'py-0 text-xs h-7 cursor-pointer select-none hover:text-foreground',
+                active && 'text-primary',
+                className,
+            )}
+            onClick={() => onSort(col)}
+        >
+            {children}
+            <span className='ml-1 text-[9px] opacity-50'>
+                {active ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
+            </span>
+        </TableHead>
+    );
 }
 
-function MultiFilterDropdown({ values, options, onChange, placeholder, maxLen, onOpenChange }: {
-  values: string[]; options: string[]; onChange: (v: string[]) => void
-  placeholder?: string; maxLen?: number; onOpenChange?: (open: boolean) => void
+function MultiFilterDropdown({
+    values,
+    options,
+    onChange,
+    placeholder,
+    maxLen,
+    onOpenChange,
+}: {
+    values: string[];
+    options: string[];
+    onChange: (v: string[]) => void;
+    placeholder?: string;
+    maxLen?: number;
+    onOpenChange?: (open: boolean) => void;
 }): JSX.Element {
-  const active = values.length > 0
-  const toggle = (opt: string): void => {
-    if (values.includes(opt)) onChange(values.filter(v => v !== opt))
-    else onChange([...values, opt])
-  }
-  const label = active
-    ? (values.length === 1 ? (maxLen && values[0].length > maxLen ? values[0].slice(0, maxLen - 1) + '…' : values[0]) : `${placeholder ?? 'Filter'} (${values.length})`)
-    : (placeholder ?? 'Filter')
-  return (
-    <DropdownMenu onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger asChild>
-        <button className={cn(
-          'flex items-center gap-0.5 text-[11px] rounded border border-border bg-input/60 px-1.5 py-0.5 outline-none cursor-pointer transition-colors',
-          active && 'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50',
-        )}>
-          {label}
-          <ChevronDown className="h-2.5 w-2.5 opacity-50" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[140px] text-xs">
-        {options.length === 0 && (
-          <div className="px-2 py-1.5 text-muted-foreground/50 text-xs">No values</div>
-        )}
-        {options.map(opt => (
-          <DropdownMenuCheckboxItem
-            key={opt}
-            checked={values.includes(opt)}
-            onCheckedChange={() => toggle(opt)}
-            onSelect={e => e.preventDefault()}
-            className="text-xs"
-          >
-            {maxLen && opt.length > maxLen ? opt.slice(0, maxLen - 1) + '…' : opt}
-          </DropdownMenuCheckboxItem>
-        ))}
-        {active && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-xs text-muted-foreground" onSelect={() => onChange([])}>
-              Clear filter
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
+    const active = values.length > 0;
+    const toggle = (opt: string): void => {
+        if (values.includes(opt)) onChange(values.filter((v) => v !== opt));
+        else onChange([...values, opt]);
+    };
+    const label = active
+        ? values.length === 1
+            ? maxLen && values[0].length > maxLen
+                ? values[0].slice(0, maxLen - 1) + '…'
+                : values[0]
+            : `${placeholder ?? 'Filter'} (${values.length})`
+        : (placeholder ?? 'Filter');
+    return (
+        <DropdownMenu onOpenChange={onOpenChange}>
+            <DropdownMenuTrigger asChild>
+                <button
+                    className={cn(
+                        'flex items-center gap-0.5 text-[11px] rounded border border-border bg-input/60 px-1.5 py-0.5 outline-none cursor-pointer transition-colors',
+                        active &&
+                            'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50',
+                    )}
+                >
+                    {label}
+                    <ChevronDown className='h-2.5 w-2.5 opacity-50' />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+                align='start'
+                className='min-w-[140px] text-xs'
+            >
+                {options.length === 0 && (
+                    <div className='px-2 py-1.5 text-muted-foreground/50 text-xs'>
+                        No values
+                    </div>
+                )}
+                {options.map((opt) => (
+                    <DropdownMenuCheckboxItem
+                        key={opt}
+                        checked={values.includes(opt)}
+                        onCheckedChange={() => toggle(opt)}
+                        onSelect={(e) => e.preventDefault()}
+                        className='text-xs'
+                    >
+                        {maxLen && opt.length > maxLen
+                            ? opt.slice(0, maxLen - 1) + '…'
+                            : opt}
+                    </DropdownMenuCheckboxItem>
+                ))}
+                {active && (
+                    <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            className='text-xs text-muted-foreground'
+                            onSelect={() => onChange([])}
+                        >
+                            Clear filter
+                        </DropdownMenuItem>
+                    </>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
 }
 
-function ActionBtn({ children, onClick, title, danger }: {
-  children: React.ReactNode; onClick: () => void; title?: string; danger?: boolean
+function ActionBtn({
+    children,
+    onClick,
+    title,
+    danger,
+}: {
+    children: React.ReactNode;
+    onClick: () => void;
+    title?: string;
+    danger?: boolean;
 }): JSX.Element {
-  return (
-    <Button variant="ghost" size="iconXs" title={title}
-      className={cn(danger && 'hover:text-destructive hover:bg-destructive/10')}
-      onClick={onClick}>{children}</Button>
-  )
+    return (
+        <Button
+            variant='ghost'
+            size='iconXs'
+            title={title}
+            className={cn(
+                danger && 'hover:text-destructive hover:bg-destructive/10',
+            )}
+            onClick={onClick}
+        >
+            {children}
+        </Button>
+    );
 }

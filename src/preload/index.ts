@@ -19,6 +19,7 @@ const api = {
   window: {
     minimize:    (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_MINIMIZE),
     maximize:    (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_MAXIMIZE),
+    toggleFullScreen: (): Promise<void> => ipcRenderer.invoke(IPC.WINDOW_TOGGLE_FULLSCREEN),
     close:       (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_CLOSE),
     isMaximized: (): Promise<boolean> => ipcRenderer.invoke(IPC.WINDOW_IS_MAXIMIZED),
     showMenu:    (name: string): Promise<void> => ipcRenderer.invoke(IPC.WINDOW_SHOW_MENU, name),

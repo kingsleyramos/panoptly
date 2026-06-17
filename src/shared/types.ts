@@ -75,6 +75,7 @@ export interface CellInfo {
   state: CellState
   status: CellStatus
   label?: string    // proxy nickname if set at launch time
+  proxy?: ProxyConfig
   muted?: boolean   // audio mute state
 }
 

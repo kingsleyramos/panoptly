@@ -4,6 +4,7 @@ export const IPC = {
   // Custom window controls (renderer → main, invoke)
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_MAXIMIZE: 'window:maximize',
+  WINDOW_TOGGLE_FULLSCREEN: 'window:toggle-fullscreen',
   WINDOW_CLOSE: 'window:close',
   WINDOW_IS_MAXIMIZED: 'window:is-maximized',
   WINDOW_SHOW_MENU: 'window:show-menu',

@@ -234,6 +234,7 @@ function buildGridState(): GridStatePayload {
             state: a ? 'live' : 'empty',
             status: a?.status ?? 'idle',
             label: a?.proxy?.label,
+            proxy: a?.proxy,
             muted: a?.muted ?? false,
         });
     }
@@ -931,6 +932,10 @@ ipcMain.handle(IPC.WINDOW_MAXIMIZE, () => {
     if (!mainWindow) return;
     if (mainWindow.isMaximized()) mainWindow.unmaximize();
     else mainWindow.maximize();
+});
+ipcMain.handle(IPC.WINDOW_TOGGLE_FULLSCREEN, () => {
+    if (!mainWindow) return;
+    mainWindow.setFullScreen(!mainWindow.isFullScreen());
 });
 ipcMain.handle(IPC.WINDOW_CLOSE, () => mainWindow?.close());
 ipcMain.handle(

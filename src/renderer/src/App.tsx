@@ -14,8 +14,9 @@ import {
     PanelTopOpen,
     PanelTopClose,
     Minus,
-    Maximize2,
-    Minimize2,
+    Square,
+    Copy,
+    Fullscreen,
     X as WindowClose,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -496,7 +497,7 @@ export default function App(): JSX.Element {
 
                         {/* CPU / RAM — bright enough to read at a glance */}
                         <span
-                            className='text-[11px] text-muted-foreground tabular-nums select-none mr-5 shrink-0'
+                            className='text-[11px] text-muted-foreground tabular-nums select-none shrink-0 mr-4'
                             style={
                                 {
                                     WebkitAppRegion: 'no-drag',
@@ -507,7 +508,32 @@ export default function App(): JSX.Element {
                             %&nbsp;·&nbsp;RAM&nbsp;{stats.ramMb.toFixed(0)}MB
                         </span>
 
-                        {/* Window controls — flush right edge */}
+                        {/* Fullscreen + window controls — flush right edge */}
+                        <Separator
+                            orientation='vertical'
+                            className='h-4 mx-1 shrink-0'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        />
+
+                        <button
+                            onClick={() =>
+                                window.panoptly.window.toggleFullScreen()
+                            }
+                            title='Full screen'
+                            className='flex items-center justify-center w-14 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        >
+                            <Fullscreen className='h-4 w-4' />
+                        </button>
+
                         <div
                             className='flex items-center self-stretch shrink-0 border-l border-border/20'
                             style={
@@ -520,27 +546,27 @@ export default function App(): JSX.Element {
                                 onClick={() =>
                                     window.panoptly.window.minimize()
                                 }
-                                className='flex items-center justify-center w-10 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
+                                className='flex items-center justify-center w-14 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
                             >
-                                <Minus className='h-3.5 w-3.5' />
+                                <Minus className='h-5 w-5' />
                             </button>
                             <button
                                 onClick={() =>
                                     window.panoptly.window.maximize()
                                 }
-                                className='flex items-center justify-center w-10 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
+                                className='flex items-center justify-center w-14 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
                             >
                                 {isMaximized ? (
-                                    <Minimize2 className='h-3 w-3' />
+                                    <Copy className='h-3.5 w-3.5' />
                                 ) : (
-                                    <Maximize2 className='h-3 w-3' />
+                                    <Square className='h-3 w-3' />
                                 )}
                             </button>
                             <button
                                 onClick={() => window.panoptly.window.close()}
-                                className='flex items-center justify-center w-10 h-full text-muted-foreground/60 hover:text-white hover:bg-red-600'
+                                className='flex items-center justify-center w-14 h-full text-muted-foreground/60 hover:text-white hover:bg-red-600'
                             >
-                                <WindowClose className='h-3.5 w-3.5' />
+                                <WindowClose className='h-5 w-5' />
                             </button>
                         </div>
                     </div>
