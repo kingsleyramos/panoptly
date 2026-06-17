@@ -10,6 +10,7 @@ import type {
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
+  CellsLaunchBatchArgs,
 } from '../shared/types'
 
 const api = {
@@ -23,6 +24,9 @@ const api = {
 
   // Export results to a file via native save dialog
   exportResults: (args: ExportResultsArgs): Promise<boolean> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
+
+  // Staggered batch launch
+  launchBatch: (args: CellsLaunchBatchArgs): Promise<void> => ipcRenderer.invoke(IPC.CELLS_LAUNCH_BATCH, args),
 
   // Audio mute controls
   muteAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_MUTE_ALL),

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { Toaster } from 'sonner'
 import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle, ChevronDown, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,10 @@ import type {
 const DEFAULT_COLS = 3
 const DEFAULT_ROWS = 2
 const DEFAULT_GAP  = 4
+
+// Batch launch defaults — will become user-configurable in the settings panel
+const LAUNCH_CONCURRENCY = 5    // max parallel sessions per wave
+const LAUNCH_DELAY_MS    = 300  // ms between waves (prevents proxy rate-limit hits)
 
 function useWindowSize(): { width: number; height: number } {
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight })
@@ -93,7 +97,11 @@ export default function App(): JSX.Element {
 
   // ── Derived state ──────────────────────────────────────────────────────
 
-  const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
+  // Memoized — gridState.cells only changes on GRID_STATE_UPDATE, not on hover/resize
+  const cellMap = useMemo(
+    () => new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c])),
+    [gridState.cells],
+  )
   const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
 
   // Status summary counts — derived from live cell statuses
@@ -115,28 +123,50 @@ export default function App(): JSX.Element {
     window.panoptly.cell.launch(slotIndex, proxyLine, launchUrl)
   }, [proxyLine, launchUrl])
 
+  // Quick Launch — uses staggered batch so all slots don't hit proxies at t=0
   const quickLaunch = useCallback((): void => {
     const total = gridState.rows * gridState.cols
+    const toLaunch: { slotIndex: number; proxyLine: string; url: string }[] = []
+
     for (let i = 0; i < total; i++) {
       if (proxyLine.trim()) {
-        window.panoptly.cell.launch(i, proxyLine, launchUrl)
+        toLaunch.push({ slotIndex: i, proxyLine, url: launchUrl })
       } else {
         const state = cellMap.get(i)?.state
-        if (!state || state === 'empty') window.panoptly.cell.launch(i, '', launchUrl)
-        else window.panoptly.cell.loadUrl(i, launchUrl)
+        if (!state || state === 'empty') toLaunch.push({ slotIndex: i, proxyLine: '', url: launchUrl })
+        else window.panoptly.cell.loadUrl(i, launchUrl)   // navigate-only: no session change needed, no stagger
       }
+    }
+
+    if (toLaunch.length > 0) {
+      window.panoptly.launchBatch({
+        items: toLaunch,
+        concurrency: LAUNCH_CONCURRENCY,
+        delayMs: LAUNCH_DELAY_MS,
+      })
     }
   }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap])
 
+  // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
   const handleApply = useCallback((rows: RowEntry[]): void => {
+    const toLaunch: { slotIndex: number; proxyLine: string; url: string }[] = []
+
     for (const row of rows) {
       if (row.proxy?.valid) {
-        window.panoptly.cell.launch(row.slotIndex, row.proxy.raw, row.url || 'about:blank')
+        toLaunch.push({ slotIndex: row.slotIndex, proxyLine: row.proxy.raw, url: row.url || 'about:blank' })
       } else if (row.url) {
         const state = cellMap.get(row.slotIndex)?.state
-        if (!state || state === 'empty') window.panoptly.cell.launch(row.slotIndex, '', row.url)
+        if (!state || state === 'empty') toLaunch.push({ slotIndex: row.slotIndex, proxyLine: '', url: row.url })
         else window.panoptly.cell.loadUrl(row.slotIndex, row.url)
       }
+    }
+
+    if (toLaunch.length > 0) {
+      window.panoptly.launchBatch({
+        items: toLaunch,
+        concurrency: LAUNCH_CONCURRENCY,
+        delayMs: LAUNCH_DELAY_MS,
+      })
     }
   }, [cellMap])
 

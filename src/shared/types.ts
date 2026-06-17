@@ -90,6 +90,19 @@ export interface SetIpEchoUrlArgs { url: string }
 export interface VerifyCellArgs { slotIndex: number }
 export interface ReloadAllArgs { mode: ReloadMode }
 
+export interface BatchLaunchItem {
+  slotIndex: number
+  proxyLine: string
+  url: string
+  reuseSession?: boolean
+}
+
+export interface CellsLaunchBatchArgs {
+  items:       BatchLaunchItem[]
+  concurrency: number   // max simultaneous launches per wave (default 5)
+  delayMs:     number   // ms to wait between waves (default 300)
+}
+
 export interface ExportResultsArgs {
   content: string                    // fully-formatted string ready to write
   filename: string                   // suggested filename (without path)

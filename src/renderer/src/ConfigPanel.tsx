@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -150,8 +150,7 @@ export default function ConfigPanel({
   const overlayUrl    = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
   const overlayEcho   = useCellOverlay()
 
-  const cellMap = new Map(cells.map(c => [c.slotIndex, c]))
-  const isLive = (i: number): boolean => cellMap.get(i)?.state === 'live'
+  const cellMap = useMemo(() => new Map(cells.map(c => [c.slotIndex, c])), [cells])
 
   const commitProxy = useCallback((i: number, raw: string): void => {
     const proxy = parseProxyLine(raw)
@@ -162,7 +161,7 @@ export default function ConfigPanel({
   const commitUrl = useCallback((i: number, url: string): void => {
     if (!url.trim()) return
     const normalized = url.startsWith('http') ? url : `https://${url}`
-    if (isLive(i)) window.panoptly.cell.loadUrl(i, normalized)
+    if (cellMap.get(i)?.state === 'live') window.panoptly.cell.loadUrl(i, normalized)
     setUrlValues(prev => { const n = [...prev]; n[i] = normalized; return n })
   }, [cells])
 
@@ -222,39 +221,48 @@ export default function ConfigPanel({
     else { setSortCol(col); setSortDir('asc') }
   }
 
-  // Build rows
-  const allRows = Array.from({ length: totalSlots }, (_, i) => {
-    const live        = isLive(i)
-    const status      = live ? (slotStatuses.get(i) ?? 'idle') : null
-    const currentUrl  = live ? (navStates.get(i)?.url ?? '') : ''
-    const rawProxy    = proxyValues[i] ?? ''
-    const label       = labelValues[i] ?? ''
-    const parsedProxy = rawProxy ? parseProxyLine(rawProxy) : null
-    const verification = live ? proxyVerified.get(i) : undefined
-    const displayUrl  = urlValues[i] || currentUrl
-    const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
-    const muted = cellMap.get(i)?.muted ?? false
-    return { i, live, muted, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
-  })
-
-  const uniqueProxyStatuses  = ['all', ...new Set(allRows.map(r => r.proxyStatusKey))]
-  const uniqueBrowserStatuses = ['all', ...new Set(allRows.map(r => r.browserStatusKey))]
-  const uniqueUrls = ['all', ...new Set(allRows.map(r => r.urlKey).filter(u => u !== 'none'))]
-
-  let tableRows = allRows.filter(r =>
-    (filterProxyStatus === 'all' || r.proxyStatusKey === filterProxyStatus) &&
-    (filterBrowserStatus === 'all' || r.browserStatusKey === filterBrowserStatus) &&
-    (filterUrl === 'all' || r.urlKey === filterUrl)
+  // allRows — memoized. Rebuilds only when data changes, NOT on hover/sort/filter.
+  // Previously rebuilt on every mouse-move (hoveredSlot → re-render → allRows rebuilt
+  // for 30 slots including parseProxyLine × 30). This was the hottest path in the UI.
+  const allRows = useMemo(() =>
+    Array.from({ length: totalSlots }, (_, i) => {
+      const live         = cellMap.get(i)?.state === 'live'
+      const status       = live ? (slotStatuses.get(i) ?? 'idle') : null
+      const currentUrl   = live ? (navStates.get(i)?.url ?? '') : ''
+      const rawProxy     = proxyValues[i] ?? ''
+      const label        = labelValues[i] ?? ''
+      const parsedProxy  = rawProxy ? parseProxyLine(rawProxy) : null
+      const verification = live ? proxyVerified.get(i) : undefined
+      const displayUrl   = urlValues[i] || currentUrl
+      const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
+      const muted = cellMap.get(i)?.muted ?? false
+      return { i, live, muted, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
+    }),
+    // hoveredSlot is intentionally NOT in deps — hover should never rebuild rows
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [totalSlots, cellMap, slotStatuses, navStates, proxyValues, labelValues, urlValues, proxyVerified],
   )
 
-  tableRows = [...tableRows].sort((a, b) => {
-    let cmp = 0
-    if (sortCol === '#') cmp = a.i - b.i
-    else if (sortCol === 'proxyStatus') cmp = a.proxyStatusKey.localeCompare(b.proxyStatusKey)
-    else if (sortCol === 'browserStatus') cmp = a.browserStatusKey.localeCompare(b.browserStatusKey)
-    else if (sortCol === 'url') cmp = a.urlKey.localeCompare(b.urlKey)
-    return sortDir === 'asc' ? cmp : -cmp
-  })
+  const uniqueProxyStatuses   = useMemo(() => ['all', ...new Set(allRows.map(r => r.proxyStatusKey))], [allRows])
+  const uniqueBrowserStatuses = useMemo(() => ['all', ...new Set(allRows.map(r => r.browserStatusKey))], [allRows])
+  const uniqueUrls            = useMemo(() => ['all', ...new Set(allRows.map(r => r.urlKey).filter(u => u !== 'none'))], [allRows])
+
+  // tableRows — derived from allRows + filter/sort state
+  const tableRows = useMemo(() => {
+    const filtered = allRows.filter(r =>
+      (filterProxyStatus === 'all' || r.proxyStatusKey === filterProxyStatus) &&
+      (filterBrowserStatus === 'all' || r.browserStatusKey === filterBrowserStatus) &&
+      (filterUrl === 'all' || r.urlKey === filterUrl)
+    )
+    return [...filtered].sort((a, b) => {
+      let cmp = 0
+      if (sortCol === '#') cmp = a.i - b.i
+      else if (sortCol === 'proxyStatus')   cmp = a.proxyStatusKey.localeCompare(b.proxyStatusKey)
+      else if (sortCol === 'browserStatus') cmp = a.browserStatusKey.localeCompare(b.browserStatusKey)
+      else if (sortCol === 'url')           cmp = a.urlKey.localeCompare(b.urlKey)
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+  }, [allRows, filterProxyStatus, filterBrowserStatus, filterUrl, sortCol, sortDir])
 
   const validCount    = proxyValues.filter(l => l && parseProxyLine(l).valid).length
   const liveCellCount = allRows.filter(r => r.live).length

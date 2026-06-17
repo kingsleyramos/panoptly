@@ -26,6 +26,11 @@ export const IPC = {
   // Export results to file (renderer → main, invoke)
   EXPORT_RESULTS: 'export:results',
 
+  // Staggered batch launch (renderer → main, invoke)
+  // Replaces N individual CELL_LAUNCH calls with a single coordinated launch
+  // that respects a concurrency limit and inter-batch delay.
+  CELLS_LAUNCH_BATCH: 'cells:launch-batch',
+
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
   CELLS_MUTE_ALL:   'cells:mute-all',
