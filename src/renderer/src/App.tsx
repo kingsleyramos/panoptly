@@ -184,125 +184,145 @@ export default function App(): JSX.Element {
           style={{ backdropFilter: 'blur(16px) saturate(160%)', background: 'hsl(222 44% 6% / 0.85)', borderBottom: '1px solid hsl(222 38% 13%)' }}
           style={{ height: CHROME_HEIGHT }}
         >
-          {/* Brand wordmark */}
-          <span className="font-semibold text-[13px] tracking-tight mr-1">
-            <span className="text-primary">Pan</span><span className="text-foreground">optly</span>
-          </span>
-
-          <Separator orientation="vertical" className="h-5" />
-
-          {/* Grid size */}
-          <Tip content="Number of rows">
-            <span className="text-xs text-muted-foreground">Rows</span>
-          </Tip>
-          <Input value={rowInput} type="number" min={1} max={20}
-            onChange={e => setRowInput(e.target.value)}
-            onBlur={applyGridSize}
-            onKeyDown={e => e.key === 'Enter' && applyGridSize()}
-            className="h-6 w-12 text-xs text-center px-1" />
-
-          <Tip content="Number of columns">
-            <span className="text-xs text-muted-foreground">Cols</span>
-          </Tip>
-          <Input value={colInput} type="number" min={1} max={30}
-            onChange={e => setColInput(e.target.value)}
-            onBlur={applyGridSize}
-            onKeyDown={e => e.key === 'Enter' && applyGridSize()}
-            className="h-6 w-12 text-xs text-center px-1" />
-
-          <Separator orientation="vertical" className="h-5" />
-
-          {/* Proxy + URL + Quick Launch */}
-          <Input placeholder="proxy  (user:pass@host:port)"
-            value={proxyLine} onChange={e => setProxyLine(e.target.value)}
-            className="h-6 flex-1 min-w-0 text-xs" />
-
-          <Input placeholder="URL" value={launchUrl}
-            onChange={e => setLaunchUrl(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && quickLaunch()}
-            className="h-6 flex-[2] min-w-0 text-xs" />
-
-          <Tip content={
-            <span>
-              <strong>Quick Launch</strong><br/>
-              Proxy filled → launch/relaunch every slot with that proxy.<br/>
-              No proxy → navigate live cells; launch empty cells directly.
+          {/* ── LEFT ZONE — Brand + Grid dimensions ─────────────── */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="font-semibold text-[13px] tracking-tight select-none">
+              <span className="text-primary">Pan</span><span className="text-foreground">optly</span>
             </span>
-          }>
-            <Button size="xs" onClick={quickLaunch} className="gap-1 shrink-0">
-              <Zap className="h-3 w-3" /> Quick Launch
-            </Button>
-          </Tip>
 
-          <div className="flex-1" />
+            <Separator orientation="vertical" className="h-4 mx-1" />
 
-          {/* Cell status summary — at-a-glance health across all slots */}
-          {(statusCounts.live + statusCounts.loading + statusCounts.dead) > 0 && (
-            <div className="flex items-center gap-2 text-[10px] tabular-nums whitespace-nowrap">
-              {statusCounts.live > 0 && (
-                <span className="text-[hsl(var(--success))]">● {statusCounts.live} live</span>
-              )}
-              {statusCounts.loading > 0 && (
-                <span className="text-[hsl(var(--warning))]">● {statusCounts.loading} loading</span>
-              )}
-              {statusCounts.dead > 0 && (
-                <span className="text-destructive">● {statusCounts.dead} dead</span>
-              )}
-            </div>
-          )}
+            <Tip content="Grid rows — press Enter to apply">
+              <span className="text-[11px] text-muted-foreground/60 select-none">Rows</span>
+            </Tip>
+            <Input value={rowInput} type="number" min={1} max={20}
+              onChange={e => setRowInput(e.target.value)}
+              onBlur={applyGridSize}
+              onKeyDown={e => e.key === 'Enter' && applyGridSize()}
+              className="h-6 w-11 text-xs text-center px-1" />
 
-          <Separator orientation="vertical" className="h-4" />
+            <Tip content="Grid columns — press Enter to apply">
+              <span className="text-[11px] text-muted-foreground/60 select-none">Cols</span>
+            </Tip>
+            <Input value={colInput} type="number" min={1} max={30}
+              onChange={e => setColInput(e.target.value)}
+              onBlur={applyGridSize}
+              onKeyDown={e => e.key === 'Enter' && applyGridSize()}
+              className="h-6 w-11 text-xs text-center px-1" />
+          </div>
 
-          {/* Resource stats — less prominent, secondary info */}
-          <span className="text-[10px] text-muted-foreground/40 whitespace-nowrap tabular-nums">
-            {stats.cpuPercent.toFixed(1)}% · {stats.ramMb.toFixed(0)} MB
-          </span>
+          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
 
-          <Separator orientation="vertical" className="h-5" />
+          {/* ── CENTER ZONE — Quick Launch (primary action) ──────── */}
+          {/* Subtle inset pill signals this is the interactive focus of the toolbar */}
+          <div className="flex items-center gap-1.5 flex-1 min-w-0 px-2 py-1 rounded-md bg-secondary/25 border border-border/30 mx-1">
+            <Input
+              placeholder="proxy  (user:pass@host:port)"
+              value={proxyLine}
+              onChange={e => setProxyLine(e.target.value)}
+              className="h-6 flex-1 min-w-0 text-xs bg-transparent border-border/50"
+            />
+            <Input
+              placeholder="URL"
+              value={launchUrl}
+              onChange={e => setLaunchUrl(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && quickLaunch()}
+              className="h-6 flex-[2] min-w-0 text-xs bg-transparent border-border/50"
+            />
+            <Tip content={
+              <span>
+                <strong>Quick Launch</strong><br/>
+                Proxy filled → launch/relaunch every slot with that proxy.<br/>
+                No proxy → navigate live cells; launch empty cells directly.
+              </span>
+            }>
+              <Button size="xs" onClick={quickLaunch} className="gap-1 shrink-0">
+                <Zap className="h-3 w-3" /> Quick Launch
+              </Button>
+            </Tip>
+          </div>
 
-          {/* Mobile */}
-          <Tip content={
-            <span>
-              <strong>Mobile Emulation</strong><br/>
-              Switches to iPhone user-agent and 390×844 viewport.<br/>
-              {mobileEmulation ? 'Currently ON — click to disable.' : 'Currently OFF — click to enable.'}
+          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
+
+          {/* ── RIGHT ZONE — Status, controls, secondary actions ─── */}
+          <div className="flex items-center gap-1.5 shrink-0">
+
+            {/* Cell health summary — most important monitoring signal */}
+            {(statusCounts.live + statusCounts.loading + statusCounts.dead) > 0 && (
+              <div className="flex items-center gap-1 text-[10px] tabular-nums">
+                {statusCounts.live > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20">
+                    ● {statusCounts.live}
+                  </span>
+                )}
+                {statusCounts.loading > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse">
+                    ● {statusCounts.loading}
+                  </span>
+                )}
+                {statusCounts.dead > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-destructive/12 text-destructive border border-destructive/20">
+                    ● {statusCounts.dead}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <Separator orientation="vertical" className="h-4" />
+
+            {/* Mobile emulation toggle */}
+            <Tip content={
+              <span>
+                <strong>Mobile Emulation</strong><br/>
+                Switches to iPhone user-agent and 390×844 viewport.<br/>
+                {mobileEmulation ? 'Currently ON — click to disable.' : 'Currently OFF — click to enable.'}
+              </span>
+            }>
+              <Button size="iconXs"
+                variant={mobileEmulation ? 'default' : 'ghost'}
+                className={cn(mobileEmulation && 'bg-amber-500/15 text-amber-400 border border-amber-500/40 hover:bg-amber-500/25')}
+                onClick={toggleMobile}>
+                <Smartphone className="h-3.5 w-3.5" />
+              </Button>
+            </Tip>
+
+            {/* Save / Load — icon-only, tooltips carry the label */}
+            <Tip content="Save session to JSON file  (Ctrl+S)">
+              <Button size="iconXs" variant="ghost" onClick={() => window.panoptly.session.save()}>
+                <Save className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
+            </Tip>
+            <Tip content="Load a saved session — cells return as parked  (Ctrl+O)">
+              <Button size="iconXs" variant="ghost" onClick={() => window.panoptly.session.load()}>
+                <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
+            </Tip>
+
+            <Separator orientation="vertical" className="h-4" />
+
+            {/* Config panel toggle — prominent, it's the main workflow gateway */}
+            <Tip content={panelOpen ? 'Close config panel' : 'Open config panel — manage proxies and URLs'}>
+              <Button size="xs"
+                variant={panelOpen ? 'secondary' : 'default'}
+                className="gap-1"
+                onClick={togglePanel}>
+                {panelOpen ? <Grid2x2 className="h-3 w-3" /> : <LayoutGrid className="h-3 w-3" />}
+                {!panelOpen && <span className="text-[11px]">Config</span>}
+              </Button>
+            </Tip>
+
+            {/* Help */}
+            <Tip content="User guide  (F1)">
+              <Button size="iconXs" variant="ghost" onClick={() => window.panoptly.openHelp()}>
+                <HelpCircle className="h-3.5 w-3.5 text-muted-foreground/60" />
+              </Button>
+            </Tip>
+
+            {/* Resource stats — informational only, far right, very subtle */}
+            <span className="text-[9px] text-muted-foreground/30 tabular-nums select-none pl-1 border-l border-border/30">
+              {stats.cpuPercent.toFixed(1)}%&nbsp;·&nbsp;{stats.ramMb.toFixed(0)}MB
             </span>
-          }>
-            <Button size="xs" variant={mobileEmulation ? 'default' : 'outline'}
-              className={cn('gap-1', mobileEmulation && 'bg-amber-500/15 text-amber-400 border-amber-500/40 hover:bg-amber-500/25')}
-              onClick={toggleMobile}>
-              <Smartphone className="h-3 w-3" /> Mobile
-            </Button>
-          </Tip>
-
-          {/* Save / Load */}
-          <Tip content="Save session to JSON file">
-            <Button size="xs" variant="outline" className="gap-1" onClick={() => window.panoptly.session.save()}>
-              <Save className="h-3 w-3" /> Save
-            </Button>
-          </Tip>
-          <Tip content="Load a saved session — cells return as parked">
-            <Button size="xs" variant="outline" className="gap-1" onClick={() => window.panoptly.session.load()}>
-              <FolderOpen className="h-3 w-3" /> Load
-            </Button>
-          </Tip>
-
-          {/* Config toggle */}
-          <Tip content="Config panel — manage proxies and URLs">
-            <Button size="xs"
-              variant={panelOpen ? 'secondary' : 'default'}
-              className="gap-1"
-              onClick={togglePanel}>
-              {panelOpen ? <Grid2x2 className="h-3 w-3" /> : <LayoutGrid className="h-3 w-3" />}
-            </Button>
-          </Tip>
-
-          {/* Help */}
-          <Tip content="User guide (also: Help menu or F1)">
-            <Button size="iconXs" variant="ghost" onClick={() => window.panoptly.openHelp()}>
-              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
-          </Tip>
+          </div>
         </div>
 
         {/* ── Config panel + drag handle ──────────────────────────── */}
