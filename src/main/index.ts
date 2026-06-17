@@ -132,7 +132,14 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
   const rect = rects[slotIndex]
   if (!rect) return null
   const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0
-  return { x: rect.x, y: rect.y + CHROME_HEIGHT + panelHeight + cch, width: rect.width, height: Math.max(0, rect.height - cch) }
+  // Inset 1px on each side so the React cell border is not covered by the native WebContentsView.
+  // Without this inset the WCV is flush with the cell edges and the CSS border is invisible.
+  return {
+    x: rect.x + 1,
+    y: rect.y + CHROME_HEIGHT + panelHeight + cch,
+    width: Math.max(0, rect.width - 2),
+    height: Math.max(0, rect.height - cch - 1),
+  }
 }
 
 function layoutAllCells(): void {
