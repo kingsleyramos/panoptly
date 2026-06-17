@@ -23,7 +23,7 @@ const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleW
 
 const DEFAULT_COLS = 3
 const DEFAULT_ROWS = 2
-const DEFAULT_GAP = 4
+const DEFAULT_GAP = 6
 
 // ── State ─────────────────────────────────────────────────────────────────
 

@@ -48,8 +48,10 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
     : proxyVerified ? getProxyErrorLabel(proxyVerified)  // e.g. "Auth failed", "Timed out"
     : '…'
 
+  // side="top" on all TooltipContent so they appear above the cell chrome,
+  // not into the WebContentsView viewport area below which is a native overlay.
   return (
-    <TooltipProvider delayDuration={400}>
+    <TooltipProvider delayDuration={900}>
       <div
         style={{ height: CELL_CHROME_HEIGHT }}
         className={cn(
@@ -188,7 +190,7 @@ function Tip({ content, children }: { content: React.ReactNode; children: React.
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="bottom" className="text-xs">{content}</TooltipContent>
+      <TooltipContent side="top" className="text-xs max-w-64">{content}</TooltipContent>
     </Tooltip>
   )
 }

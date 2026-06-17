@@ -5,45 +5,41 @@
 @layer base {
   /*
    * Panoptly — "Deep Navy + Amber" brand theme
-   *
-   * Navy backgrounds give depth the way pure black can't.
-   * Amber accent is almost unused in the dev-tool space and semantically
-   * perfect: ops centers, NOC screens, alert dashboards all use amber.
-   * Together they read "precision monitoring tool", not "consumer app".
+   * Contrast ratios boosted to WCAG AA for all body text.
    */
   :root {
-    --background:          222 43% 5%;    /* #080c14  deep navy                    */
-    --foreground:          210 40% 96%;   /* #f0f5fa  cool-white text               */
+    --background:          222 43% 5%;    /* #080c14  deep navy                     */
+    --foreground:          210 40% 98%;   /* #f5f9fd  bright white — was too grey   */
 
-    --card:                222 42% 8%;    /* #0d1220  slightly lifted surface       */
+    --card:                222 40% 9%;    /* #0f1628  slightly lifted surface       */
     --card-foreground:     210 40% 96%;
 
-    --popover:             222 42% 9%;    /* #101528  popover surface               */
-    --popover-foreground:  210 40% 96%;
+    --popover:             222 42% 10%;   /* #121a2e  popover surface               */
+    --popover-foreground:  210 40% 97%;
 
     --primary:             38 92% 50%;    /* #f59e0b  amber-500 — brand accent      */
-    --primary-foreground:  222 47% 8%;    /* dark navy text on amber = good contrast */
+    --primary-foreground:  222 47% 8%;    /* dark navy text on amber                */
 
-    --secondary:           222 35% 12%;   /* #131d30  secondary surface             */
-    --secondary-foreground: 210 30% 88%;
+    --secondary:           222 32% 16%;   /* #1a2540  secondary surface — brighter  */
+    --secondary-foreground: 210 30% 90%;
 
-    --muted:               222 35% 11%;   /* #111b2c  muted surface                 */
-    --muted-foreground:    215 16% 48%;   /* #607080  muted text                    */
+    --muted:               222 32% 14%;   /* #161e30  muted surface                 */
+    --muted-foreground:    215 20% 62%;   /* #8a9ab0  muted text — was 48%, too dark */
 
-    --accent:              222 35% 14%;   /* #162038  hover surface                 */
+    --accent:              222 32% 18%;   /* #1e2d44  hover surface                 */
     --accent-foreground:   210 40% 96%;
 
     --destructive:         0 72% 51%;     /* #dc2626  red-600                       */
     --destructive-foreground: 0 0% 100%;
 
-    --border:              222 38% 13%;   /* #172038  very subtle navy border       */
-    --input:               222 38% 9%;    /* #0e172a  input well                    */
+    --border:              222 30% 22%;   /* #253248  border — was 13%, too subtle  */
+    --input:               222 35% 11%;   /* #0f1a2e  input well                    */
     --ring:                38 92% 50%;    /* amber — focus ring matches primary      */
 
-    --radius:              0.3rem;
+    --radius:              0.35rem;
 
     --success:             142 71% 45%;   /* #22c55e  green-500                     */
-    --warning:             21 90% 48%;    /* #e55a0a  orange (amber is primary now)  */
+    --warning:             21 90% 48%;    /* #e55a0a  orange                        */
   }
 }
 
@@ -56,18 +52,17 @@
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-size: 13px;
+    font-size: 14px;        /* up from 13px — better readability */
     line-height: 1.5;
   }
 
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: hsl(222 38% 20%); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: hsl(222 38% 28%); }
+  ::-webkit-scrollbar-thumb { background: hsl(222 30% 28%); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(222 30% 38%); }
 }
 
 @layer utilities {
-  /* Pulse animation for loading cells — makes in-progress state clearly dynamic */
   @keyframes status-pulse {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.35; }
@@ -78,22 +73,16 @@
 }
 
 @layer components {
-  /* Floating surfaces: glass over navy with amber-tinted shadow */
+  /* Floating surfaces — glass with more visible border */
   [data-radix-popper-content-wrapper] > * {
     backdrop-filter: blur(14px) saturate(140%);
-    background: hsl(222 42% 9% / 0.94) !important;
-    border-color: hsl(222 38% 16%) !important;
+    background: hsl(222 42% 10% / 0.95) !important;
+    border-color: hsl(222 30% 24%) !important;
     box-shadow:
-      0 0 0 1px hsl(222 38% 16%),
+      0 0 0 1px hsl(222 30% 24%),
       0 4px 6px -1px hsl(222 60% 3% / 0.5),
       0 16px 32px -4px hsl(222 60% 3% / 0.6),
-      0 0 40px -8px hsl(38 92% 50% / 0.06) !important;  /* faint amber glow */
-  }
-
-  /* Toolbar — fractionally different from background for layering */
-  .toolbar-surface {
-    background: hsl(222 44% 6%);
-    border-bottom: 1px solid hsl(222 38% 11%);
+      0 0 40px -8px hsl(38 92% 50% / 0.06) !important;
   }
 
   input, textarea {

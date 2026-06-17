@@ -47,7 +47,7 @@ import type {
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
-const DEFAULT_GAP = 4;
+const DEFAULT_GAP = 6;  // px gap between cells — gives space for rounded corners
 
 // Batch launch defaults — will become user-configurable in the settings panel
 const LAUNCH_CONCURRENCY = 5; // max parallel sessions per wave
@@ -341,7 +341,7 @@ export default function App(): JSX.Element {
     );
 
     return (
-        <TooltipProvider delayDuration={500}>
+        <TooltipProvider delayDuration={800}>
             <div className='relative w-screen h-screen overflow-hidden bg-background'>
                 {/* ── Toolbar ─────────────────────────────────────────────── */}
                 <div
@@ -718,12 +718,12 @@ export default function App(): JSX.Element {
                                     height: rect.height,
                                 }}
                                 className={cn(
-                                    'flex flex-col box-border transition-all duration-150 relative overflow-hidden',
+                                    'flex flex-col box-border transition-all duration-150 relative overflow-hidden rounded-md',
                                     isLive ? 'bg-background' : 'bg-card',
                                     bgTint,
                                     isHovered
-                                        ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.35),0_0_20px_-2px_rgb(251_191_36_/_0.2)] z-[2]'
-                                        : 'border border-border/50 z-[1]',
+                                        ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.4),0_0_24px_-2px_rgb(251_191_36_/_0.25)] z-[2]'
+                                        : 'border border-border z-[1]',
                                 )}
                             >
                                 {/* Left accent bar — 3px status strip, pulses when loading */}
