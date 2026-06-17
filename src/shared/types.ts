@@ -11,6 +11,7 @@ export interface ProxyConfig {
   password?: string
   raw: string
   valid: boolean
+  label?: string    // user-defined nickname e.g. "US West - Residential"
 }
 
 export interface Cell {
