@@ -1,4 +1,11 @@
 import React, { useState } from 'react'
+import { ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Separator } from '@/components/ui/separator'
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
 import type { ParkedCellInfo } from '../../shared/types'
 
 interface Props {
@@ -20,7 +27,6 @@ export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props):
   }
 
   const remount = (cell: ParkedCellInfo): void => {
-    // Try original slot first; fall back to first empty
     const target = !occupiedSlots.has(cell.originalSlotIndex)
       ? cell.originalSlotIndex
       : firstEmpty()
@@ -28,73 +34,68 @@ export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props):
     window.panoptly.parked.remount(cell.partition, target)
   }
 
-  const destroy = (cell: ParkedCellInfo): void => {
-    window.panoptly.parked.destroy(cell.partition)
-  }
-
   return (
-    <div style={{
-      position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50,
-      background: '#0a0a1a', borderTop: '1px solid #2a2a4a',
-    }}>
-      {/* Toggle strip */}
+    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card">
       <button
         onClick={() => setOpen(o => !o)}
-        style={{
-          width: '100%', padding: '4px 12px', background: 'none', border: 'none',
-          color: '#8888b8', fontSize: 12, cursor: 'pointer', textAlign: 'left',
-          display: 'flex', alignItems: 'center', gap: 8,
-        }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
       >
-        <span style={{ color: '#f59e0b' }}>⊘</span>
-        <span>{cells.length} parked cell{cells.length !== 1 ? 's' : ''}</span>
-        <span style={{ marginLeft: 'auto', fontSize: 10 }}>{open ? '▾' : '▸'}</span>
+        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+        <Badge variant="secondary" className="h-4 text-[10px] px-1.5">{cells.length}</Badge>
+        <span>parked cell{cells.length !== 1 ? 's' : ''}</span>
+        <span className="ml-auto text-[10px] text-muted-foreground/60">
+          {open ? 'click to collapse' : 'click to expand'}
+        </span>
       </button>
 
       {open && (
-        <div style={{ padding: '4px 12px 8px', maxHeight: 200, overflow: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead>
-              <tr style={{ color: '#5a5a8a', borderBottom: '1px solid #1e1e30' }}>
-                <th style={th}>Slot</th>
-                <th style={th}>Partition</th>
-                <th style={th}>Last URL</th>
-                <th style={th}>Session</th>
-                <th style={th}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {cells.map(cell => (
-                <tr key={cell.partition} style={{ borderBottom: '1px solid #14142a' }}>
-                  <td style={td}>{cell.originalSlotIndex}</td>
-                  <td style={{ ...td, fontFamily: 'monospace', color: '#5a5a8a', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {cell.partition}
-                  </td>
-                  <td style={{ ...td, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#8888b8' }}>
-                    {cell.lastUrl || '—'}
-                  </td>
-                  <td style={td}>
-                    <span style={{ color: cell.persistent ? '#22c55e' : '#6b7280' }}>
-                      {cell.persistent ? 'persist' : 'fresh'}
-                    </span>
-                  </td>
-                  <td style={{ ...td, display: 'flex', gap: 6 }}>
-                    <button onClick={() => remount(cell)} style={actionBtn('#4f46e5')}>↩ Remount</button>
-                    <button onClick={() => destroy(cell)} style={actionBtn('#7f1d1d')}>✕ Destroy</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <Separator />
+          <div className="max-h-40 overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="text-[10px]">
+                  <TableHead className="h-6 py-1">Slot</TableHead>
+                  <TableHead className="h-6 py-1">Partition</TableHead>
+                  <TableHead className="h-6 py-1">Last URL</TableHead>
+                  <TableHead className="h-6 py-1">Session</TableHead>
+                  <TableHead className="h-6 py-1 w-32"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {cells.map(cell => (
+                  <TableRow key={cell.partition} className="text-[11px]">
+                    <TableCell className="py-1 font-mono">{cell.originalSlotIndex}</TableCell>
+                    <TableCell className="py-1 font-mono text-muted-foreground max-w-[120px] truncate">
+                      {cell.partition}
+                    </TableCell>
+                    <TableCell className="py-1 text-muted-foreground max-w-[200px] truncate">
+                      {cell.lastUrl ?? '—'}
+                    </TableCell>
+                    <TableCell className="py-1">
+                      <Badge variant={cell.persistent ? 'default' : 'secondary'} className="text-[10px] h-4 px-1">
+                        {cell.persistent ? 'persist' : 'fresh'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="py-1">
+                      <div className="flex gap-1.5">
+                        <Button size="xs" variant="secondary" onClick={() => remount(cell)}>
+                          <RotateCcw className="h-3 w-3" /> Remount
+                        </Button>
+                        <Button size="xs" variant="ghost"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => window.panoptly.parked.destroy(cell.partition)}>
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </div>
   )
 }
-
-const th: React.CSSProperties = { padding: '2px 8px', fontWeight: 600, fontSize: 11, textAlign: 'left' }
-const td: React.CSSProperties = { padding: '3px 8px', color: '#a0a0c0' }
-const actionBtn = (bg: string): React.CSSProperties => ({
-  padding: '2px 8px', background: bg, border: 'none', borderRadius: 3,
-  color: '#fff', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap',
-})
