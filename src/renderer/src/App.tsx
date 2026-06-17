@@ -109,6 +109,8 @@ export default function App(): JSX.Element {
           onKeyDown={e => e.key === 'Enter' && launchSlot(0)} style={{ ...inputStyle, flex: 2 }} />
         <button onClick={() => launchSlot(0)} style={btnStyle}>Launch →0</button>
         <div style={{ flex: 1 }} />
+        <button onClick={() => window.panoptly.session.save()} style={{ ...btnStyle, background: '#1e3a1e' }}>💾 Save</button>
+        <button onClick={() => window.panoptly.session.load()} style={{ ...btnStyle, background: '#1e2a3a' }}>📂 Load</button>
         <button onClick={togglePanel}
           style={{ ...btnStyle, background: panelOpen ? '#1e1e4a' : '#4f46e5', border: panelOpen ? '1px solid #4f46e5' : 'none' }}>
           ☰ Config
