@@ -10,6 +10,12 @@ export const IPC = {
 
   // Cell status push (main -> renderer, send/on)
   CELL_STATUS_UPDATE: 'cell:status-update',
+
+  // Grid layout (renderer -> main, invoke/handle)
+  GRID_SET_SIZE: 'grid:set-size',
+
+  // Grid state push (main -> renderer, send/on)
+  GRID_STATE_UPDATE: 'grid:state-update',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]
