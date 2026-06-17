@@ -9,7 +9,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
-  ReloadAllArgs,
+  ReloadAllArgs, ExportResultsArgs,
 } from '../shared/types'
 
 const api = {
@@ -20,6 +20,9 @@ const api = {
   // Call before opening any React popover/dropdown so cells don't render on top
   hideCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_HIDE),
   showCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_SHOW),
+
+  // Export results to a file via native save dialog
+  exportResults: (args: ExportResultsArgs): Promise<boolean> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
 
   // Batch operations across all live cells
   verifyAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_VERIFY_ALL),

@@ -23,6 +23,9 @@ export const IPC = {
   CELLS_HIDE: 'cells:hide',
   CELLS_SHOW: 'cells:show',
 
+  // Export results to file (renderer → main, invoke)
+  EXPORT_RESULTS: 'export:results',
+
   // Batch operations across all live cells (renderer → main, invoke)
   CELLS_VERIFY_ALL: 'cells:verify-all',
   CELLS_RELOAD_ALL: 'cells:reload-all',
