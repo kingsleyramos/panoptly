@@ -136,9 +136,10 @@ export default function ConfigPanel({
             <tr style={{ color: '#5a5a8a', borderBottom: '1px solid #1e1e30' }}>
               <th style={thStyle}>#</th>
               <th style={thStyle}>Proxy</th>
-              <th style={thStyle}>URL</th>
-              <th style={thStyle}>Status</th>
               <th style={thStyle}>IP / Geo</th>
+              <th style={thStyle}>Proxy Status</th>
+              <th style={thStyle}>URL</th>
+              <th style={thStyle}>Browser Status</th>
               <th style={thStyle}></th>
             </tr>
           </thead>
@@ -173,11 +174,28 @@ export default function ConfigPanel({
                   : `Verified exit IP: ${v.ip}${v.geo ? `\nLocation: ${v.geo}` : ''}`
                 : row.isLive ? 'Verifying…' : undefined
 
+              // Proxy Status: separate from IP/Geo — shows verification outcome
+              const proxyStatusDisplay = v
+                ? v.dead
+                  ? 'DEAD'
+                  : 'verified'
+                : row.isLive ? 'checking…' : '—'
+              const proxyStatusColor = v
+                ? v.dead ? '#ef4444' : '#22c55e'
+                : row.isLive ? '#f59e0b' : '#3a3a5a'
+
+              // IP / Geo: just the address + location, no dead/checking label
+              const geoDisplay = v && !v.dead
+                ? [v.ip, v.geo].filter(Boolean).join('  ') || '—'
+                : '—'
+
               return (
                 <tr key={row.slotIndex} style={{ borderBottom: '1px solid #14142a' }}>
-                  <td style={tdStyle}>{row.slotIndex}</td>
 
-                  {/* Proxy column */}
+                  {/* # */}
+                  <td style={{ ...tdStyle, color: '#5a5a8a' }}>{row.slotIndex}</td>
+
+                  {/* Proxy */}
                   <td style={tdStyle} title={proxyTitle}>
                     {row.parsedProxy ? (
                       <span style={{ color: proxyValid ? '#c8c8e8' : '#ef4444', fontFamily: 'monospace' }}>
@@ -191,15 +209,30 @@ export default function ConfigPanel({
                     )}
                   </td>
 
-                  {/* URL column — shows live URL for active cells */}
+                  {/* IP / Geo */}
+                  <td style={{ ...tdStyle, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    title={ipTitle}>
+                    <span style={{ color: '#a0c0e8', cursor: ipTitle ? 'help' : 'default' }}>
+                      {geoDisplay}
+                    </span>
+                  </td>
+
+                  {/* Proxy Status */}
+                  <td style={tdStyle} title={ipTitle}>
+                    <span style={{ color: proxyStatusColor, fontWeight: v?.dead ? 700 : 400, cursor: ipTitle ? 'help' : 'default' }}>
+                      {v?.dead ? '● DEAD' : proxyStatusDisplay !== '—' ? `● ${proxyStatusDisplay}` : '—'}
+                    </span>
+                  </td>
+
+                  {/* URL — live cells show actual current URL in blue */}
                   <td style={{ ...tdStyle, maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                     title={row.currentUrl || undefined}>
-                    <span style={{ color: row.isLive ? '#a0c0ff' : '#8888b8' }}>
+                    <span style={{ color: row.isLive ? '#a0c0ff' : '#6b7280' }}>
                       {row.currentUrl || '—'}
                     </span>
                   </td>
 
-                  {/* Status column */}
+                  {/* Browser Status */}
                   <td style={tdStyle}>
                     {dot ? (
                       <span style={{ color: dot.color }}>● {dot.label}</span>
@@ -208,29 +241,16 @@ export default function ConfigPanel({
                     )}
                   </td>
 
-                  {/* IP / Geo column */}
-                  <td style={{ ...tdStyle, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    title={ipTitle}>
-                    <span style={{ color: ipColor, fontWeight: v?.dead ? 700 : 400, cursor: ipTitle ? 'help' : 'default' }}>
-                      {ipDisplay}
-                    </span>
-                  </td>
-
-                  {/* Actions column */}
+                  {/* Close */}
                   <td style={{ ...tdStyle, padding: '2px 8px' }}>
                     {row.isLive && (
                       <button
                         onClick={() => onCloseCell(row.slotIndex)}
                         title="Close this cell"
-                        style={{
-                          background: 'none', border: '1px solid #3a1a1a', borderRadius: 3,
-                          color: '#7f3a3a', fontSize: 11, padding: '1px 6px', cursor: 'pointer',
-                        }}
+                        style={{ background: 'none', border: '1px solid #3a1a1a', borderRadius: 3, color: '#7f3a3a', fontSize: 11, padding: '1px 6px', cursor: 'pointer' }}
                         onMouseEnter={e => { e.currentTarget.style.background = '#3a1a1a'; e.currentTarget.style.color = '#ef4444' }}
                         onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = '#7f3a3a' }}
-                      >
-                        ✕ close
-                      </button>
+                      >✕ close</button>
                     )}
                   </td>
                 </tr>
