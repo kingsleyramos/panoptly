@@ -79,23 +79,40 @@ app.on('login', (event, webContents, _details, authInfo, callback) => {
 
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
   let result: CellProxyVerifiedPayload
+
   try {
     const res = await Promise.race([
       ses.fetch(ipEchoUrl),
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000)),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error('__TIMEOUT__')), 12000)),
     ])
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = await res.json() as Record<string, unknown>
-    const ip      = (data['ip']           ?? data['query']       ?? data['ipAddress']   ?? '') as string
-    const country = (data['country_name'] ?? data['country']     ?? data['countryCode'] ?? data['country_code'] ?? '') as string
-    const region  = (data['region']       ?? data['regionName']  ?? '') as string
-    const city    = (data['city']         ?? '') as string
-    // Format: "City, Region, Country"  (or subset if fields are missing)
-    const geo = [city, region, country].filter(Boolean).join(', ')
-    result = { slotIndex, ip, geo, dead: false }
-  } catch {
-    result = { slotIndex, ip: '', geo: '', dead: true }
+
+    if (!res.ok) {
+      // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
+      const isAuthError = res.status === 407 || res.status === 403
+      result = {
+        slotIndex, ip: '', geo: '', dead: true,
+        errorType:   isAuthError ? 'auth' : 'http',
+        errorDetail: `HTTP ${res.status}`,
+      }
+    } else {
+      const data = await res.json() as Record<string, unknown>
+      const ip      = (data['ip']           ?? data['query']       ?? data['ipAddress']   ?? '') as string
+      const country = (data['country_name'] ?? data['country']     ?? data['countryCode'] ?? data['country_code'] ?? '') as string
+      const region  = (data['region']       ?? data['regionName']  ?? '') as string
+      const city    = (data['city']         ?? '') as string
+      const geo     = [city, region, country].filter(Boolean).join(', ')
+      result = { slotIndex, ip, geo, dead: false }
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    const isTimeout = msg === '__TIMEOUT__'
+    result = {
+      slotIndex, ip: '', geo: '', dead: true,
+      errorType:   isTimeout ? 'timeout' : 'network',
+      errorDetail: isTimeout ? 'Timed out after 12s' : msg,
+    }
   }
+
   mainWindow?.webContents.send(IPC.CELL_PROXY_VERIFIED, result)
 }
 

@@ -55,8 +55,17 @@ export interface CellNavStatePayload {
   canGoBack: boolean; canGoForward: boolean; isLoading: boolean
 }
 
+export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'
+
 export interface CellProxyVerifiedPayload {
-  slotIndex: number; ip: string; geo: string; dead: boolean
+  slotIndex: number
+  ip: string
+  geo: string
+  dead: boolean
+  /** Categorised error type — only present when dead: true */
+  errorType?:   ProxyErrorType
+  /** Raw detail string (e.g. HTTP status, error message) */
+  errorDetail?: string
 }
 
 export interface GridSetSizeArgs { rows: number; cols: number }
