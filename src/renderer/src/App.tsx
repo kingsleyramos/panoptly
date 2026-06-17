@@ -4,13 +4,14 @@ import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, CONFIG_PANEL_HEIGHT } from '../../sh
 import CellChrome from './CellChrome'
 import ConfigPanel from './ConfigPanel'
 import ParkedTray from './ParkedTray'
+import HelpModal from './HelpModal'
 import type { RowEntry } from './ConfigPanel'
 import type {
   GridStatePayload, CellInfo, CellNavStatePayload,
   CellStatus, CellProxyVerifiedPayload, ParkedCellInfo, StatsPayload,
 } from '../../shared/types'
 
-const DEFAULT_COLS = 15
+const DEFAULT_COLS = 3
 const DEFAULT_ROWS = 2
 const DEFAULT_GAP = 4
 
@@ -37,6 +38,15 @@ export default function App(): JSX.Element {
   const [panelOpen, setPanelOpen] = useState(false)
   const [stats, setStats] = useState<StatsPayload>({ cpuPercent: 0, ramMb: 0 })
   const [mobileEmulation, setMobileEmulation] = useState(false)
+  const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
+  const [showHelp, setShowHelp] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [ipEchoUrl, setIpEchoUrl] = useState('https://ipapi.co/json/')
+
+  const handleIpEchoChange = useCallback((val: string): void => {
+    setIpEchoUrl(val)
+    window.panoptly.settings.setIpEchoUrl(val)
+  }, [])
 
   useEffect(() => {
     // Pull current state immediately on mount — did-finish-load fires before React
@@ -63,6 +73,8 @@ export default function App(): JSX.Element {
   }), [])
   useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), [])
   useEffect(() => window.panoptly.on.mobileEmulationState((d) => setMobileEmulation(d.enabled)), [])
+  // Help → Menu > Help > User Guide  or  F1
+  useEffect(() => window.panoptly.on.showHelp(() => setShowHelp(true)), [])
 
   // Computed from state — must be declared BEFORE any useCallback that references it
   // in its dependency array, otherwise the deps are evaluated while cellMap is still
@@ -173,13 +185,49 @@ export default function App(): JSX.Element {
           📱 Mobile
         </button>
 
-        <button onClick={() => window.panoptly.session.save()} style={{ ...btnStyle, background: '#1e3a1e' }}>💾 Save</button>
-        <button onClick={() => window.panoptly.session.load()} style={{ ...btnStyle, background: '#1e2a3a' }}>📂 Load</button>
-        <button onClick={togglePanel}
+        <button onClick={() => window.panoptly.session.save()} title="Save current grid layout and proxies to a JSON file" style={{ ...btnStyle, background: '#1e3a1e' }}>💾 Save</button>
+        <button onClick={() => window.panoptly.session.load()} title="Load a saved session — cells return as parked" style={{ ...btnStyle, background: '#1e2a3a' }}>📂 Load</button>
+        <button onClick={togglePanel} title="Open the Config panel to manage proxies and URLs per cell"
           style={{ ...btnStyle, background: panelOpen ? '#1e1e4a' : '#4f46e5', border: panelOpen ? '1px solid #4f46e5' : 'none' }}>
           ☰ Config
         </button>
+
+        {/* Settings popover */}
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowSettings(s => !s)}
+            title="Settings"
+            style={{ ...btnStyle, background: showSettings ? '#1e1e4a' : '#1e1e3a', border: '1px solid #3a3a5a', color: '#8888b8', padding: '5px 10px' }}
+          >⚙</button>
+          {showSettings && (
+            <div style={{
+              position: 'absolute', top: '110%', right: 0, zIndex: 200,
+              background: '#12122a', border: '1px solid #3a3a6a', borderRadius: 6,
+              boxShadow: '0 8px 24px rgba(0,0,0,0.6)', padding: 16, width: 320,
+            }} onClick={e => e.stopPropagation()}>
+              <div style={{ color: '#9090e0', fontWeight: 600, fontSize: 13, marginBottom: 10 }}>Settings</div>
+              <label style={{ color: '#6b7280', fontSize: 12, display: 'block', marginBottom: 4 }}>
+                IP Echo URL
+                <span style={{ color: '#4a4a6a', marginLeft: 6, fontSize: 11 }}>
+                  (used to verify proxy exit IPs)
+                </span>
+              </label>
+              <input
+                value={ipEchoUrl}
+                onChange={e => handleIpEchoChange(e.target.value)}
+                style={{ width: '100%', boxSizing: 'border-box', background: '#1e1e3a', border: '1px solid #2a2a4a', borderRadius: 4, color: '#c8c8e8', fontSize: 12, padding: '4px 8px', outline: 'none' }}
+              />
+              <div style={{ color: '#4a4a6a', fontSize: 11, marginTop: 6 }}>
+                Each cell's proxy verification fetches this URL through its own session. It should return JSON with an <code>ip</code> field.
+              </div>
+            </div>
+          )}
+        </div>
+
+        <button onClick={() => setShowHelp(true)} title="User guide (also available via Help menu)" style={{ ...btnStyle, background: '#1e1e3a', border: '1px solid #3a3a5a', color: '#8888b8', padding: '5px 10px' }}>❓ Help</button>
       </div>
+
+      {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
 
       {/* ── Config panel drawer ──────────────────────────────────── */}
       {panelOpen && (
@@ -190,6 +238,8 @@ export default function App(): JSX.Element {
             navStates={navStates}
             slotStatuses={slotStatuses}
             proxyVerified={proxyVerified}
+            hoveredSlot={hoveredSlot}
+            onHoverSlot={setHoveredSlot}
             onApply={handleApply}
             onCloseCell={(slotIndex) => window.panoptly.cell.close(slotIndex)}
           />
@@ -201,12 +251,21 @@ export default function App(): JSX.Element {
         {slotRects.map((rect, i) => {
           const info = cellMap.get(i)
           const isLive = info?.state === 'live'
+          const isSlotHovered = hoveredSlot === i
           return (
-            <div key={i} style={{
-              position: 'absolute', left: rect.x, top: rect.y, width: rect.width, height: rect.height,
-              boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
-              border: '1px solid #1a1a2c', background: '#0d0d1a',
-            }}>
+            <div
+              key={i}
+              onMouseEnter={() => setHoveredSlot(i)}
+              onMouseLeave={() => setHoveredSlot(null)}
+              style={{
+                position: 'absolute', left: rect.x, top: rect.y, width: rect.width, height: rect.height,
+                boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+                border: isSlotHovered ? '2px solid #4f46e5' : '1px solid #1a1a2c',
+                background: '#0d0d1a',
+                zIndex: isSlotHovered ? 2 : 1,
+                transition: 'border-color 0.1s',
+              }}
+            >
               {isLive ? (
                 <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
               ) : (

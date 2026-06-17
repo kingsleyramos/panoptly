@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession, dialog, Menu } from 'electron'
 import type { WebContents, Session } from 'electron'
 import { join } from 'path'
 import { mkdir, writeFile, readFile } from 'fs/promises'
@@ -19,7 +19,7 @@ import type {
 // Mobile user-agent string used when emulation is enabled (§4)
 const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 
-const DEFAULT_COLS = 15
+const DEFAULT_COLS = 3
 const DEFAULT_ROWS = 2
 const DEFAULT_GAP = 4
 
@@ -367,6 +367,44 @@ function createWindow(): void {
     mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, { enabled: mobileEmulation } as MobileEmulationStatePayload)
   })
   startStatsPolling()
+
+  // Native menu bar with Help entry
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'File',
+      submenu: [
+        { label: 'Save Session', accelerator: 'CmdOrCtrl+S', click: () => saveSession() },
+        { label: 'Load Session', accelerator: 'CmdOrCtrl+O', click: () => loadSession() },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+        { role: 'toggleDevTools' },
+      ],
+    },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'User Guide',
+          accelerator: 'F1',
+          click: () => mainWindow?.webContents.send('show-help'),
+        },
+      ],
+    },
+  ])
+  Menu.setApplicationMenu(menu)
 }
 
 // ── IPC ───────────────────────────────────────────────────────────────────

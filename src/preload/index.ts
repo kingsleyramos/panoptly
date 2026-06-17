@@ -91,6 +91,10 @@ const api = {
       const l = (_: IpcRendererEvent, d: MobileEmulationStatePayload): void => cb(d)
       ipcRenderer.on(IPC.MOBILE_EMULATION_STATE, l); return () => ipcRenderer.removeListener(IPC.MOBILE_EMULATION_STATE, l)
     },
+    showHelp: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on('show-help', l); return () => ipcRenderer.removeListener('show-help', l)
+    },
   },
 }
 

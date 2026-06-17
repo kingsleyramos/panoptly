@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { parseProxyLine } from '../../shared/proxyParser'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import type {
@@ -14,10 +14,12 @@ export interface RowEntry {
 
 interface Props {
   totalSlots: number
-  cells: CellInfo[]                                        // live / empty state per slot
-  navStates: Map<number, CellNavStatePayload>              // current URL per live cell
-  slotStatuses: Map<number, CellStatus>                    // loading / live / dead …
-  proxyVerified: Map<number, CellProxyVerifiedPayload>     // IP echo results
+  cells: CellInfo[]
+  navStates: Map<number, CellNavStatePayload>
+  slotStatuses: Map<number, CellStatus>
+  proxyVerified: Map<number, CellProxyVerifiedPayload>
+  hoveredSlot: number | null
+  onHoverSlot: (slot: number | null) => void
   onApply: (rows: RowEntry[]) => void
   onCloseCell: (slotIndex: number) => void
 }
@@ -26,52 +28,183 @@ const STATUS_DOT: Record<CellStatus, { color: string; label: string }> = {
   idle:    { color: '#6b7280', label: 'idle' },
   loading: { color: '#f59e0b', label: 'loading' },
   live:    { color: '#22c55e', label: 'live' },
-  dead:    { color: '#ef4444', label: 'dead' },
+  dead:    { color: '#ef4444', label: 'error' },   // "dead" → "error" is more intuitive
   error:   { color: '#ef4444', label: 'error' },
 }
 
+// ── Numbered textarea ──────────────────────────────────────────────────────
+
+function NumberedTextarea({
+  value, onChange, placeholder, minLines = 6,
+}: {
+  value: string; onChange: (v: string) => void; placeholder?: string; minLines?: number
+}): JSX.Element {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const numbersRef = useRef<HTMLDivElement>(null)
+
+  const lines = value.split('\n')
+  const lineCount = Math.max(lines.length, minLines)
+
+  const syncScroll = (): void => {
+    if (textareaRef.current && numbersRef.current) {
+      numbersRef.current.scrollTop = textareaRef.current.scrollTop
+    }
+  }
+
+  return (
+    <div style={{ display: 'flex', border: '1px solid #2a2a4a', borderRadius: 4, overflow: 'hidden', flex: 1 }}>
+      <div ref={numbersRef} style={{
+        background: '#181828', color: '#4a4a6a', padding: '4px 6px',
+        fontSize: 11, lineHeight: '18px', minWidth: 28, textAlign: 'right',
+        fontFamily: 'monospace', overflowY: 'hidden', flexShrink: 0,
+        userSelect: 'none', pointerEvents: 'none',
+      }}>
+        {Array.from({ length: lineCount }, (_, i) => (
+          <div key={i}>{i}</div>
+        ))}
+      </div>
+      <textarea
+        ref={textareaRef}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        onScroll={syncScroll}
+        placeholder={placeholder}
+        spellCheck={false}
+        style={{
+          flex: 1, background: '#1e1e3a', color: '#c8c8e8', border: 'none',
+          outline: 'none', padding: '4px 6px', fontSize: 11,
+          fontFamily: 'monospace', lineHeight: '18px', resize: 'none',
+        }}
+      />
+    </div>
+  )
+}
+
+// ── Import popover ─────────────────────────────────────────────────────────
+
+function ImportPopover({
+  title, value, onChange, onClose, onApply, placeholder,
+}: {
+  title: string; value: string; onChange: (v: string) => void
+  onClose: () => void; onApply: () => void; placeholder?: string
+}): JSX.Element {
+  return (
+    <div style={{
+      position: 'absolute', top: 36, left: 0, zIndex: 200,
+      background: '#12122a', border: '1px solid #3a3a6a', borderRadius: 6,
+      boxShadow: '0 8px 24px rgba(0,0,0,0.6)', padding: 12, width: 360,
+      display: 'flex', flexDirection: 'column', gap: 8,
+    }}>
+      <div style={{ color: '#c8c8e8', fontWeight: 600, fontSize: 13 }}>{title}</div>
+      <div style={{ color: '#6b7280', fontSize: 11 }}>
+        One entry per line. Line 0 → slot 0, line 1 → slot 1, etc.
+      </div>
+      <div style={{ display: 'flex', height: 200 }}>
+        <NumberedTextarea value={value} onChange={onChange} placeholder={placeholder} minLines={8} />
+      </div>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <button onClick={onClose} style={cancelBtnStyle}>Cancel</button>
+        <button onClick={onApply} style={applyBtnStyle}>Apply to Table</button>
+      </div>
+    </div>
+  )
+}
+
+// ── Main component ─────────────────────────────────────────────────────────
+
 export default function ConfigPanel({
   totalSlots, cells, navStates, slotStatuses, proxyVerified,
-  onApply, onCloseCell,
+  hoveredSlot, onHoverSlot, onApply, onCloseCell,
 }: Props): JSX.Element {
-  const [proxyText, setProxyText] = useState('')
-  const [urlText, setUrlText] = useState('')
-  const [useSingleUrl, setUseSingleUrl] = useState(true)
-  const [singleUrl, setSingleUrl] = useState('https://example.com')
+  // Per-row proxy and URL values — the table is the primary editor
+  const [proxyValues, setProxyValues] = useState<string[]>([])
+  const [urlValues, setUrlValues] = useState<string[]>([])
+
+  // Import popovers
+  const [showProxyImport, setShowProxyImport] = useState(false)
+  const [showUrlImport, setShowUrlImport] = useState(false)
+  const [importProxyText, setImportProxyText] = useState('')
+  const [importUrlText, setImportUrlText] = useState('')
+
+  // IP Echo URL
   const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL)
 
-  const proxyLines = proxyText.split('\n').map(l => l.trim())
-  const urlLines   = urlText.split('\n').map(l => l.trim()).filter(Boolean)
+  // Keep per-row arrays sized to totalSlots
+  useEffect(() => {
+    setProxyValues(prev => {
+      const next = [...prev]
+      while (next.length < totalSlots) next.push('')
+      return next.slice(0, totalSlots)
+    })
+    setUrlValues(prev => {
+      const next = [...prev]
+      while (next.length < totalSlots) next.push('')
+      return next.slice(0, totalSlots)
+    })
+  }, [totalSlots])
 
-  // Build a fast lookup: slotIndex → CellInfo
-  const cellMap = useMemo(
-    () => new Map(cells.map(c => [c.slotIndex, c])),
-    [cells],
-  )
+  // Sync import textarea from current row values when opening
+  const openProxyImport = (): void => {
+    setImportProxyText(proxyValues.join('\n'))
+    setShowProxyImport(true)
+    setShowUrlImport(false)
+  }
+  const openUrlImport = (): void => {
+    setImportUrlText(urlValues.join('\n'))
+    setShowUrlImport(true)
+    setShowProxyImport(false)
+  }
 
-  // Table always shows ALL slots — the input textareas provide configured values
-  // for empty rows; live cells show their actual live state.
-  const tableRows = useMemo(() => Array.from({ length: totalSlots }, (_, i) => {
-    const rawProxy      = proxyLines[i] ?? ''
-    const parsedProxy   = rawProxy ? parseProxyLine(rawProxy) : null
-    const configuredUrl = useSingleUrl ? singleUrl : (urlLines[i] ?? '')
-    const cellState     = cellMap.get(i)?.state ?? 'empty'
-    const isLive        = cellState === 'live'
-    const status        = slotStatuses.get(i) ?? (isLive ? 'idle' : null)
-    const currentUrl    = isLive ? (navStates.get(i)?.url ?? configuredUrl) : configuredUrl
-    const verification  = proxyVerified.get(i)
-    return { slotIndex: i, parsedProxy, configuredUrl, cellState, isLive, status, currentUrl, verification }
-  }), [totalSlots, proxyLines.join('\n'), useSingleUrl, singleUrl, urlLines.join('\n'), cellMap, slotStatuses, navStates, proxyVerified])
+  const applyProxyImport = (): void => {
+    const lines = importProxyText.split('\n')
+    setProxyValues(prev => {
+      const next = [...prev]
+      lines.forEach((l, i) => { if (i < totalSlots) next[i] = l.trim() })
+      return next
+    })
+    setShowProxyImport(false)
+  }
 
-  const validCount   = proxyLines.filter(l => l && parseProxyLine(l).valid).length
-  const invalidCount = proxyLines.filter(l => l && !parseProxyLine(l).valid).length
+  const applyUrlImport = (): void => {
+    const lines = importUrlText.split('\n')
+    setUrlValues(prev => {
+      const next = [...prev]
+      lines.forEach((l, i) => { if (i < totalSlots) next[i] = l.trim() })
+      return next
+    })
+    setShowUrlImport(false)
+  }
 
-  const handleApply = (): void => {
-    const rows: RowEntry[] = tableRows.map(r => ({
-      slotIndex: r.slotIndex,
-      proxy: r.parsedProxy,
-      url: r.configuredUrl,
-      status: r.status ?? 'idle',
+  // Cell state helpers
+  const cellMap = new Map(cells.map(c => [c.slotIndex, c]))
+
+  const isLive = (i: number): boolean => cellMap.get(i)?.state === 'live'
+
+  // Inline proxy edit: Enter → relaunch cell with new proxy
+  const commitProxy = useCallback((i: number, raw: string): void => {
+    const proxy = parseProxyLine(raw)
+    if (!raw.trim()) return
+    if (!proxy.valid) return
+    const url = urlValues[i] || navStates.get(i)?.url || 'about:blank'
+    window.panoptly.cell.launch(i, raw, url)
+  }, [urlValues, navStates])
+
+  // Inline URL edit: Enter → navigate if live, else just store
+  const commitUrl = useCallback((i: number, url: string): void => {
+    if (!url.trim()) return
+    const normalized = url.startsWith('http') ? url : `https://${url}`
+    if (isLive(i)) {
+      window.panoptly.cell.loadUrl(i, normalized)
+    }
+    setUrlValues(prev => { const next = [...prev]; next[i] = normalized; return next })
+  }, [cells])
+
+  const handleApplyAll = (): void => {
+    const rows: RowEntry[] = Array.from({ length: totalSlots }, (_, i) => ({
+      slotIndex: i,
+      proxy: proxyValues[i] ? parseProxyLine(proxyValues[i]) : null,
+      url: urlValues[i] || navStates.get(i)?.url || '',
+      status: slotStatuses.get(i) ?? 'idle',
     }))
     onApply(rows)
   }
@@ -81,159 +214,171 @@ export default function ConfigPanel({
     window.panoptly.settings.setIpEchoUrl(val)
   }
 
+  // Build table rows
+  const tableRows = Array.from({ length: totalSlots }, (_, i) => {
+    const live       = isLive(i)
+    // Fix: only use slotStatuses for live cells — empty cells retain stale values
+    const status     = live ? (slotStatuses.get(i) ?? 'idle') : null
+    const currentUrl = live ? (navStates.get(i)?.url ?? '') : ''
+    const rawProxy   = proxyValues[i] ?? ''
+    const parsedProxy = rawProxy ? parseProxyLine(rawProxy) : null
+    const verification = live ? proxyVerified.get(i) : undefined
+    const displayUrl = urlValues[i] || currentUrl
+    return { i, live, status, currentUrl, rawProxy, parsedProxy, verification, displayUrl }
+  })
+
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#0c0c1e', borderBottom: '1px solid #2a2a4a', padding: '8px 12px', gap: 8, overflow: 'hidden' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#0c0c1e', borderBottom: '1px solid #2a2a4a', overflow: 'hidden' }}
+      onClick={() => { setShowProxyImport(false); setShowUrlImport(false) }}>
 
-      {/* ── Input row ────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
+      {/* ── Header toolbar ─────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', flexShrink: 0, borderBottom: '1px solid #1a1a30', position: 'relative' }}
+        onClick={e => e.stopPropagation()}>
 
-        {/* Proxy textarea */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <label style={labelStyle}>Proxies (one per line)</label>
-          <textarea value={proxyText} onChange={e => setProxyText(e.target.value)}
-            placeholder={'user:pass@host:port\nhost:port:user:pass\nhost:port'}
-            style={{ ...textareaStyle, height: 68 }} spellCheck={false} />
-        </div>
-
-        {/* URL textarea / single URL */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <label style={labelStyle}>URLs</label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#8888b8', fontSize: 12, cursor: 'pointer' }}>
-              <input type="checkbox" checked={useSingleUrl} onChange={e => setUseSingleUrl(e.target.checked)} style={{ accentColor: '#4f46e5' }} />
-              Same URL for all cells
-            </label>
-          </div>
-          {useSingleUrl ? (
-            <input value={singleUrl} onChange={e => setSingleUrl(e.target.value)}
-              placeholder="https://example.com"
-              style={{ ...inputStyle, width: '100%', boxSizing: 'border-box' }} />
-          ) : (
-            <textarea value={urlText} onChange={e => setUrlText(e.target.value)}
-              placeholder={'https://example.com\nhttps://other.com'}
-              style={{ ...textareaStyle, height: 68 }} spellCheck={false} />
+        {/* Import buttons */}
+        <div style={{ position: 'relative' }}>
+          <button onClick={openProxyImport} style={toolBtnStyle}>
+            Proxies ▾
+          </button>
+          {showProxyImport && (
+            <ImportPopover
+              title="Import Proxies"
+              value={importProxyText}
+              onChange={setImportProxyText}
+              onClose={() => setShowProxyImport(false)}
+              onApply={applyProxyImport}
+              placeholder={'user:pass@host:port\nhost:port:user:pass\nhost:port'}
+            />
           )}
         </div>
 
-        {/* Settings + Apply */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 200 }}>
-          <label style={labelStyle}>IP Echo URL</label>
-          <input value={ipEchoUrl} onChange={e => handleIpEchoChange(e.target.value)}
-            style={{ ...inputStyle, width: '100%', boxSizing: 'border-box' }} />
-          <div style={{ color: '#6b7280', fontSize: 11 }}>
-            {validCount > 0 && <span style={{ color: '#22c55e' }}>{validCount} valid</span>}
-            {validCount > 0 && invalidCount > 0 && ' · '}
-            {invalidCount > 0 && <span style={{ color: '#ef4444' }}>{invalidCount} invalid</span>}
-          </div>
-          <button onClick={handleApply} style={applyBtnStyle}>Apply to Grid</button>
+        <div style={{ position: 'relative' }}>
+          <button onClick={openUrlImport} style={toolBtnStyle}>
+            URLs ▾
+          </button>
+          {showUrlImport && (
+            <ImportPopover
+              title="Import URLs"
+              value={importUrlText}
+              onChange={setImportUrlText}
+              onClose={() => setShowUrlImport(false)}
+              onApply={applyUrlImport}
+              placeholder={'https://example.com\nhttps://other.com'}
+            />
+          )}
         </div>
+
+        <div style={{ width: 1, height: 20, background: '#2a2a4a' }} />
+
+        <label style={labelStyle}>IP Echo</label>
+        <input value={ipEchoUrl} onChange={e => handleIpEchoChange(e.target.value)}
+          style={{ ...inputStyle, width: 200 }} />
+
+        <div style={{ flex: 1 }} />
+        <button onClick={handleApplyAll} style={applyBtnStyle}>Apply All to Grid</button>
       </div>
 
-      {/* ── Status table ─────────────────────────────────────────── */}
+      {/* ── Table ──────────────────────────────────────────────── */}
       <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
-            <tr style={{ color: '#5a5a8a', borderBottom: '1px solid #1e1e30' }}>
+            <tr style={{ color: '#5a5a8a', borderBottom: '1px solid #1e1e30', background: '#0c0c1e', position: 'sticky', top: 0, zIndex: 5 }}>
               <th style={thStyle}>#</th>
               <th style={thStyle}>Proxy</th>
               <th style={thStyle}>IP / Geo</th>
               <th style={thStyle}>Proxy Status</th>
               <th style={thStyle}>URL</th>
-              <th style={thStyle}>Browser Status</th>
-              <th style={thStyle}></th>
+              <th style={thStyle}>Browser</th>
+              <th style={{ ...thStyle, minWidth: 140 }}>Quick Actions</th>
             </tr>
           </thead>
           <tbody>
-            {tableRows.map(row => {
-              const dot = row.status ? STATUS_DOT[row.status] : null
-              const proxyValid = row.parsedProxy?.valid ?? false
-              const proxyDisplay = row.parsedProxy
-                ? (proxyValid
-                    ? `${row.parsedProxy.host}:${row.parsedProxy.port}`
-                    : row.parsedProxy.raw)
-                : '—'
+            {tableRows.map(({ i, live, status, currentUrl, rawProxy, parsedProxy, verification, displayUrl }) => {
+              const proxyValid = parsedProxy?.valid ?? false
+              const proxyDisplay = parsedProxy
+                ? (proxyValid ? `${parsedProxy.host}:${parsedProxy.port}` : parsedProxy.raw)
+                : ''
+              const proxyTitle = parsedProxy && !proxyValid
+                ? `Invalid proxy — expected:\n  user:pass@host:port\n  host:port:user:pass`
+                : parsedProxy?.username ? `${parsedProxy.host}:${parsedProxy.port} (authenticated)` : undefined
 
-              // Proxy status tooltip
-              const proxyTitle = row.parsedProxy && !proxyValid
-                ? `Invalid proxy line: "${row.parsedProxy.raw}"\nExpected: user:pass@host:port  or  host:port:user:pass`
-                : row.parsedProxy?.username
-                  ? `${row.parsedProxy.host}:${row.parsedProxy.port} (authenticated)`
-                  : undefined
-
-              // IP/Geo cell
-              const v = row.verification
-              const ipDisplay = v
-                ? v.dead
-                  ? 'DEAD'
-                  : [v.ip, v.geo].filter(Boolean).join(' · ') || '—'
-                : row.isLive ? '…' : '—'
-              const ipColor = v ? (v.dead ? '#ef4444' : '#22c55e') : '#4a4a6a'
-              const ipTitle = v
-                ? v.dead
-                  ? 'Proxy verification failed — the IP-echo request could not be completed. The proxy may be unreachable, require different credentials, or be blocking the verification endpoint.'
-                  : `Verified exit IP: ${v.ip}${v.geo ? `\nLocation: ${v.geo}` : ''}`
-                : row.isLive ? 'Verifying…' : undefined
-
-              // Proxy Status: separate from IP/Geo — shows verification outcome
-              const proxyStatusDisplay = v
-                ? v.dead
-                  ? 'DEAD'
-                  : 'verified'
-                : row.isLive ? 'checking…' : '—'
+              const v = verification
+              const geoDisplay = v && !v.dead ? [v.ip, v.geo].filter(Boolean).join('  ') : '—'
+              const proxyStatusLabel = v
+                ? (v.dead ? 'Unreachable' : 'Verified')
+                : (live ? 'Checking…' : '—')
               const proxyStatusColor = v
-                ? v.dead ? '#ef4444' : '#22c55e'
-                : row.isLive ? '#f59e0b' : '#3a3a5a'
+                ? (v.dead ? '#ef4444' : '#22c55e')
+                : (live ? '#f59e0b' : '#3a3a5a')
+              const failTooltip = v?.dead
+                ? 'Proxy verification failed.\nThe exit IP echo request could not be completed — the proxy may be unreachable, require different credentials, or block the verification endpoint.'
+                : undefined
 
-              // IP / Geo: just the address + location, no dead/checking label
-              const geoDisplay = v && !v.dead
-                ? [v.ip, v.geo].filter(Boolean).join('  ') || '—'
-                : '—'
+              const isHovered = hoveredSlot === i
+              const dot = status ? STATUS_DOT[status] : null
 
               return (
-                <tr key={row.slotIndex} style={{ borderBottom: '1px solid #14142a' }}>
-
+                <tr
+                  key={i}
+                  onMouseEnter={() => onHoverSlot(i)}
+                  onMouseLeave={() => onHoverSlot(null)}
+                  style={{
+                    borderBottom: '1px solid #14142a',
+                    background: isHovered ? '#1a1a30' : undefined,
+                    transition: 'background 0.1s',
+                  }}
+                >
                   {/* # */}
-                  <td style={{ ...tdStyle, color: '#5a5a8a' }}>{row.slotIndex}</td>
+                  <td style={{ ...tdStyle, color: '#5a5a8a', width: 28 }}>{i}</td>
 
-                  {/* Proxy */}
-                  <td style={tdStyle} title={proxyTitle}>
-                    {row.parsedProxy ? (
-                      <span style={{ color: proxyValid ? '#c8c8e8' : '#ef4444', fontFamily: 'monospace' }}>
-                        {proxyValid ? '' : '✗ '}{proxyDisplay}
-                        {proxyValid && row.parsedProxy.username && (
-                          <span style={{ color: '#5a5a8a' }}> 🔑</span>
-                        )}
-                      </span>
-                    ) : (
-                      <span style={{ color: '#3a3a5a' }}>—</span>
-                    )}
+                  {/* Proxy (editable) */}
+                  <td style={{ ...tdStyle, minWidth: 160 }} title={proxyTitle}>
+                    <input
+                      value={rawProxy}
+                      onChange={e => setProxyValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
+                      onKeyDown={e => e.key === 'Enter' && commitProxy(i, rawProxy)}
+                      onBlur={() => { /* just store, don't auto-relaunch on blur */ }}
+                      placeholder="host:port or user:pass@host:port"
+                      title={proxyTitle ?? 'Enter proxy — press Enter to relaunch cell with this proxy'}
+                      style={{
+                        ...cellInputStyle,
+                        color: parsedProxy ? (proxyValid ? '#c8c8e8' : '#ef4444') : '#6b7280',
+                        width: '100%', minWidth: 150,
+                      }}
+                    />
                   </td>
 
                   {/* IP / Geo */}
-                  <td style={{ ...tdStyle, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    title={ipTitle}>
-                    <span style={{ color: '#a0c0e8', cursor: ipTitle ? 'help' : 'default' }}>
-                      {geoDisplay}
-                    </span>
+                  <td style={{ ...tdStyle, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#a0c0e8' }}
+                    title={v && !v.dead ? `IP: ${v.ip}\nLocation: ${v.geo}` : failTooltip}>
+                    {geoDisplay}
                   </td>
 
                   {/* Proxy Status */}
-                  <td style={tdStyle} title={ipTitle}>
-                    <span style={{ color: proxyStatusColor, fontWeight: v?.dead ? 700 : 400, cursor: ipTitle ? 'help' : 'default' }}>
-                      {v?.dead ? '● DEAD' : proxyStatusDisplay !== '—' ? `● ${proxyStatusDisplay}` : '—'}
+                  <td style={tdStyle} title={failTooltip}>
+                    <span style={{ color: proxyStatusColor, fontWeight: v?.dead ? 700 : 400, cursor: failTooltip ? 'help' : 'default' }}>
+                      {proxyStatusLabel !== '—' ? `● ${proxyStatusLabel}` : '—'}
                     </span>
                   </td>
 
-                  {/* URL — live cells show actual current URL in blue */}
-                  <td style={{ ...tdStyle, maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    title={row.currentUrl || undefined}>
-                    <span style={{ color: row.isLive ? '#a0c0ff' : '#6b7280' }}>
-                      {row.currentUrl || '—'}
-                    </span>
+                  {/* URL (editable) */}
+                  <td style={{ ...tdStyle, minWidth: 180 }}>
+                    <input
+                      value={displayUrl}
+                      onChange={e => setUrlValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
+                      onKeyDown={e => e.key === 'Enter' && commitUrl(i, displayUrl)}
+                      placeholder="https://..."
+                      title={live ? 'Press Enter to navigate this cell to the URL' : 'Press Enter to store URL (use Apply to launch)'}
+                      style={{
+                        ...cellInputStyle,
+                        color: live ? '#a0c0ff' : '#6b7280',
+                        width: '100%', minWidth: 170,
+                      }}
+                    />
                   </td>
 
                   {/* Browser Status */}
-                  <td style={tdStyle}>
+                  <td style={{ ...tdStyle, width: 70 }}>
                     {dot ? (
                       <span style={{ color: dot.color }}>● {dot.label}</span>
                     ) : (
@@ -241,16 +386,20 @@ export default function ConfigPanel({
                     )}
                   </td>
 
-                  {/* Close */}
-                  <td style={{ ...tdStyle, padding: '2px 8px' }}>
-                    {row.isLive && (
-                      <button
-                        onClick={() => onCloseCell(row.slotIndex)}
-                        title="Close this cell"
-                        style={{ background: 'none', border: '1px solid #3a1a1a', borderRadius: 3, color: '#7f3a3a', fontSize: 11, padding: '1px 6px', cursor: 'pointer' }}
-                        onMouseEnter={e => { e.currentTarget.style.background = '#3a1a1a'; e.currentTarget.style.color = '#ef4444' }}
-                        onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = '#7f3a3a' }}
-                      >✕ close</button>
+                  {/* Quick Actions */}
+                  <td style={{ ...tdStyle, padding: '2px 6px', whiteSpace: 'nowrap' }}>
+                    {live ? (
+                      <div style={{ display: 'flex', gap: 3 }}>
+                        <ActionBtn onClick={() => window.panoptly.cell.navigateBack(i)} title="Back">←</ActionBtn>
+                        <ActionBtn onClick={() => window.panoptly.cell.navigateForward(i)} title="Forward">→</ActionBtn>
+                        <ActionBtn onClick={() => window.panoptly.cell.reload(i, 'normal')} title="Reload">⟳</ActionBtn>
+                        <ActionBtn onClick={() => onCloseCell(i)} title="Close cell" danger>✕</ActionBtn>
+                      </div>
+                    ) : (
+                      <ActionBtn
+                        onClick={() => window.panoptly.cell.launch(i, rawProxy, displayUrl || 'about:blank')}
+                        title="Launch this cell"
+                      >+ Launch</ActionBtn>
                     )}
                   </td>
                 </tr>
@@ -263,22 +412,51 @@ export default function ConfigPanel({
   )
 }
 
-const labelStyle: React.CSSProperties = { color: '#6b7280', fontSize: 12 }
-const textareaStyle: React.CSSProperties = {
-  background: '#1e1e3a', border: '1px solid #2a2a4a', borderRadius: 4,
-  color: '#c8c8e8', fontSize: 12, fontFamily: 'monospace',
-  padding: '4px 6px', resize: 'none', outline: 'none', width: '100%', boxSizing: 'border-box',
+// ── Small action button ────────────────────────────────────────────────────
+
+function ActionBtn({ children, onClick, title, danger }: {
+  children: React.ReactNode; onClick: () => void; title?: string; danger?: boolean
+}): JSX.Element {
+  const [hov, setHov] = useState(false)
+  return (
+    <button
+      onClick={onClick} title={title}
+      onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{
+        background: hov ? (danger ? '#3a1a1a' : '#2a2a4a') : 'none',
+        border: `1px solid ${danger ? '#3a1a1a' : '#2a2a4a'}`, borderRadius: 3,
+        color: hov ? (danger ? '#ef4444' : '#c8c8e8') : (danger ? '#7f3a3a' : '#6b7280'),
+        fontSize: 11, padding: '1px 5px', cursor: 'pointer', lineHeight: 1.4,
+      }}
+    >{children}</button>
+  )
 }
+
+// ── Styles ─────────────────────────────────────────────────────────────────
+
+const labelStyle: React.CSSProperties = { color: '#6b7280', fontSize: 12, whiteSpace: 'nowrap' }
 const inputStyle: React.CSSProperties = {
   background: '#1e1e3a', border: '1px solid #2a2a4a', borderRadius: 4,
-  color: '#c8c8e8', fontSize: 12, padding: '4px 6px', outline: 'none',
+  color: '#c8c8e8', fontSize: 12, padding: '3px 6px', outline: 'none',
+}
+const cellInputStyle: React.CSSProperties = {
+  background: 'transparent', border: '1px solid transparent', borderRadius: 3,
+  fontSize: 11, fontFamily: 'monospace', padding: '1px 4px', outline: 'none',
+  boxSizing: 'border-box',
+}
+const toolBtnStyle: React.CSSProperties = {
+  padding: '4px 10px', background: '#1e1e3a', border: '1px solid #3a3a5a',
+  borderRadius: 4, color: '#c8c8e8', fontSize: 12, cursor: 'pointer',
 }
 const applyBtnStyle: React.CSSProperties = {
-  padding: '6px 18px', background: '#4f46e5', border: 'none', borderRadius: 4,
-  color: '#fff', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap', marginTop: 'auto',
+  padding: '5px 16px', background: '#4f46e5', border: 'none', borderRadius: 4,
+  color: '#fff', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap',
+}
+const cancelBtnStyle: React.CSSProperties = {
+  padding: '4px 12px', background: 'none', border: '1px solid #3a3a5a',
+  borderRadius: 4, color: '#8888b8', fontSize: 12, cursor: 'pointer',
 }
 const thStyle: React.CSSProperties = {
-  padding: '2px 8px', fontWeight: 600, fontSize: 11, textAlign: 'left',
-  position: 'sticky', top: 0, background: '#0c0c1e',
+  padding: '4px 8px', fontWeight: 600, fontSize: 11, textAlign: 'left',
 }
-const tdStyle: React.CSSProperties = { padding: '3px 8px', color: '#a0a0c0', fontFamily: 'monospace' }
+const tdStyle: React.CSSProperties = { padding: '2px 8px', color: '#a0a0c0' }

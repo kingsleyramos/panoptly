@@ -49,7 +49,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
   }
 
   const isDead = proxyVerified?.dead === true
-  const ipLabel = proxyVerified ? (isDead ? 'DEAD' : [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')) : '…'
+  const ipLabel = proxyVerified ? (isDead ? '✗ Unreachable' : [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')) : '…'
   const ipColor = proxyVerified ? (isDead ? '#ef4444' : '#22c55e') : '#4a4a6a'
 
   return (
