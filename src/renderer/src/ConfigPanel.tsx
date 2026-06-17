@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX, RefreshCcw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX, RefreshCcw, Check, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/table'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu'
 import {
   Popover, PopoverContent, PopoverTrigger,
@@ -114,9 +115,10 @@ export default function ConfigPanel({
 
   const [sortCol, setSortCol] = useState<SortCol>('#')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
-  const [filterProxyStatus, setFilterProxyStatus] = useState('all')
-  const [filterBrowserStatus, setFilterBrowserStatus] = useState('all')
-  const [filterUrl, setFilterUrl] = useState('all')
+  const [filterProxyStatus, setFilterProxyStatus] = useState<string[]>([])
+  const [filterBrowserStatus, setFilterBrowserStatus] = useState<string[]>([])
+  const [filterUrl, setFilterUrl] = useState<string[]>([])
+  const [showProxyLabels, setShowProxyLabels] = useState(false)
 
   useEffect(() => {
     const grow = (arr: string[]): string[] => { const n = [...arr]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) }
@@ -151,9 +153,12 @@ export default function ConfigPanel({
     toast.warning(`Closed ${count} cell${count !== 1 ? 's' : ''}`)
   }
 
-  const overlayProxy  = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
-  const overlayUrl    = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
-  const overlayEcho   = useCellOverlay()
+  const overlayProxy       = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
+  const overlayUrl         = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
+  const overlayEcho        = useCellOverlay()
+  const overlayFilterProxy = useCellOverlay()
+  const overlayFilterBrowser = useCellOverlay()
+  const overlayFilterUrl   = useCellOverlay()
 
   const cellMap = useMemo(() => new Map(cells.map(c => [c.slotIndex, c])), [cells])
 
@@ -248,16 +253,16 @@ export default function ConfigPanel({
     [totalSlots, cellMap, slotStatuses, navStates, proxyValues, labelValues, urlValues, proxyVerified],
   )
 
-  const uniqueProxyStatuses   = useMemo(() => ['all', ...new Set(allRows.map(r => r.proxyStatusKey))], [allRows])
-  const uniqueBrowserStatuses = useMemo(() => ['all', ...new Set(allRows.map(r => r.browserStatusKey))], [allRows])
-  const uniqueUrls            = useMemo(() => ['all', ...new Set(allRows.map(r => r.urlKey).filter(u => u !== 'none'))], [allRows])
+  const uniqueProxyStatuses   = useMemo(() => [...new Set(allRows.map(r => r.proxyStatusKey))], [allRows])
+  const uniqueBrowserStatuses = useMemo(() => [...new Set(allRows.map(r => r.browserStatusKey))], [allRows])
+  const uniqueUrls            = useMemo(() => [...new Set(allRows.map(r => r.urlKey).filter(u => u !== 'none'))], [allRows])
 
   // tableRows — derived from allRows + filter/sort state
   const tableRows = useMemo(() => {
     const filtered = allRows.filter(r =>
-      (filterProxyStatus === 'all' || r.proxyStatusKey === filterProxyStatus) &&
-      (filterBrowserStatus === 'all' || r.browserStatusKey === filterBrowserStatus) &&
-      (filterUrl === 'all' || r.urlKey === filterUrl)
+      (filterProxyStatus.length === 0 || filterProxyStatus.includes(r.proxyStatusKey)) &&
+      (filterBrowserStatus.length === 0 || filterBrowserStatus.includes(r.browserStatusKey)) &&
+      (filterUrl.length === 0 || filterUrl.includes(r.urlKey))
     )
     return [...filtered].sort((a, b) => {
       let cmp = 0
@@ -324,15 +329,40 @@ export default function ConfigPanel({
 
           {/* Filters */}
           <span className="text-[10px] text-muted-foreground/50 shrink-0">Filter:</span>
-          <FilterSelect value={filterProxyStatus} options={uniqueProxyStatuses} onChange={setFilterProxyStatus} placeholder="Proxy Status" />
-          <FilterSelect value={filterBrowserStatus} options={uniqueBrowserStatuses} onChange={setFilterBrowserStatus} placeholder="Browser" />
-          <FilterSelect value={filterUrl} options={uniqueUrls} onChange={setFilterUrl} placeholder="URL" maxLen={32} />
-          {(filterProxyStatus !== 'all' || filterBrowserStatus !== 'all' || filterUrl !== 'all') && (
-            <button onClick={() => { setFilterProxyStatus('all'); setFilterBrowserStatus('all'); setFilterUrl('all') }}
+          <MultiFilterDropdown
+            values={filterProxyStatus} options={uniqueProxyStatuses} onChange={setFilterProxyStatus}
+            placeholder="Proxy Status" onOpenChange={overlayFilterProxy}
+          />
+          <MultiFilterDropdown
+            values={filterBrowserStatus} options={uniqueBrowserStatuses} onChange={setFilterBrowserStatus}
+            placeholder="Browser" onOpenChange={overlayFilterBrowser}
+          />
+          <MultiFilterDropdown
+            values={filterUrl} options={uniqueUrls} onChange={setFilterUrl}
+            placeholder="URL" maxLen={28} onOpenChange={overlayFilterUrl}
+          />
+          {(filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0) && (
+            <button onClick={() => { setFilterProxyStatus([]); setFilterBrowserStatus([]); setFilterUrl([]) }}
               className="text-muted-foreground/60 hover:text-foreground underline text-[10px] shrink-0">
               clear
             </button>
           )}
+
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
+
+          {/* Proxy label column toggle */}
+          <button
+            onClick={() => setShowProxyLabels(p => !p)}
+            title={showProxyLabels ? 'Hide proxy nickname column' : 'Show proxy nickname column'}
+            className={cn(
+              'flex items-center gap-1 text-[10px] rounded px-1.5 py-0.5 border border-border/40 transition-colors shrink-0',
+              showProxyLabels
+                ? 'text-amber-400 border-amber-500/40 bg-amber-500/8'
+                : 'text-muted-foreground/50 hover:text-foreground hover:border-border',
+            )}
+          >
+            <Tag className="h-2.5 w-2.5" /> Labels
+          </button>
 
           <div className="flex-1" />
 
@@ -354,9 +384,6 @@ export default function ConfigPanel({
 
           {/* IP Echo URL moved to Edit > Settings in the native menu bar */}
 
-          <Separator orientation="vertical" className="h-4 mx-0.5" />
-
-          {/* ── Batch operations ─────────────────────────────────── */}
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
           {/* Mute All / Unmute All — toggle based on current state */}
@@ -561,17 +588,19 @@ export default function ConfigPanel({
                     {/* # */}
                     <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>
 
-                    {/* Proxy — label on top (amber, optional nickname) + proxy line below */}
+                    {/* Proxy — optional label on top + proxy line below */}
                     <TableCell className="py-0.5 w-40">
                       <div className="flex flex-col gap-0.5">
-                        {/* Label / nickname */}
-                        <Input
-                          value={label}
-                          onChange={e => setLabelValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
-                          placeholder="Nickname…"
-                          title="Optional label for this proxy — shown in the cell grid"
-                          className="h-4 text-[10px] px-1.5 border-border/20 bg-input/10 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/30 italic text-amber-400/80 placeholder:text-muted-foreground/25 placeholder:not-italic"
-                        />
+                        {/* Label / nickname — hidden by default, shown when Labels toggle is on */}
+                        {showProxyLabels && (
+                          <Input
+                            value={label}
+                            onChange={e => setLabelValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
+                            placeholder="Nickname…"
+                            title="Optional label for this proxy — shown in the cell grid"
+                            className="h-4 text-[10px] px-1.5 border-border/20 bg-input/10 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/30 italic text-amber-400/80 placeholder:text-muted-foreground/25 placeholder:not-italic"
+                          />
+                        )}
                         {/* Proxy line */}
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -751,21 +780,54 @@ function SortableTh({ col, sortCol, sortDir, onSort, children, className }: {
   )
 }
 
-function FilterSelect({ value, options, onChange, placeholder, maxLen }: {
-  value: string; options: string[]; onChange: (v: string) => void; placeholder?: string; maxLen?: number
+function MultiFilterDropdown({ values, options, onChange, placeholder, maxLen, onOpenChange }: {
+  values: string[]; options: string[]; onChange: (v: string[]) => void
+  placeholder?: string; maxLen?: number; onOpenChange?: (open: boolean) => void
 }): JSX.Element {
+  const active = values.length > 0
+  const toggle = (opt: string): void => {
+    if (values.includes(opt)) onChange(values.filter(v => v !== opt))
+    else onChange([...values, opt])
+  }
+  const label = active
+    ? (values.length === 1 ? (maxLen && values[0].length > maxLen ? values[0].slice(0, maxLen - 1) + '…' : values[0]) : `${placeholder ?? 'Filter'} (${values.length})`)
+    : (placeholder ?? 'Filter')
   return (
-    <select value={value} onChange={e => onChange(e.target.value)}
-      className={cn('text-[11px] rounded border border-border bg-input/60 px-1.5 py-0.5 outline-none cursor-pointer', value !== 'all' && 'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50')}>
-      {options.map(opt => (
-        <option key={opt} value={opt}>
-          {opt === 'all'
-            // Avoid "Proxy Statuss" — don't blindly append 's'
-            ? (placeholder ? `All ${placeholder}` : 'All')
-            : (maxLen && opt.length > maxLen ? opt.slice(0, maxLen - 1) + '…' : opt)}
-        </option>
-      ))}
-    </select>
+    <DropdownMenu onOpenChange={onOpenChange}>
+      <DropdownMenuTrigger asChild>
+        <button className={cn(
+          'flex items-center gap-0.5 text-[11px] rounded border border-border bg-input/60 px-1.5 py-0.5 outline-none cursor-pointer transition-colors',
+          active && 'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50',
+        )}>
+          {label}
+          <ChevronDown className="h-2.5 w-2.5 opacity-50" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-[140px] text-xs">
+        {options.length === 0 && (
+          <div className="px-2 py-1.5 text-muted-foreground/50 text-xs">No values</div>
+        )}
+        {options.map(opt => (
+          <DropdownMenuCheckboxItem
+            key={opt}
+            checked={values.includes(opt)}
+            onCheckedChange={() => toggle(opt)}
+            onSelect={e => e.preventDefault()}
+            className="text-xs"
+          >
+            {maxLen && opt.length > maxLen ? opt.slice(0, maxLen - 1) + '…' : opt}
+          </DropdownMenuCheckboxItem>
+        ))}
+        {active && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-xs text-muted-foreground" onSelect={() => onChange([])}>
+              Clear filter
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

@@ -535,17 +535,17 @@ export default function App(): JSX.Element {
                             <div className='flex items-center gap-1 text-[10px] tabular-nums'>
                                 {statusCounts.live > 0 && (
                                     <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
-                                        ● {statusCounts.live}
+                                        ● {statusCounts.live} live
                                     </span>
                                 )}
                                 {statusCounts.loading > 0 && (
                                     <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse'>
-                                        ● {statusCounts.loading}
+                                        ● {statusCounts.loading} loading
                                     </span>
                                 )}
                                 {statusCounts.dead > 0 && (
                                     <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-destructive/12 text-destructive border border-destructive/20'>
-                                        ● {statusCounts.dead}
+                                        ● {statusCounts.dead} dead
                                     </span>
                                 )}
                             </div>

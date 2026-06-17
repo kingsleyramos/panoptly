@@ -131,7 +131,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
               : proxyVerified
                 ? <Wifi className="h-2.5 w-2.5 shrink-0" />
                 : null}
-            {ipLabel}
+            {!isDead && ipLabel}
           </button>
         </Tip>
 
