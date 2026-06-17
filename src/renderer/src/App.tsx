@@ -326,13 +326,17 @@ export default function App(): JSX.Element {
                 onMouseLeave={() => setHoveredSlot(null)}
                 style={{ position: 'absolute', left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
                 className={cn(
-                  'flex flex-col box-border transition-all duration-150',
+                  'flex flex-col box-border transition-all duration-150 relative',
                   isLive ? 'bg-background' : 'bg-card',
                   isHovered
                     ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.35),0_0_20px_-2px_rgb(251_191_36_/_0.2)] z-[2]'
                     : 'border border-border/50 z-[1]',
                 )}
               >
+                {/* Slot number — always visible, helps users correlate grid ↔ config table */}
+                <span className="absolute top-1 right-1.5 text-[9px] font-mono text-muted-foreground/30 select-none pointer-events-none z-10 leading-none">
+                  #{i}
+                </span>
                 {isLive ? (
                   <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
                 ) : (
