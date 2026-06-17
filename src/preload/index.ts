@@ -15,6 +15,7 @@ const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
 
   getGridState: (): Promise<GridStatePayload> => ipcRenderer.invoke(IPC.GET_GRID_STATE),
+  openHelp: (): Promise<void> => ipcRenderer.invoke(IPC.OPEN_HELP),
 
   cell: {
     launch: (slotIndex: number, proxyLine: string, url: string, reuseSession = false): Promise<CellLaunchResult> =>

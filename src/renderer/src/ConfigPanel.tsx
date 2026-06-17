@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus } from 'lucide-react'
 import { parseProxyLine } from '../../shared/proxyParser'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import type {
@@ -94,6 +95,7 @@ function ImportPopover({
       background: '#12122a', border: '1px solid #3a3a6a', borderRadius: 6,
       boxShadow: '0 8px 24px rgba(0,0,0,0.6)', padding: 12, width: 360,
       display: 'flex', flexDirection: 'column', gap: 8,
+      maxHeight: 210,  // stay within config panel area, above the grid cells
     }}>
       <div style={{ color: '#c8c8e8', fontWeight: 600, fontSize: 13 }}>{title}</div>
       <div style={{ color: '#6b7280', fontSize: 11 }}>
@@ -126,8 +128,25 @@ export default function ConfigPanel({
   const [importProxyText, setImportProxyText] = useState('')
   const [importUrlText, setImportUrlText] = useState('')
 
-  // IP Echo URL
+  // IP Echo URL (moved here from toolbar)
   const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL)
+
+  // Sort / filter
+  type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url'
+  type SortDir = 'asc' | 'desc'
+  const [sortCol, setSortCol] = useState<SortCol>('#')
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const [filterProxyStatus, setFilterProxyStatus] = useState<string>('all')
+  const [filterBrowserStatus, setFilterBrowserStatus] = useState<string>('all')
+  const [filterUrl, setFilterUrl] = useState<string>('all')
+
+  const toggleSort = (col: SortCol): void => {
+    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortCol(col); setSortDir('asc') }
+  }
+
+  const sortArrow = (col: SortCol): string =>
+    sortCol !== col ? ' ↕' : sortDir === 'asc' ? ' ↑' : ' ↓'
 
   // Keep per-row arrays sized to totalSlots
   useEffect(() => {
@@ -215,20 +234,45 @@ export default function ConfigPanel({
   }
 
   // Build table rows
-  const tableRows = Array.from({ length: totalSlots }, (_, i) => {
-    const live       = isLive(i)
-    // Fix: only use slotStatuses for live cells — empty cells retain stale values
-    const status     = live ? (slotStatuses.get(i) ?? 'idle') : null
-    const currentUrl = live ? (navStates.get(i)?.url ?? '') : ''
-    const rawProxy   = proxyValues[i] ?? ''
-    const parsedProxy = rawProxy ? parseProxyLine(rawProxy) : null
+  const allRows = Array.from({ length: totalSlots }, (_, i) => {
+    const live         = isLive(i)
+    const status       = live ? (slotStatuses.get(i) ?? 'idle') : null
+    const currentUrl   = live ? (navStates.get(i)?.url ?? '') : ''
+    const rawProxy     = proxyValues[i] ?? ''
+    const parsedProxy  = rawProxy ? parseProxyLine(rawProxy) : null
     const verification = live ? proxyVerified.get(i) : undefined
-    const displayUrl = urlValues[i] || currentUrl
-    return { i, live, status, currentUrl, rawProxy, parsedProxy, verification, displayUrl }
+    const displayUrl   = urlValues[i] || currentUrl
+    const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
+    const browserStatusKey = status ?? 'empty'
+    const urlKey = displayUrl || 'none'
+    return { i, live, status, currentUrl, rawProxy, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey, urlKey }
+  })
+
+  // Collect unique values for filter dropdowns
+  const uniqueProxyStatuses = ['all', ...new Set(allRows.map(r => r.proxyStatusKey))]
+  const uniqueBrowserStatuses = ['all', ...new Set(allRows.map(r => r.browserStatusKey))]
+  const uniqueUrls = ['all', ...new Set(allRows.map(r => r.urlKey).filter(u => u && u !== 'none'))]
+
+  // Apply filters
+  let tableRows = allRows.filter(r => {
+    if (filterProxyStatus !== 'all' && r.proxyStatusKey !== filterProxyStatus) return false
+    if (filterBrowserStatus !== 'all' && r.browserStatusKey !== filterBrowserStatus) return false
+    if (filterUrl !== 'all' && r.urlKey !== filterUrl) return false
+    return true
+  })
+
+  // Apply sort
+  tableRows = [...tableRows].sort((a, b) => {
+    let cmp = 0
+    if (sortCol === '#')             cmp = a.i - b.i
+    else if (sortCol === 'proxyStatus')   cmp = a.proxyStatusKey.localeCompare(b.proxyStatusKey)
+    else if (sortCol === 'browserStatus') cmp = a.browserStatusKey.localeCompare(b.browserStatusKey)
+    else if (sortCol === 'url')      cmp = a.urlKey.localeCompare(b.urlKey)
+    return sortDir === 'asc' ? cmp : -cmp
   })
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#0c0c1e', borderBottom: '1px solid #2a2a4a', overflow: 'hidden' }}
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#0c0c1e', borderBottom: '1px solid #2a2a4a' }}
       onClick={() => { setShowProxyImport(false); setShowUrlImport(false) }}>
 
       {/* ── Header toolbar ─────────────────────────────────────── */}
@@ -237,8 +281,8 @@ export default function ConfigPanel({
 
         {/* Import buttons */}
         <div style={{ position: 'relative' }}>
-          <button onClick={openProxyImport} style={toolBtnStyle}>
-            Proxies ▾
+          <button onClick={openProxyImport} style={{ ...toolBtnStyle, display:'flex', alignItems:'center', gap:4 }}>
+            Proxies <ChevronDown size={12} />
           </button>
           {showProxyImport && (
             <ImportPopover
@@ -253,8 +297,8 @@ export default function ConfigPanel({
         </div>
 
         <div style={{ position: 'relative' }}>
-          <button onClick={openUrlImport} style={toolBtnStyle}>
-            URLs ▾
+          <button onClick={openUrlImport} style={{ ...toolBtnStyle, display:'flex', alignItems:'center', gap:4 }}>
+            URLs <ChevronDown size={12} />
           </button>
           {showUrlImport && (
             <ImportPopover
@@ -272,10 +316,30 @@ export default function ConfigPanel({
 
         <label style={labelStyle}>IP Echo</label>
         <input value={ipEchoUrl} onChange={e => handleIpEchoChange(e.target.value)}
-          style={{ ...inputStyle, width: 200 }} />
+          title="URL fetched through each cell's proxy to verify the exit IP. Must return JSON with an 'ip' field."
+          style={{ ...inputStyle, width: 190 }} />
 
         <div style={{ flex: 1 }} />
-        <button onClick={handleApplyAll} style={applyBtnStyle}>Apply All to Grid</button>
+        <button onClick={handleApplyAll} style={{ ...applyBtnStyle, padding: '6px 24px', fontSize: 14 }}>
+          Apply All to Grid
+        </button>
+      </div>
+
+      {/* ── Filter row ─────────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px', flexShrink: 0, borderBottom: '1px solid #1a1a30', background: '#0a0a18' }}>
+        <span style={{ color: '#4a4a6a', fontSize: 11 }}>Filter:</span>
+        <FilterSelect label="Proxy Status" value={filterProxyStatus} options={uniqueProxyStatuses} onChange={setFilterProxyStatus} />
+        <FilterSelect label="Browser" value={filterBrowserStatus} options={uniqueBrowserStatuses} onChange={setFilterBrowserStatus} />
+        <FilterSelect label="URL" value={filterUrl} options={uniqueUrls.map(u => u.length > 40 ? u.slice(0,38)+'…' : u)} rawOptions={uniqueUrls} onChange={setFilterUrl} />
+        {(filterProxyStatus !== 'all' || filterBrowserStatus !== 'all' || filterUrl !== 'all') && (
+          <button onClick={() => { setFilterProxyStatus('all'); setFilterBrowserStatus('all'); setFilterUrl('all') }}
+            style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}>
+            clear filters
+          </button>
+        )}
+        <span style={{ color: '#3a3a5a', fontSize: 11, marginLeft: 'auto' }}>
+          {tableRows.length} / {totalSlots} rows
+        </span>
       </div>
 
       {/* ── Table ──────────────────────────────────────────────── */}
@@ -283,12 +347,12 @@ export default function ConfigPanel({
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
             <tr style={{ color: '#5a5a8a', borderBottom: '1px solid #1e1e30', background: '#0c0c1e', position: 'sticky', top: 0, zIndex: 5 }}>
-              <th style={thStyle}>#</th>
+              <SortTh col="#" current={sortCol} dir={sortDir} onSort={toggleSort}>#</SortTh>
               <th style={thStyle}>Proxy</th>
               <th style={thStyle}>IP / Geo</th>
-              <th style={thStyle}>Proxy Status</th>
-              <th style={thStyle}>URL</th>
-              <th style={thStyle}>Browser</th>
+              <SortTh col="proxyStatus" current={sortCol} dir={sortDir} onSort={toggleSort}>Proxy Status</SortTh>
+              <SortTh col="url" current={sortCol} dir={sortDir} onSort={toggleSort}>URL</SortTh>
+              <SortTh col="browserStatus" current={sortCol} dir={sortDir} onSort={toggleSort}>Browser</SortTh>
               <th style={{ ...thStyle, minWidth: 140 }}>Quick Actions</th>
             </tr>
           </thead>
@@ -324,7 +388,9 @@ export default function ConfigPanel({
                   onMouseLeave={() => onHoverSlot(null)}
                   style={{
                     borderBottom: '1px solid #14142a',
-                    background: isHovered ? '#1a1a30' : undefined,
+                    background: isHovered ? 'rgba(0, 229, 255, 0.10)' : undefined,
+                    outline: isHovered ? '1px solid rgba(0, 229, 255, 0.25)' : undefined,
+                    outlineOffset: '-1px',
                     transition: 'background 0.1s',
                   }}
                 >
@@ -390,16 +456,16 @@ export default function ConfigPanel({
                   <td style={{ ...tdStyle, padding: '2px 6px', whiteSpace: 'nowrap' }}>
                     {live ? (
                       <div style={{ display: 'flex', gap: 3 }}>
-                        <ActionBtn onClick={() => window.panoptly.cell.navigateBack(i)} title="Back">←</ActionBtn>
-                        <ActionBtn onClick={() => window.panoptly.cell.navigateForward(i)} title="Forward">→</ActionBtn>
-                        <ActionBtn onClick={() => window.panoptly.cell.reload(i, 'normal')} title="Reload">⟳</ActionBtn>
-                        <ActionBtn onClick={() => onCloseCell(i)} title="Close cell" danger>✕</ActionBtn>
+                        <ActionBtn onClick={() => window.panoptly.cell.navigateBack(i)} title="Back"><ChevronLeft size={12} /></ActionBtn>
+                        <ActionBtn onClick={() => window.panoptly.cell.navigateForward(i)} title="Forward"><ChevronRight size={12} /></ActionBtn>
+                        <ActionBtn onClick={() => window.panoptly.cell.reload(i, 'normal')} title="Reload"><RotateCcw size={11} /></ActionBtn>
+                        <ActionBtn onClick={() => onCloseCell(i)} title="Close cell" danger><X size={11} /></ActionBtn>
                       </div>
                     ) : (
                       <ActionBtn
                         onClick={() => window.panoptly.cell.launch(i, rawProxy, displayUrl || 'about:blank')}
                         title="Launch this cell"
-                      >+ Launch</ActionBtn>
+                      ><Plus size={11} style={{ marginRight:2 }} />Launch</ActionBtn>
                     )}
                   </td>
                 </tr>
@@ -413,6 +479,39 @@ export default function ConfigPanel({
 }
 
 // ── Small action button ────────────────────────────────────────────────────
+
+function SortTh({ col, current, dir, onSort, children }: {
+  col: string; current: string; dir: string; onSort: (c: string) => void; children: React.ReactNode
+}): JSX.Element {
+  const active = col === current
+  return (
+    <th
+      style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', color: active ? '#a0a0e8' : '#5a5a8a', whiteSpace: 'nowrap' }}
+      onClick={() => onSort(col)}
+    >
+      {children}
+      <span style={{ fontSize: 9, marginLeft: 3 }}>{active ? (dir === 'asc' ? '▲' : '▼') : '⇅'}</span>
+    </th>
+  )
+}
+
+function FilterSelect({ label, value, options, rawOptions, onChange }: {
+  label: string; value: string; options: string[]; rawOptions?: string[]; onChange: (v: string) => void
+}): JSX.Element {
+  const raw = rawOptions ?? options
+  return (
+    <select
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      title={`Filter by ${label}`}
+      style={{ background: '#1e1e3a', border: '1px solid #2a2a4a', borderRadius: 3, color: value !== 'all' ? '#00e5ff' : '#6b7280', fontSize: 11, padding: '2px 4px', cursor: 'pointer', outline: 'none' }}
+    >
+      {options.map((opt, i) => (
+        <option key={raw[i] ?? opt} value={raw[i] ?? opt}>{opt === 'all' ? `All ${label}s` : opt}</option>
+      ))}
+    </select>
+  )
+}
 
 function ActionBtn({ children, onClick, title, danger }: {
   children: React.ReactNode; onClick: () => void; title?: string; danger?: boolean

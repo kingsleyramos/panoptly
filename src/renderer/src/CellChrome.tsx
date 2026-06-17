@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
+import {
+  ChevronLeft, ChevronRight, RotateCcw, X, ChevronDown,
+  RefreshCw, CheckCircle, Wifi, WifiOff,
+} from 'lucide-react'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, ReloadMode } from '../../shared/types'
 
@@ -27,7 +31,6 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
     if (!focused && navState?.url !== undefined) setUrlInput(navState.url)
   }, [navState?.url, focused])
 
-  // Close dropdowns on outside click
   useEffect(() => {
     if (!reloadDropdown && !relaunchDropdown) return
     const h = (e: MouseEvent): void => {
@@ -49,7 +52,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
   }
 
   const isDead = proxyVerified?.dead === true
-  const ipLabel = proxyVerified ? (isDead ? '✗ Unreachable' : [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')) : '…'
+  const ipLabel = proxyVerified
+    ? (isDead ? 'Unreachable' : [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · '))
+    : '…'
   const ipColor = proxyVerified ? (isDead ? '#ef4444' : '#22c55e') : '#4a4a6a'
 
   return (
@@ -60,17 +65,21 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
       borderBottom: `1px solid ${isDead ? '#4a1a1a' : '#1e1e30'}`,
       flexShrink: 0, overflow: 'hidden',
     }}>
-      <NavBtn onClick={() => window.panoptly.cell.navigateBack(slotIndex)} disabled={!navState?.canGoBack} title="Back">←</NavBtn>
-      <NavBtn onClick={() => window.panoptly.cell.navigateForward(slotIndex)} disabled={!navState?.canGoForward} title="Forward">→</NavBtn>
+      <NavBtn onClick={() => window.panoptly.cell.navigateBack(slotIndex)} disabled={!navState?.canGoBack} title="Back">
+        <ChevronLeft size={13} />
+      </NavBtn>
+      <NavBtn onClick={() => window.panoptly.cell.navigateForward(slotIndex)} disabled={!navState?.canGoForward} title="Forward">
+        <ChevronRight size={13} />
+      </NavBtn>
 
       {/* Reload split button */}
       <div style={{ position: 'relative', display: 'flex' }} ref={reloadRef}>
-        <NavBtn onClick={() => reload('normal')} title="Reload"
-          style={{ borderRadius: '3px 0 0 3px', borderRight: '1px solid #2a2a4a' }}>
-          {navState?.isLoading ? '✕' : '⟳'}
+        <NavBtn onClick={() => reload('normal')} title="Reload" style={{ borderRadius: '3px 0 0 3px', borderRight: '1px solid #2a2a4a' }}>
+          {navState?.isLoading ? <X size={12} /> : <RotateCcw size={12} />}
         </NavBtn>
-        <NavBtn onClick={() => setReloadDropdown(o => !o)} title="Reload options"
-          style={{ borderRadius: '0 3px 3px 0', padding: '0 3px', fontSize: 9 }}>▾</NavBtn>
+        <NavBtn onClick={() => setReloadDropdown(o => !o)} title="Reload options" style={{ borderRadius: '0 3px 3px 0', padding: '0 3px' }}>
+          <ChevronDown size={9} />
+        </NavBtn>
         {reloadDropdown && (
           <Dropdown>
             {RELOAD_MODES.map(({ mode, label }) => (
@@ -81,29 +90,44 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
       </div>
 
       {/* URL bar */}
-      <input value={urlInput} onChange={e => setUrlInput(e.target.value)}
+      <input
+        value={urlInput}
+        onChange={e => setUrlInput(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
         onKeyDown={e => { if (e.key === 'Enter') commitUrl() }}
-        style={{ flex: 1, minWidth: 0, height: 22, padding: '0 6px', background: '#1e1e3a',
-          border: '1px solid #2a2a4a', borderRadius: 3, color: '#d0d0f0', fontSize: 11,
-          outline: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+        style={{
+          flex: 1, minWidth: 0, height: 22, padding: '0 6px',
+          background: '#1e1e3a', border: '1px solid #2a2a4a', borderRadius: 3,
+          color: '#d0d0f0', fontSize: 11, outline: 'none',
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        }}
         placeholder="URL"
       />
 
       {/* IP badge */}
-      <span title={proxyVerified ? `IP: ${proxyVerified.ip}  Geo: ${proxyVerified.geo}` : 'Verifying...'}
-        style={{ color: ipColor, fontSize: 10, whiteSpace: 'nowrap', flexShrink: 0,
-          maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis',
-          fontWeight: isDead ? 700 : 400 }}>{ipLabel}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}
+        title={proxyVerified ? `IP: ${proxyVerified.ip}\nLocation: ${proxyVerified.geo}` : 'Verifying…'}>
+        {proxyVerified
+          ? isDead
+            ? <WifiOff size={11} color="#ef4444" />
+            : <Wifi size={11} color="#22c55e" />
+          : null}
+        <span style={{ color: ipColor, fontSize: 10, maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isDead ? 700 : 400 }}>
+          {ipLabel}
+        </span>
+      </div>
 
       {/* Re-verify */}
-      <NavBtn onClick={() => window.panoptly.cell.verify(slotIndex)} title="Re-verify proxy" style={{ fontSize: 10, padding: '0 3px' }}>✓</NavBtn>
+      <NavBtn onClick={() => window.panoptly.cell.verify(slotIndex)} title="Re-verify proxy">
+        <CheckCircle size={11} />
+      </NavBtn>
 
       {/* Relaunch split button */}
       <div style={{ position: 'relative', display: 'flex' }} ref={relaunchRef}>
-        <NavBtn onClick={() => { /* fresh relaunch from toolbar handled by parent */ setRelaunchDropdown(o => !o) }}
-          title="Relaunch" style={{ fontSize: 11 }}>↺</NavBtn>
+        <NavBtn onClick={() => setRelaunchDropdown(o => !o)} title="Relaunch options">
+          <RefreshCw size={11} />
+        </NavBtn>
         {relaunchDropdown && (
           <Dropdown style={{ right: 0, left: 'auto' }}>
             <DropdownItem onClick={() => { setRelaunchDropdown(false); window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false) }}>
@@ -116,9 +140,10 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
         )}
       </div>
 
-      {/* Close (X) */}
-      <NavBtn onClick={() => window.panoptly.cell.close(slotIndex)} title="Close cell"
-        style={{ color: '#6b3a3a', fontSize: 12, marginLeft: 1 }}>✕</NavBtn>
+      {/* Close */}
+      <NavBtn onClick={() => window.panoptly.cell.close(slotIndex)} title="Close cell" style={{ color: '#6b3a3a' }}>
+        <X size={12} />
+      </NavBtn>
     </div>
   )
 }
@@ -130,7 +155,7 @@ function NavBtn({ children, onClick, disabled, title, style }: {
     <button onClick={onClick} disabled={disabled} title={title} style={{
       height: 22, minWidth: 22, padding: '0 4px', background: 'none',
       border: '1px solid transparent', borderRadius: 3,
-      color: disabled ? '#3a3a5a' : '#8888b8', fontSize: 13,
+      color: disabled ? '#3a3a5a' : '#8888b8',
       cursor: disabled ? 'default' : 'pointer',
       display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
       ...style,
