@@ -12,8 +12,8 @@ export interface ProxyConfig {
   port: number
   username?: string
   password?: string
-  raw: string       // original input line
-  valid: boolean    // false if the line failed to parse
+  raw: string
+  valid: boolean
 }
 
 export interface Cell {
@@ -81,6 +81,13 @@ export interface CellNavStatePayload {
   isLoading: boolean
 }
 
+export interface CellProxyVerifiedPayload {
+  slotIndex: number
+  ip: string
+  geo: string   // e.g. "US, New York" — empty string if unavailable
+  dead: boolean // true if the verification fetch failed
+}
+
 export interface GridSetSizeArgs {
   rows: number
   cols: number
@@ -99,7 +106,14 @@ export interface GridStatePayload {
   cells: CellInfo[]
 }
 
-/** Sent from renderer when the config panel opens or closes. */
 export interface PanelHeightArgs {
-  panelHeight: number  // 0 when closed, CONFIG_PANEL_HEIGHT when open
+  panelHeight: number
+}
+
+export interface SetIpEchoUrlArgs {
+  url: string
+}
+
+export interface VerifyCellArgs {
+  slotIndex: number
 }

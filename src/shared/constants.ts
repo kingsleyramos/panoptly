@@ -10,3 +10,7 @@ export const CELL_CHROME_HEIGHT = 32
 
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260
+
+// §4: configurable IP-echo endpoint for proxy verification.
+// The request is made through the cell's own session so it reflects the exit IP.
+export const DEFAULT_IP_ECHO_URL = 'https://ipapi.co/json/'
