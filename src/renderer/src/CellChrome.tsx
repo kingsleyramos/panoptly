@@ -11,6 +11,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useCellOverlay } from './hooks/useCellOverlay'
+import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, ReloadMode } from '../../shared/types'
 
@@ -38,10 +39,10 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
   const reload = (mode: ReloadMode): void => window.panoptly.cell.reload(slotIndex, mode)
 
   const isDead = proxyVerified?.dead === true
-  // For dead proxies we show only the icon (no text) — "Unreachable" was too wide
+  // Dead: show short error label instead of "Unreachable" — more specific
   const ipLabel = proxyVerified && !isDead
     ? [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')
-    : proxyVerified ? null   // dead: icon-only
+    : proxyVerified ? getProxyErrorLabel(proxyVerified)  // e.g. "Auth failed", "Timed out"
     : '…'
 
   return (
@@ -102,7 +103,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
         <Tip content={
           proxyVerified
             ? isDead
-              ? 'Proxy unreachable — click to copy error info'
+              ? getProxyErrorMessage(proxyVerified)   // actionable multi-line message
               : `${proxyVerified.ip} · ${proxyVerified.geo}\nClick to copy IP`
             : 'Verifying proxy…'
         }>

@@ -23,6 +23,7 @@ import { parseProxyLine } from '../../shared/proxyParser'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { getDisplayStatus, STATUS_COLOR } from './lib/cellStatus'
 import { buildExportRows, toCSV, toTSV, toJSON } from './lib/exportData'
+import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import type {
   CellStatus, CellInfo, CellNavStatePayload, CellProxyVerifiedPayload, ProxyConfig,
@@ -509,10 +510,10 @@ export default function ConfigPanel({
 
                 const v = verification
                 const geoDisplay = v && !v.dead ? [v.ip, v.geo].filter(Boolean).join('  ') : '—'
-                const proxyStatusLabel = v ? (v.dead ? 'Unreachable' : 'Verified') : (live ? 'Checking…' : '—')
-                const failTooltip = v?.dead
-                  ? 'Proxy verification failed — proxy may be unreachable, have wrong credentials, or block the verification endpoint.'
-                  : undefined
+                const proxyStatusLabel = v
+                  ? (v.dead ? getProxyErrorLabel(v) : 'Verified')  // specific label e.g. "Auth failed"
+                  : (live ? 'Checking…' : '—')
+                const failTooltip = v?.dead ? getProxyErrorMessage(v) : undefined
                 const isHovered = hoveredSlot === i
 
                 return (
@@ -533,7 +534,7 @@ export default function ConfigPanel({
                           onChange={e => setLabelValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
                           placeholder="Nickname…"
                           title="Optional label for this proxy — shown in the cell grid"
-                          className="h-4 text-[10px] px-1.5 border-transparent bg-transparent hover:border-border/60 focus:border-amber-500/50 italic text-amber-400/80 placeholder:text-muted-foreground/30 placeholder:not-italic"
+                          className="h-4 text-[10px] px-1.5 border-border/20 bg-input/10 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/30 italic text-amber-400/80 placeholder:text-muted-foreground/25 placeholder:not-italic"
                         />
                         {/* Proxy line */}
                         <Tooltip>
@@ -543,7 +544,7 @@ export default function ConfigPanel({
                               onChange={e => setProxyValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
                               onKeyDown={e => e.key === 'Enter' && commitProxy(i, rawProxy)}
                               placeholder="host:port…"
-                              className={cn('h-4 text-[10px] font-mono px-1.5 border-transparent bg-transparent hover:border-border focus:border-primary',
+                              className={cn('h-4 text-[10px] font-mono px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus:border-primary focus:bg-input/40',
                                 parsedProxy && !proxyValid && 'text-destructive')}
                             />
                           </TooltipTrigger>
@@ -597,7 +598,7 @@ export default function ConfigPanel({
                         onKeyDown={e => e.key === 'Enter' && commitUrl(i, displayUrl)}
                         placeholder="https://…"
                         title={live ? 'Press Enter to navigate' : 'Press Enter to store URL'}
-                        className={cn('h-5 text-[11px] px-1.5 border-transparent bg-transparent hover:border-border focus:border-primary', live && 'text-blue-300')}
+                        className={cn('h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus:border-primary focus:bg-input/40', live && 'text-blue-300')}
                       />
                     </TableCell>
 
