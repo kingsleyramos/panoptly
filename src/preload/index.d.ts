@@ -1,4 +1,69 @@
-import type { PanoptlyAPI } from './index'
+import type {
+  CellLaunchResult,
+  CellStatusUpdatePayload,
+  CellNavStatePayload,
+  CellProxyVerifiedPayload,
+  GridStatePayload,
+  ReloadMode,
+  ParkedTrayPayload,
+  StatsPayload,
+  MobileEmulationStatePayload,
+  ExportResultsArgs,
+  CellsLaunchBatchArgs,
+} from '../shared/types'
+
+export interface PanoptlyAPI {
+  ping: () => Promise<string>
+  getGridState: () => Promise<GridStatePayload>
+  openHelp: () => Promise<void>
+  hideCells: () => Promise<void>
+  showCells: () => Promise<void>
+  exportResults: (args: ExportResultsArgs) => Promise<boolean>
+  launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>
+  muteAll: () => Promise<void>
+  unmuteAll: () => Promise<void>
+  verifyAll: () => Promise<void>
+  reloadAll: (mode: ReloadMode) => Promise<void>
+  closeAll: () => Promise<void>
+  cell: {
+    launch: (slotIndex: number, proxyLine: string, url: string, reuseSession?: boolean) => Promise<CellLaunchResult>
+    close: (slotIndex: number) => Promise<void>
+    navigateBack: (slotIndex: number) => Promise<void>
+    navigateForward: (slotIndex: number) => Promise<void>
+    reload: (slotIndex: number, mode: ReloadMode) => Promise<void>
+    loadUrl: (slotIndex: number, url: string) => Promise<void>
+    verify: (slotIndex: number) => Promise<void>
+    setMuted: (slotIndex: number, muted: boolean) => Promise<void>
+  }
+  grid: {
+    setSize: (rows: number, cols: number) => Promise<void>
+  }
+  panel: {
+    setHeight: (panelHeight: number) => Promise<void>
+  }
+  settings: {
+    setIpEchoUrl: (url: string) => Promise<void>
+    setMobileEmulation: (enabled: boolean) => Promise<void>
+  }
+  session: {
+    save: () => Promise<void>
+    load: () => Promise<void>
+  }
+  parked: {
+    remount: (partition: string, targetSlotIndex: number) => Promise<void>
+    destroy: (partition: string) => Promise<void>
+  }
+  on: {
+    cellStatusUpdate: (cb: (d: CellStatusUpdatePayload) => void) => () => void
+    cellNavState: (cb: (d: CellNavStatePayload) => void) => () => void
+    cellProxyVerified: (cb: (d: CellProxyVerifiedPayload) => void) => () => void
+    gridStateUpdate: (cb: (d: GridStatePayload) => void) => () => void
+    parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
+    statsUpdate: (cb: (d: StatsPayload) => void) => () => void
+    mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void) => () => void
+    showHelp: (cb: () => void) => () => void
+  }
+}
 
 declare global {
   interface Window {
