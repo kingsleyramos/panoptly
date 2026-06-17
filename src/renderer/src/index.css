@@ -4,39 +4,39 @@
 
 @layer base {
   /*
-   * Panoptly — "Deep Navy + Amber" brand theme
-   * Contrast ratios boosted to WCAG AA for all body text.
+   * Panoptly — VS Code Dark-inspired neutral theme with amber accent.
+   * Surfaces avoid navy tint and follow VS Code's charcoal workbench feel.
    */
   :root {
-    --background:          222 43% 5%;    /* #080c14  deep navy                     */
-    --foreground:          210 40% 98%;   /* #f5f9fd  bright white — was too grey   */
+    --background:          0 0% 7%;       /* #121212 editor/workbench background    */
+    --foreground:          0 0% 80%;      /* #cccccc VS Code foreground             */
 
-    --card:                222 40% 9%;    /* #0f1628  slightly lifted surface       */
-    --card-foreground:     210 40% 96%;
+    --card:                0 0% 10%;      /* #1a1a1a side/activity surfaces         */
+    --card-foreground:     0 0% 82%;
 
-    --popover:             222 42% 10%;   /* #121a2e  popover surface               */
-    --popover-foreground:  210 40% 97%;
+    --popover:             0 0% 15%;      /* #252526 VS Code menus                  */
+    --popover-foreground:  0 0% 82%;
 
-    --primary:             38 92% 50%;    /* #f59e0b  amber-500 — brand accent      */
-    --primary-foreground:  222 47% 8%;    /* dark navy text on amber                */
+    --primary:             38 92% 50%;    /* #f59e0b amber accent                   */
+    --primary-foreground:  0 0% 8%;
 
-    --secondary:           222 32% 16%;   /* #1a2540  secondary surface — brighter  */
-    --secondary-foreground: 210 30% 90%;
+    --secondary:           0 0% 16%;      /* #292929 raised controls                */
+    --secondary-foreground: 0 0% 78%;
 
-    --muted:               222 32% 14%;   /* #161e30  muted surface                 */
-    --muted-foreground:    215 20% 62%;   /* #8a9ab0  muted text — was 48%, too dark */
+    --muted:               0 0% 13%;      /* #212121 muted surface                  */
+    --muted-foreground:    0 0% 58%;      /* #949494 secondary text                 */
 
-    --accent:              222 32% 18%;   /* #1e2d44  hover surface                 */
-    --accent-foreground:   210 40% 96%;
+    --accent:              0 0% 19%;      /* #303030 hover surface                  */
+    --accent-foreground:   0 0% 86%;
 
     --destructive:         0 72% 51%;     /* #dc2626  red-600                       */
     --destructive-foreground: 0 0% 100%;
 
-    --border:              222 30% 22%;   /* #253248  border — was 13%, too subtle  */
-    --input:               222 35% 11%;   /* #0f1a2e  input well                    */
-    --ring:                38 92% 50%;    /* amber — focus ring matches primary      */
+    --border:              0 0% 22%;      /* #383838 VS Code panel borders          */
+    --input:               0 0% 18%;      /* #2d2d2d input well                     */
+    --ring:                38 92% 50%;    /* amber focus ring                       */
 
-    --radius:              0.35rem;
+    --radius:              0.3rem;
 
     --success:             142 71% 45%;   /* #22c55e  green-500                     */
     --warning:             21 90% 48%;    /* #e55a0a  orange                        */
@@ -49,17 +49,17 @@
   html, body {
     @apply bg-background text-foreground;
     margin: 0; padding: 0;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+    font-family: 'Segoe WPC', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-size: 14px;        /* up from 13px — better readability */
+    font-size: 14px;
     line-height: 1.5;
   }
 
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: hsl(222 30% 28%); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: hsl(222 30% 38%); }
+  ::-webkit-scrollbar-thumb { background: hsl(0 0% 32%); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(0 0% 42%); }
 }
 
 @layer utilities {
@@ -75,13 +75,13 @@
 @layer components {
   /* Floating surfaces — glass with more visible border */
   [data-radix-popper-content-wrapper] > * {
-    backdrop-filter: blur(14px) saturate(140%);
-    background: hsl(222 42% 10% / 0.95) !important;
-    border-color: hsl(222 30% 24%) !important;
+    backdrop-filter: blur(12px) saturate(120%);
+    background: hsl(0 0% 15% / 0.98) !important;
+    border-color: hsl(0 0% 28%) !important;
     box-shadow:
-      0 0 0 1px hsl(222 30% 24%),
-      0 4px 6px -1px hsl(222 60% 3% / 0.5),
-      0 16px 32px -4px hsl(222 60% 3% / 0.6),
+      0 0 0 1px hsl(0 0% 28%),
+      0 4px 8px -1px hsl(0 0% 0% / 0.5),
+      0 16px 32px -4px hsl(0 0% 0% / 0.55),
       0 0 40px -8px hsl(38 92% 50% / 0.06) !important;
   }
 
