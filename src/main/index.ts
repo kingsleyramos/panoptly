@@ -85,10 +85,13 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     ])
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json() as Record<string, unknown>
-    const ip = (data['ip'] ?? data['query'] ?? data['ipAddress'] ?? '') as string
-    const country = (data['country_code'] ?? data['countryCode'] ?? data['country'] ?? '') as string
-    const city = (data['city'] ?? data['regionName'] ?? '') as string
-    result = { slotIndex, ip, geo: [country, city].filter(Boolean).join(', '), dead: false }
+    const ip      = (data['ip']           ?? data['query']       ?? data['ipAddress']   ?? '') as string
+    const country = (data['country_name'] ?? data['country']     ?? data['countryCode'] ?? data['country_code'] ?? '') as string
+    const region  = (data['region']       ?? data['regionName']  ?? '') as string
+    const city    = (data['city']         ?? '') as string
+    // Format: "City, Region, Country"  (or subset if fields are missing)
+    const geo = [city, region, country].filter(Boolean).join(', ')
+    result = { slotIndex, ip, geo, dead: false }
   } catch {
     result = { slotIndex, ip: '', geo: '', dead: true }
   }

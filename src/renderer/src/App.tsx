@@ -184,7 +184,15 @@ export default function App(): JSX.Element {
       {/* ── Config panel drawer ──────────────────────────────────── */}
       {panelOpen && (
         <div style={{ position: 'absolute', top: CHROME_HEIGHT, left: 0, right: 0, height: CONFIG_PANEL_HEIGHT, zIndex: 9 }}>
-          <ConfigPanel totalSlots={gridState.rows * gridState.cols} slotStatuses={slotStatuses} onApply={handleApply} />
+          <ConfigPanel
+            totalSlots={gridState.rows * gridState.cols}
+            cells={gridState.cells}
+            navStates={navStates}
+            slotStatuses={slotStatuses}
+            proxyVerified={proxyVerified}
+            onApply={handleApply}
+            onCloseCell={(slotIndex) => window.panoptly.cell.close(slotIndex)}
+          />
         </div>
       )}
 
