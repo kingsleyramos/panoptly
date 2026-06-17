@@ -510,13 +510,13 @@ export default function ConfigPanel({
 
     return (
         <TooltipProvider delayDuration={400}>
-            <div className='flex h-full flex-col bg-card/95 border-b border-border/60 overflow-hidden'>
+            <div className='flex h-full flex-col bg-card border-b border-border/70 overflow-hidden'>
                 {/* ── Single combined toolbar + filter row ─────────────── */}
                 <div
-                    className='flex items-center gap-1.5 px-3 py-1.5 shrink-0 border-b border-border/40'
+                    className='flex items-center gap-2 px-3.5 py-2 shrink-0 border-b border-border/60'
                     style={{
                         backdropFilter: 'blur(12px)',
-                        background: 'hsl(222 42% 7% / 0.7)',
+                        background: 'hsl(0 0% 11% / 0.92)',
                     }}
                 >
                     {/* Import Proxies */}
@@ -528,10 +528,10 @@ export default function ConfigPanel({
                         </PopoverTrigger>
                         <PopoverContent className='w-[600px] p-3' align='start'>
                             <div className='space-y-2'>
-                                <Label className='text-xs font-semibold'>
+                                <Label className='text-[13px] font-semibold'>
                                     Import Proxies
                                 </Label>
-                                <p className='text-[11px] text-muted-foreground'>
+                                <p className='text-[12px] text-muted-foreground'>
                                     One per line. Line 0 → slot 0, etc.
                                 </p>
                                 <div className='h-44 flex'>
@@ -564,10 +564,10 @@ export default function ConfigPanel({
                         </PopoverTrigger>
                         <PopoverContent className='w-[600px] p-3' align='start'>
                             <div className='space-y-2'>
-                                <Label className='text-xs font-semibold'>
+                                <Label className='text-[13px] font-semibold'>
                                     Import URLs
                                 </Label>
-                                <p className='text-[11px] text-muted-foreground'>
+                                <p className='text-[12px] text-muted-foreground'>
                                     One per line. Line 0 → slot 0, etc.
                                 </p>
                                 <div className='h-44 flex'>
@@ -591,10 +591,10 @@ export default function ConfigPanel({
                         </PopoverContent>
                     </Popover>
 
-                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+                    <Separator orientation='vertical' className='h-5 mx-0.5' />
 
                     {/* Filters */}
-                    <span className='text-[10px] text-muted-foreground/50 shrink-0'>
+                    <span className='text-[11px] text-muted-foreground/60 shrink-0'>
                         Filter:
                     </span>
                     <MultiFilterDropdown
@@ -638,13 +638,13 @@ export default function ConfigPanel({
                                 setFilterUrl([]);
                                 setFilterGeo([]);
                             }}
-                            className='text-muted-foreground/60 hover:text-foreground underline text-[10px] shrink-0'
+                            className='text-muted-foreground/60 hover:text-foreground underline text-[11px] shrink-0'
                         >
                             clear
                         </button>
                     )}
 
-                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+                    <Separator orientation='vertical' className='h-5 mx-0.5' />
 
                     {/* Proxy label column toggle */}
                     <button
@@ -655,13 +655,13 @@ export default function ConfigPanel({
                                 : 'Show proxy nickname field'
                         }
                         className={cn(
-                            'flex items-center gap-1 text-[10px] rounded px-1.5 py-0.5 border border-border/40 transition-colors shrink-0',
+                            'flex items-center gap-1.5 text-[11px] rounded px-2 py-1 border border-border/50 transition-colors shrink-0',
                             showProxyLabels
                                 ? 'text-amber-400 border-amber-500/40 bg-amber-500/8'
                                 : 'text-muted-foreground/50 hover:text-foreground hover:border-border',
                         )}
                     >
-                        <Tag className='h-2.5 w-2.5' /> Proxy Labels
+                        <Tag className='h-3 w-3' /> Proxy Labels
                     </button>
 
                     <div className='flex-1' />
@@ -669,14 +669,14 @@ export default function ConfigPanel({
                     {/* Row count */}
                     {/* Only show filter count when a filter is active so it's clear what changed */}
                     {tableRows.length < totalSlots && (
-                        <span className='text-[10px] text-amber-400/70 tabular-nums shrink-0'>
+                        <span className='text-[11px] text-amber-400/70 tabular-nums shrink-0'>
                             {tableRows.length} of {totalSlots} slots
                         </span>
                     )}
 
                     {/* Proxy count */}
                     {validCount > 0 && (
-                        <span className='text-[10px] shrink-0'>
+                        <span className='text-[11px] shrink-0'>
                             <span className='text-[hsl(var(--success))]'>
                                 {validCount}✓
                             </span>
@@ -691,7 +691,7 @@ export default function ConfigPanel({
 
                     {/* IP Echo URL moved to Edit > Settings in the native menu bar */}
 
-                    <Separator orientation='vertical' className='h-4 mx-0.5' />
+                    <Separator orientation='vertical' className='h-5 mx-0.5' />
 
                     {/* Mute All / Unmute All — toggle based on current state */}
                     {(() => {
@@ -999,8 +999,8 @@ export default function ConfigPanel({
                             <col className='w-20' /> {/* Browser */}
                             <col className='w-32' /> {/* Actions */}
                         </colgroup>
-                        <TableHeader className='sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[10px] text-muted-foreground'>
-                            <TableRow className='text-xs h-7'>
+                        <TableHeader className='sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[11px] text-muted-foreground'>
+                            <TableRow className='text-[13px] h-8'>
                                 <SortableTh
                                     col='#'
                                     sortCol={sortCol}
@@ -1009,10 +1009,10 @@ export default function ConfigPanel({
                                 >
                                     #
                                 </SortableTh>
-                                <TableHead className='py-0 text-xs h-7'>
+                                <TableHead className='py-0 text-[13px] h-8'>
                                     Proxy
                                 </TableHead>
-                                <TableHead className='py-0 text-xs h-7'>
+                                <TableHead className='py-0 text-[13px] h-8'>
                                     IP / Geo
                                 </TableHead>
                                 <SortableTh
@@ -1039,7 +1039,7 @@ export default function ConfigPanel({
                                 >
                                     Browser
                                 </SortableTh>
-                                <TableHead className='py-0 text-xs h-7'>
+                                <TableHead className='py-0 text-[13px] h-8'>
                                     Actions
                                 </TableHead>
                             </TableRow>
@@ -1094,19 +1094,19 @@ export default function ConfigPanel({
                                                 onHoverSlot(null)
                                             }
                                             className={cn(
-                                                'text-xs h-9',
+                                                 'text-[13px] h-10',
                                                 isHovered &&
                                                     'bg-amber-400/15 outline outline-1 outline-amber-400/40',
                                             )}
                                         >
                                             {/* # */}
-                                            <TableCell className='py-0 font-mono text-muted-foreground/60 w-8'>
+                                            <TableCell className='py-0 font-mono text-muted-foreground/60 w-9'>
                                                 {i}
                                             </TableCell>
 
                                             {/* Proxy — optional label on top + proxy line below */}
-                                            <TableCell className='py-0.5 w-40'>
-                                                <div className='flex flex-col gap-0.5'>
+                                            <TableCell className='py-1 w-40'>
+                                                <div className='flex flex-col gap-1'>
                                                     {/* Label / nickname — hidden by default, shown when Labels toggle is on */}
                                                     {showProxyLabels && (
                                                         <Input
@@ -1126,7 +1126,7 @@ export default function ConfigPanel({
                                                             }
                                                             placeholder='Nickname…'
                                                             title='Optional label for this proxy — shown in the cell grid'
-                                                            className='h-4 text-[10px] px-1.5 border-border/20 bg-input/10 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/30 italic text-amber-400/80 placeholder:text-muted-foreground/25 placeholder:not-italic'
+                                                            className='h-5 text-[11px] px-2 border-border/30 bg-input/20 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/40 italic text-amber-400/80 placeholder:text-muted-foreground/40 placeholder:not-italic'
                                                         />
                                                     )}
                                                     {/* Proxy line */}
@@ -1163,7 +1163,7 @@ export default function ConfigPanel({
                                                                 }
                                                                 placeholder='host:port…'
                                                                 className={cn(
-                                                                    'h-4 text-[10px] font-mono px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30',
+                                                                    'h-5 text-[11px] font-mono px-2 border-border/40 bg-input/30 hover:border-border/80 focus-visible:ring-0 focus:border-border/70 focus:bg-input/40',
                                                                     parsedProxy &&
                                                                         !proxyValid &&
                                                                         'text-destructive',
@@ -1363,7 +1363,7 @@ export default function ConfigPanel({
                                                             : 'Press Enter to store URL'
                                                     }
                                                     className={cn(
-                                                        'h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30',
+                                                        'h-6 text-[12px] px-2 border-border/40 bg-input/30 hover:border-border/80 focus-visible:ring-0 focus:border-border/70 focus:bg-input/50',
                                                         live && 'text-blue-300',
                                                     )}
                                                 />
@@ -1547,14 +1547,14 @@ function SortableTh({
     return (
         <TableHead
             className={cn(
-                'py-0 text-xs h-7 cursor-pointer select-none hover:text-foreground',
+                'py-0 text-[13px] h-8 cursor-pointer select-none hover:text-foreground',
                 active && 'text-primary',
                 className,
             )}
             onClick={() => onSort(col)}
         >
             {children}
-            <span className='ml-1 text-[9px] opacity-50'>
+            <span className='ml-1 text-[10px] opacity-50'>
                 {active ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
             </span>
         </TableHead>
@@ -1593,21 +1593,21 @@ function MultiFilterDropdown({
             <DropdownMenuTrigger asChild>
                 <button
                     className={cn(
-                        'flex items-center gap-0.5 text-[11px] rounded border border-border bg-input/60 px-1.5 py-0.5 outline-none cursor-pointer transition-colors',
+                        'flex items-center gap-1 text-[12px] rounded border border-border bg-input/70 px-2 py-1 outline-none cursor-pointer transition-colors',
                         active &&
                             'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50',
                     )}
                 >
                     {label}
-                    <ChevronDown className='h-2.5 w-2.5 opacity-50' />
+                    <ChevronDown className='h-3 w-3 opacity-50' />
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align='start'
-                className='min-w-[140px] text-xs'
+                className='min-w-[150px] text-[13px]'
             >
                 {options.length === 0 && (
-                    <div className='px-2 py-1.5 text-muted-foreground/50 text-xs'>
+                    <div className='px-2.5 py-2 text-muted-foreground/50 text-[13px]'>
                         No values
                     </div>
                 )}
@@ -1617,7 +1617,7 @@ function MultiFilterDropdown({
                         checked={values.includes(opt)}
                         onCheckedChange={() => toggle(opt)}
                         onSelect={(e) => e.preventDefault()}
-                        className='text-xs'
+                        className='text-[13px]'
                     >
                         {maxLen && opt.length > maxLen
                             ? opt.slice(0, maxLen - 1) + '…'
@@ -1628,7 +1628,7 @@ function MultiFilterDropdown({
                     <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                            className='text-xs text-muted-foreground'
+                            className='text-[13px] text-muted-foreground'
                             onSelect={() => onChange([])}
                         >
                             Clear filter
