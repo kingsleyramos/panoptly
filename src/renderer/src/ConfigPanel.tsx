@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle, Download } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -233,7 +233,8 @@ export default function ConfigPanel({
     const verification = live ? proxyVerified.get(i) : undefined
     const displayUrl  = urlValues[i] || currentUrl
     const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
-    return { i, live, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
+    const muted = cellMap.get(i)?.muted ?? false
+    return { i, live, muted, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
   })
 
   const uniqueProxyStatuses  = ['all', ...new Set(allRows.map(r => r.proxyStatusKey))]
@@ -356,6 +357,31 @@ export default function ConfigPanel({
 
           {/* ── Batch operations ─────────────────────────────────── */}
           <Separator orientation="vertical" className="h-4 mx-0.5" />
+
+          {/* Mute All / Unmute All — toggle based on current state */}
+          {(() => {
+            const anyMuted = allRows.some(r => r.live && r.muted)
+            return (
+              <Button
+                size="xs" variant="outline" className="shrink-0 gap-1"
+                disabled={liveCellCount === 0}
+                title={liveCellCount === 0 ? 'No live cells' : anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+                onClick={() => {
+                  if (anyMuted) {
+                    window.panoptly.unmuteAll()
+                    toast('All cells unmuted')
+                  } else {
+                    window.panoptly.muteAll()
+                    toast('All cells muted')
+                  }
+                }}
+              >
+                {anyMuted
+                  ? <><Volume2 className="h-3 w-3" /> Unmute All</>
+                  : <><VolumeX className="h-3 w-3" /> Mute All</>}
+              </Button>
+            )
+          })()}
 
           {/* Verify All */}
           <Button
@@ -511,7 +537,7 @@ export default function ConfigPanel({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tableRows.map(({ i, live, status, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey }) => {
+              {tableRows.map(({ i, live, muted, status, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey }) => {
                 const proxyValid = parsedProxy?.valid ?? false
                 const proxyDisplay = parsedProxy
                   ? (proxyValid ? `${parsedProxy.host}:${parsedProxy.port}` : parsedProxy.raw)
@@ -639,6 +665,14 @@ export default function ConfigPanel({
                             <ActionBtn title="Back" onClick={() => window.panoptly.cell.navigateBack(i)}><ChevronLeft className="h-3 w-3" /></ActionBtn>
                             <ActionBtn title="Forward" onClick={() => window.panoptly.cell.navigateForward(i)}><ChevronRight className="h-3 w-3" /></ActionBtn>
                             <ActionBtn title="Reload" onClick={() => window.panoptly.cell.reload(i, 'normal')}><RotateCcw className="h-3 w-3" /></ActionBtn>
+                            <ActionBtn
+                              title={muted ? 'Unmute this cell' : 'Mute this cell'}
+                              onClick={() => window.panoptly.cell.setMuted(i, !muted)}
+                            >
+                              {muted
+                                ? <VolumeX className="h-3 w-3 text-amber-400" />
+                                : <Volume2 className="h-3 w-3" />}
+                            </ActionBtn>
                             <ActionBtn title="Close cell" danger onClick={() => onCloseCell(i)}><X className="h-3 w-3" /></ActionBtn>
                           </>
                         ) : (
