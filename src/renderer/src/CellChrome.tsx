@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
   ChevronLeft, ChevronRight, RotateCcw, X, ChevronDown,
-  RefreshCw, CheckCircle2, Wifi, ShieldOff,
+  RefreshCw, CheckCircle2, Wifi, ShieldOff, Volume2, VolumeX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,9 +19,10 @@ interface Props {
   slotIndex: number
   navState?: CellNavStatePayload
   proxyVerified?: CellProxyVerifiedPayload
+  muted?: boolean
 }
 
-export default function CellChrome({ slotIndex, navState, proxyVerified }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false }: Props): JSX.Element {
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
   const overlayDropdown = useCellOverlay()
@@ -51,7 +52,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
         style={{ height: CELL_CHROME_HEIGHT }}
         className={cn(
           'flex items-center gap-0.5 px-1 shrink-0 border-b',
-          isDead ? 'bg-destructive/8 border-destructive/20' : 'bg-card/80 border-border/60',
+          isDead ? 'bg-destructive/8 border-destructive/20' : muted ? 'bg-amber-500/5 border-border/60' : 'bg-card/80 border-border/60',
         )}
       >
         {/* Back */}
@@ -128,6 +129,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
                 : null}
             {ipLabel}
           </button>
+        </Tip>
+
+        {/* Mute / unmute this cell */}
+        <Tip content={muted ? 'Unmute this cell' : 'Mute this cell'}>
+          <Button
+            variant="ghost" size="iconXs"
+            className={muted ? 'text-amber-400 hover:text-amber-300' : ''}
+            onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
+          >
+            {muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+          </Button>
         </Tip>
 
         {/* Re-verify */}

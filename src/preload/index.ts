@@ -9,7 +9,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
-  ReloadAllArgs, ExportResultsArgs,
+  ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
 } from '../shared/types'
 
 const api = {
@@ -23,6 +23,10 @@ const api = {
 
   // Export results to a file via native save dialog
   exportResults: (args: ExportResultsArgs): Promise<boolean> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
+
+  // Audio mute controls
+  muteAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_MUTE_ALL),
+  unmuteAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_UNMUTE_ALL),
 
   // Batch operations across all live cells
   verifyAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_VERIFY_ALL),
@@ -44,6 +48,8 @@ const api = {
       ipcRenderer.invoke(IPC.CELL_LOAD_URL, { slotIndex, url } as CellLoadUrlArgs),
     verify: (slotIndex: number): Promise<void> =>
       ipcRenderer.invoke(IPC.VERIFY_CELL, { slotIndex } as VerifyCellArgs),
+    setMuted: (slotIndex: number, muted: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_SET_MUTED, { slotIndex, muted } as CellSetMutedArgs),
   },
 
   grid: {

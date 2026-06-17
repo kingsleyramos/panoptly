@@ -26,6 +26,11 @@ export const IPC = {
   // Export results to file (renderer → main, invoke)
   EXPORT_RESULTS: 'export:results',
 
+  // Per-cell audio mute (renderer → main, invoke)
+  CELL_SET_MUTED:   'cell:set-muted',
+  CELLS_MUTE_ALL:   'cells:mute-all',
+  CELLS_UNMUTE_ALL: 'cells:unmute-all',
+
   // Batch operations across all live cells (renderer → main, invoke)
   CELLS_VERIFY_ALL: 'cells:verify-all',
   CELLS_RELOAD_ALL: 'cells:reload-all',

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { Toaster } from 'sonner'
-import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle, ChevronDown } from 'lucide-react'
+import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle, ChevronDown, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
@@ -451,17 +451,18 @@ export default function App(): JSX.Element {
                   />
                 )}
 
-                {/* Slot number + proxy label (if set) */}
+                {/* Slot number + mute badge + proxy label */}
                 <div className="absolute top-1 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]">
-                  <span className="text-[9px] font-mono text-muted-foreground/30 leading-none">#{i}</span>
+                  <div className="flex items-center gap-1">
+                    {info?.muted && <VolumeX className="h-2.5 w-2.5 text-amber-400/50" />}
+                    <span className="text-[9px] font-mono text-muted-foreground/30 leading-none">#{i}</span>
+                  </div>
                   {info?.label && (
-                    <span className="text-[8px] text-amber-400/55 leading-none truncate italic">
-                      {info.label}
-                    </span>
+                    <span className="text-[8px] text-amber-400/55 leading-none truncate italic">{info.label}</span>
                   )}
                 </div>
                 {isLive ? (
-                  <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
+                  <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} muted={info?.muted ?? false} />
                 ) : (
                   <div
                     className="flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0"

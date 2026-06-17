@@ -14,7 +14,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedCellInfo, ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   SessionFile, CellState, StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
-  ReloadAllArgs, ExportResultsArgs,
+  ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
 } from '../shared/types'
 
 // Mobile user-agent string used when emulation is enabled (§4)
@@ -41,7 +41,8 @@ interface ActiveCell {
   persistent: boolean
   slotIndex: number
   status: CellStatusUpdatePayload['status']
-  proxy?: ProxyConfig  // stored at launch so save can include it
+  proxy?: ProxyConfig
+  muted: boolean   // current audio mute state — persisted per cell
 }
 
 interface ParkedCell {
@@ -142,7 +143,7 @@ function buildGridState(): GridStatePayload {
   const total = gridRows * gridCols
   for (let i = 0; i < total; i++) {
     const a = activeCells.get(i)
-    cells.push({ slotIndex: i, state: a ? 'live' : 'empty', status: a?.status ?? 'idle', label: a?.proxy?.label })
+    cells.push({ slotIndex: i, state: a ? 'live' : 'empty', status: a?.status ?? 'idle', label: a?.proxy?.label, muted: a?.muted ?? false })
   }
   return { rows: gridRows, cols: gridCols, gap, cells }
 }
@@ -189,7 +190,7 @@ async function remountCell(partition: string, targetSlotIndex: number): Promise<
   if (bounds) view.setBounds(bounds)
   mainWindow.contentView.addChildView(view)
 
-  const cell: ActiveCell = { view, partition, persistent: parked.persistent, slotIndex: targetSlotIndex, status: 'loading', proxy: parked.proxy }
+  const cell: ActiveCell = { view, partition, persistent: parked.persistent, slotIndex: targetSlotIndex, status: 'loading', proxy: parked.proxy, muted: false }
   activeCells.set(targetSlotIndex, cell)
   parkedCells.delete(partition)
 
@@ -455,7 +456,7 @@ Use it to test websites across many proxy exit IPs simultaneously.</p>
   <li><b>Proxy Status</b> — <span class="green">● Verified</span> · <span class="red">● Unreachable</span> (hover for reason) · <span class="amber">● Checking…</span></li>
   <li><b>URL</b> — Editable inline. Press Enter to navigate the live cell immediately.</li>
   <li><b>Browser</b> — <span class="green">● live</span> · <span class="amber">● loading</span> · <span class="red">● error</span> · empty</li>
-  <li><b>Actions</b> — Back / Forward / Reload / Close icons for live cells; Launch button for empty slots.</li>
+  <li><b>Actions</b> — Back / Forward / Reload / Mute(🔊) / Close icons for live cells; Launch button for empty slots.</li>
 </ul>
 <p><b>Hover highlight:</b> hover a table row → the matching browser cell gets a <span style="color:#22d3ee">cyan</span> border, and vice versa.</p>
 
@@ -463,13 +464,24 @@ Use it to test websites across many proxy exit IPs simultaneously.</p>
 <p>Each live cell has a compact strip at the top (32 px):</p>
 <ul>
   <li><b>Left/Right chevron icons</b> — Back and Forward navigation.</li>
-  <li><b>Rotate icon</b> — Reload. The icon also acts as a dropdown — click the chevron-down next to it for: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
+  <li><b>Rotate icon</b> — Reload. Click the chevron-down next to it for: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
   <li><b>URL bar</b> — Shows current page URL. Edit and press Enter to navigate.</li>
-  <li><b>WiFi / WiFi-off icon + IP text</b> — Verified proxy exit IP. WiFi-off + "Unreachable" = verification failed (hover for reason).</li>
+  <li><b>WiFi / WiFi-off icon + IP text</b> — Verified proxy exit IP. WiFi-off = verification failed (hover for reason). Click to copy IP.</li>
+  <li><b>Speaker icon (Volume2 / VolumeX)</b> — Mute or unmute audio for this cell. Turns amber when muted. The page keeps running — audio is suppressed, not paused.</li>
   <li><b>Check-circle icon</b> — Re-run proxy verification for this cell.</li>
   <li><b>Refresh icon</b> — Relaunch dropdown: <i>Fresh session</i> (clean, no cookies) or <i>Reuse session</i> (keeps cookies).</li>
   <li><b>X icon</b> — Close the cell completely (destroys session).</li>
 </ul>
+
+<h2>Audio</h2>
+<p>Each browser cell plays audio by default — Electron WebContentsViews are full Chromium renderers with standard Web Audio support. With many cells open this can get loud.</p>
+<p>Mute controls are available in three places:</p>
+<ul>
+  <li><b>Cell chrome</b> — Speaker icon mutes/unmutes that individual cell.</li>
+  <li><b>Config panel Quick Actions column</b> — Speaker icon per table row.</li>
+  <li><b>Config panel batch ops</b> — <b>Mute All</b> / <b>Unmute All</b> smart toggle affects every live cell at once.</li>
+</ul>
+<p>A <b>VolumeX badge</b> appears next to the slot number in the top-right corner of each muted cell so you can see audio state at a glance without opening the config panel. Unmuting restores audio instantly without reloading the page.</p>
 
 <h2>Proxy Formats</h2>
 <pre>user:pass@host:port      (@ separator — recommended)
@@ -648,6 +660,32 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
   pushGridState()
   pushParkedTray()
 })
+// ── Audio mute ────────────────────────────────────────────────────────────
+
+ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
+  const cell = activeCells.get(args.slotIndex)
+  if (!cell) return
+  cell.view.webContents.setAudioMuted(args.muted)
+  cell.muted = args.muted
+  pushGridState()
+})
+
+ipcMain.handle(IPC.CELLS_MUTE_ALL, (): void => {
+  for (const cell of activeCells.values()) {
+    cell.view.webContents.setAudioMuted(true)
+    cell.muted = true
+  }
+  pushGridState()
+})
+
+ipcMain.handle(IPC.CELLS_UNMUTE_ALL, (): void => {
+  for (const cell of activeCells.values()) {
+    cell.view.webContents.setAudioMuted(false)
+    cell.muted = false
+  }
+  pushGridState()
+})
+
 ipcMain.handle(IPC.EXPORT_RESULTS, async (_e, args: ExportResultsArgs): Promise<boolean> => {
   if (!mainWindow) return false
   const { filePath } = await dialog.showSaveDialog(mainWindow, {
@@ -741,7 +779,7 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
   if (bounds) view.setBounds(bounds)
   mainWindow.contentView.addChildView(view)
 
-  const cell: ActiveCell = { view, partition, persistent: reuseSession, slotIndex, status: 'loading', proxy: proxy.valid ? proxy : undefined }
+  const cell: ActiveCell = { view, partition, persistent: reuseSession, slotIndex, status: 'loading', proxy: proxy.valid ? proxy : undefined, muted: false }
   activeCells.set(slotIndex, cell)
 
   const wc = view.webContents
