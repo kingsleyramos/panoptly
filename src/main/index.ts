@@ -2,34 +2,54 @@ import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSessio
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
 import { parseProxyLine } from '../shared/proxyParser'
-import type { CellLaunchArgs, CellLaunchResult, CellStatusUpdatePayload } from '../shared/types'
+import { computeLayout, defaultWeights } from '../shared/layout'
+import type {
+  CellLaunchArgs,
+  CellLaunchResult,
+  CellStatusUpdatePayload,
+  GridSetSizeArgs,
+  GridStatePayload,
+  CellInfo,
+} from '../shared/types'
 
 // Must match CHROME_HEIGHT in App.tsx — both read from this logical constant so
 // setBounds and the React toolbar never drift apart (§3 rule 3).
 const CHROME_HEIGHT = 60
 
+// Default grid: 15 cols × 2 rows (mobile aspect ratio, §4).
+const DEFAULT_COLS = 15
+const DEFAULT_ROWS = 2
+const DEFAULT_GAP = 4
+
+// ── Grid state ────────────────────────────────────────────────────────────
+
+let gridCols = DEFAULT_COLS
+let gridRows = DEFAULT_ROWS
+let columnWeights = defaultWeights(DEFAULT_COLS)
+let rowWeights = defaultWeights(DEFAULT_ROWS)
+const gap = DEFAULT_GAP
+
 interface ActiveCell {
   view: WebContentsView
   partition: string
-  id: string
+  slotIndex: number
+  status: CellStatusUpdatePayload['status']
 }
 
 let mainWindow: BrowserWindow | null = null
-const activeCells = new Map<string, ActiveCell>()
+// §3 rule 4: one isolated session per cell — keyed by slotIndex
+const activeCells = new Map<number, ActiveCell>()
 
-// §3 rule 5: credentials stored by partition; supplied only in the login event —
-// never embedded in proxyRules strings.
+// §3 rule 5: credentials stored by partition; supplied only in the login event
 const sessionCredentials = new Map<string, { username: string; password: string }>()
 
-// §3 rule 5: proxy auth is NOT set in proxyRules; we handle it here by matching
-// the webContents' session back to the partition we set credentials for.
+// ── Proxy auth ────────────────────────────────────────────────────────────
+
+// §3 rule 5: proxy auth via login event only — never embedded in proxyRules
 app.on('login', (event, webContents, _details, authInfo, callback) => {
   if (!authInfo.isProxy) return
-
   const ses = webContents.session
   for (const [partition, creds] of sessionCredentials) {
-    // fromPartition returns the same Session instance for the same partition string,
-    // so reference equality is the correct comparison.
     if (electronSession.fromPartition(partition) === ses) {
       event.preventDefault()
       callback(creds.username, creds.password)
@@ -37,6 +57,46 @@ app.on('login', (event, webContents, _details, authInfo, callback) => {
     }
   }
 })
+
+// ── Layout helpers ────────────────────────────────────────────────────────
+
+// §3 rule 3: all bounds computed from the same layout function; never hardcoded
+function getSlotRects(): ReturnType<typeof computeLayout> {
+  if (!mainWindow) return []
+  const [w, h] = mainWindow.getContentSize()
+  return computeLayout(columnWeights, rowWeights, gap, w, h - CHROME_HEIGHT)
+}
+
+function layoutAllCells(): void {
+  const rects = getSlotRects()
+  for (const cell of activeCells.values()) {
+    const rect = rects[cell.slotIndex]
+    if (rect) {
+      // Add CHROME_HEIGHT so the cell starts below the React toolbar
+      cell.view.setBounds({ x: rect.x, y: rect.y + CHROME_HEIGHT, width: rect.width, height: rect.height })
+    }
+  }
+}
+
+function buildGridState(): GridStatePayload {
+  const cells: CellInfo[] = []
+  const totalSlots = gridRows * gridCols
+  for (let i = 0; i < totalSlots; i++) {
+    const active = activeCells.get(i)
+    cells.push({
+      slotIndex: i,
+      state: active ? 'live' : 'empty',
+      status: active ? active.status : 'idle',
+    })
+  }
+  return { rows: gridRows, cols: gridCols, gap, cells }
+}
+
+function pushGridState(): void {
+  mainWindow?.webContents.send(IPC.GRID_STATE_UPDATE, buildGridState())
+}
+
+// ── Window ────────────────────────────────────────────────────────────────
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -57,49 +117,65 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 
-  // Reposition all cells whenever the window changes size
-  mainWindow.on('resize', repositionAllCells)
+  mainWindow.on('resize', () => {
+    layoutAllCells()
+    pushGridState()
+  })
+
+  // Push initial grid state once the renderer is ready
+  mainWindow.webContents.on('did-finish-load', pushGridState)
 }
 
-// §3 rule 3: single source of truth for cell rectangles — both setBounds calls
-// and the React chrome overlay read from the same CHROME_HEIGHT constant.
-function getCellBounds(): Electron.Rectangle {
-  const [w, h] = mainWindow!.getContentSize()
-  return { x: 0, y: CHROME_HEIGHT, width: w, height: h - CHROME_HEIGHT }
-}
-
-function repositionAllCells(): void {
-  if (!mainWindow) return
-  const bounds = getCellBounds()
-  for (const cell of activeCells.values()) {
-    cell.view.setBounds(bounds)
-  }
-}
+// ── IPC handlers ──────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PING, () => 'pong from main')
+
+ipcMain.handle(IPC.GRID_SET_SIZE, (_event, args: GridSetSizeArgs): void => {
+  const newCols = Math.max(1, Math.min(args.cols, 30))
+  const newRows = Math.max(1, Math.min(args.rows, 20))
+  const newSlotCount = newCols * newRows
+
+  // Remove cells that fall outside the new grid (they'll show as empty slots)
+  for (const [slotIndex, cell] of activeCells) {
+    if (slotIndex >= newSlotCount) {
+      mainWindow?.contentView.removeChildView(cell.view)
+      cell.view.webContents.close()
+      activeCells.delete(slotIndex)
+      sessionCredentials.delete(cell.partition)
+    }
+  }
+
+  gridCols = newCols
+  gridRows = newRows
+  columnWeights = defaultWeights(newCols)
+  rowWeights = defaultWeights(newRows)
+
+  layoutAllCells()
+  pushGridState()
+})
 
 ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
   if (!mainWindow) throw new Error('No main window')
 
-  const proxy = parseProxyLine(args.proxyLine)
-  const cellId = 'cell-0'
+  const { slotIndex, proxyLine, url } = args
+  const proxy = parseProxyLine(proxyLine)
+  const cellId = `cell-${slotIndex}`
   const partition = `persist:${cellId}`
 
   // Tear down any existing cell in this slot
-  const existing = activeCells.get(cellId)
+  const existing = activeCells.get(slotIndex)
   if (existing) {
     mainWindow.contentView.removeChildView(existing.view)
     existing.view.webContents.close()
-    activeCells.delete(cellId)
+    activeCells.delete(slotIndex)
     sessionCredentials.delete(partition)
   }
 
-  // §3 rule 4: one isolated session per cell via fromPartition
+  // §3 rule 4: one isolated session per cell
   const ses = electronSession.fromPartition(partition)
 
   if (proxy.valid) {
-    // §3 rule 5: proxy server set on the session object; credentials go to the
-    // login event handler above, NOT into the proxyRules string.
+    // §3 rule 5: proxy set on session; credentials supplied via login event only
     await ses.setProxy({ proxyRules: `${proxy.host}:${proxy.port}` })
     if (proxy.username && proxy.password) {
       sessionCredentials.set(partition, { username: proxy.username, password: proxy.password })
@@ -115,15 +191,23 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
     },
   })
 
-  // §3 rule 3: position by pixel bounds — no CSS layout
-  view.setBounds(getCellBounds())
+  // §3 rule 3: position via layout function, not CSS
+  const rects = getSlotRects()
+  const rect = rects[slotIndex]
+  if (rect) {
+    view.setBounds({ x: rect.x, y: rect.y + CHROME_HEIGHT, width: rect.width, height: rect.height })
+  }
 
-  // §3 rule 1: main process owns all views; renderer only sends intent over IPC
+  // §3 rule 1: main process owns all views
   mainWindow.contentView.addChildView(view)
-  activeCells.set(cellId, { view, partition, id: cellId })
 
-  const pushStatus = (status: CellStatusUpdatePayload['status']): void => {
+  const cell: ActiveCell = { view, partition, slotIndex, status: 'loading' }
+  activeCells.set(slotIndex, cell)
+
+  const pushStatus = (status: ActiveCell['status']): void => {
+    cell.status = status
     event.sender.send(IPC.CELL_STATUS_UPDATE, { cellId, status } as CellStatusUpdatePayload)
+    pushGridState()
   }
 
   pushStatus('loading')
@@ -131,10 +215,12 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
   view.webContents.on('did-finish-load', () => pushStatus('live'))
   view.webContents.on('did-fail-load', () => pushStatus('dead'))
 
-  view.webContents.loadURL(args.url).catch(() => pushStatus('dead'))
+  view.webContents.loadURL(url).catch(() => pushStatus('dead'))
 
   return { cellId }
 })
+
+// ── App lifecycle ─────────────────────────────────────────────────────────
 
 app.whenReady().then(() => {
   createWindow()
