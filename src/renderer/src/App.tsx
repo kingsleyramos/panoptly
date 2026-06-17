@@ -167,7 +167,8 @@ export default function App(): JSX.Element {
 
         {/* ── Toolbar ─────────────────────────────────────────────── */}
         <div
-          className="absolute top-0 left-0 right-0 z-10 flex items-center gap-1.5 px-3 toolbar-surface"
+          className="absolute top-0 left-0 right-0 z-10 flex items-center gap-1.5 px-3"
+          style={{ backdropFilter: 'blur(16px) saturate(160%)', background: 'hsl(222 44% 6% / 0.85)', borderBottom: '1px solid hsl(222 38% 13%)' }}
           style={{ height: CHROME_HEIGHT }}
         >
           {/* Brand wordmark */}
@@ -238,7 +239,7 @@ export default function App(): JSX.Element {
             </span>
           }>
             <Button size="xs" variant={mobileEmulation ? 'default' : 'outline'}
-              className={cn('gap-1', mobileEmulation && 'bg-[hsl(var(--success))]/20 text-[hsl(var(--success))] border-[hsl(var(--success))]/40 hover:bg-[hsl(var(--success))]/30')}
+              className={cn('gap-1', mobileEmulation && 'bg-amber-500/15 text-amber-400 border-amber-500/40 hover:bg-amber-500/25')}
               onClick={toggleMobile}>
               <Smartphone className="h-3 w-3" /> Mobile
             </Button>
@@ -300,7 +301,7 @@ export default function App(): JSX.Element {
               className="absolute left-0 right-0 z-20 flex items-center justify-center cursor-ns-resize"
               style={{ top: CHROME_HEIGHT + currentPanelHeight - 3, height: 6 }}
             >
-              <div className="w-10 h-[3px] rounded-full bg-border/60" />
+              <div className="w-10 h-[3px] rounded-full bg-amber-500/30 hover:bg-amber-500/60 transition-colors" />
             </div>
           </>
         )}
@@ -324,8 +325,8 @@ export default function App(): JSX.Element {
                   'flex flex-col box-border transition-all duration-150',
                   isLive ? 'bg-background' : 'bg-card',
                   isHovered
-                    ? 'border-2 border-cyan-400 shadow-[0_0_0_1px_rgb(34_211_238_/_0.4),0_0_16px_-2px_rgb(34_211_238_/_0.15)] z-[2]'
-                    : 'border border-border/60 z-[1]',
+                    ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.35),0_0_20px_-2px_rgb(251_191_36_/_0.2)] z-[2]'
+                    : 'border border-border/50 z-[1]',
                 )}
               >
                 {isLive ? (

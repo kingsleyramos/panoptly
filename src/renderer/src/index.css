@@ -4,43 +4,46 @@
 
 @layer base {
   /*
-   * Panoptly — "Graphite + Sky" theme
-   * Near-black zinc surfaces + sky-blue accent.
-   * Reads as a professional monitoring/QA tool, not a consumer app.
+   * Panoptly — "Deep Navy + Amber" brand theme
+   *
+   * Navy backgrounds give depth the way pure black can't.
+   * Amber accent is almost unused in the dev-tool space and semantically
+   * perfect: ops centers, NOC screens, alert dashboards all use amber.
+   * Together they read "precision monitoring tool", not "consumer app".
    */
   :root {
-    --background:         240 10% 4%;    /* #09090b — zinc-950, near-black      */
-    --foreground:         0 0% 96%;      /* #f5f5f5 — crisp white text           */
+    --background:          222 43% 5%;    /* #080c14  deep navy                    */
+    --foreground:          210 40% 96%;   /* #f0f5fa  cool-white text               */
 
-    --card:               240 6% 7%;     /* #111113 — slightly lifted surface    */
-    --card-foreground:    0 0% 96%;
+    --card:                222 42% 8%;    /* #0d1220  slightly lifted surface       */
+    --card-foreground:     210 40% 96%;
 
-    --popover:            240 6% 9%;     /* #151518 — popover surface            */
-    --popover-foreground: 0 0% 96%;
+    --popover:             222 42% 9%;    /* #101528  popover surface               */
+    --popover-foreground:  210 40% 96%;
 
-    --primary:            199 89% 48%;   /* #0ea5e9 — sky-500, electric blue     */
-    --primary-foreground: 0 0% 100%;
+    --primary:             38 92% 50%;    /* #f59e0b  amber-500 — brand accent      */
+    --primary-foreground:  222 47% 8%;    /* dark navy text on amber = good contrast */
 
-    --secondary:          240 4% 11%;    /* #18181b — zinc-900                   */
-    --secondary-foreground: 0 0% 90%;
+    --secondary:           222 35% 12%;   /* #131d30  secondary surface             */
+    --secondary-foreground: 210 30% 88%;
 
-    --muted:              240 4% 11%;    /* #18181b — zinc-900                   */
-    --muted-foreground:   240 5% 46%;    /* #71717a — zinc-500, readable muted   */
+    --muted:               222 35% 11%;   /* #111b2c  muted surface                 */
+    --muted-foreground:    215 16% 48%;   /* #607080  muted text                    */
 
-    --accent:             240 4% 14%;    /* #1f1f23 — hover/active surface       */
-    --accent-foreground:  0 0% 96%;
+    --accent:              222 35% 14%;   /* #162038  hover surface                 */
+    --accent-foreground:   210 40% 96%;
 
-    --destructive:        0 72% 51%;     /* #dc2626 — red-600, slightly toned    */
+    --destructive:         0 72% 51%;     /* #dc2626  red-600                       */
     --destructive-foreground: 0 0% 100%;
 
-    --border:             240 4% 14%;    /* #232326 — very subtle border         */
-    --input:              240 4% 10%;    /* #18181b — input background           */
-    --ring:               199 89% 48%;   /* sky-500 — focus ring matches primary */
+    --border:              222 38% 13%;   /* #172038  very subtle navy border       */
+    --input:               222 38% 9%;    /* #0e172a  input well                    */
+    --ring:                38 92% 50%;    /* amber — focus ring matches primary      */
 
-    --radius:             0.3rem;        /* tighter radius = more professional   */
+    --radius:              0.3rem;
 
-    --success:            142 71% 45%;   /* #22c55e — green-500                  */
-    --warning:            38 92% 50%;    /* #f59e0b — amber-500                  */
+    --success:             142 71% 45%;   /* #22c55e  green-500                     */
+    --warning:             21 90% 48%;    /* #e55a0a  orange (amber is primary now)  */
   }
 }
 
@@ -57,34 +60,32 @@
     line-height: 1.5;
   }
 
-  /* Refined scrollbars */
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
-  ::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground/30; }
+  ::-webkit-scrollbar-thumb { background: hsl(222 38% 20%); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(222 38% 28%); }
 }
 
-/* ── Premium popover / dropdown overrides ─────────────────────────────────── */
 @layer components {
-  /* Glass-morphism effect on all floating surfaces */
+  /* Floating surfaces: glass over navy with amber-tinted shadow */
   [data-radix-popper-content-wrapper] > * {
-    backdrop-filter: blur(12px) saturate(150%);
-    background: hsl(240 6% 9% / 0.92) !important;
-    border-color: hsl(240 4% 18%) !important;
+    backdrop-filter: blur(14px) saturate(140%);
+    background: hsl(222 42% 9% / 0.94) !important;
+    border-color: hsl(222 38% 16%) !important;
     box-shadow:
-      0 0 0 1px hsl(240 4% 18%),
-      0 4px 6px -1px hsl(0 0% 0% / 0.4),
-      0 12px 24px -4px hsl(0 0% 0% / 0.5) !important;
+      0 0 0 1px hsl(222 38% 16%),
+      0 4px 6px -1px hsl(222 60% 3% / 0.5),
+      0 16px 32px -4px hsl(222 60% 3% / 0.6),
+      0 0 40px -8px hsl(38 92% 50% / 0.06) !important;  /* faint amber glow */
   }
 
-  /* Toolbar surface — slightly different from page background */
+  /* Toolbar — fractionally different from background for layering */
   .toolbar-surface {
-    background: hsl(240 6% 6%);
-    border-bottom: 1px solid hsl(240 4% 12%);
+    background: hsl(222 44% 6%);
+    border-bottom: 1px solid hsl(222 38% 11%);
   }
 
-  /* Subtle inset for inputs */
   input, textarea {
-    font-feature-settings: "tnum" 1;  /* tabular numbers */
+    font-feature-settings: "tnum" 1;
   }
 }

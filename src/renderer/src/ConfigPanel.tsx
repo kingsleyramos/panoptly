@@ -202,7 +202,7 @@ export default function ConfigPanel({
       <div className="flex h-full flex-col bg-card/95 border-b border-border/60 overflow-hidden">
 
         {/* ── Single combined toolbar + filter row ─────────────── */}
-        <div className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 border-b border-border/50 bg-secondary/30">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 shrink-0 border-b border-border/40" style={{ backdropFilter: 'blur(12px)', background: 'hsl(222 42% 7% / 0.7)' }}>
 
           {/* Import Proxies */}
           <Popover onOpenChange={overlayProxy}>
@@ -344,7 +344,7 @@ export default function ConfigPanel({
                   <TableRow key={i}
                     onMouseEnter={() => onHoverSlot(i)}
                     onMouseLeave={() => onHoverSlot(null)}
-                    className={cn('text-[11px] h-8 transition-colors', isHovered && 'bg-cyan-400/10 outline outline-1 outline-cyan-400/40')}
+                    className={cn('text-[11px] h-8 transition-colors', isHovered && 'bg-amber-400/8 outline outline-1 outline-amber-400/35')}
                   >
                     {/* # */}
                     <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>
