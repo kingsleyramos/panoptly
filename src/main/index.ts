@@ -517,18 +517,51 @@ function createWindow(): void {
     {
       label: 'File',
       submenu: [
-        { label: 'Save Session', accelerator: 'CmdOrCtrl+S', click: () => saveSession() },
-        { label: 'Load Session', accelerator: 'CmdOrCtrl+O', click: () => loadSession() },
+        { label: 'Save Session',  accelerator: 'CmdOrCtrl+S',       click: () => saveSession() },
+        { label: 'Load Session',  accelerator: 'CmdOrCtrl+O',       click: () => loadSession() },
         { type: 'separator' },
         { role: 'quit' },
       ],
     },
     {
+      label: 'Grid',
+      submenu: [
+        {
+          label: 'Verify All Proxies',
+          accelerator: 'CmdOrCtrl+Shift+E',
+          click: async () => {
+            const promises: Promise<void>[] = []
+            for (const cell of activeCells.values()) {
+              promises.push(verifyProxy(cell.slotIndex, cell.view.webContents.session))
+            }
+            await Promise.all(promises)
+          },
+        },
+        {
+          label: 'Reload All Cells',
+          accelerator: 'CmdOrCtrl+Shift+R',
+          click: () => {
+            for (const cell of activeCells.values()) cell.view.webContents.reload()
+          },
+        },
+        {
+          label: 'Hard Reload All Cells',
+          accelerator: 'CmdOrCtrl+Shift+F5',
+          click: () => {
+            for (const cell of activeCells.values()) cell.view.webContents.reloadIgnoringCache()
+          },
+        },
+        { type: 'separator' },
+        // Grid size presets — accessible from menu bar for keyboard-driven workflows
+        { label: '1×1 Grid', accelerator: 'CmdOrCtrl+1', click: () => { gridCols=1; gridRows=1; columnWeights=defaultWeights(1); rowWeights=defaultWeights(1); layoutAllCells(); pushGridState() } },
+        { label: '2×3 Grid (default)', accelerator: 'CmdOrCtrl+2', click: () => { gridCols=3; gridRows=2; columnWeights=defaultWeights(3); rowWeights=defaultWeights(2); layoutAllCells(); pushGridState() } },
+        { label: '3×4 Grid', accelerator: 'CmdOrCtrl+3', click: () => { gridCols=4; gridRows=3; columnWeights=defaultWeights(4); rowWeights=defaultWeights(3); layoutAllCells(); pushGridState() } },
+        { label: '5×6 Grid (bulk)', accelerator: 'CmdOrCtrl+6', click: () => { gridCols=6; gridRows=5; columnWeights=defaultWeights(6); rowWeights=defaultWeights(5); layoutAllCells(); pushGridState() } },
+      ],
+    },
+    {
       label: 'View',
       submenu: [
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
         { role: 'zoomOut' },
@@ -540,11 +573,7 @@ function createWindow(): void {
     {
       label: 'Help',
       submenu: [
-        {
-          label: 'User Guide',
-          accelerator: 'F1',
-          click: () => openHelpWindow(),
-        },
+        { label: 'User Guide', accelerator: 'F1', click: () => openHelpWindow() },
       ],
     },
   ])
