@@ -16,6 +16,14 @@ import type {
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
 
+  window: {
+    minimize:    (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_MINIMIZE),
+    maximize:    (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_MAXIMIZE),
+    close:       (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_CLOSE),
+    isMaximized: (): Promise<boolean> => ipcRenderer.invoke(IPC.WINDOW_IS_MAXIMIZED),
+    showMenu:    (name: string): Promise<void> => ipcRenderer.invoke(IPC.WINDOW_SHOW_MENU, name),
+  },
+
   getGridState: (): Promise<GridStatePayload> => ipcRenderer.invoke(IPC.GET_GRID_STATE),
   openHelp: (): Promise<void> => ipcRenderer.invoke(IPC.OPEN_HELP),
   // Call before opening any React popover/dropdown so cells don't render on top
@@ -121,6 +129,14 @@ const api = {
     showHelp: (cb: () => void): (() => void) => {
       const l = (): void => cb()
       ipcRenderer.on('show-help', l); return () => ipcRenderer.removeListener('show-help', l)
+    },
+    cellHover: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)
+      ipcRenderer.on(IPC.CELL_HOVER, l); return () => ipcRenderer.removeListener(IPC.CELL_HOVER, l)
+    },
+    windowMaximizedChange: (cb: (maximized: boolean) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, maximized: boolean): void => cb(maximized)
+      ipcRenderer.on(IPC.WINDOW_MAXIMIZED_CHANGE, l); return () => ipcRenderer.removeListener(IPC.WINDOW_MAXIMIZED_CHANGE, l)
     },
   },
 }

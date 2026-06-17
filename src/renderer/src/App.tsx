@@ -10,9 +10,13 @@ import {
     HelpCircle,
     ChevronDown,
     VolumeX,
-    Grip,           // grid presets button — visually different from LayoutGrid/Grid2x2
-    PanelTopOpen,   // cell chrome visible
-    PanelTopClose,  // cell chrome hidden
+    Grip,
+    PanelTopOpen,
+    PanelTopClose,
+    Minus,
+    Maximize2,
+    Minimize2,
+    X as WindowClose,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -98,6 +102,7 @@ export default function App(): JSX.Element {
     const [mobileEmulation, setMobileEmulation] = useState(false);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
+    const [isMaximized, setIsMaximized] = useState(false);
     const overlayPresets = useCellOverlay();
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
@@ -105,6 +110,16 @@ export default function App(): JSX.Element {
     const dragRef = useRef<{startY: number; startH: number} | null>(null);
 
     // ── IPC subscriptions ──────────────────────────────────────────────────
+
+    useEffect(() => {
+        window.panoptly.window.isMaximized().then(setIsMaximized)
+        return window.panoptly.on.windowMaximizedChange(setIsMaximized)
+    }, [])
+
+    useEffect(
+        () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
+        [],
+    )
 
     useEffect(() => {
         window.panoptly.getGridState().then((d) => {
@@ -190,14 +205,13 @@ export default function App(): JSX.Element {
             .map((c) => c.slotIndex),
     );
 
-    // Status summary counts — derived from live cell statuses
+    // Status summary counts — only count slots with an active WebContentsView
+    // (cellMap.state === 'live'). Slots that were closed still have stale entries
+    // in slotStatuses; filtering on cellMap prevents phantom "live" counts.
     const statusCounts = {
-        live: [...slotStatuses.values()].filter((s) => s === 'live').length,
-        loading: [...slotStatuses.values()].filter((s) => s === 'loading')
-            .length,
-        dead: [...slotStatuses.values()].filter(
-            (s) => s === 'dead' || s === 'error',
-        ).length,
+        live: [...slotStatuses.entries()].filter(([slot, s]) => s === 'live' && cellMap.get(slot)?.state === 'live').length,
+        loading: [...slotStatuses.entries()].filter(([slot, s]) => s === 'loading' && cellMap.get(slot)?.state === 'live').length,
+        dead: [...slotStatuses.entries()].filter(([slot, s]) => (s === 'dead' || s === 'error') && cellMap.get(slot)?.state === 'live').length,
     };
 
     // ── Actions ────────────────────────────────────────────────────────────
@@ -355,30 +369,44 @@ export default function App(): JSX.Element {
     return (
         <TooltipProvider delayDuration={800}>
             <div className='relative w-screen h-screen overflow-hidden bg-background'>
-                {/* ── Toolbar ─────────────────────────────────────────────── */}
+                {/* ── Toolbar / Custom titlebar ────────────────────────── */}
+                {/* WebkitAppRegion: drag makes the empty bar area drag the window.
+                    Every interactive child must have no-drag so clicks still work. */}
                 <div
-                    className='absolute top-0 left-0 right-0 z-10 flex items-center gap-1.5 px-3'
+                    className='absolute top-0 left-0 right-0 z-10 flex items-center'
                     style={{
                         backdropFilter: 'blur(16px) saturate(160%)',
-                        background: 'hsl(222 44% 6% / 0.85)',
-                        borderBottom: '1px solid hsl(222 38% 13%)',
+                        background: 'hsl(222 44% 6% / 0.92)',
+                        borderBottom: '1px solid hsl(222 38% 16%)',
                         height: CHROME_HEIGHT,
-                    }}
+                        WebkitAppRegion: 'drag',
+                    } as React.CSSProperties}
                 >
-                    {/* ── LEFT ZONE — Brand + Grid dimensions ─────────────── */}
-                    <div className='flex items-center gap-1.5 shrink-0'>
-                        <span className='font-semibold text-[13px] tracking-tight select-none'>
-                            <span className='text-primary'>Pan</span>
-                            <span className='text-foreground'>optly</span>
-                        </span>
+                    {/* ── App logo + native menu buttons ──────────────────── */}
+                    <div className='flex items-center shrink-0' style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+                        <div className='px-3 select-none'>
+                            <span className='font-bold text-[13px] tracking-tight'>
+                                <span className='text-primary'>Pan</span>
+                                <span className='text-foreground'>optly</span>
+                            </span>
+                        </div>
+                        {(['File', 'Edit', 'Grid', 'View', 'Help'] as const).map((name) => (
+                            <button
+                                key={name}
+                                onClick={() => window.panoptly.window.showMenu(name)}
+                                className='px-2.5 h-full text-[12px] text-muted-foreground hover:text-foreground hover:bg-white/5 transition-none'
+                            >
+                                {name}
+                            </button>
+                        ))}
+                    </div>
 
-                        <Separator
-                            orientation='vertical'
-                            className='h-4 mx-1'
-                        />
+                    <Separator orientation='vertical' className='h-4 mx-1 shrink-0' style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} />
 
+                    {/* ── Grid dimensions + presets ────────────────────────── */}
+                    <div className='flex items-center gap-1.5 shrink-0' style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
                         <Tip content='Grid rows — press Enter to apply'>
-                            <span className='text-[11px] text-muted-foreground/60 select-none'>
+                            <span className='text-[11px] text-muted-foreground select-none font-medium'>
                                 Rows
                             </span>
                         </Tip>
@@ -389,14 +417,11 @@ export default function App(): JSX.Element {
                             max={20}
                             onChange={(e) => setRowInput(e.target.value)}
                             onBlur={applyGridSize}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && applyGridSize()
-                            }
-                            className='h-6 w-11 text-xs text-center px-1'
+                            onKeyDown={(e) => e.key === 'Enter' && applyGridSize()}
+                            className='h-6 w-11 text-xs text-center px-1 focus-visible:ring-0'
                         />
-
                         <Tip content='Grid columns — press Enter to apply'>
-                            <span className='text-[11px] text-muted-foreground/60 select-none'>
+                            <span className='text-[11px] text-muted-foreground select-none font-medium'>
                                 Cols
                             </span>
                         </Tip>
@@ -407,30 +432,18 @@ export default function App(): JSX.Element {
                             max={30}
                             onChange={(e) => setColInput(e.target.value)}
                             onBlur={applyGridSize}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && applyGridSize()
-                            }
-                            className='h-6 w-11 text-xs text-center px-1'
+                            onKeyDown={(e) => e.key === 'Enter' && applyGridSize()}
+                            className='h-6 w-11 text-xs text-center px-1 focus-visible:ring-0'
                         />
-
-                        {/* Grid presets — quick-apply common sizes */}
                         <Popover onOpenChange={overlayPresets}>
                             <PopoverTrigger asChild>
-                                <Button
-                                    size='xs'
-                                    variant='ghost'
-                                    className='gap-0.5 px-1.5 text-muted-foreground/60 hover:text-foreground'
-                                    title='Grid size presets'
-                                >
+                                <Button size='xs' variant='ghost' className='gap-0.5 px-1.5 text-muted-foreground hover:text-foreground' title='Grid size presets'>
                                     <Grip className='h-3 w-3' />
                                     <ChevronDown className='h-2.5 w-2.5' />
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent align='start' className='w-64 p-3'>
-                                <p className='text-[11px] font-semibold text-foreground mb-2'>
-                                    Grid Presets
-                                </p>
-                                {/* Description shown below all chips — avoids tooltip overlapping other chips */}
+                                <p className='text-[11px] font-semibold text-foreground mb-2'>Grid Presets</p>
                                 {(() => {
                                   const [hovered, setHovered] = React.useState<typeof GRID_PRESETS[0] | null>(null)
                                   return (
@@ -439,32 +452,20 @@ export default function App(): JSX.Element {
                                         {GRID_PRESETS.map((preset) => {
                                           const isActive = parseInt(rowInput) === preset.rows && parseInt(colInput) === preset.cols
                                           return (
-                                            <button
-                                              key={preset.label}
+                                            <button key={preset.label}
                                               onMouseEnter={() => setHovered(preset)}
                                               onMouseLeave={() => setHovered(null)}
-                                              onClick={() => {
-                                                setRowInput(String(preset.rows))
-                                                setColInput(String(preset.cols))
-                                                window.panoptly.grid.setSize(preset.rows, preset.cols)
-                                              }}
-                                              className={cn(
-                                                'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center transition-colors cursor-pointer',
-                                                isActive
-                                                  ? 'border-primary bg-primary/10 text-primary'
-                                                  : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
-                                              )}
+                                              onClick={() => { setRowInput(String(preset.rows)); setColInput(String(preset.cols)); window.panoptly.grid.setSize(preset.rows, preset.cols) }}
+                                              className={cn('flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center cursor-pointer',
+                                                isActive ? 'border-primary bg-primary/10 text-primary' : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground')}
                                             >
                                               <span className='text-[11px] font-semibold tabular-nums leading-none'>{preset.label}</span>
-                                              {preset.tag && (
-                                                <span className='text-[8px] text-amber-400/80 mt-0.5 leading-none'>{preset.tag}</span>
-                                              )}
+                                              {preset.tag && <span className='text-[8px] text-amber-400/80 mt-0.5 leading-none'>{preset.tag}</span>}
                                             </button>
                                           )
                                         })}
                                       </div>
-                                      {/* Description area below all chips — no overlap */}
-                                      <p className='text-[11px] text-muted-foreground min-h-[16px] transition-opacity' style={{ opacity: hovered ? 1 : 0 }}>
+                                      <p className='text-[11px] text-muted-foreground min-h-[16px]' style={{ opacity: hovered ? 1 : 0 }}>
                                         {hovered ? `${hovered.rows}r × ${hovered.cols}c — ${hovered.description}` : ''}
                                       </p>
                                     </>
@@ -474,64 +475,36 @@ export default function App(): JSX.Element {
                         </Popover>
                     </div>
 
-                    <Separator
-                        orientation='vertical'
-                        className='h-5 mx-1 shrink-0'
-                    />
+                    <Separator orientation='vertical' className='h-4 mx-1 shrink-0' style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} />
 
-                    {/* ── CENTER ZONE — Quick Launch (primary action) ──────── */}
-                    {/* Subtle inset pill signals this is the interactive focus of the toolbar */}
-                    <div className='flex items-center gap-1.5 flex-1 min-w-0 px-2 py-1 rounded-md bg-secondary/25 border border-border/30 mx-1'>
+                    {/* ── Quick Launch ──────────────────────────────────────── */}
+                    <div className='flex items-center gap-1.5 flex-1 min-w-0 px-2 py-1 rounded-md bg-secondary/25 border border-border/30 mx-1'
+                        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
                         <Input
                             placeholder='proxy  (user:pass@host:port)'
                             value={proxyLine}
                             onChange={(e) => setProxyLine(e.target.value)}
-                            className='h-6 flex-1 min-w-0 text-xs bg-transparent border-border/50'
+                            className='h-6 flex-1 min-w-0 text-xs bg-transparent border-border/50 focus-visible:ring-0'
                         />
                         <Input
                             placeholder='URL'
                             value={launchUrl}
                             onChange={(e) => setLaunchUrl(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && quickLaunch()
-                            }
-                            className='h-6 flex-[2] min-w-0 text-xs bg-transparent border-border/50'
+                            onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
+                            className='h-6 flex-[2] min-w-0 text-xs bg-transparent border-border/50 focus-visible:ring-0'
                         />
-                        <Tip
-                            content={
-                                <span>
-                                    <strong>Quick Launch</strong>
-                                    <br />
-                                    Proxy filled → launch/relaunch every slot
-                                    with that proxy.
-                                    <br />
-                                    No proxy → navigate live cells; launch empty
-                                    cells directly.
-                                </span>
-                            }
-                        >
-                            <Button
-                                size='xs'
-                                onClick={quickLaunch}
-                                className='gap-1 shrink-0'
-                            >
+                        <Tip content={<span><strong>Quick Launch</strong><br />Proxy filled → launch/relaunch every slot with that proxy.<br />No proxy → navigate live cells; launch empty cells directly.</span>}>
+                            <Button size='xs' onClick={quickLaunch} className='gap-1 shrink-0'>
                                 <Zap className='h-3 w-3' /> Quick Launch
                             </Button>
                         </Tip>
                     </div>
 
-                    <Separator
-                        orientation='vertical'
-                        className='h-5 mx-1 shrink-0'
-                    />
+                    <Separator orientation='vertical' className='h-4 mx-1 shrink-0' style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} />
 
-                    {/* ── RIGHT ZONE — Status, controls, secondary actions ─── */}
-                    <div className='flex items-center gap-1.5 shrink-0'>
-                        {/* Cell health summary — most important monitoring signal */}
-                        {statusCounts.live +
-                            statusCounts.loading +
-                            statusCounts.dead >
-                            0 && (
+                    {/* ── Status + secondary controls ───────────────────────── */}
+                    <div className='flex items-center gap-1.5 shrink-0' style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+                        {statusCounts.live + statusCounts.loading + statusCounts.dead > 0 && (
                             <div className='flex items-center gap-1 text-[10px] tabular-nums'>
                                 {statusCounts.live > 0 && (
                                     <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
@@ -553,119 +526,82 @@ export default function App(): JSX.Element {
 
                         <Separator orientation='vertical' className='h-4' />
 
-                        {/* Mobile emulation toggle */}
-                        <Tip
-                            content={
-                                <span>
-                                    <strong>Mobile Emulation</strong>
-                                    <br />
-                                    Switches to iPhone user-agent and 390×844
-                                    viewport.
-                                    <br />
-                                    {mobileEmulation
-                                        ? 'Currently ON — click to disable.'
-                                        : 'Currently OFF — click to enable.'}
-                                </span>
-                            }
-                        >
-                            <Button
-                                size='iconXs'
-                                variant={mobileEmulation ? 'default' : 'ghost'}
-                                className={cn(
-                                    mobileEmulation &&
-                                        'bg-amber-500/15 text-amber-400 border border-amber-500/40 hover:bg-amber-500/25',
-                                )}
-                                onClick={toggleMobile}
-                            >
+                        <Tip content={<span><strong>Mobile Emulation</strong><br />Switches to iPhone user-agent and 390×844 viewport.<br />{mobileEmulation ? 'Currently ON — click to disable.' : 'Currently OFF — click to enable.'}</span>}>
+                            <Button size='iconXs' variant={mobileEmulation ? 'default' : 'ghost'}
+                                className={cn(mobileEmulation && 'bg-amber-500/15 text-amber-400 border border-amber-500/40 hover:bg-amber-500/25')}
+                                onClick={toggleMobile}>
                                 <Smartphone className='h-3.5 w-3.5' />
                             </Button>
                         </Tip>
 
-                        {/* Chrome bar toggle — clearly labeled button that's harder to accidentally click */}
-                        <Tip content={
-                            <span>
-                                <strong>{chromeVisible ? 'Hide' : 'Show'} browser bars</strong><br />
-                                {chromeVisible
-                                    ? 'Hides the back/forward/URL strip on all live cells to maximise browser content area.'
-                                    : 'Shows the back/forward/URL strip on all live cells.'}
-                            </span>
-                        }>
-                            <Button
-                                size='xs'
-                                variant={chromeVisible ? 'ghost' : 'secondary'}
+                        <Tip content={<span><strong>{chromeVisible ? 'Hide' : 'Show'} browser bars</strong><br />{chromeVisible ? 'Hides the back/forward/URL strip on all live cells.' : 'Shows the back/forward/URL strip on all live cells.'}</span>}>
+                            <Button size='xs' variant={chromeVisible ? 'ghost' : 'secondary'}
                                 className={cn('gap-1', !chromeVisible && 'text-amber-400 border border-amber-500/40')}
-                                onClick={toggleChromeVisible}
-                            >
-                                {chromeVisible
-                                    ? <PanelTopOpen className='h-3 w-3' />
-                                    : <PanelTopClose className='h-3 w-3' />}
-                                <span className='text-[11px]'>{chromeVisible ? 'Bars' : 'Bars'}</span>
+                                onClick={toggleChromeVisible}>
+                                {chromeVisible ? <PanelTopOpen className='h-3 w-3' /> : <PanelTopClose className='h-3 w-3' />}
+                                <span className='text-[11px]'>Bars</span>
                             </Button>
                         </Tip>
 
-                        {/* Save / Load — icon-only, tooltips carry the label */}
-                        <Tip content='Save session to JSON file  (Ctrl+S)'>
-                            <Button
-                                size='iconXs'
-                                variant='ghost'
-                                onClick={() => window.panoptly.session.save()}
-                            >
+                        <Tip content='Save session  (Ctrl+S)'>
+                            <Button size='iconXs' variant='ghost' onClick={() => window.panoptly.session.save()}>
                                 <Save className='h-3.5 w-3.5 text-muted-foreground' />
                             </Button>
                         </Tip>
-                        <Tip content='Load a saved session — cells return as parked  (Ctrl+O)'>
-                            <Button
-                                size='iconXs'
-                                variant='ghost'
-                                onClick={() => window.panoptly.session.load()}
-                            >
+                        <Tip content='Load session  (Ctrl+O)'>
+                            <Button size='iconXs' variant='ghost' onClick={() => window.panoptly.session.load()}>
                                 <FolderOpen className='h-3.5 w-3.5 text-muted-foreground' />
                             </Button>
                         </Tip>
 
                         <Separator orientation='vertical' className='h-4' />
 
-                        {/* Config panel toggle — prominent, it's the main workflow gateway */}
-                        <Tip
-                            content={
-                                panelOpen
-                                    ? 'Close config panel'
-                                    : 'Open config panel — manage proxies and URLs'
-                            }
-                        >
-                            <Button
-                                size='xs'
-                                variant={panelOpen ? 'secondary' : 'default'}
-                                className='gap-1'
-                                onClick={togglePanel}
-                            >
-                                {panelOpen ? (
-                                    <Grid2x2 className='h-3 w-3' />
-                                ) : (
-                                    <LayoutGrid className='h-3 w-3' />
-                                )}
-                                {!panelOpen && (
-                                    <span className='text-[11px]'>Config</span>
-                                )}
+                        <Tip content={panelOpen ? 'Close config panel' : 'Open config panel — manage proxies and URLs'}>
+                            <Button size='xs' variant={panelOpen ? 'secondary' : 'default'} className='gap-1' onClick={togglePanel}>
+                                {panelOpen ? <Grid2x2 className='h-3 w-3' /> : <LayoutGrid className='h-3 w-3' />}
+                                {!panelOpen && <span className='text-[11px]'>Config</span>}
                             </Button>
                         </Tip>
 
-                        {/* Help */}
                         <Tip content='User guide  (F1)'>
-                            <Button
-                                size='iconXs'
-                                variant='ghost'
-                                onClick={() => window.panoptly.openHelp()}
-                            >
-                                <HelpCircle className='h-3.5 w-3.5 text-muted-foreground/60' />
+                            <Button size='iconXs' variant='ghost' onClick={() => window.panoptly.openHelp()}>
+                                <HelpCircle className='h-3.5 w-3.5 text-muted-foreground' />
                             </Button>
                         </Tip>
 
-                        {/* Resource stats — informational only, far right, very subtle */}
-                        <span className='text-[9px] text-muted-foreground/30 tabular-nums select-none pl-1 border-l border-border/30'>
-                            {stats.cpuPercent.toFixed(1)}%&nbsp;·&nbsp;
-                            {stats.ramMb.toFixed(0)}MB
+                        {/* CPU / RAM — labeled so the numbers are self-explanatory */}
+                        <span className='text-[10px] text-muted-foreground/50 tabular-nums select-none pl-1.5 border-l border-border/30'>
+                            CPU&nbsp;{stats.cpuPercent.toFixed(1)}%&nbsp;·&nbsp;RAM&nbsp;{stats.ramMb.toFixed(0)}MB
                         </span>
+                    </div>
+
+                    {/* ── Window controls (rightmost, flush with edge) ──────── */}
+                    <div className='flex items-center self-stretch ml-2 shrink-0 border-l border-border/20'
+                        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+                        <Tip content='Minimize'>
+                            <button
+                                onClick={() => window.panoptly.window.minimize()}
+                                className='flex items-center justify-center w-10 h-full text-muted-foreground/60 hover:text-foreground hover:bg-white/8'
+                            >
+                                <Minus className='h-3.5 w-3.5' />
+                            </button>
+                        </Tip>
+                        <Tip content={isMaximized ? 'Restore' : 'Maximize'}>
+                            <button
+                                onClick={() => window.panoptly.window.maximize()}
+                                className='flex items-center justify-center w-10 h-full text-muted-foreground/60 hover:text-foreground hover:bg-white/8'
+                            >
+                                {isMaximized ? <Minimize2 className='h-3 w-3' /> : <Maximize2 className='h-3 w-3' />}
+                            </button>
+                        </Tip>
+                        <Tip content='Close'>
+                            <button
+                                onClick={() => window.panoptly.window.close()}
+                                className='flex items-center justify-center w-10 h-full text-muted-foreground/60 hover:text-white hover:bg-red-600'
+                            >
+                                <WindowClose className='h-3.5 w-3.5' />
+                            </button>
+                        </Tip>
                     </div>
                 </div>
 
@@ -694,16 +630,22 @@ export default function App(): JSX.Element {
                             />
                         </div>
 
-                        {/* Drag handle */}
+                        {/* Drag handle — taller + more visible */}
                         <div
                             onMouseDown={startDrag}
-                            className='absolute left-0 right-0 z-20 flex items-center justify-center cursor-ns-resize'
+                            className='absolute left-0 right-0 z-20 flex items-center justify-center cursor-ns-resize group'
                             style={{
-                                top: CHROME_HEIGHT + currentPanelHeight - 3,
-                                height: 6,
+                                top: CHROME_HEIGHT + currentPanelHeight - 5,
+                                height: 10,
+                                background: 'linear-gradient(to bottom, hsl(222 42% 9% / 0), hsl(222 38% 12% / 0.8))',
                             }}
                         >
-                            <div className='w-10 h-[3px] rounded-full bg-amber-500/30 hover:bg-amber-500/60 transition-colors' />
+                            {/* Grip dots — 3 dots signal "draggable" */}
+                            <div className='flex items-center gap-0.5'>
+                                {[0,1,2,3,4].map(i => (
+                                    <div key={i} className='w-1 h-1 rounded-full bg-amber-500/40 group-hover:bg-amber-500/80 transition-colors' />
+                                ))}
+                            </div>
                         </div>
                     </>
                 )}
@@ -737,31 +679,19 @@ export default function App(): JSX.Element {
                                     height: rect.height,
                                 }}
                                 className={cn(
-                                    'flex flex-col box-border transition-all duration-150 relative overflow-hidden rounded-md',
+                                    'flex flex-col box-border relative overflow-hidden rounded-md',
                                     isLive ? 'bg-background' : 'bg-card',
-                                    bgTint,
                                     isHovered
                                         ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.4),0_0_24px_-2px_rgb(251_191_36_/_0.25)] z-[2]'
                                         : 'border border-border z-[1]',
                                 )}
                             >
-                                {/* Left accent bar — 3px status strip, pulses when loading */}
-                                <div
-                                    className={cn(
-                                        'absolute left-0 top-0 bottom-0 w-[3px] z-10 transition-colors duration-300',
-                                        displayStatus === 'loading' &&
-                                            'status-pulse',
-                                    )}
-                                    style={{background: accentColor}}
-                                />
-
-                                {/* Status dot — small badge for dense grids where the bar alone may be missed */}
+                                {/* Status dot — top-left corner badge */}
                                 {displayStatus !== 'empty' && (
                                     <div
                                         className={cn(
                                             'absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full z-10 pointer-events-none shrink-0',
-                                            displayStatus === 'loading' &&
-                                                'status-pulse',
+                                            displayStatus === 'loading' && 'status-pulse',
                                         )}
                                         style={{background: accentColor}}
                                     />

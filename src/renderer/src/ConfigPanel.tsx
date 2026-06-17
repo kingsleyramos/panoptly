@@ -118,6 +118,7 @@ export default function ConfigPanel({
   const [filterProxyStatus, setFilterProxyStatus] = useState<string[]>([])
   const [filterBrowserStatus, setFilterBrowserStatus] = useState<string[]>([])
   const [filterUrl, setFilterUrl] = useState<string[]>([])
+  const [filterGeo, setFilterGeo] = useState<string[]>([])
   const [showProxyLabels, setShowProxyLabels] = useState(false)
 
   useEffect(() => {
@@ -156,9 +157,10 @@ export default function ConfigPanel({
   const overlayProxy       = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
   const overlayUrl         = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
   const overlayEcho        = useCellOverlay()
-  const overlayFilterProxy = useCellOverlay()
+  const overlayFilterProxy   = useCellOverlay()
   const overlayFilterBrowser = useCellOverlay()
-  const overlayFilterUrl   = useCellOverlay()
+  const overlayFilterUrl     = useCellOverlay()
+  const overlayFilterGeo     = useCellOverlay()
 
   const cellMap = useMemo(() => new Map(cells.map(c => [c.slotIndex, c])), [cells])
 
@@ -245,8 +247,9 @@ export default function ConfigPanel({
       const verification = live ? proxyVerified.get(i) : undefined
       const displayUrl   = urlValues[i] || currentUrl
       const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
+      const geoKey = verification && !verification.dead ? (verification.geo || '—') : '—'
       const muted = cellMap.get(i)?.muted ?? false
-      return { i, live, muted, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
+      return { i, live, muted, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, geoKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
     }),
     // hoveredSlot is intentionally NOT in deps — hover should never rebuild rows
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -256,13 +259,15 @@ export default function ConfigPanel({
   const uniqueProxyStatuses   = useMemo(() => [...new Set(allRows.map(r => r.proxyStatusKey))], [allRows])
   const uniqueBrowserStatuses = useMemo(() => [...new Set(allRows.map(r => r.browserStatusKey))], [allRows])
   const uniqueUrls            = useMemo(() => [...new Set(allRows.map(r => r.urlKey).filter(u => u !== 'none'))], [allRows])
+  const uniqueGeos            = useMemo(() => [...new Set(allRows.map(r => r.geoKey).filter(g => g !== '—'))], [allRows])
 
   // tableRows — derived from allRows + filter/sort state
   const tableRows = useMemo(() => {
     const filtered = allRows.filter(r =>
       (filterProxyStatus.length === 0 || filterProxyStatus.includes(r.proxyStatusKey)) &&
       (filterBrowserStatus.length === 0 || filterBrowserStatus.includes(r.browserStatusKey)) &&
-      (filterUrl.length === 0 || filterUrl.includes(r.urlKey))
+      (filterUrl.length === 0 || filterUrl.includes(r.urlKey)) &&
+      (filterGeo.length === 0 || filterGeo.includes(r.geoKey))
     )
     return [...filtered].sort((a, b) => {
       let cmp = 0
@@ -292,7 +297,7 @@ export default function ConfigPanel({
                 Proxies <ChevronDown className="h-3 w-3" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 p-3" align="start">
+            <PopoverContent className="w-[600px] p-3" align="start">
               <div className="space-y-2">
                 <Label className="text-xs font-semibold">Import Proxies</Label>
                 <p className="text-[11px] text-muted-foreground">One per line. Line 0 → slot 0, etc.</p>
@@ -312,7 +317,7 @@ export default function ConfigPanel({
                 URLs <ChevronDown className="h-3 w-3" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-72 p-3" align="start">
+            <PopoverContent className="w-[600px] p-3" align="start">
               <div className="space-y-2">
                 <Label className="text-xs font-semibold">Import URLs</Label>
                 <p className="text-[11px] text-muted-foreground">One per line. Line 0 → slot 0, etc.</p>
@@ -341,8 +346,12 @@ export default function ConfigPanel({
             values={filterUrl} options={uniqueUrls} onChange={setFilterUrl}
             placeholder="URL" maxLen={28} onOpenChange={overlayFilterUrl}
           />
-          {(filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0) && (
-            <button onClick={() => { setFilterProxyStatus([]); setFilterBrowserStatus([]); setFilterUrl([]) }}
+          <MultiFilterDropdown
+            values={filterGeo} options={uniqueGeos} onChange={setFilterGeo}
+            placeholder="Country" maxLen={24} onOpenChange={overlayFilterGeo}
+          />
+          {(filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterGeo.length > 0) && (
+            <button onClick={() => { setFilterProxyStatus([]); setFilterBrowserStatus([]); setFilterUrl([]); setFilterGeo([]) }}
               className="text-muted-foreground/60 hover:text-foreground underline text-[10px] shrink-0">
               clear
             </button>
@@ -553,7 +562,7 @@ export default function ConfigPanel({
               <col className="w-20" />          {/* Browser */}
               <col className="w-32" />          {/* Actions */}
             </colgroup>
-            <TableHeader className="sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[10px] text-muted-foreground/70">
+            <TableHeader className="sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[10px] text-muted-foreground">
               <TableRow className="text-xs h-7">
                 <SortableTh col="#" sortCol={sortCol} sortDir={sortDir} onSort={toggleSort}>#</SortableTh>
                 <TableHead className="py-0 text-xs h-7">Proxy</TableHead>
@@ -583,7 +592,7 @@ export default function ConfigPanel({
                   <TableRow key={i}
                     onMouseEnter={() => onHoverSlot(i)}
                     onMouseLeave={() => onHoverSlot(null)}
-                    className={cn('text-xs h-9 transition-colors', isHovered && 'bg-amber-400/8 outline outline-1 outline-amber-400/35')}
+                    className={cn('text-xs h-9', isHovered && 'bg-amber-400/15 outline outline-1 outline-amber-400/40')}
                   >
                     {/* # */}
                     <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>

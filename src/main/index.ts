@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession, dialog, Menu } from 'electron'
+import { app, BrowserWindow, ipcMain, WebContentsView, session as electronSession, dialog, Menu, screen } from 'electron'
 import type { WebContents, Session } from 'electron'
 import { join } from 'path'
 import { mkdir, writeFile, readFile } from 'fs/promises'
@@ -522,9 +522,40 @@ Default location: <code>%APPDATA%\\Panoptly\\sessions\\</code></p>
 </body>
 </html>`
 
+let appMenu: Electron.Menu | null = null
+let cellHoverInterval: ReturnType<typeof setInterval> | null = null
+let lastCellHover: number | null = -1  // -1 = uninitialized, null = no cell, n = slot index
+
+function startCellHoverPolling(): void {
+  cellHoverInterval = setInterval(() => {
+    if (!mainWindow) return
+    const cursor = screen.getCursorScreenPoint()
+    const [wx, wy] = mainWindow.getPosition()
+    const [, wh] = mainWindow.getSize()
+    const relX = cursor.x - wx
+    const relY = cursor.y - wy - CHROME_HEIGHT - panelHeight
+    // Only check within the window bounds
+    if (relX < 0 || relY < 0 || cursor.x - wx > wh) { // crude bound check
+      if (lastCellHover !== null) { lastCellHover = null; mainWindow.webContents.send(IPC.CELL_HOVER, { slotIndex: null }) }
+      return
+    }
+    const rects = getSlotRects()
+    let found: number | null = null
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i]
+      if (relX >= r.x && relX < r.x + r.width && relY >= r.y && relY < r.y + r.height) { found = i; break }
+    }
+    if (found !== lastCellHover) {
+      lastCellHover = found
+      mainWindow.webContents.send(IPC.CELL_HOVER, { slotIndex: found })
+    }
+  }, 50)
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1400, height: 900, title: 'Panoptly',
+    frame: false,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false },
   })
   if (process.env['ELECTRON_RENDERER_URL']) mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -543,10 +574,16 @@ function createWindow(): void {
     }, 8)
   })
 
+  mainWindow.on('maximize',   () => mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true))
+  mainWindow.on('unmaximize', () => mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false))
+
+  startCellHoverPolling()
+
   // Clear stats interval when window is closed to prevent dangling timers
   mainWindow.on('closed', () => {
     if (statsIntervalId) { clearInterval(statsIntervalId); statsIntervalId = null }
     if (resizeDebounce)  { clearTimeout(resizeDebounce);  resizeDebounce  = null }
+    if (cellHoverInterval) { clearInterval(cellHoverInterval); cellHoverInterval = null }
   })
   mainWindow.webContents.on('did-finish-load', () => {
     pushGridState(); pushParkedTray()
@@ -638,7 +675,24 @@ function createWindow(): void {
     },
   ])
   Menu.setApplicationMenu(menu)
+  appMenu = menu
 }
+
+// ── Window controls ───────────────────────────────────────────────────────
+
+ipcMain.handle(IPC.WINDOW_MINIMIZE, () => mainWindow?.minimize())
+ipcMain.handle(IPC.WINDOW_MAXIMIZE, () => {
+  if (!mainWindow) return
+  if (mainWindow.isMaximized()) mainWindow.unmaximize()
+  else mainWindow.maximize()
+})
+ipcMain.handle(IPC.WINDOW_CLOSE, () => mainWindow?.close())
+ipcMain.handle(IPC.WINDOW_IS_MAXIMIZED, () => mainWindow?.isMaximized() ?? false)
+ipcMain.handle(IPC.WINDOW_SHOW_MENU, (_e, menuName: string) => {
+  if (!appMenu || !mainWindow) return
+  const item = appMenu.items.find(i => i.label === menuName)
+  if (item?.submenu) item.submenu.popup({ window: mainWindow })
+})
 
 // ── IPC ───────────────────────────────────────────────────────────────────
 
