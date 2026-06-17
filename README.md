@@ -1,36 +1,277 @@
 # Panoptly
 
-A QA tool that displays a configurable grid of small, fully-functional, independently-proxied web browsers in a single window. Load the same or different URLs through many proxies at once and interact with each cell by hand — full browser behavior, fully isolated per cell.
+A professional proxy-QA tool that displays a configurable grid of fully-functional, independently-proxied browsers in a single window. Load the same or different URLs through many proxies at once and interact with each cell by hand — full browser behaviour, fully isolated cookies and sessions per cell.
 
-## Development
+Built for QA engineers, proxy testers, and marketing teams who need to verify proxy exit IPs and test websites across many different network identities simultaneously.
 
-```
+---
+
+## Quick start
+
+```bash
 npm install
 npm run dev
 ```
 
+Requires **Node.js 20+** and **Windows Developer Mode** enabled (needed once to allow symlink creation during the first build).
+
+---
+
 ## Build portable Windows .exe
 
-```
+```bash
 npm run build:win
 ```
 
-Output: `dist/Panoptly*.exe` — standalone portable, no installer, no admin rights required.
+Output: `dist/Panoptly-<version>-portable.exe` — standalone, no installer, no admin rights required. Double-click to launch.
 
-## Proxy line formats
+---
 
-Paste one proxy per line in the config panel. Two formats are accepted:
+## The grid
 
-- `user:pass@host:port` (@ separator)
-- `host:port:user:pass` (colon-separated)
-- `host:port` (unauthenticated)
+The window is divided into a **toolbar**, an optional **config panel**, and a **cell grid**.
 
-Malformed lines are flagged per-row and skipped; they never fail the whole batch.
+- Default layout is **2 rows × 3 columns** (6 cells). Change via the Rows / Cols inputs or the preset picker.
+- Each cell is a real Chromium browser with its own proxy, cookies, cache, and session — completely isolated.
+- Resizing the window reflows all cells instantly with no reload.
 
-## Session files
+### Grid presets (toolbar ▾ button)
 
-Sessions are saved as plain JSON. Default location: the OS user data directory.
+| Preset | Size | Use case |
+|--------|------|----------|
+| 1×1 | 1 cell | Focused single test |
+| 1×2 | 2 cells | Quick A/B comparison |
+| 2×2 | 4 cells | Small comparison grid |
+| **2×3** | **6 cells** | **Default** |
+| 3×4 | 12 cells | Standard QA spread |
+| 4×5 | 20 cells | Medium bulk test |
+| 5×6 | 30 cells | Large proxy batch |
 
-- Windows: `%APPDATA%\Panoptly\sessions\`
+---
 
-On load, cells return to their last state. Parked cells remain dormant — they are not auto-navigated.
+## Proxy formats
+
+Paste one proxy per line in the Config panel. Two formats are accepted:
+
+```
+user:pass@host:port        # @ separator (recommended)
+host:port:user:pass        # colon-separated
+host:port                  # unauthenticated / direct connection
+```
+
+Each row can also have an optional **label / nickname** (e.g. `US West - Residential`) shown on the grid cell and in the table for easy identification.
+
+Malformed lines are flagged per-row and skipped — they never fail the whole batch.
+
+---
+
+## Config panel (☰ / Ctrl+`)
+
+Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge.
+
+| Control | Action |
+|---------|--------|
+| **Proxies ▾** | Import a numbered list of proxies (one per line; line 0 → slot 0) |
+| **URLs ▾** | Import a numbered list of URLs |
+| **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
+| **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
+| **Close All** | Two-click confirmation; destroys all sessions |
+| **Export ▾** | Export results as CSV, TSV, or JSON; copy IPs to clipboard |
+| **Apply All to Grid** | Launch / navigate all cells with the current proxy + URL configuration |
+
+The table always shows **every grid slot** with inline-editable proxy and URL fields. Press **Enter** on a proxy to relaunch that cell with the new proxy; press **Enter** on a URL to navigate the live cell immediately.
+
+### Table columns
+
+| Column | Notes |
+|--------|-------|
+| # | Slot index. Matches the `#N` label on each cell. Sortable. |
+| Proxy | Editable — nickname (amber, italic) on top; proxy line below |
+| IP / Geo | Verified exit IP and location. Click to copy. |
+| Proxy Status | ● Verified · ● Timed out · ● Auth failed · ● Unreachable |
+| URL | Editable. Blue when live. |
+| Browser | ● live · ● loading · ● error · empty |
+| Actions | ← → ⟳ ✕ for live cells; **+ Launch** for empty |
+
+Hover a table row to highlight the matching cell with an amber glow, and vice versa.
+
+---
+
+## Per-cell chrome
+
+Each live cell has a 32 px strip at the top:
+
+| Element | Action |
+|---------|--------|
+| ← → | Back / Forward |
+| ⟳ ▾ | Reload — dropdown for Hard / Hard+clear cookies / Clear all |
+| URL bar | Current page — edit and press Enter to navigate |
+| IP badge | Verified exit IP · location. Click to copy. Hover for actionable error detail on failure. |
+| ✓ | Re-verify this cell's proxy |
+| ↺ ▾ | Relaunch — **Fresh session** (clean) or **Reuse session** (keeps cookies) |
+| ✕ | Close cell (destroys session) |
+
+The left edge of each cell shows a **3 px status bar** and a **dot badge**:
+
+| Colour | Meaning |
+|--------|---------|
+| Green | Live and proxy verified |
+| Amber (pulsing) | Loading or verifying |
+| Red | Browser error or proxy unreachable |
+| Blue | Live but not yet verified |
+
+---
+
+## Proxy verification
+
+On launch, each cell automatically fetches the **IP Echo URL** (default: `https://ipapi.co/json/`) through its own proxy session to confirm the proxy works and reveal the real exit IP.
+
+If verification fails, the error is categorised:
+
+| Error type | What it means |
+|-----------|---------------|
+| **Timed out** | Proxy is slow, overloaded, or blocking the endpoint |
+| **Auth failed** | HTTP 407/403 — check username / password |
+| **HTTP error** | Proxy connected but returned a non-OK status |
+| **Unreachable** | Connection refused or DNS failure — check host:port |
+
+Re-verify a single cell with ✓ in the chrome, or **Verify All** `Ctrl+Shift+E` for all cells at once. Change the IP Echo URL in the **⚙ Settings** popover.
+
+---
+
+## Proxy labels
+
+Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A Datacenter`). Labels are:
+
+- Typed in the italic amber field above the proxy line in the Config table
+- Shown on the grid cell below the slot number
+- Included in CSV/JSON exports
+- Saved and restored with session files
+
+---
+
+## Batch operations
+
+| Action | Keyboard | Description |
+|--------|----------|-------------|
+| Quick Launch | — | Apply toolbar proxy + URL to every slot |
+| Verify All | `Ctrl+Shift+E` | Re-verify proxies on all live cells simultaneously |
+| Reload All | `Ctrl+Shift+R` | Normal reload all live cells |
+| Hard Reload All | `Ctrl+Shift+F5` | Reload ignoring cache |
+| Export CSV | — | Save results to file (see Config panel Export ▾) |
+| Copy IPs | — | Copy all verified IPs as TSV for spreadsheet paste |
+
+---
+
+## Exporting results
+
+**Export ▾** in the Config panel toolbar:
+
+| Format | Content |
+|--------|---------|
+| CSV (all rows) | Every slot including empty — Slot, Label, Proxy, IP, Geo, URL, Browser Status, Proxy Status |
+| CSV (live only) | Same columns, only launched cells |
+| TSV | Tab-separated, paste directly into Google Sheets / Excel |
+| JSON | Machine-readable array |
+| Copy IPs | Clipboard: `IP \t Geo \t Label` per verified cell |
+| Copy all as TSV | Full table as TSV for spreadsheet paste |
+
+Filename is auto-generated as `panoptly-YYYY-MM-DD.{ext}` and saved to your Downloads folder via the native save dialog.
+
+---
+
+## Cell lifecycle
+
+```
+empty ──launch──▶ live ──shrink grid──▶ parked
+  ▲                 │                      │
+  └──close──────────┘◀──grow / remount─────┘
+```
+
+- **Close (✕)** — destroys the cell and session completely
+- **Relaunch → Fresh** — clean in-memory session (no cookies, no cache)
+- **Relaunch → Reuse** — recreates the browser on the existing `persist:` session
+- **Park (auto on shrink)** — session preserved; cell suspended and listed in the parked tray
+- **Remount** — restored from the parked tray into an empty slot
+
+---
+
+## Parked cells tray
+
+When the grid shrinks, excess cells are parked (session preserved). A tray at the bottom of the window lists them:
+
+- **↩ Remount** — restore into the original slot (or first available empty slot)
+- **✕ Destroy** — permanently close the session
+- Growing the grid back auto-remounts parked cells at their original slots
+
+---
+
+## Mobile emulation
+
+The **📱 Mobile** button in the toolbar switches all live cells to:
+
+- iPhone 17 user-agent
+- 390 × 844 device viewport (`enableDeviceEmulation`)
+
+Applies to new cells launched while mobile mode is active.
+
+---
+
+## Save / load sessions
+
+**💾 Save** (`Ctrl+S`) writes a `.json` file containing:
+- Grid layout (rows, cols, gap)
+- Per-slot: proxy, proxy label, URL, session partition
+- Mobile emulation state
+
+If parked cells exist, a confirmation dialog appears before saving (non-lossy).
+
+**📂 Load** (`Ctrl+O`) restores a session — all cells come back as **parked / dormant** in the tray for you to remount manually. Parked cells are never auto-navigated.
+
+**Default location:** `%APPDATA%\Panoptly\sessions\`
+
+---
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+S` | Save session |
+| `Ctrl+O` | Load session |
+| `Ctrl+Shift+E` | Verify all proxies |
+| `Ctrl+Shift+R` | Reload all cells |
+| `Ctrl+Shift+F5` | Hard reload all cells |
+| `Ctrl+1` | Switch to 1×1 grid |
+| `Ctrl+2` | Switch to 2×3 grid (default) |
+| `Ctrl+3` | Switch to 3×4 grid |
+| `Ctrl+6` | Switch to 5×6 grid (bulk) |
+| `F1` | Open user guide |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|-------|-----------|
+| Shell | Electron 36 |
+| Renderer | React 18 + TypeScript (strict) |
+| Build | electron-vite + Vite 6 |
+| UI components | shadcn/ui + Tailwind CSS v3 |
+| Icons | lucide-react |
+| Toasts | sonner |
+| Packaging | electron-builder — portable Windows `.exe` |
+
+Architecture constraints (enforced throughout):
+
+- Main process owns every `WebContentsView` and `Session` — renderer sends intents over IPC only
+- One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
+- Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
+- All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
+
+---
+
+## Development notes
+
+**Developer Mode (Windows):** required once to allow symlink creation during `npm run build:win`. Enable in Settings → System → For Developers → Developer Mode.
+
+**`node_modules/electron/`** may be missing `package.json` if the install was interrupted. The build scripts regenerate it automatically; if you see `Cannot find module 'electron/package.json'`, run `node scripts/generate-icon.js` to trigger the fix.
