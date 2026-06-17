@@ -206,13 +206,14 @@ async function remountCell(partition: string, targetSlotIndex: number): Promise<
 
   const wc = view.webContents
   const nav = (): void => pushNavState(targetSlotIndex, wc)
-  // did-stop-loading removed: fires redundantly with did-finish-load/did-fail-load
-  // and adds one extra IPC round-trip per page load per cell.
   wc.on('did-start-loading', nav)
+  wc.on('did-stop-loading', nav)  // needed: wc.isLoading() only becomes false here, not at did-finish-load
   wc.on('did-finish-load', nav); wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav)
   wc.on('did-start-loading', () => { cell.status = 'loading'; pushGridState() })
   wc.on('did-finish-load', () => { cell.status = 'live'; pushGridState() })
-  wc.on('did-fail-load', () => { cell.status = 'dead'; pushGridState() })
+  wc.on('did-stop-loading', () => { if (cell.status === 'loading') { cell.status = 'live'; pushGridState() } })
+  // errorCode -3 = ERR_ABORTED: fired on every redirect (HTTP→HTTPS, www→non-www), not a real failure
+  wc.on('did-fail-load', (_e, errorCode) => { if (errorCode !== -3) { cell.status = 'dead'; pushGridState() } })
 
   if (mobileEmulation) applyMobileEmulation(wc, true)
 
@@ -752,10 +753,12 @@ async function launchOneCell(item: BatchLaunchItem, event: Electron.IpcMainInvok
   }
   const nav = (): void => pushNavState(slotIndex, wc)
   wc.on('did-start-loading', nav)
+  wc.on('did-stop-loading', nav)
   wc.on('did-finish-load', nav); wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav)
   wc.on('did-start-loading', () => pushStatus('loading'))
   wc.on('did-finish-load',   () => pushStatus('live'))
-  wc.on('did-fail-load',     () => pushStatus('dead'))
+  wc.on('did-stop-loading',  () => { if (cell.status === 'loading') pushStatus('live') })
+  wc.on('did-fail-load',     (_e, errorCode) => { if (errorCode !== -3) pushStatus('dead') })
 
   if (mobileEmulation) applyMobileEmulation(wc, true)
 
@@ -909,13 +912,13 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
     cell.status = status; event.sender.send(IPC.CELL_STATUS_UPDATE, { cellId, status } as CellStatusUpdatePayload); pushGridState()
   }
   const nav = (): void => pushNavState(slotIndex, wc)
-  // did-stop-loading removed: fires redundantly with did-finish-load/did-fail-load
-  // and adds one extra IPC round-trip per page load per cell.
   wc.on('did-start-loading', nav)
+  wc.on('did-stop-loading', nav)
   wc.on('did-finish-load', nav); wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav)
   wc.on('did-start-loading', () => pushStatus('loading'))
   wc.on('did-finish-load', () => pushStatus('live'))
-  wc.on('did-fail-load', () => pushStatus('dead'))
+  wc.on('did-stop-loading',  () => { if (cell.status === 'loading') pushStatus('live') })
+  wc.on('did-fail-load',     (_e, errorCode) => { if (errorCode !== -3) pushStatus('dead') })
 
   // Apply mobile emulation to this cell if the global toggle is on (§4)
   if (mobileEmulation) applyMobileEmulation(wc, true)
