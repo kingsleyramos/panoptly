@@ -374,9 +374,18 @@ export default function App(): JSX.Element {
                     </Button>
                   </div>
                 )}
-                {/* Empty cell: subtle dot-grid gives premium depth without distraction */}
+                {/* Empty cell content */}
                 {!isLive && (
-                  <div className="flex-1 bg-dot-grid bg-background opacity-60" />
+                  <div className="flex-1 relative bg-dot-grid bg-background opacity-60">
+                    {/* Zero-state hint on slot #0 when nothing is running yet */}
+                    {i === 0 && occupiedSlots.size === 0 && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 opacity-100">
+                        <p className="text-[10px] text-muted-foreground/50 text-center px-2 leading-relaxed">
+                          Paste proxies in the<br/>Config panel, then<br/>click Apply All to Grid
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )
