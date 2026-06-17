@@ -16,6 +16,7 @@ import type {
   GridSetSizeArgs,
   GridStatePayload,
   CellInfo,
+  PanelHeightArgs,
 } from '../shared/types'
 
 // Default grid: 15 cols × 2 rows (mobile aspect ratio, §4).
@@ -30,6 +31,9 @@ let gridRows = DEFAULT_ROWS
 let columnWeights = defaultWeights(DEFAULT_COLS)
 let rowWeights = defaultWeights(DEFAULT_ROWS)
 const gap = DEFAULT_GAP
+
+/** Height currently occupied by the config panel drawer (0 = closed). */
+let panelHeight = 0
 
 interface ActiveCell {
   view: WebContentsView
@@ -61,18 +65,18 @@ app.on('login', (event, webContents, _details, authInfo, callback) => {
 function getSlotRects(): ReturnType<typeof computeLayout> {
   if (!mainWindow) return []
   const [w, h] = mainWindow.getContentSize()
-  return computeLayout(columnWeights, rowWeights, gap, w, h - CHROME_HEIGHT)
+  // Cell area shrinks when the config panel is open
+  return computeLayout(columnWeights, rowWeights, gap, w, h - CHROME_HEIGHT - panelHeight)
 }
 
-// §3 rule 3: WebContentsView bounds offset by both the global toolbar and the
-// per-cell chrome strip so the browser content starts below both.
+// §3 rule 3: single source of truth for bounds — offsets by toolbar + panel + per-cell chrome
 function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
   const rects = getSlotRects()
   const rect = rects[slotIndex]
   if (!rect) return null
   return {
     x: rect.x,
-    y: rect.y + CHROME_HEIGHT + CELL_CHROME_HEIGHT,
+    y: rect.y + CHROME_HEIGHT + panelHeight + CELL_CHROME_HEIGHT,
     width: rect.width,
     height: Math.max(0, rect.height - CELL_CHROME_HEIGHT),
   }
@@ -101,11 +105,8 @@ function pushGridState(): void {
 
 function pushNavState(slotIndex: number, wc: WebContents): void {
   const payload: CellNavStatePayload = {
-    slotIndex,
-    url: wc.getURL(),
-    canGoBack: wc.canGoBack(),
-    canGoForward: wc.canGoForward(),
-    isLoading: wc.isLoading(),
+    slotIndex, url: wc.getURL(),
+    canGoBack: wc.canGoBack(), canGoForward: wc.canGoForward(), isLoading: wc.isLoading(),
   }
   mainWindow?.webContents.send(IPC.CELL_NAV_STATE, payload)
 }
@@ -130,17 +131,19 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 
-  mainWindow.on('resize', () => {
-    layoutAllCells()
-    pushGridState()
-  })
-
+  mainWindow.on('resize', () => { layoutAllCells(); pushGridState() })
   mainWindow.webContents.on('did-finish-load', pushGridState)
 }
 
 // ── IPC handlers ──────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PING, () => 'pong from main')
+
+ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_event, args: PanelHeightArgs): void => {
+  panelHeight = args.panelHeight
+  layoutAllCells()
+  pushGridState()
+})
 
 ipcMain.handle(IPC.GRID_SET_SIZE, (_event, args: GridSetSizeArgs): void => {
   const newCols = Math.max(1, Math.min(args.cols, 30))
@@ -160,7 +163,6 @@ ipcMain.handle(IPC.GRID_SET_SIZE, (_event, args: GridSetSizeArgs): void => {
   gridRows = newRows
   columnWeights = defaultWeights(newCols)
   rowWeights = defaultWeights(newRows)
-
   layoutAllCells()
   pushGridState()
 })
@@ -196,7 +198,6 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
 
   const bounds = getCellViewBounds(slotIndex)
   if (bounds) view.setBounds(bounds)
-
   mainWindow.contentView.addChildView(view)
 
   const cell: ActiveCell = { view, partition, slotIndex, status: 'loading' }
@@ -210,14 +211,12 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
     pushGridState()
   }
 
-  // Push nav state on every navigation event
   const nav = (): void => pushNavState(slotIndex, wc)
   wc.on('did-start-loading', nav)
   wc.on('did-stop-loading', nav)
   wc.on('did-finish-load', nav)
   wc.on('did-navigate', nav)
   wc.on('did-navigate-in-page', nav)
-
   wc.on('did-start-loading', () => pushStatus('loading'))
   wc.on('did-finish-load', () => pushStatus('live'))
   wc.on('did-fail-load', () => pushStatus('dead'))
@@ -239,32 +238,23 @@ ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_event, args: CellNavArgs): void => {
 ipcMain.handle(IPC.CELL_LOAD_URL, (_event, args: CellLoadUrlArgs): void => {
   const cell = activeCells.get(args.slotIndex)
   if (!cell) return
-  cell.view.webContents.loadURL(args.url).catch(() => { /* navigation error handled by did-fail-load */ })
+  cell.view.webContents.loadURL(args.url).catch(() => { /* handled by did-fail-load */ })
 })
 
 ipcMain.handle(IPC.CELL_RELOAD, async (_event, args: CellReloadArgs): Promise<void> => {
   const cell = activeCells.get(args.slotIndex)
   if (!cell) return
-
   const wc = cell.view.webContents
   const ses = wc.session
-
-  // §4: four refresh modes
   switch (args.mode) {
-    case 'normal':
-      wc.reload()
-      break
-    case 'hard':
-      wc.reloadIgnoringCache()
-      break
+    case 'normal':             wc.reload(); break
+    case 'hard':               wc.reloadIgnoringCache(); break
     case 'hard-clear-cookies':
       await ses.clearStorageData({ storages: ['cookies'] })
       wc.reloadIgnoringCache()
       break
     case 'clear-all':
-      await ses.clearStorageData({
-        storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'caches'],
-      })
+      await ses.clearStorageData({ storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'caches'] })
       wc.reloadIgnoringCache()
       break
   }
