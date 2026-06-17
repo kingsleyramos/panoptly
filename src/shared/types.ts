@@ -41,75 +41,45 @@ export interface SessionFile {
 
 // ── IPC payload types ──────────────────────────────────────────────────────
 
-export interface CellLaunchArgs {
-  slotIndex: number
-  proxyLine: string
-  url: string
-  /** If true, reuse the existing persist: session; default false = fresh in-memory session. */
-  reuseSession?: boolean
-}
-
+export interface CellLaunchArgs { slotIndex: number; proxyLine: string; url: string; reuseSession?: boolean }
 export interface CellLaunchResult { cellId: string }
-
 export interface CellStatusUpdatePayload { cellId: string; status: CellStatus }
-
 export interface CellNavArgs { slotIndex: number }
 export interface CellReloadArgs { slotIndex: number; mode: ReloadMode }
 export interface CellLoadUrlArgs { slotIndex: number; url: string }
+export interface CellCloseArgs { slotIndex: number }
 
 export interface CellNavStatePayload {
-  slotIndex: number
-  url: string
-  canGoBack: boolean
-  canGoForward: boolean
-  isLoading: boolean
+  slotIndex: number; url: string
+  canGoBack: boolean; canGoForward: boolean; isLoading: boolean
 }
 
 export interface CellProxyVerifiedPayload {
-  slotIndex: number
-  ip: string
-  geo: string
-  dead: boolean
+  slotIndex: number; ip: string; geo: string; dead: boolean
 }
-
-export interface CellCloseArgs { slotIndex: number }
 
 export interface GridSetSizeArgs { rows: number; cols: number }
 
-export interface CellInfo {
-  slotIndex: number
-  state: CellState
-  status: CellStatus
-}
+export interface CellInfo { slotIndex: number; state: CellState; status: CellStatus }
 
-export interface GridStatePayload {
-  rows: number
-  cols: number
-  gap: number
-  cells: CellInfo[]
-}
+export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }
 
 export interface PanelHeightArgs { panelHeight: number }
 export interface SetIpEchoUrlArgs { url: string }
 export interface VerifyCellArgs { slotIndex: number }
 
-/** Parked cell entry pushed to the renderer for the tray. */
 export interface ParkedCellInfo {
-  partition: string
-  originalSlotIndex: number
-  persistent: boolean
-  lastUrl?: string
+  partition: string; originalSlotIndex: number; persistent: boolean; lastUrl?: string
+}
+export interface ParkedTrayPayload { cells: ParkedCellInfo[] }
+export interface ParkedRemountArgs { partition: string; targetSlotIndex: number }
+export interface ParkedDestroyArgs { partition: string }
+
+/** Total CPU and RAM across all Electron processes, summed from app.getAppMetrics(). */
+export interface StatsPayload {
+  cpuPercent: number
+  ramMb: number
 }
 
-export interface ParkedTrayPayload {
-  cells: ParkedCellInfo[]
-}
-
-export interface ParkedRemountArgs {
-  partition: string
-  targetSlotIndex: number
-}
-
-export interface ParkedDestroyArgs {
-  partition: string
-}
+export interface SetMobileEmulationArgs { enabled: boolean }
+export interface MobileEmulationStatePayload { enabled: boolean }

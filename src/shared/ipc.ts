@@ -24,9 +24,17 @@ export const IPC = {
   PARKED_REMOUNT: 'parked:remount',
   PARKED_DESTROY: 'parked:destroy',
 
-  // Session file save/load (renderer -> main, invoke)
   SESSION_SAVE: 'session:save',
   SESSION_LOAD: 'session:load',
+
+  // Live resource stats push (main -> renderer, 2s interval)
+  STATS_UPDATE: 'stats:update',
+
+  // Mobile emulation (renderer -> main, invoke)
+  SET_MOBILE_EMULATION: 'mobile:set',
+
+  // Mobile emulation state push (main -> renderer)
+  MOBILE_EMULATION_STATE: 'mobile:state',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]
