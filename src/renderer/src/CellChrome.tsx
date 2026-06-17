@@ -135,6 +135,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
         <Tip content={muted ? 'Unmute this cell' : 'Mute this cell'}>
           <Button
             variant="ghost" size="iconXs"
+            aria-label={muted ? 'Unmute this cell' : 'Mute this cell'}
             className={muted ? 'text-amber-400 hover:text-amber-300' : ''}
             onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
           >
@@ -170,7 +171,8 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
 
         {/* Close */}
         <Tip content="Close cell">
-          <Button variant="ghost" size="iconXs" className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+          <Button variant="ghost" size="iconXs" aria-label="Close cell"
+            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             onClick={() => window.panoptly.cell.close(slotIndex)}>
             <X className="h-3 w-3" />
           </Button>
