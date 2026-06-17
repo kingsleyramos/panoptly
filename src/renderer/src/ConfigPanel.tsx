@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils'
 import { parseProxyLine } from '../../shared/proxyParser'
 import { useCellOverlay } from './hooks/useCellOverlay'
+import { getDisplayStatus, STATUS_COLOR } from './lib/cellStatus'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import type {
   CellStatus, CellInfo, CellNavStatePayload, CellProxyVerifiedPayload, ProxyConfig,
@@ -426,11 +427,24 @@ export default function ConfigPanel({
                       />
                     </TableCell>
 
-                    {/* Browser Status */}
+                    {/* Browser Status — uses same getDisplayStatus as the grid cell accent bar */}
                     <TableCell className="py-0">
-                      <Badge variant="outline" className={cn('text-[10px] h-4 px-1.5 border', STATUS_CLASS[browserStatusKey] ?? STATUS_CLASS.idle)}>
-                        {browserStatusKey}
-                      </Badge>
+                      {(() => {
+                        const ds = getDisplayStatus(status ?? undefined, verification, live)
+                        const color = STATUS_COLOR[ds]
+                        const label = ds === 'idle' ? 'live' : ds  // idle = live but unverified
+                        return (
+                          <div className="flex items-center gap-1.5">
+                            <div
+                              className={cn('w-1.5 h-1.5 rounded-full shrink-0', ds === 'loading' && 'status-pulse')}
+                              style={{ background: color }}
+                            />
+                            <span className="text-[10px] font-mono" style={{ color: ds === 'empty' ? undefined : color }}>
+                              {label}
+                            </span>
+                          </div>
+                        )
+                      })()}
                     </TableCell>
 
                     {/* Quick Actions */}
