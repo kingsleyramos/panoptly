@@ -1,4 +1,11 @@
-import React, {useState, useEffect, useRef, useCallback, useMemo} from 'react';
+import React, {
+    useState,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useCallback,
+    useMemo,
+} from 'react';
 import {toast} from 'sonner';
 import {
     ChevronDown,
@@ -14,7 +21,7 @@ import {
     VolumeX,
     RefreshCcw,
     Check,
-    Tag,
+    MoreHorizontal,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -55,13 +62,13 @@ import {
     getProxyErrorLabel,
     getProxyErrorMessage,
 } from './lib/proxyErrorMessages';
-import {DEFAULT_IP_ECHO_URL} from '../../shared/constants';
 import type {
     CellStatus,
     CellInfo,
     CellNavStatePayload,
     CellProxyVerifiedPayload,
     ProxyConfig,
+    ReloadMode,
 } from '../../shared/types';
 
 export interface RowEntry {
@@ -81,10 +88,15 @@ interface Props {
     onHoverSlot: (slot: number | null) => void;
     onApply: (rows: RowEntry[]) => void;
     onCloseCell: (slotIndex: number) => void;
+    showProxyLabels: boolean;
 }
 
 type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
 type SortDir = 'asc' | 'desc';
+
+const TOOLBAR_TRIGGER_CLASS =
+    'h-7 rounded-md border-border/60 bg-background/70 px-3 text-[12px] font-medium text-foreground shadow-none hover:border-border hover:bg-accent/80';
+const TOOLBAR_CHEVRON_CLASS = 'h-3.5 w-3.5 opacity-60';
 
 // ── Numbered textarea ──────────────────────────────────────────────────────
 
@@ -110,7 +122,7 @@ function NumberedTextarea({
     };
 
     return (
-        <div className='flex flex-1 overflow-hidden rounded-md border border-border text-xs font-mono'>
+        <div className='flex flex-1 overflow-hidden rounded-md border border-border text-[11px] font-mono'>
             <div
                 ref={numbersRef}
                 className='shrink-0 select-none overflow-hidden bg-muted/40 px-2 pt-2 text-right text-muted-foreground/50'
@@ -126,7 +138,7 @@ function NumberedTextarea({
                 onChange={(e) => onChange(e.target.value)}
                 onScroll={syncScroll}
                 placeholder={placeholder}
-                className='flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-xs font-mono focus-visible:ring-0 overflow-x-auto'
+                className='flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-[11px] font-mono focus-visible:ring-0 overflow-x-auto'
                 wrap='off' /* prevent line-wrapping — each line is one entry */
                 style={{lineHeight: '18px'}}
             />
@@ -158,6 +170,7 @@ export default function ConfigPanel({
     onHoverSlot,
     onApply,
     onCloseCell,
+    showProxyLabels,
 }: Props): JSX.Element {
     const [proxyValues, setProxyValues] = useState<string[]>([]);
     const [labelValues, setLabelValues] = useState<string[]>([]); // per-slot proxy nicknames
@@ -169,8 +182,6 @@ export default function ConfigPanel({
     );
     const [importProxyText, setImportProxyText] = useState('');
     const [importUrlText, setImportUrlText] = useState('');
-    const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL);
-
     const [sortCol, setSortCol] = useState<SortCol>('#');
     const [sortDir, setSortDir] = useState<SortDir>('asc');
     const [filterProxyStatus, setFilterProxyStatus] = useState<string[]>([]);
@@ -179,8 +190,9 @@ export default function ConfigPanel({
     );
     const [filterUrl, setFilterUrl] = useState<string[]>([]);
     const [filterGeo, setFilterGeo] = useState<string[]>([]);
-    const [showProxyLabels, setShowProxyLabels] = useState(false);
-
+    const [compactBatchActions, setCompactBatchActions] = useState(false);
+    const toolbarRef = useRef<HTMLDivElement>(null);
+    const expandedToolbarWidthRef = useRef(0);
     useEffect(() => {
         const grow = (arr: string[]): string[] => {
             const n = [...arr];
@@ -191,6 +203,32 @@ export default function ConfigPanel({
         setLabelValues((prev) => grow(prev));
         setUrlValues((prev) => grow(prev));
     }, [totalSlots]);
+
+    useLayoutEffect(() => {
+        const toolbar = toolbarRef.current;
+        if (!toolbar) return;
+
+        const measure = (): void => {
+            const needsCompact = toolbar.scrollWidth > toolbar.clientWidth + 1;
+
+            if (!compactBatchActions) {
+                expandedToolbarWidthRef.current = Math.max(
+                    expandedToolbarWidthRef.current,
+                    toolbar.scrollWidth,
+                );
+                if (needsCompact) setCompactBatchActions(true);
+                return;
+            }
+
+            if (toolbar.clientWidth >= expandedToolbarWidthRef.current)
+                setCompactBatchActions(false);
+        };
+
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(toolbar);
+        return () => observer.disconnect();
+    }, [compactBatchActions, totalSlots, showProxyLabels]);
 
     // Keep import textareas in sync with table values so they always reflect current state.
     // The onOpen callback already loads values on popover open, but this covers cases
@@ -274,7 +312,6 @@ export default function ConfigPanel({
     const overlayUrl = useCellOverlay(() =>
         setImportUrlText(urlValues.join('\n')),
     );
-    const overlayEcho = useCellOverlay();
     const overlayFilterProxy = useCellOverlay();
     const overlayFilterBrowser = useCellOverlay();
     const overlayFilterUrl = useCellOverlay();
@@ -376,11 +413,6 @@ export default function ConfigPanel({
         });
     };
 
-    const handleIpEchoChange = (val: string): void => {
-        setIpEchoUrl(val);
-        window.panoptly.settings.setIpEchoUrl(val);
-    };
-
     const toggleSort = (col: SortCol): void => {
         if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
         else {
@@ -400,17 +432,21 @@ export default function ConfigPanel({
                 const status = live ? (slotStatuses.get(i) ?? 'idle') : null;
                 const currentUrl = live ? (navStates.get(i)?.url ?? '') : '';
                 const rawProxy = proxyValues[i] || cell?.proxy?.raw || '';
+                const hasProxy = rawProxy.trim().length > 0;
                 const label = labelValues[i] ?? '';
-                const parsedProxy = rawProxy ? parseProxyLine(rawProxy) : null;
-                const verification = live ? proxyVerified.get(i) : undefined;
+                const parsedProxy = hasProxy ? parseProxyLine(rawProxy) : null;
+                const verification =
+                    live && hasProxy ? proxyVerified.get(i) : undefined;
                 const displayUrl = urlValues[i] || currentUrl;
-                const proxyStatusKey = verification
-                    ? verification.dead
-                        ? 'unreachable'
-                        : 'verified'
-                    : live
-                      ? 'checking'
-                      : 'none';
+                const proxyStatusKey = !hasProxy
+                    ? 'none'
+                    : verification
+                      ? verification.dead
+                          ? 'unreachable'
+                          : 'verified'
+                      : live
+                        ? 'checking'
+                        : 'none';
                 const geoKey =
                     verification && !verification.dead
                         ? verification.geo || '—'
@@ -423,6 +459,7 @@ export default function ConfigPanel({
                     status,
                     currentUrl,
                     rawProxy,
+                    hasProxy,
                     label,
                     parsedProxy,
                     verification,
@@ -507,13 +544,50 @@ export default function ConfigPanel({
     const invalidCount = proxyValues.filter(
         (l) => l && !parseProxyLine(l).valid,
     ).length;
+    const anyMuted = allRows.some((r) => r.live && r.muted);
+
+    const handleMuteAllToggle = (): void => {
+        if (anyMuted) {
+            window.panoptly.unmuteAll();
+            toast('All cells unmuted');
+        } else {
+            window.panoptly.muteAll();
+            toast('All cells muted');
+        }
+    };
+
+    const handleVerifyAll = (): void => {
+        const n = allRows.filter((r) => r.live).length;
+        if (n === 0) {
+            toast.error('No live cells to verify');
+            return;
+        }
+        window.panoptly.verifyAll();
+        toast.loading(`Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}...`, {
+            duration: 14000,
+            description: 'Results will update in the table as they arrive',
+        });
+    };
+
+    const handleReloadAll = (mode: ReloadMode, label: string): void => {
+        const n = allRows.filter((r) => r.live).length;
+        if (n === 0) {
+            toast.error('No live cells to reload');
+            return;
+        }
+        window.panoptly.reloadAll(mode);
+        toast(
+            `Reloading ${n} cell${n !== 1 ? 's' : ''} - ${label.toLowerCase()}`,
+        );
+    };
 
     return (
         <TooltipProvider delayDuration={400}>
             <div className='flex h-full flex-col bg-card border-b border-border/70 overflow-hidden'>
                 {/* ── Single combined toolbar + filter row ─────────────── */}
                 <div
-                    className='flex items-center gap-2 px-3.5 py-2 shrink-0 border-b border-border/60'
+                    ref={toolbarRef}
+                    className='config-panel-toolbar flex items-center gap-2 px-3.5 py-2 shrink-0 border-b border-border/60'
                     style={{
                         backdropFilter: 'blur(12px)',
                         background: 'hsl(0 0% 11% / 0.92)',
@@ -522,8 +596,15 @@ export default function ConfigPanel({
                     {/* Import Proxies */}
                     <Popover onOpenChange={overlayProxy}>
                         <PopoverTrigger asChild>
-                            <Button variant='outline' size='xs'>
-                                Proxies <ChevronDown className='h-3 w-3' />
+                            <Button
+                                variant='outline'
+                                size='xs'
+                                className={TOOLBAR_TRIGGER_CLASS}
+                            >
+                                Proxies{' '}
+                                <ChevronDown
+                                    className={TOOLBAR_CHEVRON_CLASS}
+                                />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className='w-[600px] p-3' align='start'>
@@ -558,8 +639,15 @@ export default function ConfigPanel({
                     {/* Import URLs */}
                     <Popover onOpenChange={overlayUrl}>
                         <PopoverTrigger asChild>
-                            <Button variant='outline' size='xs'>
-                                URLs <ChevronDown className='h-3 w-3' />
+                            <Button
+                                variant='outline'
+                                size='xs'
+                                className={TOOLBAR_TRIGGER_CLASS}
+                            >
+                                URLs{' '}
+                                <ChevronDown
+                                    className={TOOLBAR_CHEVRON_CLASS}
+                                />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className='w-[600px] p-3' align='start'>
@@ -594,22 +682,23 @@ export default function ConfigPanel({
                     <Separator orientation='vertical' className='h-5 mx-0.5' />
 
                     {/* Filters */}
-                    <span className='text-[11px] text-muted-foreground/60 shrink-0'>
+                    <span className='text-[13px] text-muted-foreground shrink-0'>
                         Filter:
                     </span>
+                    <MultiFilterDropdown
+                        values={filterGeo}
+                        options={uniqueGeos}
+                        onChange={setFilterGeo}
+                        placeholder='IP/GEO'
+                        maxLen={24}
+                        onOpenChange={overlayFilterGeo}
+                    />
                     <MultiFilterDropdown
                         values={filterProxyStatus}
                         options={uniqueProxyStatuses}
                         onChange={setFilterProxyStatus}
                         placeholder='Proxy Status'
                         onOpenChange={overlayFilterProxy}
-                    />
-                    <MultiFilterDropdown
-                        values={filterBrowserStatus}
-                        options={uniqueBrowserStatuses}
-                        onChange={setFilterBrowserStatus}
-                        placeholder='Browser'
-                        onOpenChange={overlayFilterBrowser}
                     />
                     <MultiFilterDropdown
                         values={filterUrl}
@@ -620,12 +709,11 @@ export default function ConfigPanel({
                         onOpenChange={overlayFilterUrl}
                     />
                     <MultiFilterDropdown
-                        values={filterGeo}
-                        options={uniqueGeos}
-                        onChange={setFilterGeo}
-                        placeholder='Country'
-                        maxLen={24}
-                        onOpenChange={overlayFilterGeo}
+                        values={filterBrowserStatus}
+                        options={uniqueBrowserStatuses}
+                        onChange={setFilterBrowserStatus}
+                        placeholder='Browser'
+                        onOpenChange={overlayFilterBrowser}
                     />
                     {(filterProxyStatus.length > 0 ||
                         filterBrowserStatus.length > 0 ||
@@ -643,26 +731,6 @@ export default function ConfigPanel({
                             clear
                         </button>
                     )}
-
-                    <Separator orientation='vertical' className='h-5 mx-0.5' />
-
-                    {/* Proxy label column toggle */}
-                    <button
-                        onClick={() => setShowProxyLabels((p) => !p)}
-                        title={
-                            showProxyLabels
-                                ? 'Hide proxy nickname field'
-                                : 'Show proxy nickname field'
-                        }
-                        className={cn(
-                            'flex items-center gap-1.5 text-[11px] rounded px-2 py-1 border border-border/50 transition-colors shrink-0',
-                            showProxyLabels
-                                ? 'text-amber-400 border-amber-500/40 bg-amber-500/8'
-                                : 'text-muted-foreground/50 hover:text-foreground hover:border-border',
-                        )}
-                    >
-                        <Tag className='h-3 w-3' /> Proxy Labels
-                    </button>
 
                     <div className='flex-1' />
 
@@ -694,160 +762,270 @@ export default function ConfigPanel({
                     <Separator orientation='vertical' className='h-5 mx-0.5' />
 
                     {/* Mute All / Unmute All — toggle based on current state */}
-                    {(() => {
-                        const anyMuted = allRows.some((r) => r.live && r.muted);
-                        return (
-                            <Button
-                                size='xs'
-                                variant='outline'
-                                className='shrink-0 gap-1'
-                                disabled={liveCellCount === 0}
-                                title={
-                                    liveCellCount === 0
-                                        ? 'No live cells'
-                                        : anyMuted
-                                          ? 'Unmute all cells'
-                                          : 'Mute all cells'
-                                }
-                                onClick={() => {
-                                    if (anyMuted) {
-                                        window.panoptly.unmuteAll();
-                                        toast('All cells unmuted');
-                                    } else {
-                                        window.panoptly.muteAll();
-                                        toast('All cells muted');
+                    {compactBatchActions && (
+                        <DropdownMenu onOpenChange={overlayReloadAll}>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    size='xs'
+                                    variant='outline'
+                                    className={cn(
+                                        'config-batch-actions-menu shrink-0',
+                                        TOOLBAR_TRIGGER_CLASS,
+                                    )}
+                                    disabled={liveCellCount === 0}
+                                    title={
+                                        liveCellCount === 0
+                                            ? 'No live cells'
+                                            : 'Cell actions'
                                     }
-                                }}
+                                >
+                                    <MoreHorizontal className='h-3.5 w-3.5' />{' '}
+                                    Actions
+                                    <ChevronDown
+                                        className={TOOLBAR_CHEVRON_CLASS}
+                                    />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align='end'
+                                className='w-56 text-xs'
                             >
-                                {anyMuted ? (
-                                    <>
-                                        <Volume2 className='h-3 w-3' /> Unmute
-                                        All
-                                    </>
-                                ) : (
-                                    <>
-                                        <VolumeX className='h-3 w-3' /> Mute All
-                                    </>
-                                )}
-                            </Button>
-                        );
-                    })()}
-
-                    {/* Verify All */}
-                    <Button
-                        size='xs'
-                        variant='outline'
-                        className='shrink-0 gap-1'
-                        disabled={liveCellCount === 0}
-                        title={
-                            liveCellCount === 0
-                                ? 'No live cells to verify'
-                                : 'Re-verify proxy exit IP for every live cell'
-                        }
-                        onClick={() => {
-                            const n = allRows.filter((r) => r.live).length;
-                            if (n === 0) {
-                                toast.error('No live cells to verify');
-                                return;
-                            }
-                            window.panoptly.verifyAll();
-                            toast.loading(
-                                `Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`,
-                                {
-                                    duration: 14000, // IP echo timeout is 12s, give a little extra
-                                    description:
-                                        'Results will update in the table as they arrive',
-                                },
-                            );
-                        }}
-                    >
-                        <ShieldCheck className='h-3 w-3' /> Verify All
-                    </Button>
-
-                    {/* Reload All */}
-                    <DropdownMenu onOpenChange={overlayReloadAll}>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                size='xs'
-                                variant='outline'
-                                className='shrink-0 gap-1'
-                                disabled={liveCellCount === 0}
-                                title={
-                                    liveCellCount === 0
-                                        ? 'No live cells to reload'
-                                        : 'Reload all live cells'
-                                }
-                            >
-                                <RotateCcw className='h-3 w-3' /> Reload All{' '}
-                                <ChevronDown className='h-2.5 w-2.5' />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align='end'
-                            className='w-56 text-xs'
-                        >
-                            {(
-                                [
-                                    ['normal', 'Reload'],
-                                    ['hard', 'Hard reload (ignore cache)'],
+                                <DropdownMenuItem onClick={handleMuteAllToggle}>
+                                    {anyMuted ? (
+                                        <Volume2 className='h-3.5 w-3.5' />
+                                    ) : (
+                                        <VolumeX className='h-3.5 w-3.5' />
+                                    )}
+                                    {anyMuted ? 'Unmute All' : 'Mute All'}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleVerifyAll}>
+                                    <ShieldCheck className='h-3.5 w-3.5' />{' '}
+                                    Verify All
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                {(
                                     [
-                                        'hard-clear-cookies',
-                                        'Hard reload + clear cookies',
-                                    ],
-                                    ['clear-all', 'Clear all & reload'],
-                                ] as const
-                            ).map(([mode, label]) => (
-                                <DropdownMenuItem
-                                    key={mode}
-                                    onClick={() => {
-                                        const n = allRows.filter(
-                                            (r) => r.live,
-                                        ).length;
-                                        if (n === 0) {
-                                            toast.error(
-                                                'No live cells to reload',
-                                            );
-                                            return;
+                                        ['normal', 'Reload'],
+                                        ['hard', 'Hard reload (ignore cache)'],
+                                        [
+                                            'hard-clear-cookies',
+                                            'Hard reload + clear cookies',
+                                        ],
+                                        ['clear-all', 'Clear all & reload'],
+                                    ] as const
+                                ).map(([mode, label]) => (
+                                    <DropdownMenuItem
+                                        key={mode}
+                                        onClick={() =>
+                                            handleReloadAll(mode, label)
                                         }
-                                        window.panoptly.reloadAll(mode);
-                                        toast(
-                                            `Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`,
-                                        );
+                                    >
+                                        <RotateCcw className='h-3.5 w-3.5' />
+                                        {label}
+                                    </DropdownMenuItem>
+                                ))}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    className={cn(
+                                        closeAllConfirm &&
+                                            'text-destructive focus:text-destructive',
+                                    )}
+                                    onClick={handleCloseAll}
+                                >
+                                    {closeAllConfirm ? (
+                                        <AlertTriangle className='h-3.5 w-3.5' />
+                                    ) : (
+                                        <X className='h-3.5 w-3.5' />
+                                    )}
+                                    {closeAllConfirm
+                                        ? 'Confirm Close'
+                                        : 'Close All'}
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+
+                    {!compactBatchActions &&
+                        (() => {
+                            const anyMuted = allRows.some(
+                                (r) => r.live && r.muted,
+                            );
+                            return (
+                                <Button
+                                    size='xs'
+                                    variant='outline'
+                                    className={cn(
+                                        'config-batch-action-control shrink-0',
+                                        TOOLBAR_TRIGGER_CLASS,
+                                    )}
+                                    disabled={liveCellCount === 0}
+                                    title={
+                                        liveCellCount === 0
+                                            ? 'No live cells'
+                                            : anyMuted
+                                              ? 'Unmute all cells'
+                                              : 'Mute all cells'
+                                    }
+                                    onClick={() => {
+                                        if (anyMuted) {
+                                            window.panoptly.unmuteAll();
+                                            toast('All cells unmuted');
+                                        } else {
+                                            window.panoptly.muteAll();
+                                            toast('All cells muted');
+                                        }
                                     }}
                                 >
-                                    {label}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                                    {anyMuted ? (
+                                        <>
+                                            <Volume2 className='h-3.5 w-3.5' />{' '}
+                                            Unmute All
+                                        </>
+                                    ) : (
+                                        <>
+                                            <VolumeX className='h-3.5 w-3.5' />{' '}
+                                            Mute All
+                                        </>
+                                    )}
+                                </Button>
+                            );
+                        })()}
+
+                    {/* Verify All */}
+                    {!compactBatchActions && (
+                        <Button
+                            size='xs'
+                            variant='outline'
+                            className={cn(
+                                'config-batch-action-control shrink-0',
+                                TOOLBAR_TRIGGER_CLASS,
+                            )}
+                            disabled={liveCellCount === 0}
+                            title={
+                                liveCellCount === 0
+                                    ? 'No live cells to verify'
+                                    : 'Re-verify proxy exit IP for every live cell'
+                            }
+                            onClick={() => {
+                                const n = allRows.filter((r) => r.live).length;
+                                if (n === 0) {
+                                    toast.error('No live cells to verify');
+                                    return;
+                                }
+                                window.panoptly.verifyAll();
+                                toast.loading(
+                                    `Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`,
+                                    {
+                                        duration: 14000, // IP echo timeout is 12s, give a little extra
+                                        description:
+                                            'Results will update in the table as they arrive',
+                                    },
+                                );
+                            }}
+                        >
+                            <ShieldCheck className='h-3.5 w-3.5' /> Verify All
+                        </Button>
+                    )}
+
+                    {/* Reload All */}
+                    {!compactBatchActions && (
+                        <DropdownMenu onOpenChange={overlayReloadAll}>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    size='xs'
+                                    variant='outline'
+                                    className={cn(
+                                        'config-batch-action-control shrink-0',
+                                        TOOLBAR_TRIGGER_CLASS,
+                                    )}
+                                    disabled={liveCellCount === 0}
+                                    title={
+                                        liveCellCount === 0
+                                            ? 'No live cells to reload'
+                                            : 'Reload all live cells'
+                                    }
+                                >
+                                    <RotateCcw className='h-3.5 w-3.5' /> Reload
+                                    All{' '}
+                                    <ChevronDown
+                                        className={TOOLBAR_CHEVRON_CLASS}
+                                    />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align='end'
+                                className='w-56 text-xs'
+                            >
+                                {(
+                                    [
+                                        ['normal', 'Reload'],
+                                        ['hard', 'Hard reload (ignore cache)'],
+                                        [
+                                            'hard-clear-cookies',
+                                            'Hard reload + clear cookies',
+                                        ],
+                                        ['clear-all', 'Clear all & reload'],
+                                    ] as const
+                                ).map(([mode, label]) => (
+                                    <DropdownMenuItem
+                                        key={mode}
+                                        onClick={() => {
+                                            const n = allRows.filter(
+                                                (r) => r.live,
+                                            ).length;
+                                            if (n === 0) {
+                                                toast.error(
+                                                    'No live cells to reload',
+                                                );
+                                                return;
+                                            }
+                                            window.panoptly.reloadAll(mode);
+                                            toast(
+                                                `Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`,
+                                            );
+                                        }}
+                                    >
+                                        {label}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
 
                     {/* Close All — two-click confirmation, disabled when nothing is running */}
-                    <Button
-                        size='xs'
-                        variant={closeAllConfirm ? 'destructive' : 'outline'}
-                        className='shrink-0 gap-1'
-                        disabled={liveCellCount === 0}
-                        title={
-                            liveCellCount === 0
-                                ? 'No live cells to close'
-                                : closeAllConfirm
-                                  ? 'Click again to confirm — closes ALL cells'
-                                  : 'Close all live cells'
-                        }
-                        onClick={handleCloseAll}
-                        onBlur={() => setCloseAllConfirm(false)}
-                    >
-                        {closeAllConfirm ? (
-                            <>
-                                <AlertTriangle className='h-3 w-3' /> Confirm
-                                Close
-                            </>
-                        ) : (
-                            <>
-                                <X className='h-3 w-3' /> Close All
-                            </>
-                        )}
-                    </Button>
+                    {!compactBatchActions && (
+                        <Button
+                            size='xs'
+                            variant={
+                                closeAllConfirm ? 'destructive' : 'outline'
+                            }
+                            className={cn(
+                                'config-batch-action-control shrink-0',
+                                TOOLBAR_TRIGGER_CLASS,
+                            )}
+                            disabled={liveCellCount === 0}
+                            title={
+                                liveCellCount === 0
+                                    ? 'No live cells to close'
+                                    : closeAllConfirm
+                                      ? 'Click again to confirm — closes ALL cells'
+                                      : 'Close all live cells'
+                            }
+                            onClick={handleCloseAll}
+                            onBlur={() => setCloseAllConfirm(false)}
+                        >
+                            {closeAllConfirm ? (
+                                <>
+                                    <AlertTriangle className='h-3.5 w-3.5' />{' '}
+                                    Confirm Close
+                                </>
+                            ) : (
+                                <>
+                                    <X className='h-3.5 w-3.5' /> Close All
+                                </>
+                            )}
+                        </Button>
+                    )}
 
                     <Separator orientation='vertical' className='h-4 mx-0.5' />
 
@@ -857,11 +1035,16 @@ export default function ConfigPanel({
                             <Button
                                 size='xs'
                                 variant='outline'
-                                className='shrink-0 gap-1'
+                                className={cn(
+                                    'shrink-0',
+                                    TOOLBAR_TRIGGER_CLASS,
+                                )}
                                 title='Export results to file or clipboard'
                             >
-                                <Download className='h-3 w-3' /> Export{' '}
-                                <ChevronDown className='h-2.5 w-2.5' />
+                                <Download className='h-3.5 w-3.5' /> Export{' '}
+                                <ChevronDown
+                                    className={TOOLBAR_CHEVRON_CLASS}
+                                />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent
@@ -1052,6 +1235,7 @@ export default function ConfigPanel({
                                     muted,
                                     status,
                                     rawProxy,
+                                    hasProxy,
                                     label,
                                     parsedProxy,
                                     verification,
@@ -1074,16 +1258,19 @@ export default function ConfigPanel({
                                                   .filter(Boolean)
                                                   .join('  ')
                                             : '—';
-                                    const proxyStatusLabel = v
-                                        ? v.dead
-                                            ? getProxyErrorLabel(v)
-                                            : 'Verified' // specific label e.g. "Auth failed"
-                                        : live
-                                          ? 'Checking…'
-                                          : '—';
-                                    const failTooltip = v?.dead
-                                        ? getProxyErrorMessage(v)
-                                        : undefined;
+                                    const proxyStatusLabel = !hasProxy
+                                        ? 'No proxy'
+                                        : v
+                                          ? v.dead
+                                              ? getProxyErrorLabel(v)
+                                              : 'Verified' // specific label e.g. "Auth failed"
+                                          : live
+                                            ? 'Checking…'
+                                            : '—';
+                                    const failTooltip =
+                                        hasProxy && v?.dead
+                                            ? getProxyErrorMessage(v)
+                                            : undefined;
                                     const isHovered = hoveredSlot === i;
 
                                     return (
@@ -1094,7 +1281,7 @@ export default function ConfigPanel({
                                                 onHoverSlot(null)
                                             }
                                             className={cn(
-                                                 'text-[13px] h-10',
+                                                'text-[13px] h-10',
                                                 isHovered &&
                                                     'bg-amber-400/15 outline outline-1 outline-amber-400/40',
                                             )}
@@ -1126,7 +1313,7 @@ export default function ConfigPanel({
                                                             }
                                                             placeholder='Nickname…'
                                                             title='Optional label for this proxy — shown in the cell grid'
-                                                            className='h-5 text-[11px] px-2 border-border/30 bg-input/20 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/40 italic text-amber-400/80 placeholder:text-muted-foreground/40 placeholder:not-italic'
+                                                            className='h-5 text-[10px] px-2 border-border/30 bg-input/20 hover:border-amber-500/30 focus:border-amber-500/60 focus:bg-input/40 italic text-amber-400/80 placeholder:text-muted-foreground/40 placeholder:not-italic'
                                                         />
                                                     )}
                                                     {/* Proxy line */}
@@ -1163,7 +1350,7 @@ export default function ConfigPanel({
                                                                 }
                                                                 placeholder='host:port…'
                                                                 className={cn(
-                                                                    'h-5 text-[11px] font-mono px-2 border-border/40 bg-input/30 hover:border-border/80 focus-visible:ring-0 focus:border-border/70 focus:bg-input/40',
+                                                                    'h-6 text-[10px] font-mono px-2 border-border/40 bg-input/30 hover:border-border/80 focus-visible:ring-0 focus:border-primary/60 focus:bg-input/40',
                                                                     parsedProxy &&
                                                                         !proxyValid &&
                                                                         'text-destructive',
@@ -1208,9 +1395,9 @@ export default function ConfigPanel({
                                                                     )
                                                             }
                                                             className={cn(
-                                                                'truncate block font-mono text-xs text-blue-300/80 w-full text-left',
+                                                                'truncate block font-mono text-xs text-muted-foreground w-full text-left',
                                                                 v && !v.dead
-                                                                    ? 'cursor-pointer hover:text-blue-300'
+                                                                    ? 'cursor-pointer hover:text-primary'
                                                                     : 'cursor-default',
                                                             )}
                                                         >
@@ -1237,19 +1424,21 @@ export default function ConfigPanel({
                                                             <span
                                                                 className={cn(
                                                                     'text-xs font-semibold cursor-default',
-                                                                    v?.dead
+                                                                    hasProxy &&
+                                                                        v?.dead
                                                                         ? 'text-destructive'
-                                                                        : v
+                                                                        : hasProxy &&
+                                                                            v
                                                                           ? 'text-[hsl(var(--success))]'
-                                                                          : live
+                                                                          : hasProxy &&
+                                                                              live
                                                                             ? 'text-[hsl(var(--warning))]'
-                                                                            : 'text-muted-foreground/40',
+                                                                            : 'text-muted-foreground/50',
                                                                 )}
                                                             >
-                                                                {proxyStatusLabel !==
-                                                                '—'
-                                                                    ? `● ${proxyStatusLabel}`
-                                                                    : '—'}
+                                                                {
+                                                                    proxyStatusLabel
+                                                                }
                                                             </span>
                                                         </TooltipTrigger>
                                                         {failTooltip && (
@@ -1363,8 +1552,7 @@ export default function ConfigPanel({
                                                             : 'Press Enter to store URL'
                                                     }
                                                     className={cn(
-                                                        'h-6 text-[12px] px-2 border-border/40 bg-input/30 hover:border-border/80 focus-visible:ring-0 focus:border-border/70 focus:bg-input/50',
-                                                        live && 'text-blue-300',
+                                                        'h-6 text-[10px] font-mono px-2 border-border/40 bg-input/30 text-foreground hover:border-border/80 focus-visible:ring-0 focus:border-primary/60 focus:bg-input/50',
                                                     )}
                                                 />
                                             </TableCell>
@@ -1593,13 +1781,14 @@ function MultiFilterDropdown({
             <DropdownMenuTrigger asChild>
                 <button
                     className={cn(
-                        'flex items-center gap-1 text-[12px] rounded border border-border bg-input/70 px-2 py-1 outline-none cursor-pointer transition-colors',
+                        'flex items-center whitespace-nowrap outline-none cursor-pointer transition-colors',
+                        TOOLBAR_TRIGGER_CLASS,
                         active &&
                             'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50',
                     )}
                 >
                     {label}
-                    <ChevronDown className='h-3 w-3 opacity-50' />
+                    <ChevronDown className={TOOLBAR_CHEVRON_CLASS} />
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

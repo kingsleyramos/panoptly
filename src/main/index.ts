@@ -260,11 +260,12 @@ function pushParkedTray(): void {
 }
 
 function pushNavState(slotIndex: number, wc: WebContents): void {
+    const history = wc.navigationHistory;
     mainWindow?.webContents.send(IPC.CELL_NAV_STATE, {
         slotIndex,
         url: wc.getURL(),
-        canGoBack: wc.canGoBack(),
-        canGoForward: wc.canGoForward(),
+        canGoBack: history.canGoBack(),
+        canGoForward: history.canGoForward(),
         isLoading: wc.isLoading(),
     } as CellNavStatePayload);
 }
@@ -801,13 +802,7 @@ function createWindow(): void {
                     label: 'Settings…',
                     accelerator: 'CmdOrCtrl+,',
                     click: () => {
-                        dialog.showMessageBox(mainWindow!, {
-                            type: 'info',
-                            title: 'Settings',
-                            message: 'IP Echo URL',
-                            detail: `Current: ${ipEchoUrl}\n\nThe IP Echo URL is fetched through each cell's proxy to verify its exit IP. It must return JSON with an "ip" field.\n\nDefault: https://ipapi.co/json/\n\nTo change: edit the value in the Config panel (☰ button) or type it here.`,
-                            buttons: ['OK'],
-                        });
+                        mainWindow?.webContents.send(IPC.OPEN_SETTINGS);
                     },
                 },
             ],
@@ -902,6 +897,13 @@ function createWindow(): void {
         {
             label: 'View',
             submenu: [
+                {
+                    label: 'Proxy Labels',
+                    click: () => {
+                        mainWindow?.webContents.send(IPC.TOGGLE_PROXY_LABELS);
+                    },
+                },
+                {type: 'separator'},
                 {role: 'resetZoom'},
                 {role: 'zoomIn'},
                 {role: 'zoomOut'},
@@ -1380,10 +1382,14 @@ ipcMain.handle(
 );
 
 ipcMain.handle(IPC.CELL_NAVIGATE_BACK, (_e, a: CellNavArgs): void => {
-    activeCells.get(a.slotIndex)?.view.webContents.goBack();
+    const history = activeCells.get(a.slotIndex)?.view.webContents
+        .navigationHistory;
+    if (history?.canGoBack()) history.goBack();
 });
 ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_e, a: CellNavArgs): void => {
-    activeCells.get(a.slotIndex)?.view.webContents.goForward();
+    const history = activeCells.get(a.slotIndex)?.view.webContents
+        .navigationHistory;
+    if (history?.canGoForward()) history.goForward();
 });
 ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
     activeCells

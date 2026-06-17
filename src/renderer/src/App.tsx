@@ -41,6 +41,7 @@ import {
     GRID_DRAG_HANDLE_HEIGHT,
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
+    DEFAULT_IP_ECHO_URL,
 } from '../../shared/constants';
 import {cn} from '@/lib/utils';
 import {useCellOverlay} from './hooks/useCellOverlay';
@@ -108,6 +109,10 @@ export default function App(): JSX.Element {
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
+    const [showProxyLabels, setShowProxyLabels] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsIpEchoUrl, setSettingsIpEchoUrl] =
+        useState(DEFAULT_IP_ECHO_URL);
     const overlayPresets = useCellOverlay();
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
@@ -133,6 +138,27 @@ export default function App(): JSX.Element {
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
         [],
     );
+
+    useEffect(
+        () => window.panoptly.on.showSettings(() => setSettingsOpen(true)),
+        [],
+    );
+
+    useEffect(
+        () =>
+            window.panoptly.on.toggleProxyLabels(() =>
+                setShowProxyLabels((show) => !show),
+            ),
+        [],
+    );
+
+    useEffect(() => {
+        if (!settingsOpen) return;
+        window.panoptly.hideCells();
+        return () => {
+            window.panoptly.showCells();
+        };
+    }, [settingsOpen]);
 
     useEffect(() => {
         window.panoptly.getGridState().then((d) => {
@@ -333,6 +359,13 @@ export default function App(): JSX.Element {
     const toggleMobile = useCallback((): void => {
         window.panoptly.settings.setMobileEmulation(!mobileEmulation);
     }, [mobileEmulation]);
+
+    const saveSettings = useCallback((): void => {
+        const next = settingsIpEchoUrl.trim() || DEFAULT_IP_ECHO_URL;
+        setSettingsIpEchoUrl(next);
+        window.panoptly.settings.setIpEchoUrl(next);
+        setSettingsOpen(false);
+    }, [settingsIpEchoUrl]);
 
     const toggleChromeVisible = useCallback((): void => {
         const next = !chromeVisible;
@@ -597,7 +630,7 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-7 w-12 text-[13px] text-center px-1.5 focus-visible:ring-0'
+                            className='h-7 w-12 text-[12px] text-center px-1.5 focus-visible:ring-0'
                         />
 
                         <Tip content='Grid columns — press Enter to apply'>
@@ -615,7 +648,7 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-7 w-12 text-[13px] text-center px-1.5 focus-visible:ring-0'
+                            className='h-7 w-12 text-[12px] text-center px-1.5 focus-visible:ring-0'
                         />
 
                         <Popover onOpenChange={overlayPresets}>
@@ -676,7 +709,7 @@ export default function App(): JSX.Element {
                                                                 );
                                                             }}
                                                             className={cn(
-                                                                 'flex flex-col items-center justify-center rounded-md border py-2.5 px-1.5 text-center cursor-pointer',
+                                                                'flex flex-col items-center justify-center rounded-md border py-2.5 px-1.5 text-center cursor-pointer',
                                                                 isActive
                                                                     ? 'border-primary bg-primary/10 text-primary'
                                                                     : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
@@ -734,7 +767,7 @@ export default function App(): JSX.Element {
                                     <LayoutGrid className='h-3 w-3' />
                                 )}
                                 {!panelOpen && (
-                                     <span className='text-[12px]'>Config</span>
+                                    <span className='text-[12px]'>Config</span>
                                 )}
                             </Button>
                         </Tip>
@@ -750,7 +783,7 @@ export default function App(): JSX.Element {
                                 placeholder='proxy (user:pass@host:port)'
                                 value={proxyLine}
                                 onChange={(e) => setProxyLine(e.target.value)}
-                                className='h-6 flex-1 min-w-0 text-[13px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
+                                className='h-6 font-mono flex-1 min-w-0 text-[12px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
                             />
                             <div className='w-px h-4 bg-border/70 shrink-0' />
                             <Input
@@ -760,7 +793,7 @@ export default function App(): JSX.Element {
                                 onKeyDown={(e) =>
                                     e.key === 'Enter' && quickLaunch()
                                 }
-                                className='h-6 flex-[2] min-w-0 text-[13px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
+                                className='h-6 font-mono flex-[2] min-w-0 text-[12px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
                             />
                             <Button
                                 size='xs'
@@ -795,6 +828,7 @@ export default function App(): JSX.Element {
                                 onCloseCell={(slotIndex) =>
                                     window.panoptly.cell.close(slotIndex)
                                 }
+                                showProxyLabels={showProxyLabels}
                             />
                         </div>
 
@@ -944,6 +978,89 @@ export default function App(): JSX.Element {
                 />
 
                 {/* Toast notifications — bottom-right, dark theme matching the app */}
+                {settingsOpen && (
+                    <div
+                        className='fixed inset-0 z-50 flex items-center justify-center bg-black/45'
+                        onMouseDown={(e) => {
+                            if (e.target === e.currentTarget)
+                                setSettingsOpen(false);
+                        }}
+                    >
+                        <div
+                            className='w-[440px] max-w-[calc(100vw-32px)] rounded-md border border-border bg-popover text-popover-foreground shadow-xl'
+                            role='dialog'
+                            aria-modal='true'
+                            aria-labelledby='settings-title'
+                        >
+                            <div className='flex h-10 items-center justify-between border-b border-border px-3.5'>
+                                <h2
+                                    id='settings-title'
+                                    className='text-[13px] font-semibold'
+                                >
+                                    Settings
+                                </h2>
+                                <button
+                                    onClick={() => setSettingsOpen(false)}
+                                    className='flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                                    title='Close settings'
+                                >
+                                    <WindowClose className='h-4 w-4' />
+                                </button>
+                            </div>
+                            <div className='space-y-3 px-4 py-4'>
+                                <label
+                                    htmlFor='ip-echo-url'
+                                    className='block text-[13px] font-medium text-foreground'
+                                >
+                                    IP Echo URL
+                                </label>
+                                <Input
+                                    id='ip-echo-url'
+                                    value={settingsIpEchoUrl}
+                                    onChange={(e) =>
+                                        setSettingsIpEchoUrl(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') saveSettings();
+                                        if (e.key === 'Escape')
+                                            setSettingsOpen(false);
+                                    }}
+                                    className='font-mono'
+                                    autoFocus
+                                />
+                                <p className='text-[12px] leading-relaxed text-muted-foreground'>
+                                    Used through each cell's proxy to verify the
+                                    exit IP. The endpoint must return JSON with
+                                    an ip field.
+                                </p>
+                            </div>
+                            <div className='flex justify-end gap-2 border-t border-border bg-muted/20 px-4 py-3'>
+                                <Button
+                                    variant='outline'
+                                    size='xs'
+                                    onClick={() =>
+                                        setSettingsIpEchoUrl(
+                                            DEFAULT_IP_ECHO_URL,
+                                        )
+                                    }
+                                >
+                                    Reset
+                                </Button>
+                                <Button
+                                    variant='outline'
+                                    size='xs'
+                                    onClick={() => setSettingsOpen(false)}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button size='xs' onClick={saveSettings}>
+                                    Save
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 <Toaster
                     position='bottom-right'
                     theme='dark'

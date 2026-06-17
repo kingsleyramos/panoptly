@@ -100,7 +100,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
           onFocus={() => setFocused(true)}
           onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
           onKeyDown={e => { if (e.key === 'Enter') commitUrl() }}
-          className="h-6 flex-1 min-w-0 text-[12px] px-2.5 bg-input/70 border-border/60 rounded-sm"
+          className="h-6 flex-1 min-w-0 text-[11px] px-2.5 bg-input/70 border-border/60 rounded-sm focus-visible:ring-0 focus-visible:border-primary/70"
           placeholder="URL"
         />
 

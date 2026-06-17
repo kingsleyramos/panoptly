@@ -70,6 +70,11 @@ export interface PanoptlyAPI {
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
     mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void) => () => void
     showHelp: (cb: () => void) => () => void
+    showSettings: (cb: () => void) => () => void
+    toggleProxyLabels: (cb: () => void) => () => void
+    cellHover: (cb: (d: { slotIndex: number | null }) => void) => () => void
+    windowMaximizedChange: (cb: (maximized: boolean) => void) => () => void
+    chromeVisibleChange: (cb: (d: { visible: boolean }) => void) => () => void
   }
 }
 

@@ -131,6 +131,14 @@ const api = {
       const l = (): void => cb()
       ipcRenderer.on('show-help', l); return () => ipcRenderer.removeListener('show-help', l)
     },
+    showSettings: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.OPEN_SETTINGS, l); return () => ipcRenderer.removeListener(IPC.OPEN_SETTINGS, l)
+    },
+    toggleProxyLabels: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.TOGGLE_PROXY_LABELS, l); return () => ipcRenderer.removeListener(IPC.TOGGLE_PROXY_LABELS, l)
+    },
     cellHover: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)
       ipcRenderer.on(IPC.CELL_HOVER, l); return () => ipcRenderer.removeListener(IPC.CELL_HOVER, l)
