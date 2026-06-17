@@ -7,3 +7,6 @@ export const CHROME_HEIGHT = 60
 
 /** Height of the per-cell chrome strip (back/fwd/reload/URL bar) inside each slot. */
 export const CELL_CHROME_HEIGHT = 32
+
+/** Height of the config panel drawer when open. */
+export const CONFIG_PANEL_HEIGHT = 260

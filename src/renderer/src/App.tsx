@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { computeLayout } from '../../shared/layout'
-import { CHROME_HEIGHT, CELL_CHROME_HEIGHT } from '../../shared/constants'
+import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, CONFIG_PANEL_HEIGHT } from '../../shared/constants'
 import CellChrome from './CellChrome'
-import type { GridStatePayload, CellInfo, CellNavStatePayload } from '../../shared/types'
+import ConfigPanel from './ConfigPanel'
+import type { RowEntry } from './ConfigPanel'
+import type { GridStatePayload, CellInfo, CellNavStatePayload, CellStatus } from '../../shared/types'
 
 const DEFAULT_COLS = 15
 const DEFAULT_ROWS = 2
@@ -13,9 +15,9 @@ const DEFAULT_GAP = 4
 function useWindowSize(): { width: number; height: number } {
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight })
   useEffect(() => {
-    const handler = (): void => setSize({ width: window.innerWidth, height: window.innerHeight })
-    window.addEventListener('resize', handler)
-    return () => window.removeEventListener('resize', handler)
+    const h = (): void => setSize({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', h)
+    return () => window.removeEventListener('resize', h)
   }, [])
   return size
 }
@@ -32,9 +34,9 @@ export default function App(): JSX.Element {
   const [colInput, setColInput] = useState(String(DEFAULT_COLS))
   const [proxyLine, setProxyLine] = useState('')
   const [launchUrl, setLaunchUrl] = useState('https://example.com')
-
-  // Nav state per slot, updated by pushes from main process
   const [navStates, setNavStates] = useState<Map<number, CellNavStatePayload>>(new Map())
+  const [slotStatuses, setSlotStatuses] = useState<Map<number, CellStatus>>(new Map())
+  const [panelOpen, setPanelOpen] = useState(false)
 
   useEffect(() => window.panoptly.on.gridStateUpdate((d) => {
     setGridState(d)
@@ -46,6 +48,17 @@ export default function App(): JSX.Element {
     setNavStates(prev => new Map(prev).set(d.slotIndex, d))
   }), [])
 
+  useEffect(() => window.panoptly.on.cellStatusUpdate((d) => {
+    const idx = parseInt(d.cellId.replace('cell-', ''), 10)
+    if (!isNaN(idx)) setSlotStatuses(prev => new Map(prev).set(idx, d.status))
+  }), [])
+
+  const togglePanel = useCallback((): void => {
+    const next = !panelOpen
+    setPanelOpen(next)
+    window.panoptly.panel.setHeight(next ? CONFIG_PANEL_HEIGHT : 0)
+  }, [panelOpen])
+
   const applyGridSize = useCallback((): void => {
     const rows = Math.max(1, Math.min(parseInt(rowInput, 10) || DEFAULT_ROWS, 20))
     const cols = Math.max(1, Math.min(parseInt(colInput, 10) || DEFAULT_COLS, 30))
@@ -56,8 +69,19 @@ export default function App(): JSX.Element {
     window.panoptly.cell.launch(slotIndex, proxyLine, launchUrl)
   }, [proxyLine, launchUrl])
 
-  // §3 rule 3: same computeLayout call as main process — positions never drift
-  const cellAreaHeight = height - CHROME_HEIGHT
+  const handleApply = useCallback((rows: RowEntry[]): void => {
+    for (const row of rows) {
+      if (!row.proxy?.valid) continue  // invalid rows skipped, never fail batch (§4)
+      const url = row.url || 'about:blank'
+      window.panoptly.cell.launch(row.slotIndex, row.proxy.raw, url)
+    }
+  }, [])
+
+  const totalSlots = gridState.rows * gridState.cols
+  const currentPanelHeight = panelOpen ? CONFIG_PANEL_HEIGHT : 0
+  const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight
+
+  // §3 rule 3: same computeLayout as main process — positions never drift
   const slotRects = computeLayout(
     Array(gridState.cols).fill(1),
     Array(gridState.rows).fill(1),
@@ -71,10 +95,9 @@ export default function App(): JSX.Element {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', background: '#0a0a14' }}>
 
-      {/* ── Global toolbar ───────────────────────────────────────── */}
+      {/* ── Global toolbar ──────────────────────────────────────── */}
       <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0,
-        height: CHROME_HEIGHT,
+        position: 'absolute', top: 0, left: 0, right: 0, height: CHROME_HEIGHT,
         display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px',
         background: '#0f0f23', borderBottom: '1px solid #2a2a4a', zIndex: 10,
       }}>
@@ -97,38 +120,61 @@ export default function App(): JSX.Element {
         <input placeholder="proxy  (user:pass@host:port)" value={proxyLine}
           onChange={e => setProxyLine(e.target.value)} style={{ ...inputStyle, flex: 1 }} />
 
-        <input placeholder="URL" value={launchUrl}
-          onChange={e => setLaunchUrl(e.target.value)}
+        <input placeholder="URL" value={launchUrl} onChange={e => setLaunchUrl(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && launchSlot(0)}
           style={{ ...inputStyle, flex: 2 }} />
 
         <button onClick={() => launchSlot(0)} style={btnStyle}>Launch →0</button>
+
+        <div style={{ flex: 1 }} />
+
+        {/* Config panel toggle */}
+        <button
+          onClick={togglePanel}
+          style={{
+            ...btnStyle,
+            background: panelOpen ? '#1e1e4a' : '#4f46e5',
+            border: panelOpen ? '1px solid #4f46e5' : 'none',
+          }}
+          title={panelOpen ? 'Close config panel' : 'Open config panel'}
+        >
+          ☰ Config
+        </button>
       </div>
 
+      {/* ── Config panel drawer ──────────────────────────────────── */}
+      {panelOpen && (
+        <div style={{
+          position: 'absolute',
+          top: CHROME_HEIGHT, left: 0, right: 0,
+          height: CONFIG_PANEL_HEIGHT,
+          zIndex: 9,
+        }}>
+          <ConfigPanel
+            totalSlots={totalSlots}
+            slotStatuses={slotStatuses}
+            onApply={handleApply}
+          />
+        </div>
+      )}
+
       {/* ── Slot grid overlay ────────────────────────────────────── */}
-      {/* Native WebContentsViews are drawn on top of this by the OS compositor.
-          Each slot div provides: per-cell chrome (always visible) and a visual
-          background for empty slots. */}
-      <div style={{ position: 'absolute', top: CHROME_HEIGHT, left: 0, right: 0, bottom: 0 }}>
+      <div style={{
+        position: 'absolute',
+        top: CHROME_HEIGHT + currentPanelHeight,
+        left: 0, right: 0, bottom: 0,
+      }}>
         {slotRects.map((rect, i) => {
           const info = cellMap.get(i)
           const isLive = info?.state === 'live'
 
           return (
-            <div
-              key={i}
-              style={{
-                position: 'absolute',
-                left: rect.x, top: rect.y,
-                width: rect.width, height: rect.height,
-                boxSizing: 'border-box',
-                display: 'flex',
-                flexDirection: 'column',
-                border: '1px solid #1a1a2c',
-                background: '#0d0d1a',
-              }}
-            >
-              {/* Per-cell chrome — always rendered; WebContentsView starts below it */}
+            <div key={i} style={{
+              position: 'absolute',
+              left: rect.x, top: rect.y, width: rect.width, height: rect.height,
+              boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+              border: '1px solid #1a1a2c', background: '#0d0d1a',
+            }}>
               {isLive ? (
                 <CellChrome slotIndex={i} navState={navStates.get(i)} />
               ) : (
@@ -140,8 +186,6 @@ export default function App(): JSX.Element {
                   <button onClick={() => launchSlot(i)} title={`Launch cell ${i}`} style={plusBtnStyle}>+</button>
                 </div>
               )}
-
-              {/* Content area — for live cells the WebContentsView overlays this */}
               <div style={{ flex: 1, background: isLive ? 'transparent' : '#080810' }} />
             </div>
           )
