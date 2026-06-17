@@ -289,6 +289,30 @@ Architecture constraints (enforced throughout):
 
 ---
 
+## Staggered batch launch
+
+When **Quick Launch** or **Apply All to Grid** fires with many cells, Panoptly uses a staggered batch strategy instead of launching all sessions simultaneously:
+
+```
+concurrency = 5 cells per wave
+delay       = 300ms between waves
+
+t = 0ms:    launch slots 0-4  (5 sessions in parallel)
+t = 300ms:  launch slots 5-9
+t = 600ms:  launch slots 10-14  …and so on
+```
+
+**Why this matters:** launching 30 proxy sessions at t=0 can:
+- Trigger rate-limiting on shared proxy endpoints
+- Cause the IP echo verification to exhaust free API quotas
+- Spike memory as Chromium creates 30 new processes simultaneously
+
+Navigate-only operations (no proxy/session change) fire immediately — they don't create new sessions so staggering isn't needed.
+
+The concurrency and delay values will be user-configurable in an upcoming Settings panel.
+
+---
+
 ## Testing
 
 The project uses **Vitest** for unit tests and **React Testing Library** for component tests. No Electron runtime is required to run the suite.
@@ -331,6 +355,10 @@ src/test/
       CellChrome.test.tsx
       ParkedTray.test.tsx
 ```
+
+### Performance tests
+
+`src/test/shared/layout.perf.test.ts` contains timing regression tests — `computeLayout` must complete a 300-cell (10×30) grid in under 5ms averaged over 100 runs. These run as part of the standard test suite.
 
 ### What is not tested (yet)
 
