@@ -28,6 +28,10 @@ const api = {
   // Staggered batch launch
   launchBatch: (args: CellsLaunchBatchArgs): Promise<void> => ipcRenderer.invoke(IPC.CELLS_LAUNCH_BATCH, args),
 
+  // Cell chrome strip visibility
+  setCellChromeVisible: (visible: boolean): Promise<void> =>
+    ipcRenderer.invoke(IPC.SET_CELL_CHROME_VISIBLE, { visible }),
+
   // Audio mute controls
   muteAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_MUTE_ALL),
   unmuteAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_UNMUTE_ALL),

@@ -31,6 +31,10 @@ export const IPC = {
   // that respects a concurrency limit and inter-batch delay.
   CELLS_LAUNCH_BATCH: 'cells:launch-batch',
 
+  // Toggle cell chrome strip height (renderer → main, invoke)
+  // When hidden: WebContentsViews fill the full cell height (no 32px chrome offset)
+  SET_CELL_CHROME_VISIBLE: 'cell-chrome:set-visible',
+
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
   CELLS_MUTE_ALL:   'cells:mute-all',

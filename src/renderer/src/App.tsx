@@ -11,6 +11,8 @@ import {
     ChevronDown,
     VolumeX,
     Grip,           // grid presets button — visually different from LayoutGrid/Grid2x2
+    PanelTopOpen,   // cell chrome visible
+    PanelTopClose,  // cell chrome hidden
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -95,6 +97,7 @@ export default function App(): JSX.Element {
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
     const [mobileEmulation, setMobileEmulation] = useState(false);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
+    const [chromeVisible, setChromeVisible] = useState(true);
     const overlayPresets = useCellOverlay();
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
@@ -290,6 +293,12 @@ export default function App(): JSX.Element {
     const toggleMobile = useCallback((): void => {
         window.panoptly.settings.setMobileEmulation(!mobileEmulation);
     }, [mobileEmulation]);
+
+    const toggleChromeVisible = useCallback((): void => {
+        const next = !chromeVisible;
+        setChromeVisible(next);
+        window.panoptly.setCellChromeVisible(next);
+    }, [chromeVisible]);
 
     const togglePanel = useCallback((): void => {
         const next = !panelOpen;
@@ -572,6 +581,15 @@ export default function App(): JSX.Element {
                             </Button>
                         </Tip>
 
+                        {/* Cell chrome toggle — show/hide the 32px browser bar in all cells */}
+                        <Tip content={chromeVisible ? 'Hide browser bar for all cells' : 'Show browser bar for all cells'}>
+                            <Button size='iconXs' variant='ghost' onClick={toggleChromeVisible}>
+                                {chromeVisible
+                                    ? <PanelTopOpen className='h-3.5 w-3.5 text-muted-foreground' />
+                                    : <PanelTopClose className='h-3.5 w-3.5 text-amber-400' />}
+                            </Button>
+                        </Tip>
+
                         {/* Save / Load — icon-only, tooltips carry the label */}
                         <Tip content='Save session to JSON file  (Ctrl+S)'>
                             <Button
@@ -752,14 +770,16 @@ export default function App(): JSX.Element {
                                         </span>
                                     )}
                                 </div>
-                                {isLive ? (
+                                {isLive && chromeVisible ? (
+                                    // Live cell with chrome visible — show the 32px browser bar
                                     <CellChrome
                                         slotIndex={i}
                                         navState={navStates.get(i)}
                                         proxyVerified={proxyVerified.get(i)}
                                         muted={info?.muted ?? false}
                                     />
-                                ) : (
+                                ) : !isLive ? (
+                                    // Empty slot — show launch "+" button
                                     <div
                                         className='flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0'
                                         style={{height: CELL_CHROME_HEIGHT}}
@@ -774,7 +794,7 @@ export default function App(): JSX.Element {
                                             +
                                         </Button>
                                     </div>
-                                )}
+                                ) : null /* live cell but chrome hidden — no chrome strip shown */}
                                 {/* Empty cell content */}
                                 {!isLive && (
                                     <div className='flex-1 relative bg-dot-grid bg-background opacity-60'>

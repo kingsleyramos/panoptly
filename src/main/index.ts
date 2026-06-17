@@ -33,6 +33,7 @@ let columnWeights = defaultWeights(DEFAULT_COLS)
 let rowWeights = defaultWeights(DEFAULT_ROWS)
 const gap = DEFAULT_GAP
 let panelHeight = 0
+let cellChromeVisible = true   // when false, WebContentsViews fill the full cell height
 let ipEchoUrl = DEFAULT_IP_ECHO_URL
 let mobileEmulation = false  // managed in M9
 
@@ -130,7 +131,8 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
   const rects = getSlotRects()
   const rect = rects[slotIndex]
   if (!rect) return null
-  return { x: rect.x, y: rect.y + CHROME_HEIGHT + panelHeight + CELL_CHROME_HEIGHT, width: rect.width, height: Math.max(0, rect.height - CELL_CHROME_HEIGHT) }
+  const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0
+  return { x: rect.x, y: rect.y + CHROME_HEIGHT + panelHeight + cch, width: rect.width, height: Math.max(0, rect.height - cch) }
 }
 
 function layoutAllCells(): void {
@@ -774,6 +776,12 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
   if (!cell) return
   cell.view.webContents.setAudioMuted(args.muted)
   cell.muted = args.muted
+  pushGridState()
+})
+
+ipcMain.handle(IPC.SET_CELL_CHROME_VISIBLE, (_e, args: { visible: boolean }): void => {
+  cellChromeVisible = args.visible
+  layoutAllCells()   // reposition all live cells with new effective chrome height
   pushGridState()
 })
 
