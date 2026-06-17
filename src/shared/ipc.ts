@@ -1,16 +1,15 @@
-// Typed IPC channel names and payload types shared between main process and renderer.
+// Typed IPC channel names shared between main process and renderer.
 // Import from both sides to keep the contract in sync.
 
 export const IPC = {
-  // Lifecycle / ping
+  // Lifecycle
   PING: 'ping',
-  PONG: 'pong',
+
+  // Cell operations (renderer -> main, invoke/handle)
+  CELL_LAUNCH: 'cell:launch',
+
+  // Cell status push (main -> renderer, send/on)
+  CELL_STATUS_UPDATE: 'cell:status-update',
 } as const
 
-export type IpcChannels = typeof IPC[keyof typeof IPC]
-
-// Payload types per channel (expand in future milestones)
-export interface IpcPayloads {
-  [IPC.PING]: void
-  [IPC.PONG]: string
-}
+export type IpcChannel = typeof IPC[keyof typeof IPC]
