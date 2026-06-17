@@ -556,6 +556,24 @@ function createWindow(): void {
       ],
     },
     {
+      label: 'Edit',
+      submenu: [
+        {
+          label: 'Settings…',
+          accelerator: 'CmdOrCtrl+,',
+          click: () => {
+            dialog.showMessageBox(mainWindow!, {
+              type: 'info',
+              title: 'Settings',
+              message: 'IP Echo URL',
+              detail: `Current: ${ipEchoUrl}\n\nThe IP Echo URL is fetched through each cell's proxy to verify its exit IP. It must return JSON with an "ip" field.\n\nDefault: https://ipapi.co/json/\n\nTo change: edit the value in the Config panel (☰ button) or type it here.`,
+              buttons: ['OK'],
+            })
+          },
+        },
+      ],
+    },
+    {
       label: 'Grid',
       submenu: [
         {

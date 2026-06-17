@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, ShieldCheck, AlertTriangle, Download, Volume2, VolumeX, RefreshCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -77,7 +77,8 @@ function NumberedTextarea({ value, onChange, placeholder, minLines = 6 }: {
         onChange={e => onChange(e.target.value)}
         onScroll={syncScroll}
         placeholder={placeholder}
-        className="flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-xs font-mono focus-visible:ring-0"
+        className="flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-xs font-mono focus-visible:ring-0 overflow-x-auto"
+        wrap="off"  /* prevent line-wrapping — each line is one entry */
         style={{ lineHeight: '18px' }}
       />
     </div>
@@ -336,7 +337,12 @@ export default function ConfigPanel({
           <div className="flex-1" />
 
           {/* Row count */}
-          <span className="text-[10px] text-muted-foreground/40 tabular-nums shrink-0">{tableRows.length}/{totalSlots}</span>
+          {/* Only show filter count when a filter is active so it's clear what changed */}
+          {tableRows.length < totalSlots && (
+            <span className="text-[10px] text-amber-400/70 tabular-nums shrink-0">
+              {tableRows.length} of {totalSlots} slots
+            </span>
+          )}
 
           {/* Proxy count */}
           {validCount > 0 && (
@@ -346,24 +352,7 @@ export default function ConfigPanel({
             </span>
           )}
 
-          {/* IP Echo settings — tucked in a small popover to save space */}
-          <Popover onOpenChange={overlayEcho}>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="iconXs" title="IP Echo URL settings">
-                <Settings2 className="h-3 w-3 text-muted-foreground/50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-72 p-3" align="end">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">IP Echo URL</Label>
-                <p className="text-[11px] text-muted-foreground">
-                  Fetched through each cell's proxy to verify the exit IP.<br/>
-                  Must return JSON with an <code className="text-[10px] bg-muted px-1 rounded">ip</code> field.
-                </p>
-                <Input value={ipEchoUrl} onChange={e => handleIpEchoChange(e.target.value)} className="h-7 text-xs" />
-              </div>
-            </PopoverContent>
-          </Popover>
+          {/* IP Echo URL moved to Edit > Settings in the native menu bar */}
 
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
@@ -510,7 +499,7 @@ export default function ConfigPanel({
           <Button size="xs" onClick={handleApplyAll} disabled={applyLoading} className="shrink-0 min-w-[110px]">
             {applyLoading
               ? <><span className="inline-block h-3 w-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin mr-1" />Applying…</>
-              : 'Apply All to Grid'}
+              : 'Launch / Navigate All'}
           </Button>
         </div>
 
@@ -625,16 +614,31 @@ export default function ConfigPanel({
                       </Tooltip>
                     </TableCell>
 
-                    {/* Proxy Status — fixed width */}
+                    {/* Proxy Status + re-verify button */}
                     <TableCell className="py-0 overflow-hidden">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className={cn('text-[10px] font-medium cursor-default', v?.dead ? 'text-destructive font-semibold' : v ? 'text-[hsl(var(--success))]' : live ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground/40')}>
-                            {proxyStatusLabel !== '—' ? `● ${proxyStatusLabel}` : '—'}
-                          </span>
-                        </TooltipTrigger>
-                        {failTooltip && <TooltipContent className="text-xs max-w-64">{failTooltip}</TooltipContent>}
-                      </Tooltip>
+                      <div className="flex items-center gap-1">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={cn('text-[10px] font-medium cursor-default', v?.dead ? 'text-destructive font-semibold' : v ? 'text-[hsl(var(--success))]' : live ? 'text-[hsl(var(--warning))]' : 'text-muted-foreground/40')}>
+                              {proxyStatusLabel !== '—' ? `● ${proxyStatusLabel}` : '—'}
+                            </span>
+                          </TooltipTrigger>
+                          {failTooltip && <TooltipContent side="top" className="text-xs max-w-64">{failTooltip}</TooltipContent>}
+                        </Tooltip>
+                        {live && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                onClick={() => window.panoptly.cell.verify(i)}
+                                className="text-muted-foreground/40 hover:text-primary transition-colors"
+                              >
+                                <RefreshCcw className="h-2.5 w-2.5" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">Re-verify proxy</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
                     </TableCell>
 
                     {/* URL — local edit state prevents controlled-input focus loss mid-keystroke */}

@@ -10,6 +10,7 @@ import {
     HelpCircle,
     ChevronDown,
     VolumeX,
+    Grip,           // grid presets button — visually different from LayoutGrid/Grid2x2
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -412,7 +413,7 @@ export default function App(): JSX.Element {
                                     className='gap-0.5 px-1.5 text-muted-foreground/60 hover:text-foreground'
                                     title='Grid size presets'
                                 >
-                                    <LayoutGrid className='h-3 w-3' />
+                                    <Grip className='h-3 w-3' />
                                     <ChevronDown className='h-2.5 w-2.5' />
                                 </Button>
                             </PopoverTrigger>
@@ -420,61 +421,46 @@ export default function App(): JSX.Element {
                                 <p className='text-[11px] font-semibold text-foreground mb-2'>
                                     Grid Presets
                                 </p>
-                                <div className='grid grid-cols-4 gap-1.5'>
-                                    {GRID_PRESETS.map((preset) => {
-                                        const isActive =
-                                            parseInt(rowInput) ===
-                                                preset.rows &&
-                                            parseInt(colInput) === preset.cols;
-                                        return (
-                                            <Tooltip key={preset.label}>
-                                                <TooltipTrigger asChild>
-                                                    <button
-                                                        onClick={() => {
-                                                            setRowInput(
-                                                                String(
-                                                                    preset.rows,
-                                                                ),
-                                                            );
-                                                            setColInput(
-                                                                String(
-                                                                    preset.cols,
-                                                                ),
-                                                            );
-                                                            window.panoptly.grid.setSize(
-                                                                preset.rows,
-                                                                preset.cols,
-                                                            );
-                                                        }}
-                                                        className={cn(
-                                                            'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center transition-colors cursor-pointer',
-                                                            isActive
-                                                                ? 'border-primary bg-primary/10 text-primary'
-                                                                : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
-                                                        )}
-                                                    >
-                                                        <span className='text-[11px] font-semibold tabular-nums leading-none'>
-                                                            {preset.label}
-                                                        </span>
-                                                        {preset.tag && (
-                                                            <span className='text-[8px] text-amber-400/80 mt-0.5 leading-none'>
-                                                                {preset.tag}
-                                                            </span>
-                                                        )}
-                                                    </button>
-                                                </TooltipTrigger>
-                                                <TooltipContent
-                                                    side='bottom'
-                                                    className='text-xs'
-                                                >
-                                                    {preset.rows}r ×{' '}
-                                                    {preset.cols}c —{' '}
-                                                    {preset.description}
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        );
-                                    })}
-                                </div>
+                                {/* Description shown below all chips — avoids tooltip overlapping other chips */}
+                                {(() => {
+                                  const [hovered, setHovered] = React.useState<typeof GRID_PRESETS[0] | null>(null)
+                                  return (
+                                    <>
+                                      <div className='grid grid-cols-4 gap-1.5'>
+                                        {GRID_PRESETS.map((preset) => {
+                                          const isActive = parseInt(rowInput) === preset.rows && parseInt(colInput) === preset.cols
+                                          return (
+                                            <button
+                                              key={preset.label}
+                                              onMouseEnter={() => setHovered(preset)}
+                                              onMouseLeave={() => setHovered(null)}
+                                              onClick={() => {
+                                                setRowInput(String(preset.rows))
+                                                setColInput(String(preset.cols))
+                                                window.panoptly.grid.setSize(preset.rows, preset.cols)
+                                              }}
+                                              className={cn(
+                                                'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center transition-colors cursor-pointer',
+                                                isActive
+                                                  ? 'border-primary bg-primary/10 text-primary'
+                                                  : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
+                                              )}
+                                            >
+                                              <span className='text-[11px] font-semibold tabular-nums leading-none'>{preset.label}</span>
+                                              {preset.tag && (
+                                                <span className='text-[8px] text-amber-400/80 mt-0.5 leading-none'>{preset.tag}</span>
+                                              )}
+                                            </button>
+                                          )
+                                        })}
+                                      </div>
+                                      {/* Description area below all chips — no overlap */}
+                                      <p className='text-[11px] text-muted-foreground min-h-[16px] transition-opacity' style={{ opacity: hovered ? 1 : 0 }}>
+                                        {hovered ? `${hovered.rows}r × ${hovered.cols}c — ${hovered.description}` : ''}
+                                      </p>
+                                    </>
+                                  )
+                                })()}
                             </PopoverContent>
                         </Popover>
                     </div>
