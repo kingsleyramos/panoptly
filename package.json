@@ -2,15 +2,16 @@
   "name": "panoptly",
   "version": "0.1.0",
   "description": "Proxy Grid Browser for QA testing",
+  "author": "Panoptly",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "build:win": "npm run build && electron-builder --win portable",
+    "generate-icon": "node scripts/generate-icon.js",
+    "build:win": "npm run generate-icon && npm run build && electron-builder --win portable",
     "preview": "electron-vite preview"
   },
   "dependencies": {
-    "electron": "^36.9.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^5.0.0"
@@ -20,6 +21,7 @@
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.0",
+    "electron": "^36.9.5",
     "electron-builder": "^25.0.0",
     "electron-vite": "^3.0.0",
     "typescript": "^5.5.0",
@@ -28,22 +30,28 @@
   "build": {
     "appId": "com.panoptly.app",
     "productName": "Panoptly",
+    "asar": true,
     "directories": {
       "output": "dist"
     },
     "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "Panoptly-${version}-portable.exe",
       "target": [
         {
           "target": "portable",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ]
     },
+    "portable": {
+      "requestExecutionLevel": "user"
+    },
     "files": [
       "out/**/*",
-      "!node_modules"
+      "!node_modules",
+      "!src",
+      "!scripts"
     ]
   }
 }
