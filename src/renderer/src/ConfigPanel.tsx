@@ -255,7 +255,8 @@ export default function ConfigPanel({
     return sortDir === 'asc' ? cmp : -cmp
   })
 
-  const validCount   = proxyValues.filter(l => l && parseProxyLine(l).valid).length
+  const validCount    = proxyValues.filter(l => l && parseProxyLine(l).valid).length
+  const liveCellCount = allRows.filter(r => r.live).length
   const invalidCount = proxyValues.filter(l => l && !parseProxyLine(l).valid).length
 
   return (
@@ -359,7 +360,8 @@ export default function ConfigPanel({
           {/* Verify All */}
           <Button
             size="xs" variant="outline" className="shrink-0 gap-1"
-            title="Re-verify proxy exit IP for every live cell"
+            disabled={liveCellCount === 0}
+            title={liveCellCount === 0 ? 'No live cells to verify' : 'Re-verify proxy exit IP for every live cell'}
             onClick={() => {
               const n = allRows.filter(r => r.live).length
               if (n === 0) { toast.error('No live cells to verify'); return }
@@ -376,7 +378,7 @@ export default function ConfigPanel({
           {/* Reload All */}
           <DropdownMenu onOpenChange={overlayReloadAll}>
             <DropdownMenuTrigger asChild>
-              <Button size="xs" variant="outline" className="shrink-0 gap-1" title="Reload all live cells">
+              <Button size="xs" variant="outline" className="shrink-0 gap-1" disabled={liveCellCount === 0} title={liveCellCount === 0 ? 'No live cells to reload' : 'Reload all live cells'}>
                 <RotateCcw className="h-3 w-3" /> Reload All <ChevronDown className="h-2.5 w-2.5" />
               </Button>
             </DropdownMenuTrigger>
@@ -399,12 +401,13 @@ export default function ConfigPanel({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Close All — two-click confirmation */}
+          {/* Close All — two-click confirmation, disabled when nothing is running */}
           <Button
             size="xs"
             variant={closeAllConfirm ? 'destructive' : 'outline'}
             className="shrink-0 gap-1"
-            title={closeAllConfirm ? 'Click again to confirm — closes ALL cells' : 'Close all live cells'}
+            disabled={liveCellCount === 0}
+            title={liveCellCount === 0 ? 'No live cells to close' : closeAllConfirm ? 'Click again to confirm — closes ALL cells' : 'Close all live cells'}
             onClick={handleCloseAll}
             onBlur={() => setCloseAllConfirm(false)}
           >
@@ -474,6 +477,12 @@ export default function ConfigPanel({
         </div>
 
         {/* ── Table ─────────────────────────────────────────────── */}
+        {/* Zero-state: nothing in the table yet — guide the user */}
+        {totalSlots === 0 && (
+          <div className="flex-1 flex items-center justify-center text-[11px] text-muted-foreground/40">
+            Set Rows and Cols in the toolbar to define your grid.
+          </div>
+        )}
         <ScrollArea className="flex-1">
           {/*
             table-fixed: column widths driven by <th> widths.
