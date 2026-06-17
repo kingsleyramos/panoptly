@@ -5,16 +5,25 @@ export const IPC = {
   // Lifecycle
   PING: 'ping',
 
-  // Cell operations (renderer -> main, invoke/handle)
+  // Cell launch (renderer -> main, invoke)
   CELL_LAUNCH: 'cell:launch',
 
-  // Cell status push (main -> renderer, send/on)
+  // Per-cell navigation controls (renderer -> main, invoke)
+  CELL_NAVIGATE_BACK: 'cell:navigate-back',
+  CELL_NAVIGATE_FORWARD: 'cell:navigate-forward',
+  CELL_RELOAD: 'cell:reload',
+  CELL_LOAD_URL: 'cell:load-url',
+
+  // Cell status push (main -> renderer, send)
   CELL_STATUS_UPDATE: 'cell:status-update',
 
-  // Grid layout (renderer -> main, invoke/handle)
+  // Cell navigation state push (main -> renderer, send)
+  CELL_NAV_STATE: 'cell:nav-state',
+
+  // Grid layout (renderer -> main, invoke)
   GRID_SET_SIZE: 'grid:set-size',
 
-  // Grid state push (main -> renderer, send/on)
+  // Grid state push (main -> renderer, send)
   GRID_STATE_UPDATE: 'grid:state-update',
 } as const
 

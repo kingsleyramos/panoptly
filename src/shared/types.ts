@@ -4,6 +4,9 @@
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error'
 export type CellState = 'empty' | 'live' | 'parked'
 
+/** Four reload modes described in §4. */
+export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
+
 export interface ProxyConfig {
   host: string
   port: number
@@ -17,19 +20,19 @@ export interface Cell {
   id: string
   slotIndex: number
   state: CellState
-  partition: string          // e.g. "persist:cell-3" or ephemeral id
+  partition: string
   persistent: boolean
   proxy?: ProxyConfig
   url?: string
   status: CellStatus
-  resolvedIp?: string        // from proxy verification (milestone 6)
+  resolvedIp?: string
   resolvedGeo?: string
 }
 
 export interface GridLayout {
-  columnWeights: number[]    // all 1s by default (even spacing)
+  columnWeights: number[]
   rowWeights: number[]
-  gap: number                // px
+  gap: number
 }
 
 export interface SessionFile {
@@ -56,12 +59,33 @@ export interface CellStatusUpdatePayload {
   status: CellStatus
 }
 
+export interface CellNavArgs {
+  slotIndex: number
+}
+
+export interface CellReloadArgs {
+  slotIndex: number
+  mode: ReloadMode
+}
+
+export interface CellLoadUrlArgs {
+  slotIndex: number
+  url: string
+}
+
+export interface CellNavStatePayload {
+  slotIndex: number
+  url: string
+  canGoBack: boolean
+  canGoForward: boolean
+  isLoading: boolean
+}
+
 export interface GridSetSizeArgs {
   rows: number
   cols: number
 }
 
-/** Per-slot summary pushed from main to renderer in every grid state update. */
 export interface CellInfo {
   slotIndex: number
   state: CellState

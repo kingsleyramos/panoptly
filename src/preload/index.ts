@@ -5,12 +5,17 @@ import type {
   CellLaunchArgs,
   CellLaunchResult,
   CellStatusUpdatePayload,
+  CellNavArgs,
+  CellReloadArgs,
+  CellLoadUrlArgs,
+  CellNavStatePayload,
   GridSetSizeArgs,
   GridStatePayload,
+  ReloadMode,
 } from '../shared/types'
 
-// §3 rule 6: all IPC goes through contextBridge with contextIsolation: true.
-// The renderer accesses ONLY what is exposed here — no direct Node/Electron access.
+// §3 rule 6: all IPC goes through contextBridge. The renderer accesses ONLY
+// what is exposed here — no direct Node/Electron access.
 const api = {
   ping: (): Promise<string> =>
     ipcRenderer.invoke(IPC.PING),
@@ -18,6 +23,18 @@ const api = {
   cell: {
     launch: (slotIndex: number, proxyLine: string, url: string): Promise<CellLaunchResult> =>
       ipcRenderer.invoke(IPC.CELL_LAUNCH, { slotIndex, proxyLine, url } as CellLaunchArgs),
+
+    navigateBack: (slotIndex: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_NAVIGATE_BACK, { slotIndex } as CellNavArgs),
+
+    navigateForward: (slotIndex: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_NAVIGATE_FORWARD, { slotIndex } as CellNavArgs),
+
+    reload: (slotIndex: number, mode: ReloadMode): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_RELOAD, { slotIndex, mode } as CellReloadArgs),
+
+    loadUrl: (slotIndex: number, url: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_LOAD_URL, { slotIndex, url } as CellLoadUrlArgs),
   },
 
   grid: {
@@ -26,20 +43,22 @@ const api = {
   },
 
   on: {
-    cellStatusUpdate: (
-      cb: (data: CellStatusUpdatePayload) => void,
-    ): (() => void) => {
-      const listener = (_: IpcRendererEvent, data: CellStatusUpdatePayload): void => cb(data)
-      ipcRenderer.on(IPC.CELL_STATUS_UPDATE, listener)
-      return () => ipcRenderer.removeListener(IPC.CELL_STATUS_UPDATE, listener)
+    cellStatusUpdate: (cb: (data: CellStatusUpdatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: CellStatusUpdatePayload): void => cb(d)
+      ipcRenderer.on(IPC.CELL_STATUS_UPDATE, l)
+      return () => ipcRenderer.removeListener(IPC.CELL_STATUS_UPDATE, l)
     },
 
-    gridStateUpdate: (
-      cb: (data: GridStatePayload) => void,
-    ): (() => void) => {
-      const listener = (_: IpcRendererEvent, data: GridStatePayload): void => cb(data)
-      ipcRenderer.on(IPC.GRID_STATE_UPDATE, listener)
-      return () => ipcRenderer.removeListener(IPC.GRID_STATE_UPDATE, listener)
+    cellNavState: (cb: (data: CellNavStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: CellNavStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.CELL_NAV_STATE, l)
+      return () => ipcRenderer.removeListener(IPC.CELL_NAV_STATE, l)
+    },
+
+    gridStateUpdate: (cb: (data: GridStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: GridStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.GRID_STATE_UPDATE, l)
+      return () => ipcRenderer.removeListener(IPC.GRID_STATE_UPDATE, l)
     },
   },
 }
