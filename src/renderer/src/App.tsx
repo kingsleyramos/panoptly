@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
+import { Toaster } from 'sonner'
 import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -419,6 +420,20 @@ export default function App(): JSX.Element {
 
         {/* ── Parked tray ──────────────────────────────────────────── */}
         <ParkedTray cells={parkedCells} totalSlots={gridState.rows * gridState.cols} occupiedSlots={occupiedSlots} />
+
+        {/* Toast notifications — bottom-right, dark theme matching the app */}
+        <Toaster
+          position="bottom-right"
+          theme="dark"
+          toastOptions={{
+            style: {
+              background: 'hsl(222 42% 9%)',
+              border: '1px solid hsl(222 38% 16%)',
+              color: 'hsl(210 40% 96%)',
+              fontSize: '12px',
+            },
+          }}
+        />
       </div>
     </TooltipProvider>
   )
