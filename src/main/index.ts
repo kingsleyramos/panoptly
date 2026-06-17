@@ -14,6 +14,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedCellInfo, ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   SessionFile, CellState, StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
+  ReloadAllArgs,
 } from '../shared/types'
 
 // Mobile user-agent string used when emulation is enabled (§4)
@@ -554,6 +555,52 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
     if (bounds) cell.view.setBounds(bounds)
     mainWindow.contentView.addChildView(cell.view)
   }
+})
+
+// ── Batch operations ──────────────────────────────────────────────────────
+
+ipcMain.handle(IPC.CELLS_VERIFY_ALL, async (): Promise<void> => {
+  // Re-run proxy verification for every live cell concurrently
+  const promises: Promise<void>[] = []
+  for (const cell of activeCells.values()) {
+    promises.push(verifyProxy(cell.slotIndex, cell.view.webContents.session))
+  }
+  await Promise.all(promises)
+})
+
+ipcMain.handle(IPC.CELLS_RELOAD_ALL, async (_e, args: ReloadAllArgs): Promise<void> => {
+  for (const cell of activeCells.values()) {
+    const wc  = cell.view.webContents
+    const ses = wc.session
+    switch (args.mode) {
+      case 'normal':             wc.reload(); break
+      case 'hard':               wc.reloadIgnoringCache(); break
+      case 'hard-clear-cookies':
+        await ses.clearStorageData({ storages: ['cookies'] })
+        wc.reloadIgnoringCache()
+        break
+      case 'clear-all':
+        await ses.clearStorageData({ storages: ['cookies','localstorage','indexdb','serviceworkers','caches'] })
+        wc.reloadIgnoringCache()
+        break
+    }
+  }
+})
+
+ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
+  if (!mainWindow) return
+  // Snapshot keys first — modifying the map while iterating is unsafe
+  const slots = Array.from(activeCells.keys())
+  for (const slotIndex of slots) {
+    const cell = activeCells.get(slotIndex)
+    if (!cell) continue
+    mainWindow.contentView.removeChildView(cell.view)
+    cell.view.webContents.close()
+    activeCells.delete(slotIndex)
+    sessionCredentials.delete(cell.partition)
+  }
+  pushGridState()
+  pushParkedTray()
 })
 // Renderer calls this on mount so it gets current state even if it missed the
 // did-finish-load push (which fires before React effects register listeners).

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X, Plus, Settings2, ShieldCheck, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,7 +11,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
   Popover, PopoverContent, PopoverTrigger,
@@ -113,6 +113,15 @@ export default function ConfigPanel({
     setProxyValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
     setUrlValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
   }, [totalSlots])
+
+  const [closeAllConfirm, setCloseAllConfirm] = useState(false)
+  const overlayReloadAll = useCellOverlay()
+
+  const handleCloseAll = (): void => {
+    if (!closeAllConfirm) { setCloseAllConfirm(true); return }
+    setCloseAllConfirm(false)
+    window.panoptly.closeAll()
+  }
 
   const overlayProxy  = useCellOverlay(() => setImportProxyText(proxyValues.join('\n')))
   const overlayUrl    = useCellOverlay(() => setImportUrlText(urlValues.join('\n')))
@@ -290,6 +299,51 @@ export default function ConfigPanel({
               </div>
             </PopoverContent>
           </Popover>
+
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
+
+          {/* ── Batch operations ─────────────────────────────────── */}
+          <Separator orientation="vertical" className="h-4 mx-0.5" />
+
+          {/* Verify All — re-run IP echo on every live cell */}
+          <Button
+            size="xs" variant="outline"
+            className="shrink-0 gap-1"
+            title="Re-verify proxy exit IP for every live cell"
+            onClick={() => window.panoptly.verifyAll()}
+          >
+            <ShieldCheck className="h-3 w-3" /> Verify All
+          </Button>
+
+          {/* Reload All — dropdown for mode selection */}
+          <DropdownMenu onOpenChange={overlayReloadAll}>
+            <DropdownMenuTrigger asChild>
+              <Button size="xs" variant="outline" className="shrink-0 gap-1" title="Reload all live cells">
+                <RotateCcw className="h-3 w-3" /> Reload All <ChevronDown className="h-2.5 w-2.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 text-xs">
+              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('normal')}>Reload</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.panoptly.reloadAll('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Close All — two-click confirmation to avoid accidental closes */}
+          <Button
+            size="xs"
+            variant={closeAllConfirm ? 'destructive' : 'outline'}
+            className="shrink-0 gap-1"
+            title={closeAllConfirm ? 'Click again to confirm — closes ALL cells' : 'Close all live cells'}
+            onClick={handleCloseAll}
+            onBlur={() => setCloseAllConfirm(false)}
+          >
+            {closeAllConfirm
+              ? <><AlertTriangle className="h-3 w-3" /> Confirm Close</>
+              : <><X className="h-3 w-3" /> Close All</>}
+          </Button>
 
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 

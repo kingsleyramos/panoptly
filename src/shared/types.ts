@@ -67,6 +67,7 @@ export interface GridStatePayload { rows: number; cols: number; gap: number; cel
 export interface PanelHeightArgs { panelHeight: number }
 export interface SetIpEchoUrlArgs { url: string }
 export interface VerifyCellArgs { slotIndex: number }
+export interface ReloadAllArgs { mode: ReloadMode }
 
 export interface ParkedCellInfo {
   partition: string; originalSlotIndex: number; persistent: boolean; lastUrl?: string
