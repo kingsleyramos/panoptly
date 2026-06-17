@@ -1,0 +1,78 @@
+import '@testing-library/jest-dom'
+import { vi } from 'vitest'
+
+// ── Mock window.panoptly (the contextBridge API) ──────────────────────────
+// Components call window.panoptly.* directly; we need a stub for all methods
+// so component render tests don't throw on mount.
+
+const mockPanoptly = {
+  ping:         vi.fn().mockResolvedValue('pong'),
+  getGridState: vi.fn().mockResolvedValue({ rows: 2, cols: 3, gap: 4, cells: [] }),
+  openHelp:     vi.fn().mockResolvedValue(undefined),
+  hideCells:    vi.fn().mockResolvedValue(undefined),
+  showCells:    vi.fn().mockResolvedValue(undefined),
+  verifyAll:    vi.fn().mockResolvedValue(undefined),
+  reloadAll:    vi.fn().mockResolvedValue(undefined),
+  closeAll:     vi.fn().mockResolvedValue(undefined),
+  muteAll:      vi.fn().mockResolvedValue(undefined),
+  unmuteAll:    vi.fn().mockResolvedValue(undefined),
+  exportResults: vi.fn().mockResolvedValue(true),
+
+  cell: {
+    launch:         vi.fn().mockResolvedValue({ cellId: 'cell-0' }),
+    close:          vi.fn().mockResolvedValue(undefined),
+    navigateBack:   vi.fn().mockResolvedValue(undefined),
+    navigateForward:vi.fn().mockResolvedValue(undefined),
+    reload:         vi.fn().mockResolvedValue(undefined),
+    loadUrl:        vi.fn().mockResolvedValue(undefined),
+    verify:         vi.fn().mockResolvedValue(undefined),
+    setMuted:       vi.fn().mockResolvedValue(undefined),
+  },
+
+  grid: {
+    setSize: vi.fn().mockResolvedValue(undefined),
+  },
+
+  panel: {
+    setHeight: vi.fn().mockResolvedValue(undefined),
+  },
+
+  session: {
+    save: vi.fn().mockResolvedValue(undefined),
+    load: vi.fn().mockResolvedValue(undefined),
+  },
+
+  settings: {
+    setIpEchoUrl:      vi.fn().mockResolvedValue(undefined),
+    setMobileEmulation:vi.fn().mockResolvedValue(undefined),
+  },
+
+  parked: {
+    remount: vi.fn().mockResolvedValue(undefined),
+    destroy: vi.fn().mockResolvedValue(undefined),
+  },
+
+  on: {
+    cellStatusUpdate:    vi.fn().mockReturnValue(vi.fn()),
+    cellNavState:        vi.fn().mockReturnValue(vi.fn()),
+    cellProxyVerified:   vi.fn().mockReturnValue(vi.fn()),
+    gridStateUpdate:     vi.fn().mockReturnValue(vi.fn()),
+    parkedTrayUpdate:    vi.fn().mockReturnValue(vi.fn()),
+    statsUpdate:         vi.fn().mockReturnValue(vi.fn()),
+    mobileEmulationState:vi.fn().mockReturnValue(vi.fn()),
+    showHelp:            vi.fn().mockReturnValue(vi.fn()),
+  },
+}
+
+Object.defineProperty(window, 'panoptly', {
+  value: mockPanoptly,
+  writable: true,
+})
+
+// Re-expose the mock so individual tests can assert on calls
+export { mockPanoptly }
+
+// ── Suppress noisy console output during tests ────────────────────────────
+beforeEach(() => {
+  vi.clearAllMocks()
+})
