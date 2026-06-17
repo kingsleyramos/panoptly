@@ -52,7 +52,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
   // side="top" on all TooltipContent so they appear above the cell chrome,
   // not into the WebContentsView viewport area below which is a native overlay.
   return (
-    <TooltipProvider delayDuration={900}>
+    <TooltipProvider delayDuration={700}>
       <div
         style={{ height: CELL_CHROME_HEIGHT }}
         className={cn(
@@ -188,7 +188,7 @@ function Tip({ content, children }: { content: React.ReactNode; children: React.
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="top" className="text-xs max-w-64">{content}</TooltipContent>
+      <TooltipContent side="top" className="text-xs max-w-64 leading-relaxed">{content}</TooltipContent>
     </Tooltip>
   )
 }

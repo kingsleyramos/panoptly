@@ -57,7 +57,13 @@ import {useCellOverlay} from './hooks/useCellOverlay';
 import {getDisplayStatus, STATUS_COLOR} from './lib/cellStatus';
 import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
 
-export type ExportFormat = 'csv-all' | 'csv-live' | 'tsv-all' | 'json-all' | 'copy-ips' | 'copy-tsv';
+export type ExportFormat =
+    | 'csv-all'
+    | 'csv-live'
+    | 'tsv-all'
+    | 'json-all'
+    | 'copy-ips'
+    | 'copy-tsv';
 import {
     getProxyErrorLabel,
     getProxyErrorMessage,
@@ -296,7 +302,6 @@ export default function ConfigPanel({
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
 
-
     const handleCloseAll = (): void => {
         if (!closeAllConfirm) {
             setCloseAllConfirm(true);
@@ -490,31 +495,62 @@ export default function ConfigPanel({
     const allRowsRef = useRef(allRows);
     allRowsRef.current = allRows;
 
-    const handleTriggerExport = useCallback(async (format: ExportFormat): Promise<void> => {
-        const rows = allRowsRef.current;
-        if (format === 'copy-ips') {
-            const exportRows = buildExportRows(rows, true);
-            const ips = exportRows.filter((r) => r.ip).map((r) => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`);
-            if (ips.length === 0) { toast.error('No verified IPs to copy'); return; }
-            navigator.clipboard.writeText(ips.join('\n')).catch(() => {});
-            toast.success(`Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`);
-            return;
-        }
-        if (format === 'copy-tsv') {
-            const exportRows = buildExportRows(rows);
-            navigator.clipboard.writeText(toTSV(exportRows)).catch(() => {});
-            toast.success(`Copied ${exportRows.length} rows as TSV`);
-            return;
-        }
-        const liveOnly = format === 'csv-live';
-        const ext = format.startsWith('json') ? 'json' : format.startsWith('tsv') ? 'tsv' : 'csv';
-        const exportRows = buildExportRows(rows, liveOnly);
-        if (exportRows.length === 0) { toast.error('No data to export'); return; }
-        const content = ext === 'json' ? toJSON(exportRows) : ext === 'tsv' ? toTSV(exportRows) : toCSV(exportRows);
-        const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${ext}`;
-        const saved = await window.panoptly.exportResults({content, filename, extension: ext as 'csv' | 'tsv' | 'json'});
-        if (saved) toast.success(`Exported ${exportRows.length} rows → ${filename}`);
-    }, []);
+    const handleTriggerExport = useCallback(
+        async (format: ExportFormat): Promise<void> => {
+            const rows = allRowsRef.current;
+            if (format === 'copy-ips') {
+                const exportRows = buildExportRows(rows, true);
+                const ips = exportRows
+                    .filter((r) => r.ip)
+                    .map((r) => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`);
+                if (ips.length === 0) {
+                    toast.error('No verified IPs to copy');
+                    return;
+                }
+                navigator.clipboard.writeText(ips.join('\n')).catch(() => {});
+                toast.success(
+                    `Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`,
+                );
+                return;
+            }
+            if (format === 'copy-tsv') {
+                const exportRows = buildExportRows(rows);
+                navigator.clipboard
+                    .writeText(toTSV(exportRows))
+                    .catch(() => {});
+                toast.success(`Copied ${exportRows.length} rows as TSV`);
+                return;
+            }
+            const liveOnly = format === 'csv-live';
+            const ext = format.startsWith('json')
+                ? 'json'
+                : format.startsWith('tsv')
+                  ? 'tsv'
+                  : 'csv';
+            const exportRows = buildExportRows(rows, liveOnly);
+            if (exportRows.length === 0) {
+                toast.error('No data to export');
+                return;
+            }
+            const content =
+                ext === 'json'
+                    ? toJSON(exportRows)
+                    : ext === 'tsv'
+                      ? toTSV(exportRows)
+                      : toCSV(exportRows);
+            const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${ext}`;
+            const saved = await window.panoptly.exportResults({
+                content,
+                filename,
+                extension: ext as 'csv' | 'tsv' | 'json',
+            });
+            if (saved)
+                toast.success(
+                    `Exported ${exportRows.length} rows → ${filename}`,
+                );
+        },
+        [],
+    );
 
     useEffect(() => {
         onRegisterExport?.(handleTriggerExport);
@@ -619,7 +655,7 @@ export default function ConfigPanel({
     };
 
     return (
-        <TooltipProvider delayDuration={400}>
+        <TooltipProvider delayDuration={700}>
             <div className='flex h-full flex-col bg-card border-b border-border/70 overflow-hidden'>
                 {/* ── Single combined toolbar + filter row ─────────────── */}
                 <div
@@ -1283,7 +1319,7 @@ export default function ConfigPanel({
                                                         </TooltipTrigger>
                                                         {parsedProxy &&
                                                             !proxyValid && (
-                                                                <TooltipContent className='text-xs max-w-56'>
+                                                                <TooltipContent className='text-xs max-w-56 leading-relaxed'>
                                                                     Invalid
                                                                     proxy
                                                                     format.
@@ -1329,7 +1365,7 @@ export default function ConfigPanel({
                                                         </button>
                                                     </TooltipTrigger>
                                                     {v && !v.dead && (
-                                                        <TooltipContent className='text-xs'>
+                                                        <TooltipContent className='text-xs leading-relaxed'>
                                                             IP: {v.ip} · {v.geo}
                                                             <br />
                                                             <span className='text-muted-foreground'>
@@ -1347,7 +1383,7 @@ export default function ConfigPanel({
                                                         <TooltipTrigger asChild>
                                                             <span
                                                                 className={cn(
-                                                                    'text-xs font-semibold cursor-default',
+                                                                    'text-s font-semibold cursor-default',
                                                                     hasProxy &&
                                                                         v?.dead
                                                                         ? 'text-destructive'
@@ -1368,7 +1404,7 @@ export default function ConfigPanel({
                                                         {failTooltip && (
                                                             <TooltipContent
                                                                 side='top'
-                                                                className='text-xs max-w-64'
+                                                                className='text-xs max-w-64 leading-relaxed'
                                                             >
                                                                 {failTooltip}
                                                             </TooltipContent>
@@ -1385,14 +1421,14 @@ export default function ConfigPanel({
                                                                             i,
                                                                         )
                                                                     }
-                                                                    className='text-muted-foreground/40 hover:text-primary transition-colors'
+                                                                    className='flex items-center justify-center h-6 w-6 rounded hover:bg-accent text-muted-foreground/50 hover:text-primary transition-colors'
                                                                 >
-                                                                    <RefreshCcw className='h-2.5 w-2.5' />
+                                                                    <RefreshCcw className='h-3.5 w-3.5' />
                                                                 </button>
                                                             </TooltipTrigger>
                                                             <TooltipContent
                                                                 side='top'
-                                                                className='text-xs'
+                                                                className='text-xs leading-relaxed'
                                                             >
                                                                 Re-verify proxy
                                                             </TooltipContent>
@@ -1524,7 +1560,7 @@ export default function ConfigPanel({
                                                                 }}
                                                             />
                                                             <span
-                                                                className='text-xs font-medium'
+                                                                className='text-s font-medium'
                                                                 style={{
                                                                     color:
                                                                         rawStatus ===
@@ -1565,7 +1601,8 @@ export default function ConfigPanel({
                                                             >
                                                                 <ChevronRight className='h-3 w-3' />
                                                             </ActionBtn>
-                                                            {status === 'loading' ? (
+                                                            {status ===
+                                                            'loading' ? (
                                                                 <ActionBtn
                                                                     title='Stop loading'
                                                                     onClick={() =>
@@ -1578,17 +1615,17 @@ export default function ConfigPanel({
                                                                     <X className='h-3 w-3' />
                                                                 </ActionBtn>
                                                             ) : (
-                                                            <ActionBtn
-                                                                title='Reload'
-                                                                onClick={() =>
-                                                                    window.panoptly.cell.reload(
-                                                                        i,
-                                                                        'normal',
-                                                                    )
-                                                                }
-                                                            >
-                                                                <RotateCcw className='h-3 w-3' />
-                                                            </ActionBtn>
+                                                                <ActionBtn
+                                                                    title='Reload'
+                                                                    onClick={() =>
+                                                                        window.panoptly.cell.reload(
+                                                                            i,
+                                                                            'normal',
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <RotateCcw className='h-3 w-3' />
+                                                                </ActionBtn>
                                                             )}
                                                             <ActionBtn
                                                                 title={
