@@ -39,11 +39,16 @@ export interface SessionFile {
   cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'>>
 }
 
-// IPC payload types
+// ── IPC payload types ──────────────────────────────────────────────────────
 
 export interface CellLaunchArgs {
+  slotIndex: number
   proxyLine: string
   url: string
+}
+
+export interface CellLaunchResult {
+  cellId: string
 }
 
 export interface CellStatusUpdatePayload {
@@ -51,6 +56,21 @@ export interface CellStatusUpdatePayload {
   status: CellStatus
 }
 
-export interface CellLaunchResult {
-  cellId: string
+export interface GridSetSizeArgs {
+  rows: number
+  cols: number
+}
+
+/** Per-slot summary pushed from main to renderer in every grid state update. */
+export interface CellInfo {
+  slotIndex: number
+  state: CellState
+  status: CellStatus
+}
+
+export interface GridStatePayload {
+  rows: number
+  cols: number
+  gap: number
+  cells: CellInfo[]
 }
