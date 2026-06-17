@@ -64,6 +64,12 @@ export default function App(): JSX.Element {
   useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), [])
   useEffect(() => window.panoptly.on.mobileEmulationState((d) => setMobileEmulation(d.enabled)), [])
 
+  // Computed from state — must be declared BEFORE any useCallback that references it
+  // in its dependency array, otherwise the deps are evaluated while cellMap is still
+  // in the temporal dead zone, throwing ReferenceError and blanking the screen.
+  const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
+  const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
+
   const toggleMobile = useCallback((): void => {
     const next = !mobileEmulation
     window.panoptly.settings.setMobileEmulation(next)
@@ -129,9 +135,6 @@ export default function App(): JSX.Element {
     Array(gridState.cols).fill(1), Array(gridState.rows).fill(1),
     gridState.gap, width, cellAreaHeight,
   )
-  const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
-  const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
-
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', background: '#0a0a14' }}>
 
