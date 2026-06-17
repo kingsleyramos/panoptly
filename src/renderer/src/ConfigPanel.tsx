@@ -48,6 +48,9 @@ interface Props {
   onCloseCell: (slotIndex: number) => void
 }
 
+type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url'
+type SortDir = 'asc' | 'desc'
+
 // ── Numbered textarea ──────────────────────────────────────────────────────
 
 function NumberedTextarea({ value, onChange, placeholder, minLines = 6 }: {
@@ -105,8 +108,6 @@ export default function ConfigPanel({
   const [importUrlText, setImportUrlText] = useState('')
   const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL)
 
-  type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url'
-  type SortDir = 'asc' | 'desc'
   const [sortCol, setSortCol] = useState<SortCol>('#')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [filterProxyStatus, setFilterProxyStatus] = useState('all')
@@ -705,7 +706,7 @@ export default function ConfigPanel({
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 function SortableTh({ col, sortCol, sortDir, onSort, children, className }: {
-  col: string; sortCol: string; sortDir: string; onSort: (c: string) => void; children: React.ReactNode; className?: string
+  col: SortCol; sortCol: SortCol; sortDir: SortDir; onSort: (c: SortCol) => void; children: React.ReactNode; className?: string
 }): JSX.Element {
   const active = col === sortCol
   return (
