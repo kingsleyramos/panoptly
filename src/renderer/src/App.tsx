@@ -1,14 +1,17 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { Toaster } from 'sonner'
-import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle } from 'lucide-react'
+import { Zap, Smartphone, Save, FolderOpen, LayoutGrid, Grid2x2, HelpCircle, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computeLayout } from '../../shared/layout'
+import { GRID_PRESETS } from './lib/gridPresets'
 import { getDisplayStatus, STATUS_COLOR, STATUS_BG } from './lib/cellStatus'
 import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, CONFIG_PANEL_HEIGHT } from '../../shared/constants'
 import { cn } from '@/lib/utils'
+import { useCellOverlay } from './hooks/useCellOverlay'
 import CellChrome from './CellChrome'
 import ConfigPanel from './ConfigPanel'
 import ParkedTray from './ParkedTray'
@@ -47,6 +50,7 @@ export default function App(): JSX.Element {
   const [stats, setStats] = useState<StatsPayload>({ cpuPercent: 0, ramMb: 0 })
   const [mobileEmulation, setMobileEmulation] = useState(false)
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
+  const overlayPresets = useCellOverlay()
   const [panelHeightOverride, setPanelHeightOverride] = useState<number | null>(null)
   const dragRef = useRef<{ startY: number; startH: number } | null>(null)
 
@@ -209,6 +213,50 @@ export default function App(): JSX.Element {
               onBlur={applyGridSize}
               onKeyDown={e => e.key === 'Enter' && applyGridSize()}
               className="h-6 w-11 text-xs text-center px-1" />
+
+            {/* Grid presets — quick-apply common sizes */}
+            <Popover onOpenChange={overlayPresets}>
+              <PopoverTrigger asChild>
+                <Button size="xs" variant="ghost" className="gap-0.5 px-1.5 text-muted-foreground/60 hover:text-foreground" title="Grid size presets">
+                  <LayoutGrid className="h-3 w-3" /><ChevronDown className="h-2.5 w-2.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-64 p-3">
+                <p className="text-[11px] font-semibold text-foreground mb-2">Grid Presets</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {GRID_PRESETS.map(preset => {
+                    const isActive = parseInt(rowInput) === preset.rows && parseInt(colInput) === preset.cols
+                    return (
+                      <Tooltip key={preset.label}>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => {
+                              setRowInput(String(preset.rows))
+                              setColInput(String(preset.cols))
+                              window.panoptly.grid.setSize(preset.rows, preset.cols)
+                            }}
+                            className={cn(
+                              'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center transition-colors cursor-pointer',
+                              isActive
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
+                            )}
+                          >
+                            <span className="text-[11px] font-semibold tabular-nums leading-none">{preset.label}</span>
+                            {preset.tag && (
+                              <span className="text-[8px] text-amber-400/80 mt-0.5 leading-none">{preset.tag}</span>
+                            )}
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="text-xs">
+                          {preset.rows}r × {preset.cols}c — {preset.description}
+                        </TooltipContent>
+                      </Tooltip>
+                    )
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
