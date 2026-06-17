@@ -75,6 +75,7 @@ Open with the grid icon button in the toolbar. The panel is **resizable** — dr
 | **URLs ▾** | Import a numbered list of URLs |
 | **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
 | **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
+| **Mute All / Unmute All** | Toggle audio for every live cell at once |
 | **Close All** | Two-click confirmation; destroys all sessions |
 | **Export ▾** | Export results as CSV, TSV, or JSON; copy IPs to clipboard |
 | **Apply All to Grid** | Launch / navigate all cells with the current proxy + URL configuration |
@@ -91,7 +92,7 @@ The table always shows **every grid slot** with inline-editable proxy and URL fi
 | Proxy Status | ● Verified · ● Timed out · ● Auth failed · ● Unreachable |
 | URL | Editable. Blue when live. |
 | Browser | ● live · ● loading · ● error · empty |
-| Actions | ← → ⟳ ✕ for live cells; **+ Launch** for empty |
+| Actions | ← → ⟳ 🔊/🔇 ✕ for live cells; **+ Launch** for empty |
 
 Hover a table row to highlight the matching cell with an amber glow, and vice versa.
 
@@ -107,6 +108,7 @@ Each live cell has a 32 px strip at the top:
 | ⟳ ▾ | Reload — dropdown for Hard / Hard+clear cookies / Clear all |
 | URL bar | Current page — edit and press Enter to navigate |
 | IP badge | Verified exit IP · location. Click to copy. Hover for actionable error detail on failure. |
+| 🔊 / 🔇 | Mute / Unmute audio for this cell |
 | ✓ | Re-verify this cell's proxy |
 | ↺ ▾ | Relaunch — **Fresh session** (clean) or **Reuse session** (keeps cookies) |
 | ✕ | Close cell (destroys session) |
@@ -203,6 +205,23 @@ When the grid shrinks, excess cells are parked (session preserved). A tray at th
 - **↩ Remount** — restore into the original slot (or first available empty slot)
 - **✕ Destroy** — permanently close the session
 - Growing the grid back auto-remounts parked cells at their original slots
+
+---
+
+## Audio
+
+Each browser cell plays audio by default — Electron WebContentsViews are full Chromium renderers with standard Web Audio support.
+
+With many cells running simultaneously this can get loud. Per-cell and global mute controls are available everywhere:
+
+| Where | Control |
+|-------|---------|
+| Cell chrome | 🔊/🔇 button mutes/unmutes that cell |
+| Grid overlay | `VolumeX` badge appears next to the `#N` slot number when muted |
+| Config panel — Quick Actions | 🔊/🔇 button per table row |
+| Config panel — batch ops | **Mute All** / **Unmute All** smart toggle |
+
+Muted cells continue playing internally — the audio is suppressed at the Chromium level using `setAudioMuted()`. Unmuting restores audio instantly without reloading the page.
 
 ---
 
