@@ -97,6 +97,7 @@ export default function ConfigPanel({
   hoveredSlot, onHoverSlot, onApply, onCloseCell,
 }: Props): JSX.Element {
   const [proxyValues, setProxyValues] = useState<string[]>([])
+  const [labelValues, setLabelValues] = useState<string[]>([])   // per-slot proxy nicknames
   const [urlValues, setUrlValues] = useState<string[]>([])
   const [importProxyText, setImportProxyText] = useState('')
   const [importUrlText, setImportUrlText] = useState('')
@@ -111,8 +112,10 @@ export default function ConfigPanel({
   const [filterUrl, setFilterUrl] = useState('all')
 
   useEffect(() => {
-    setProxyValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
-    setUrlValues(prev => { const n = [...prev]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) })
+    const grow = (arr: string[]): string[] => { const n = [...arr]; while (n.length < totalSlots) n.push(''); return n.slice(0, totalSlots) }
+    setProxyValues(prev => grow(prev))
+    setLabelValues(prev => grow(prev))
+    setUrlValues(prev => grow(prev))
   }, [totalSlots])
 
   const [applyLoading, setApplyLoading] = useState(false)
@@ -150,7 +153,9 @@ export default function ConfigPanel({
   const handleApplyAll = (): void => {
     const rows = Array.from({ length: totalSlots }, (_, i) => ({
       slotIndex: i,
-      proxy: proxyValues[i] ? parseProxyLine(proxyValues[i]) : null,
+      proxy: proxyValues[i]
+        ? { ...parseProxyLine(proxyValues[i]), label: labelValues[i] || undefined }
+        : null,
       url: urlValues[i] || navStates.get(i)?.url || '',
       status: slotStatuses.get(i) ?? 'idle',
     }))
@@ -207,11 +212,12 @@ export default function ConfigPanel({
     const status      = live ? (slotStatuses.get(i) ?? 'idle') : null
     const currentUrl  = live ? (navStates.get(i)?.url ?? '') : ''
     const rawProxy    = proxyValues[i] ?? ''
+    const label       = labelValues[i] ?? ''
     const parsedProxy = rawProxy ? parseProxyLine(rawProxy) : null
     const verification = live ? proxyVerified.get(i) : undefined
     const displayUrl  = urlValues[i] || currentUrl
     const proxyStatusKey = verification ? (verification.dead ? 'unreachable' : 'verified') : (live ? 'checking' : 'none')
-    return { i, live, status, currentUrl, rawProxy, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
+    return { i, live, status, currentUrl, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey: status ?? 'empty', urlKey: displayUrl || 'none' }
   })
 
   const uniqueProxyStatuses  = ['all', ...new Set(allRows.map(r => r.proxyStatusKey))]
@@ -441,7 +447,7 @@ export default function ConfigPanel({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tableRows.map(({ i, live, status, rawProxy, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey }) => {
+              {tableRows.map(({ i, live, status, rawProxy, label, parsedProxy, verification, displayUrl, proxyStatusKey, browserStatusKey }) => {
                 const proxyValid = parsedProxy?.valid ?? false
                 const proxyDisplay = parsedProxy
                   ? (proxyValid ? `${parsedProxy.host}:${parsedProxy.port}` : parsedProxy.raw)
@@ -464,26 +470,37 @@ export default function ConfigPanel({
                     {/* # */}
                     <TableCell className="py-0 font-mono text-muted-foreground/60 w-8">{i}</TableCell>
 
-                    {/* Proxy */}
-                    <TableCell className="py-0 w-40">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Input
-                            value={rawProxy}
-                            onChange={e => setProxyValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
-                            onKeyDown={e => e.key === 'Enter' && commitProxy(i, rawProxy)}
-                            placeholder="host:port…"
-                            className={cn('h-5 text-[11px] font-mono px-1.5 border-transparent bg-transparent hover:border-border focus:border-primary',
-                              parsedProxy && !proxyValid && 'text-destructive')}
-                          />
-                        </TooltipTrigger>
-                        {parsedProxy && !proxyValid && (
-                          <TooltipContent className="text-xs max-w-56">
-                            Invalid proxy format. Expected:<br/>
-                            <code>user:pass@host:port</code> or <code>host:port:user:pass</code>
-                          </TooltipContent>
-                        )}
-                      </Tooltip>
+                    {/* Proxy — label on top (amber, optional nickname) + proxy line below */}
+                    <TableCell className="py-0.5 w-40">
+                      <div className="flex flex-col gap-0.5">
+                        {/* Label / nickname */}
+                        <Input
+                          value={label}
+                          onChange={e => setLabelValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
+                          placeholder="Nickname…"
+                          title="Optional label for this proxy — shown in the cell grid"
+                          className="h-4 text-[10px] px-1.5 border-transparent bg-transparent hover:border-border/60 focus:border-amber-500/50 italic text-amber-400/80 placeholder:text-muted-foreground/30 placeholder:not-italic"
+                        />
+                        {/* Proxy line */}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Input
+                              value={rawProxy}
+                              onChange={e => setProxyValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
+                              onKeyDown={e => e.key === 'Enter' && commitProxy(i, rawProxy)}
+                              placeholder="host:port…"
+                              className={cn('h-4 text-[10px] font-mono px-1.5 border-transparent bg-transparent hover:border-border focus:border-primary',
+                                parsedProxy && !proxyValid && 'text-destructive')}
+                            />
+                          </TooltipTrigger>
+                          {parsedProxy && !proxyValid && (
+                            <TooltipContent className="text-xs max-w-56">
+                              Invalid proxy format. Expected:<br/>
+                              <code>user:pass@host:port</code> or <code>host:port:user:pass</code>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      </div>
                     </TableCell>
 
                     {/* IP / Geo — click to copy the IP address */}
