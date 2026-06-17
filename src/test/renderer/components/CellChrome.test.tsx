@@ -87,9 +87,10 @@ describe('CellChrome', () => {
       expect(screen.getByText(/1\.2\.3\.4/)).toBeTruthy()
     })
 
-    it('shows error label when proxy is dead (timeout)', () => {
+    it('shows ShieldOff icon (no text) when proxy is dead (timeout)', () => {
       render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={deadProxy} />)
-      expect(screen.getByText(/timed out/i)).toBeTruthy()
+      // Dead proxy shows icon-only — text label is in the tooltip, not the badge itself
+      expect(screen.queryByText(/timed out/i)).toBeNull()
     })
 
     it('copies IP to clipboard when IP badge is clicked', () => {

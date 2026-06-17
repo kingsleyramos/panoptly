@@ -1,6 +1,22 @@
 export const IPC = {
   PING: 'ping',
 
+  // Custom window controls (renderer → main, invoke)
+  WINDOW_MINIMIZE: 'window:minimize',
+  WINDOW_MAXIMIZE: 'window:maximize',
+  WINDOW_TOGGLE_FULLSCREEN: 'window:toggle-fullscreen',
+  WINDOW_CLOSE: 'window:close',
+  WINDOW_IS_MAXIMIZED: 'window:is-maximized',
+  WINDOW_SHOW_MENU: 'window:show-menu',
+  // Main → renderer push: boolean (true=maximized)
+  WINDOW_MAXIMIZED_CHANGE: 'window:maximized-change',
+  // Main → renderer push: {visible: boolean} when menu toggles browser bars
+  CHROME_VISIBLE_CHANGE: 'chrome-visible-change',
+
+  // Main → renderer push: cell under cursor ({slotIndex: number|null})
+  // Used to sync table row highlight when cursor is over a WebContentsView viewport
+  CELL_HOVER: 'cell:hover',
+
   CELL_LAUNCH: 'cell:launch',
   CELL_CLOSE: 'cell:close',
   CELL_NAVIGATE_BACK: 'cell:navigate-back',
@@ -30,6 +46,10 @@ export const IPC = {
   // Replaces N individual CELL_LAUNCH calls with a single coordinated launch
   // that respects a concurrency limit and inter-batch delay.
   CELLS_LAUNCH_BATCH: 'cells:launch-batch',
+
+  // Toggle cell chrome strip height (renderer → main, invoke)
+  // When hidden: WebContentsViews fill the full cell height (no 32px chrome offset)
+  SET_CELL_CHROME_VISIBLE: 'cell-chrome:set-visible',
 
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',

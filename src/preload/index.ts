@@ -16,6 +16,15 @@ import type {
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
 
+  window: {
+    minimize:    (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_MINIMIZE),
+    maximize:    (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_MAXIMIZE),
+    toggleFullScreen: (): Promise<void> => ipcRenderer.invoke(IPC.WINDOW_TOGGLE_FULLSCREEN),
+    close:       (): Promise<void>    => ipcRenderer.invoke(IPC.WINDOW_CLOSE),
+    isMaximized: (): Promise<boolean> => ipcRenderer.invoke(IPC.WINDOW_IS_MAXIMIZED),
+    showMenu:    (name: string): Promise<void> => ipcRenderer.invoke(IPC.WINDOW_SHOW_MENU, name),
+  },
+
   getGridState: (): Promise<GridStatePayload> => ipcRenderer.invoke(IPC.GET_GRID_STATE),
   openHelp: (): Promise<void> => ipcRenderer.invoke(IPC.OPEN_HELP),
   // Call before opening any React popover/dropdown so cells don't render on top
@@ -27,6 +36,10 @@ const api = {
 
   // Staggered batch launch
   launchBatch: (args: CellsLaunchBatchArgs): Promise<void> => ipcRenderer.invoke(IPC.CELLS_LAUNCH_BATCH, args),
+
+  // Cell chrome strip visibility
+  setCellChromeVisible: (visible: boolean): Promise<void> =>
+    ipcRenderer.invoke(IPC.SET_CELL_CHROME_VISIBLE, { visible }),
 
   // Audio mute controls
   muteAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_MUTE_ALL),
@@ -117,6 +130,18 @@ const api = {
     showHelp: (cb: () => void): (() => void) => {
       const l = (): void => cb()
       ipcRenderer.on('show-help', l); return () => ipcRenderer.removeListener('show-help', l)
+    },
+    cellHover: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)
+      ipcRenderer.on(IPC.CELL_HOVER, l); return () => ipcRenderer.removeListener(IPC.CELL_HOVER, l)
+    },
+    windowMaximizedChange: (cb: (maximized: boolean) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, maximized: boolean): void => cb(maximized)
+      ipcRenderer.on(IPC.WINDOW_MAXIMIZED_CHANGE, l); return () => ipcRenderer.removeListener(IPC.WINDOW_MAXIMIZED_CHANGE, l)
+    },
+    chromeVisibleChange: (cb: (d: { visible: boolean }) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: { visible: boolean }): void => cb(d)
+      ipcRenderer.on(IPC.CHROME_VISIBLE_CHANGE, l); return () => ipcRenderer.removeListener(IPC.CHROME_VISIBLE_CHANGE, l)
     },
   },
 }

@@ -25,6 +25,14 @@ export interface PanoptlyAPI {
   verifyAll: () => Promise<void>
   reloadAll: (mode: ReloadMode) => Promise<void>
   closeAll: () => Promise<void>
+  window: {
+    minimize: () => Promise<void>
+    maximize: () => Promise<void>
+    toggleFullScreen: () => Promise<void>
+    close: () => Promise<void>
+    isMaximized: () => Promise<boolean>
+    showMenu: (name: string) => Promise<void>
+  }
   cell: {
     launch: (slotIndex: number, proxyLine: string, url: string, reuseSession?: boolean) => Promise<CellLaunchResult>
     close: (slotIndex: number) => Promise<void>

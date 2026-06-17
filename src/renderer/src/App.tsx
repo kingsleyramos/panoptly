@@ -10,6 +10,14 @@ import {
     HelpCircle,
     ChevronDown,
     VolumeX,
+    Grip,
+    PanelTopOpen,
+    PanelTopClose,
+    Minus,
+    Square,
+    Copy,
+    Fullscreen,
+    X as WindowClose,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -28,6 +36,10 @@ import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
     CONFIG_PANEL_HEIGHT,
+    DEFAULT_GRID_GAP,
+    GRID_DRAG_HANDLE_HEIGHT,
+    GRID_OUTER_PAD,
+    GRID_TOP_PAD,
 } from '../../shared/constants';
 import {cn} from '@/lib/utils';
 import {useCellOverlay} from './hooks/useCellOverlay';
@@ -47,7 +59,6 @@ import type {
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
-const DEFAULT_GAP = 4;
 
 // Batch launch defaults — will become user-configurable in the settings panel
 const LAUNCH_CONCURRENCY = 5; // max parallel sessions per wave
@@ -72,7 +83,7 @@ export default function App(): JSX.Element {
     const [gridState, setGridState] = useState<GridStatePayload>({
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
-        gap: DEFAULT_GAP,
+        gap: DEFAULT_GRID_GAP,
         cells: [],
     });
     const [rowInput, setRowInput] = useState(String(DEFAULT_ROWS));
@@ -94,6 +105,8 @@ export default function App(): JSX.Element {
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
     const [mobileEmulation, setMobileEmulation] = useState(false);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
+    const [chromeVisible, setChromeVisible] = useState(true);
+    const [isMaximized, setIsMaximized] = useState(false);
     const overlayPresets = useCellOverlay();
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
@@ -101,6 +114,24 @@ export default function App(): JSX.Element {
     const dragRef = useRef<{startY: number; startH: number} | null>(null);
 
     // ── IPC subscriptions ──────────────────────────────────────────────────
+
+    useEffect(() => {
+        window.panoptly.window.isMaximized().then(setIsMaximized);
+        return window.panoptly.on.windowMaximizedChange(setIsMaximized);
+    }, []);
+
+    useEffect(
+        () =>
+            window.panoptly.on.chromeVisibleChange((d) =>
+                setChromeVisible(d.visible),
+            ),
+        [],
+    );
+
+    useEffect(
+        () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
+        [],
+    );
 
     useEffect(() => {
         window.panoptly.getGridState().then((d) => {
@@ -122,9 +153,15 @@ export default function App(): JSX.Element {
                 if (!d.isLoading) {
                     setSlotStatuses((prev) => {
                         const cur = prev.get(d.slotIndex);
-                        return cur === 'loading'
-                            ? new Map(prev).set(d.slotIndex, 'live')
-                            : prev;
+                        // Resolve any in-progress or errored status once loading is confirmed done
+                        if (
+                            cur === 'loading' ||
+                            cur === 'dead' ||
+                            cur === 'error'
+                        ) {
+                            return new Map(prev).set(d.slotIndex, 'live');
+                        }
+                        return prev;
                     });
                 }
             }),
@@ -184,13 +221,21 @@ export default function App(): JSX.Element {
             .map((c) => c.slotIndex),
     );
 
-    // Status summary counts — derived from live cell statuses
+    // Status summary counts — only count slots with an active WebContentsView
+    // (cellMap.state === 'live'). Slots that were closed still have stale entries
+    // in slotStatuses; filtering on cellMap prevents phantom "live" counts.
     const statusCounts = {
-        live: [...slotStatuses.values()].filter((s) => s === 'live').length,
-        loading: [...slotStatuses.values()].filter((s) => s === 'loading')
-            .length,
-        dead: [...slotStatuses.values()].filter(
-            (s) => s === 'dead' || s === 'error',
+        live: [...slotStatuses.entries()].filter(
+            ([slot, s]) => s === 'live' && cellMap.get(slot)?.state === 'live',
+        ).length,
+        loading: [...slotStatuses.entries()].filter(
+            ([slot, s]) =>
+                s === 'loading' && cellMap.get(slot)?.state === 'live',
+        ).length,
+        dead: [...slotStatuses.entries()].filter(
+            ([slot, s]) =>
+                (s === 'dead' || s === 'error') &&
+                cellMap.get(slot)?.state === 'live',
         ).length,
     };
 
@@ -288,6 +333,12 @@ export default function App(): JSX.Element {
         window.panoptly.settings.setMobileEmulation(!mobileEmulation);
     }, [mobileEmulation]);
 
+    const toggleChromeVisible = useCallback((): void => {
+        const next = !chromeVisible;
+        setChromeVisible(next);
+        window.panoptly.setCellChromeVisible(next);
+    }, [chromeVisible]);
+
     const togglePanel = useCallback((): void => {
         const next = !panelOpen;
         setPanelOpen(next);
@@ -331,42 +382,207 @@ export default function App(): JSX.Element {
         ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT)
         : 0;
     const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight;
+    const gridTopOffset =
+        (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
     const slotRects = computeLayout(
         Array(gridState.cols).fill(1),
         Array(gridState.rows).fill(1),
         gridState.gap,
-        width,
-        cellAreaHeight,
+        width - GRID_OUTER_PAD * 2,
+        cellAreaHeight - gridTopOffset - GRID_OUTER_PAD,
     );
 
     return (
-        <TooltipProvider delayDuration={500}>
+        <TooltipProvider delayDuration={800}>
             <div className='relative w-screen h-screen overflow-hidden bg-background'>
-                {/* ── Toolbar ─────────────────────────────────────────────── */}
+                {/* ── Toolbar — two rows, frameless custom titlebar ────── */}
                 <div
-                    className='absolute top-0 left-0 right-0 z-10 flex items-center gap-1.5 px-3'
-                    style={{
-                        backdropFilter: 'blur(16px) saturate(160%)',
-                        background: 'hsl(222 44% 6% / 0.85)',
-                        borderBottom: '1px solid hsl(222 38% 13%)',
-                        height: CHROME_HEIGHT,
-                    }}
+                    className='absolute top-0 left-0 right-0 z-10 flex flex-col'
+                    style={
+                        {
+                            backdropFilter: 'blur(16px) saturate(160%)',
+                            background: 'hsl(222 44% 6% / 0.92)',
+                            borderBottom: '1px solid hsl(222 38% 16%)',
+                            height: CHROME_HEIGHT,
+                            WebkitAppRegion: 'drag',
+                        } as React.CSSProperties
+                    }
                 >
-                    {/* ── LEFT ZONE — Brand + Grid dimensions ─────────────── */}
-                    <div className='flex items-center gap-1.5 shrink-0'>
-                        <span className='font-semibold text-[13px] tracking-tight select-none'>
-                            <span className='text-primary'>Pan</span>
-                            <span className='text-foreground'>optly</span>
-                        </span>
+                    {/* ── ROW 1: Logo + Menus + Quick Launch + CPU/RAM + Window controls ── */}
+                    <div
+                        className='flex items-center flex-1 min-h-0'
+                        style={{height: 30}}
+                    >
+                        {/* Logo + native menus */}
+                        <div
+                            className='flex items-center shrink-0 h-full'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        >
+                            <div className='px-3 select-none'>
+                                <span className='font-bold text-[13px] tracking-tight'>
+                                    <span className='text-primary'>Pan</span>
+                                    <span className='text-foreground'>
+                                        optly
+                                    </span>
+                                </span>
+                            </div>
+                            {(
+                                [
+                                    'File',
+                                    'Edit',
+                                    'Grid',
+                                    'View',
+                                    'Help',
+                                ] as const
+                            ).map((name) => (
+                                <button
+                                    key={name}
+                                    onClick={() =>
+                                        window.panoptly.window.showMenu(name)
+                                    }
+                                    className='px-2.5 h-full text-[12px] text-muted-foreground hover:text-foreground hover:bg-white/5'
+                                >
+                                    {name}
+                                </button>
+                            ))}
+                        </div>
 
                         <Separator
                             orientation='vertical'
-                            className='h-4 mx-1'
+                            className='h-4 mx-1 shrink-0'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
                         />
 
+                        <div className='flex-1 min-w-0' />
+
+                        {/* Status pills */}
+                        {statusCounts.live +
+                            statusCounts.loading +
+                            statusCounts.dead >
+                            0 && (
+                            <div
+                                className='flex items-center gap-1 text-[10px] tabular-nums shrink-0 mr-1.5'
+                                style={
+                                    {
+                                        WebkitAppRegion: 'no-drag',
+                                    } as React.CSSProperties
+                                }
+                            >
+                                {statusCounts.live > 0 && (
+                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
+                                        ● {statusCounts.live} live
+                                    </span>
+                                )}
+                                {statusCounts.loading > 0 && (
+                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse'>
+                                        ● {statusCounts.loading} loading
+                                    </span>
+                                )}
+                                {statusCounts.dead > 0 && (
+                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-destructive/12 text-destructive border border-destructive/20'>
+                                        ● {statusCounts.dead} dead
+                                    </span>
+                                )}
+                            </div>
+                        )}
+
+                        {/* CPU / RAM — bright enough to read at a glance */}
+                        <span
+                            className='text-[11px] text-muted-foreground tabular-nums select-none shrink-0 mr-4'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        >
+                            CPU&nbsp;{stats.cpuPercent.toFixed(1)}
+                            %&nbsp;·&nbsp;RAM&nbsp;{stats.ramMb.toFixed(0)}MB
+                        </span>
+
+                        {/* Fullscreen + window controls — flush right edge */}
+                        <Separator
+                            orientation='vertical'
+                            className='h-4 mx-1 shrink-0'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        />
+
+                        <button
+                            onClick={() =>
+                                window.panoptly.window.toggleFullScreen()
+                            }
+                            title='Full screen'
+                            className='flex items-center justify-center w-14 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        >
+                            <Fullscreen className='h-4 w-4' />
+                        </button>
+
+                        <div
+                            className='flex items-center self-stretch shrink-0 border-l border-border/20'
+                            style={
+                                {
+                                    WebkitAppRegion: 'no-drag',
+                                } as React.CSSProperties
+                            }
+                        >
+                            <button
+                                onClick={() =>
+                                    window.panoptly.window.minimize()
+                                }
+                                className='flex items-center justify-center w-14 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
+                            >
+                                <Minus className='h-5 w-5' />
+                            </button>
+                            <button
+                                onClick={() =>
+                                    window.panoptly.window.maximize()
+                                }
+                                className='flex items-center justify-center w-14 h-full text-muted-foreground hover:text-foreground hover:bg-white/5'
+                            >
+                                {isMaximized ? (
+                                    <Copy className='h-3.5 w-3.5' />
+                                ) : (
+                                    <Square className='h-3 w-3' />
+                                )}
+                            </button>
+                            <button
+                                onClick={() => window.panoptly.window.close()}
+                                className='flex items-center justify-center w-14 h-full text-muted-foreground/60 hover:text-white hover:bg-red-600'
+                            >
+                                <WindowClose className='h-5 w-5' />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* ── ROW 2: Grid controls + Config toggle ─────────────── */}
+                    <div
+                        className='flex items-center px-3 gap-1.5 border-t border-border/20'
+                        style={
+                            {
+                                height: 30,
+                                WebkitAppRegion: 'no-drag',
+                            } as React.CSSProperties
+                        }
+                    >
                         <Tip content='Grid rows — press Enter to apply'>
-                            <span className='text-[11px] text-muted-foreground/60 select-none'>
+                            <span className='text-[11px] text-muted-foreground select-none font-medium'>
                                 Rows
                             </span>
                         </Tip>
@@ -380,11 +596,11 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-6 w-11 text-xs text-center px-1'
+                            className='h-6 w-11 text-xs text-center px-1 focus-visible:ring-0'
                         />
 
                         <Tip content='Grid columns — press Enter to apply'>
-                            <span className='text-[11px] text-muted-foreground/60 select-none'>
+                            <span className='text-[11px] text-muted-foreground select-none font-medium'>
                                 Cols
                             </span>
                         </Tip>
@@ -398,19 +614,18 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-6 w-11 text-xs text-center px-1'
+                            className='h-6 w-11 text-xs text-center px-1 focus-visible:ring-0'
                         />
 
-                        {/* Grid presets — quick-apply common sizes */}
                         <Popover onOpenChange={overlayPresets}>
                             <PopoverTrigger asChild>
                                 <Button
                                     size='xs'
                                     variant='ghost'
-                                    className='gap-0.5 px-1.5 text-muted-foreground/60 hover:text-foreground'
+                                    className='gap-0.5 px-1.5 text-muted-foreground hover:text-foreground'
                                     title='Grid size presets'
                                 >
-                                    <LayoutGrid className='h-3 w-3' />
+                                    <Grip className='h-3 w-3' />
                                     <ChevronDown className='h-2.5 w-2.5' />
                                 </Button>
                             </PopoverTrigger>
@@ -418,195 +633,87 @@ export default function App(): JSX.Element {
                                 <p className='text-[11px] font-semibold text-foreground mb-2'>
                                     Grid Presets
                                 </p>
-                                <div className='grid grid-cols-4 gap-1.5'>
-                                    {GRID_PRESETS.map((preset) => {
-                                        const isActive =
-                                            parseInt(rowInput) ===
-                                                preset.rows &&
-                                            parseInt(colInput) === preset.cols;
-                                        return (
-                                            <Tooltip key={preset.label}>
-                                                <TooltipTrigger asChild>
-                                                    <button
-                                                        onClick={() => {
-                                                            setRowInput(
-                                                                String(
+                                {(() => {
+                                    const [hovered, setHovered] =
+                                        React.useState<
+                                            (typeof GRID_PRESETS)[0] | null
+                                        >(null);
+                                    return (
+                                        <>
+                                            <div className='grid grid-cols-4 gap-1.5'>
+                                                {GRID_PRESETS.map((preset) => {
+                                                    const isActive =
+                                                        parseInt(rowInput) ===
+                                                            preset.rows &&
+                                                        parseInt(colInput) ===
+                                                            preset.cols;
+                                                    return (
+                                                        <button
+                                                            key={preset.label}
+                                                            onMouseEnter={() =>
+                                                                setHovered(
+                                                                    preset,
+                                                                )
+                                                            }
+                                                            onMouseLeave={() =>
+                                                                setHovered(null)
+                                                            }
+                                                            onClick={() => {
+                                                                setRowInput(
+                                                                    String(
+                                                                        preset.rows,
+                                                                    ),
+                                                                );
+                                                                setColInput(
+                                                                    String(
+                                                                        preset.cols,
+                                                                    ),
+                                                                );
+                                                                window.panoptly.grid.setSize(
                                                                     preset.rows,
-                                                                ),
-                                                            );
-                                                            setColInput(
-                                                                String(
                                                                     preset.cols,
-                                                                ),
-                                                            );
-                                                            window.panoptly.grid.setSize(
-                                                                preset.rows,
-                                                                preset.cols,
-                                                            );
-                                                        }}
-                                                        className={cn(
-                                                            'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center transition-colors cursor-pointer',
-                                                            isActive
-                                                                ? 'border-primary bg-primary/10 text-primary'
-                                                                : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
-                                                        )}
-                                                    >
-                                                        <span className='text-[11px] font-semibold tabular-nums leading-none'>
-                                                            {preset.label}
-                                                        </span>
-                                                        {preset.tag && (
-                                                            <span className='text-[8px] text-amber-400/80 mt-0.5 leading-none'>
-                                                                {preset.tag}
+                                                                );
+                                                            }}
+                                                            className={cn(
+                                                                'flex flex-col items-center justify-center rounded-md border py-2 px-1 text-center cursor-pointer',
+                                                                isActive
+                                                                    ? 'border-primary bg-primary/10 text-primary'
+                                                                    : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
+                                                            )}
+                                                        >
+                                                            <span className='text-[11px] font-semibold tabular-nums leading-none'>
+                                                                {preset.label}
                                                             </span>
-                                                        )}
-                                                    </button>
-                                                </TooltipTrigger>
-                                                <TooltipContent
-                                                    side='bottom'
-                                                    className='text-xs'
-                                                >
-                                                    {preset.rows}r ×{' '}
-                                                    {preset.cols}c —{' '}
-                                                    {preset.description}
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        );
-                                    })}
-                                </div>
+                                                            {preset.tag && (
+                                                                <span className='text-[8px] text-amber-400/80 mt-0.5 leading-none'>
+                                                                    {preset.tag}
+                                                                </span>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            <p
+                                                className='text-[11px] text-muted-foreground min-h-[16px]'
+                                                style={{
+                                                    opacity: hovered ? 1 : 0,
+                                                }}
+                                            >
+                                                {hovered
+                                                    ? `${hovered.rows}r × ${hovered.cols}c — ${hovered.description}`
+                                                    : ''}
+                                            </p>
+                                        </>
+                                    );
+                                })()}
                             </PopoverContent>
                         </Popover>
-                    </div>
 
-                    <Separator
-                        orientation='vertical'
-                        className='h-5 mx-1 shrink-0'
-                    />
-
-                    {/* ── CENTER ZONE — Quick Launch (primary action) ──────── */}
-                    {/* Subtle inset pill signals this is the interactive focus of the toolbar */}
-                    <div className='flex items-center gap-1.5 flex-1 min-w-0 px-2 py-1 rounded-md bg-secondary/25 border border-border/30 mx-1'>
-                        <Input
-                            placeholder='proxy  (user:pass@host:port)'
-                            value={proxyLine}
-                            onChange={(e) => setProxyLine(e.target.value)}
-                            className='h-6 flex-1 min-w-0 text-xs bg-transparent border-border/50'
+                        <Separator
+                            orientation='vertical'
+                            className='h-4 mx-0.5'
                         />
-                        <Input
-                            placeholder='URL'
-                            value={launchUrl}
-                            onChange={(e) => setLaunchUrl(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && quickLaunch()
-                            }
-                            className='h-6 flex-[2] min-w-0 text-xs bg-transparent border-border/50'
-                        />
-                        <Tip
-                            content={
-                                <span>
-                                    <strong>Quick Launch</strong>
-                                    <br />
-                                    Proxy filled → launch/relaunch every slot
-                                    with that proxy.
-                                    <br />
-                                    No proxy → navigate live cells; launch empty
-                                    cells directly.
-                                </span>
-                            }
-                        >
-                            <Button
-                                size='xs'
-                                onClick={quickLaunch}
-                                className='gap-1 shrink-0'
-                            >
-                                <Zap className='h-3 w-3' /> Quick Launch
-                            </Button>
-                        </Tip>
-                    </div>
 
-                    <Separator
-                        orientation='vertical'
-                        className='h-5 mx-1 shrink-0'
-                    />
-
-                    {/* ── RIGHT ZONE — Status, controls, secondary actions ─── */}
-                    <div className='flex items-center gap-1.5 shrink-0'>
-                        {/* Cell health summary — most important monitoring signal */}
-                        {statusCounts.live +
-                            statusCounts.loading +
-                            statusCounts.dead >
-                            0 && (
-                            <div className='flex items-center gap-1 text-[10px] tabular-nums'>
-                                {statusCounts.live > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
-                                        ● {statusCounts.live}
-                                    </span>
-                                )}
-                                {statusCounts.loading > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse'>
-                                        ● {statusCounts.loading}
-                                    </span>
-                                )}
-                                {statusCounts.dead > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-destructive/12 text-destructive border border-destructive/20'>
-                                        ● {statusCounts.dead}
-                                    </span>
-                                )}
-                            </div>
-                        )}
-
-                        <Separator orientation='vertical' className='h-4' />
-
-                        {/* Mobile emulation toggle */}
-                        <Tip
-                            content={
-                                <span>
-                                    <strong>Mobile Emulation</strong>
-                                    <br />
-                                    Switches to iPhone user-agent and 390×844
-                                    viewport.
-                                    <br />
-                                    {mobileEmulation
-                                        ? 'Currently ON — click to disable.'
-                                        : 'Currently OFF — click to enable.'}
-                                </span>
-                            }
-                        >
-                            <Button
-                                size='iconXs'
-                                variant={mobileEmulation ? 'default' : 'ghost'}
-                                className={cn(
-                                    mobileEmulation &&
-                                        'bg-amber-500/15 text-amber-400 border border-amber-500/40 hover:bg-amber-500/25',
-                                )}
-                                onClick={toggleMobile}
-                            >
-                                <Smartphone className='h-3.5 w-3.5' />
-                            </Button>
-                        </Tip>
-
-                        {/* Save / Load — icon-only, tooltips carry the label */}
-                        <Tip content='Save session to JSON file  (Ctrl+S)'>
-                            <Button
-                                size='iconXs'
-                                variant='ghost'
-                                onClick={() => window.panoptly.session.save()}
-                            >
-                                <Save className='h-3.5 w-3.5 text-muted-foreground' />
-                            </Button>
-                        </Tip>
-                        <Tip content='Load a saved session — cells return as parked  (Ctrl+O)'>
-                            <Button
-                                size='iconXs'
-                                variant='ghost'
-                                onClick={() => window.panoptly.session.load()}
-                            >
-                                <FolderOpen className='h-3.5 w-3.5 text-muted-foreground' />
-                            </Button>
-                        </Tip>
-
-                        <Separator orientation='vertical' className='h-4' />
-
-                        {/* Config panel toggle — prominent, it's the main workflow gateway */}
                         <Tip
                             content={
                                 panelOpen
@@ -631,22 +738,37 @@ export default function App(): JSX.Element {
                             </Button>
                         </Tip>
 
-                        {/* Help */}
-                        <Tip content='User guide  (F1)'>
-                            <Button
-                                size='iconXs'
-                                variant='ghost'
-                                onClick={() => window.panoptly.openHelp()}
-                            >
-                                <HelpCircle className='h-3.5 w-3.5 text-muted-foreground/60' />
-                            </Button>
-                        </Tip>
+                        <Separator
+                            orientation='vertical'
+                            className='h-4 mx-0.5 shrink-0'
+                        />
 
-                        {/* Resource stats — informational only, far right, very subtle */}
-                        <span className='text-[9px] text-muted-foreground/30 tabular-nums select-none pl-1 border-l border-border/30'>
-                            {stats.cpuPercent.toFixed(1)}%&nbsp;·&nbsp;
-                            {stats.ramMb.toFixed(0)}MB
-                        </span>
+                        {/* Quick Launch */}
+                        <div className='flex items-center gap-1.5 flex-1 min-w-0 px-2 py-0.5 rounded-md bg-secondary/25 border border-border/30 h-[22px]'>
+                            <Input
+                                placeholder='proxy (user:pass@host:port)'
+                                value={proxyLine}
+                                onChange={(e) => setProxyLine(e.target.value)}
+                                className='h-5 flex-1 min-w-0 text-xs bg-transparent border-0 shadow-none focus-visible:ring-0 px-1'
+                            />
+                            <div className='w-px h-3 bg-border/50 shrink-0' />
+                            <Input
+                                placeholder='URL'
+                                value={launchUrl}
+                                onChange={(e) => setLaunchUrl(e.target.value)}
+                                onKeyDown={(e) =>
+                                    e.key === 'Enter' && quickLaunch()
+                                }
+                                className='h-5 flex-[2] min-w-0 text-xs bg-transparent border-0 shadow-none focus-visible:ring-0 px-1'
+                            />
+                            <Button
+                                size='xs'
+                                onClick={quickLaunch}
+                                className='gap-1 shrink-0 h-5 text-[11px] px-2'
+                            >
+                                <Zap className='h-3 w-3' /> Quick Launch
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
@@ -675,16 +797,26 @@ export default function App(): JSX.Element {
                             />
                         </div>
 
-                        {/* Drag handle */}
+                        {/* Drag handle — always visible, spans gap between panel and grid */}
                         <div
                             onMouseDown={startDrag}
                             className='absolute left-0 right-0 z-20 flex items-center justify-center cursor-ns-resize'
                             style={{
-                                top: CHROME_HEIGHT + currentPanelHeight - 3,
-                                height: 6,
+                                top: CHROME_HEIGHT + currentPanelHeight,
+                                height: GRID_DRAG_HANDLE_HEIGHT,
+                                background: 'hsl(222 38% 10%)',
+                                borderTop: '1px solid hsl(222 38% 18%)',
+                                borderBottom: '1px solid hsl(222 38% 18%)',
                             }}
                         >
-                            <div className='w-10 h-[3px] rounded-full bg-amber-500/30 hover:bg-amber-500/60 transition-colors' />
+                            <div className='flex items-center gap-0.5'>
+                                {[0, 1, 2, 3, 4, 5].map((i) => (
+                                    <div
+                                        key={i}
+                                        className='w-1 h-1 rounded-full bg-amber-500/70 hover:bg-amber-500'
+                                    />
+                                ))}
+                            </div>
                         </div>
                     </>
                 )}
@@ -712,31 +844,20 @@ export default function App(): JSX.Element {
                                 onMouseLeave={() => setHoveredSlot(null)}
                                 style={{
                                     position: 'absolute',
-                                    left: rect.x,
-                                    top: rect.y,
+                                    left: rect.x + GRID_OUTER_PAD,
+                                    top: rect.y + gridTopOffset,
                                     width: rect.width,
                                     height: rect.height,
                                 }}
                                 className={cn(
-                                    'flex flex-col box-border transition-all duration-150 relative overflow-hidden',
+                                    'flex flex-col box-border relative overflow-hidden rounded-md',
                                     isLive ? 'bg-background' : 'bg-card',
-                                    bgTint,
                                     isHovered
-                                        ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.35),0_0_20px_-2px_rgb(251_191_36_/_0.2)] z-[2]'
-                                        : 'border border-border/50 z-[1]',
+                                        ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.4),0_0_24px_-2px_rgb(251_191_36_/_0.25)] z-[2]'
+                                        : 'border border-border z-[1]',
                                 )}
                             >
-                                {/* Left accent bar — 3px status strip, pulses when loading */}
-                                <div
-                                    className={cn(
-                                        'absolute left-0 top-0 bottom-0 w-[3px] z-10 transition-colors duration-300',
-                                        displayStatus === 'loading' &&
-                                            'status-pulse',
-                                    )}
-                                    style={{background: accentColor}}
-                                />
-
-                                {/* Status dot — small badge for dense grids where the bar alone may be missed */}
+                                {/* Status dot — top-left corner badge */}
                                 {displayStatus !== 'empty' && (
                                     <div
                                         className={cn(
@@ -764,29 +885,33 @@ export default function App(): JSX.Element {
                                         </span>
                                     )}
                                 </div>
-                                {isLive ? (
-                                    <CellChrome
-                                        slotIndex={i}
-                                        navState={navStates.get(i)}
-                                        proxyVerified={proxyVerified.get(i)}
-                                        muted={info?.muted ?? false}
-                                    />
-                                ) : (
-                                    <div
-                                        className='flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0'
-                                        style={{height: CELL_CHROME_HEIGHT}}
-                                    >
-                                        <Button
-                                            size='iconXs'
-                                            variant='ghost'
-                                            className='text-muted-foreground/25 hover:text-muted-foreground/70'
-                                            title={`Launch slot ${i}`}
-                                            onClick={() => launchSlot(i)}
+                                {
+                                    isLive && chromeVisible ? (
+                                        // Live cell with chrome visible — show the 32px browser bar
+                                        <CellChrome
+                                            slotIndex={i}
+                                            navState={navStates.get(i)}
+                                            proxyVerified={proxyVerified.get(i)}
+                                            muted={info?.muted ?? false}
+                                        />
+                                    ) : !isLive ? (
+                                        // Empty slot — show launch "+" button
+                                        <div
+                                            className='flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0'
+                                            style={{height: CELL_CHROME_HEIGHT}}
                                         >
-                                            +
-                                        </Button>
-                                    </div>
-                                )}
+                                            <Button
+                                                size='iconXs'
+                                                variant='ghost'
+                                                className='text-muted-foreground/25 hover:text-muted-foreground/70'
+                                                title={`Launch slot ${i}`}
+                                                onClick={() => launchSlot(i)}
+                                            >
+                                                +
+                                            </Button>
+                                        </div>
+                                    ) : null /* live cell but chrome hidden — no chrome strip shown */
+                                }
                                 {/* Empty cell content */}
                                 {!isLive && (
                                     <div className='flex-1 relative bg-dot-grid bg-background opacity-60'>
