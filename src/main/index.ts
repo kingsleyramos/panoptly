@@ -14,7 +14,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedCellInfo, ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   SessionFile, CellState, StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
-  ReloadAllArgs, ExportResultsArgs,
+  ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
 } from '../shared/types'
 
 // Mobile user-agent string used when emulation is enabled (§4)
@@ -41,7 +41,8 @@ interface ActiveCell {
   persistent: boolean
   slotIndex: number
   status: CellStatusUpdatePayload['status']
-  proxy?: ProxyConfig  // stored at launch so save can include it
+  proxy?: ProxyConfig
+  muted: boolean   // current audio mute state — persisted per cell
 }
 
 interface ParkedCell {
@@ -142,7 +143,7 @@ function buildGridState(): GridStatePayload {
   const total = gridRows * gridCols
   for (let i = 0; i < total; i++) {
     const a = activeCells.get(i)
-    cells.push({ slotIndex: i, state: a ? 'live' : 'empty', status: a?.status ?? 'idle', label: a?.proxy?.label })
+    cells.push({ slotIndex: i, state: a ? 'live' : 'empty', status: a?.status ?? 'idle', label: a?.proxy?.label, muted: a?.muted ?? false })
   }
   return { rows: gridRows, cols: gridCols, gap, cells }
 }
@@ -189,7 +190,7 @@ async function remountCell(partition: string, targetSlotIndex: number): Promise<
   if (bounds) view.setBounds(bounds)
   mainWindow.contentView.addChildView(view)
 
-  const cell: ActiveCell = { view, partition, persistent: parked.persistent, slotIndex: targetSlotIndex, status: 'loading', proxy: parked.proxy }
+  const cell: ActiveCell = { view, partition, persistent: parked.persistent, slotIndex: targetSlotIndex, status: 'loading', proxy: parked.proxy, muted: false }
   activeCells.set(targetSlotIndex, cell)
   parkedCells.delete(partition)
 
@@ -648,6 +649,32 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
   pushGridState()
   pushParkedTray()
 })
+// ── Audio mute ────────────────────────────────────────────────────────────
+
+ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
+  const cell = activeCells.get(args.slotIndex)
+  if (!cell) return
+  cell.view.webContents.setAudioMuted(args.muted)
+  cell.muted = args.muted
+  pushGridState()
+})
+
+ipcMain.handle(IPC.CELLS_MUTE_ALL, (): void => {
+  for (const cell of activeCells.values()) {
+    cell.view.webContents.setAudioMuted(true)
+    cell.muted = true
+  }
+  pushGridState()
+})
+
+ipcMain.handle(IPC.CELLS_UNMUTE_ALL, (): void => {
+  for (const cell of activeCells.values()) {
+    cell.view.webContents.setAudioMuted(false)
+    cell.muted = false
+  }
+  pushGridState()
+})
+
 ipcMain.handle(IPC.EXPORT_RESULTS, async (_e, args: ExportResultsArgs): Promise<boolean> => {
   if (!mainWindow) return false
   const { filePath } = await dialog.showSaveDialog(mainWindow, {
@@ -741,7 +768,7 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
   if (bounds) view.setBounds(bounds)
   mainWindow.contentView.addChildView(view)
 
-  const cell: ActiveCell = { view, partition, persistent: reuseSession, slotIndex, status: 'loading', proxy: proxy.valid ? proxy : undefined }
+  const cell: ActiveCell = { view, partition, persistent: reuseSession, slotIndex, status: 'loading', proxy: proxy.valid ? proxy : undefined, muted: false }
   activeCells.set(slotIndex, cell)
 
   const wc = view.webContents

@@ -74,7 +74,13 @@ export interface CellInfo {
   slotIndex: number
   state: CellState
   status: CellStatus
-  label?: string   // proxy nickname if set at launch time
+  label?: string    // proxy nickname if set at launch time
+  muted?: boolean   // audio mute state
+}
+
+export interface CellSetMutedArgs {
+  slotIndex: number
+  muted: boolean
 }
 
 export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }
