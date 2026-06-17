@@ -5,7 +5,7 @@ import { mkdir, writeFile, readFile } from 'fs/promises'
 import { IPC } from '../shared/ipc'
 import { parseProxyLine } from '../shared/proxyParser'
 import { computeLayout, defaultWeights } from '../shared/layout'
-import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, DEFAULT_IP_ECHO_URL } from '../shared/constants'
+import { CHROME_HEIGHT, CELL_CHROME_HEIGHT, DEFAULT_IP_ECHO_URL, GRID_OUTER_PAD, GRID_TOP_PAD } from '../shared/constants'
 import type {
   CellLaunchArgs, CellLaunchResult, CellStatusUpdatePayload,
   CellNavStatePayload, CellProxyVerifiedPayload, ProxyConfig,
@@ -23,7 +23,7 @@ const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleW
 
 const DEFAULT_COLS = 3
 const DEFAULT_ROWS = 2
-const DEFAULT_GAP = 6
+const DEFAULT_GAP = 10
 
 // ── State ─────────────────────────────────────────────────────────────────
 
@@ -124,7 +124,13 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
 function getSlotRects(): ReturnType<typeof computeLayout> {
   if (!mainWindow) return []
   const [w, h] = mainWindow.getContentSize()
-  return computeLayout(columnWeights, rowWeights, gap, w, h - CHROME_HEIGHT - panelHeight)
+  // Leave GRID_OUTER_PAD on each horizontal side and GRID_TOP_PAD above the first row
+  const rects = computeLayout(
+    columnWeights, rowWeights, gap,
+    w - GRID_OUTER_PAD * 2,
+    h - CHROME_HEIGHT - panelHeight - GRID_TOP_PAD - GRID_OUTER_PAD,
+  )
+  return rects.map(r => ({ x: r.x + GRID_OUTER_PAD, y: r.y + GRID_TOP_PAD, width: r.width, height: r.height }))
 }
 
 function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
@@ -659,6 +665,29 @@ function createWindow(): void {
     {
       label: 'View',
       submenu: [
+        {
+          label: 'Browser Bars',
+          type: 'checkbox',
+          checked: true,
+          accelerator: 'CmdOrCtrl+B',
+          click: (item) => {
+            cellChromeVisible = item.checked
+            layoutAllCells()
+            mainWindow?.webContents.send(IPC.CHROME_VISIBLE_CHANGE, { visible: cellChromeVisible })
+          },
+        },
+        {
+          label: 'Mobile Emulation',
+          type: 'checkbox',
+          checked: false,
+          accelerator: 'CmdOrCtrl+Shift+M',
+          click: (item) => {
+            mobileEmulation = item.checked
+            for (const cell of activeCells.values()) applyMobileEmulation(cell.view.webContents, mobileEmulation)
+            mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, { enabled: mobileEmulation } as MobileEmulationStatePayload)
+          },
+        },
+        { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },
         { role: 'zoomOut' },

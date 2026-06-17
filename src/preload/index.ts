@@ -138,6 +138,10 @@ const api = {
       const l = (_: IpcRendererEvent, maximized: boolean): void => cb(maximized)
       ipcRenderer.on(IPC.WINDOW_MAXIMIZED_CHANGE, l); return () => ipcRenderer.removeListener(IPC.WINDOW_MAXIMIZED_CHANGE, l)
     },
+    chromeVisibleChange: (cb: (d: { visible: boolean }) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: { visible: boolean }): void => cb(d)
+      ipcRenderer.on(IPC.CHROME_VISIBLE_CHANGE, l); return () => ipcRenderer.removeListener(IPC.CHROME_VISIBLE_CHANGE, l)
+    },
   },
 }
 

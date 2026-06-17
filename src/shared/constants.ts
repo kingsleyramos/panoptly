@@ -11,6 +11,10 @@ export const CELL_CHROME_HEIGHT = 32
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260
 
-// §4: configurable IP-echo endpoint for proxy verification.
-// The request is made through the cell's own session so it reflects the exit IP.
+/** Horizontal padding on left + right edges of the grid area (px). */
+export const GRID_OUTER_PAD = 4
+
+/** Extra vertical space between the drag handle and the first row of cells (px). */
+export const GRID_TOP_PAD = 10
+
 export const DEFAULT_IP_ECHO_URL = 'https://ipapi.co/json/'

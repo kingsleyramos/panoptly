@@ -9,6 +9,8 @@ export const IPC = {
   WINDOW_SHOW_MENU: 'window:show-menu',
   // Main → renderer push: boolean (true=maximized)
   WINDOW_MAXIMIZED_CHANGE: 'window:maximized-change',
+  // Main → renderer push: {visible: boolean} when menu toggles browser bars
+  CHROME_VISIBLE_CHANGE: 'chrome-visible-change',
 
   // Main → renderer push: cell under cursor ({slotIndex: number|null})
   // Used to sync table row highlight when cursor is over a WebContentsView viewport

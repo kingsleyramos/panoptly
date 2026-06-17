@@ -128,6 +128,12 @@ export default function ConfigPanel({
     setUrlValues(prev => grow(prev))
   }, [totalSlots])
 
+  // Keep import textareas in sync with table values so they always reflect current state.
+  // The onOpen callback already loads values on popover open, but this covers cases
+  // like session load where values change while the popover isn't open.
+  useEffect(() => { setImportProxyText(proxyValues.join('\n')) }, [proxyValues])
+  useEffect(() => { setImportUrlText(urlValues.join('\n')) }, [urlValues])
+
   // When cells are updated (e.g. after a session load), seed labelValues from
   // any labels that came back through GridStatePayload → CellInfo.label
   useEffect(() => {
@@ -618,7 +624,7 @@ export default function ConfigPanel({
                               onChange={e => setProxyValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
                               onKeyDown={e => e.key === 'Enter' && commitProxy(i, rawProxy)}
                               placeholder="host:port…"
-                              className={cn('h-4 text-[10px] font-mono px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus:border-primary focus:bg-input/40',
+                              className={cn('h-4 text-[10px] font-mono px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30',
                                 parsedProxy && !proxyValid && 'text-destructive')}
                             />
                           </TooltipTrigger>
@@ -701,7 +707,7 @@ export default function ConfigPanel({
                         }}
                         placeholder="https://…"
                         title={live ? 'Press Enter to navigate' : 'Press Enter to store URL'}
-                        className={cn('h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus:border-primary focus:bg-input/40', live && 'text-blue-300')}
+                        className={cn('h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus-visible:ring-0 focus:border-border/60 focus:bg-input/30', live && 'text-blue-300')}
                       />
                     </TableCell>
 
