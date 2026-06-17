@@ -98,28 +98,35 @@ export default function CellChrome({ slotIndex, navState, proxyVerified }: Props
           placeholder="URL"
         />
 
-        {/* IP / geo badge — dead proxy shows ShieldOff icon only (no text, saves space) */}
+        {/* IP / geo badge — click to copy IP to clipboard */}
         <Tip content={
           proxyVerified
             ? isDead
-              ? 'Proxy unreachable — verification failed. The proxy may be down, have wrong credentials, or block the IP-echo endpoint.'
-              : `Exit IP: ${proxyVerified.ip}\nLocation: ${proxyVerified.geo}`
+              ? 'Proxy unreachable — click to copy error info'
+              : `${proxyVerified.ip} · ${proxyVerified.geo}\nClick to copy IP`
             : 'Verifying proxy…'
         }>
-          <span className={cn(
-            'flex items-center gap-1 shrink-0 cursor-default',
-            isDead
-              ? 'text-destructive'
-              : proxyVerified ? 'text-[hsl(var(--success))] text-[10px] max-w-[88px] truncate'
-              : 'text-muted-foreground text-[10px]',
-          )}>
+          <button
+            onClick={() => {
+              if (!proxyVerified || isDead) return
+              navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+            }}
+            className={cn(
+              'flex items-center gap-1 shrink-0 rounded-sm px-0.5 transition-colors',
+              isDead
+                ? 'text-destructive cursor-default'
+                : proxyVerified
+                  ? 'text-[hsl(var(--success))] text-[10px] max-w-[88px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
+                  : 'text-muted-foreground text-[10px] cursor-default',
+            )}
+          >
             {isDead
               ? <ShieldOff className="h-3 w-3 shrink-0" />
               : proxyVerified
                 ? <Wifi className="h-2.5 w-2.5 shrink-0" />
                 : null}
             {ipLabel}
-          </span>
+          </button>
         </Tip>
 
         {/* Re-verify */}

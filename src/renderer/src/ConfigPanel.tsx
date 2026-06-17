@@ -292,6 +292,17 @@ export default function ConfigPanel({
 
           <Separator orientation="vertical" className="h-4 mx-0.5" />
 
+          {/* Copy all verified IPs — common end-of-session QA action */}
+          <Button size="xs" variant="outline" className="shrink-0" onClick={() => {
+            const verified = allRows
+              .filter(r => r.verification && !r.verification.dead)
+              .map(r => `${r.i}\t${r.verification!.ip}\t${r.verification!.geo}\t${r.displayUrl}`)
+            if (verified.length === 0) return
+            navigator.clipboard.writeText(verified.join('\n')).catch(() => {})
+          }}>
+            Copy IPs
+          </Button>
+
           <Button size="xs" onClick={handleApplyAll} className="shrink-0">
             Apply All to Grid
           </Button>
@@ -371,17 +382,21 @@ export default function ConfigPanel({
                       </Tooltip>
                     </TableCell>
 
-                    {/* IP / Geo — fixed width, truncates long strings */}
+                    {/* IP / Geo — click to copy the IP address */}
                     <TableCell className="py-0 max-w-0 overflow-hidden">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="truncate block font-mono text-[10px] text-blue-300/80 cursor-default">
+                          <button
+                            onClick={() => v && !v.dead && navigator.clipboard.writeText(v.ip).catch(() => {})}
+                            className={cn('truncate block font-mono text-[10px] text-blue-300/80 w-full text-left', v && !v.dead ? 'cursor-pointer hover:text-blue-300' : 'cursor-default')}
+                          >
                             {geoDisplay}
-                          </span>
+                          </button>
                         </TooltipTrigger>
                         {v && !v.dead && (
                           <TooltipContent className="text-xs">
-                            IP: {v.ip}<br/>Location: {v.geo}
+                            IP: {v.ip} · {v.geo}<br/>
+                            <span className="text-muted-foreground">Click to copy IP</span>
                           </TooltipContent>
                         )}
                       </Tooltip>

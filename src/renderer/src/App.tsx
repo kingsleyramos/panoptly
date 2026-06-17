@@ -40,7 +40,8 @@ export default function App(): JSX.Element {
   const [slotStatuses, setSlotStatuses] = useState<Map<number, CellStatus>>(new Map())
   const [proxyVerified, setProxyVerified] = useState<Map<number, CellProxyVerifiedPayload>>(new Map())
   const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([])
-  const [panelOpen, setPanelOpen] = useState(false)
+  // Open by default — the config panel is the primary workflow entry point
+  const [panelOpen, setPanelOpen] = useState(true)
   const [stats, setStats] = useState<StatsPayload>({ cpuPercent: 0, ramMb: 0 })
   const [mobileEmulation, setMobileEmulation] = useState(false)
   const [hoveredSlot, setHoveredSlot] = useState<number | null>(null)
@@ -77,6 +78,9 @@ export default function App(): JSX.Element {
     setProxyVerified(prev => new Map(prev).set(d.slotIndex, d))
   }), [])
 
+  // Sync initial panel height to main process (panel starts open)
+  useEffect(() => { window.panoptly.panel.setHeight(CONFIG_PANEL_HEIGHT) }, [])
+
   useEffect(() => window.panoptly.on.parkedTrayUpdate(d => setParkedCells(d.cells)), [])
   useEffect(() => window.panoptly.on.statsUpdate(d => setStats(d)), [])
   useEffect(() => window.panoptly.on.mobileEmulationState(d => setMobileEmulation(d.enabled)), [])
@@ -85,6 +89,13 @@ export default function App(): JSX.Element {
 
   const cellMap = new Map<number, CellInfo>(gridState.cells.map(c => [c.slotIndex, c]))
   const occupiedSlots = new Set(Array.from(cellMap.values()).filter(c => c.state === 'live').map(c => c.slotIndex))
+
+  // Status summary counts — derived from live cell statuses
+  const statusCounts = {
+    live:    [...slotStatuses.values()].filter(s => s === 'live').length,
+    loading: [...slotStatuses.values()].filter(s => s === 'loading').length,
+    dead:    [...slotStatuses.values()].filter(s => s === 'dead' || s === 'error').length,
+  }
 
   // ── Actions ────────────────────────────────────────────────────────────
 
@@ -223,9 +234,26 @@ export default function App(): JSX.Element {
 
           <div className="flex-1" />
 
-          {/* Stats */}
-          <span className="text-[10px] text-muted-foreground/60 whitespace-nowrap tabular-nums">
-            CPU {stats.cpuPercent.toFixed(1)}% · {stats.ramMb.toFixed(0)} MB
+          {/* Cell status summary — at-a-glance health across all slots */}
+          {(statusCounts.live + statusCounts.loading + statusCounts.dead) > 0 && (
+            <div className="flex items-center gap-2 text-[10px] tabular-nums whitespace-nowrap">
+              {statusCounts.live > 0 && (
+                <span className="text-[hsl(var(--success))]">● {statusCounts.live} live</span>
+              )}
+              {statusCounts.loading > 0 && (
+                <span className="text-[hsl(var(--warning))]">● {statusCounts.loading} loading</span>
+              )}
+              {statusCounts.dead > 0 && (
+                <span className="text-destructive">● {statusCounts.dead} dead</span>
+              )}
+            </div>
+          )}
+
+          <Separator orientation="vertical" className="h-4" />
+
+          {/* Resource stats — less prominent, secondary info */}
+          <span className="text-[10px] text-muted-foreground/40 whitespace-nowrap tabular-nums">
+            {stats.cpuPercent.toFixed(1)}% · {stats.ramMb.toFixed(0)} MB
           </span>
 
           <Separator orientation="vertical" className="h-5" />
@@ -322,13 +350,17 @@ export default function App(): JSX.Element {
                 onMouseLeave={() => setHoveredSlot(null)}
                 style={{ position: 'absolute', left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
                 className={cn(
-                  'flex flex-col box-border transition-all duration-150',
+                  'flex flex-col box-border transition-all duration-150 relative',
                   isLive ? 'bg-background' : 'bg-card',
                   isHovered
                     ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.35),0_0_20px_-2px_rgb(251_191_36_/_0.2)] z-[2]'
                     : 'border border-border/50 z-[1]',
                 )}
               >
+                {/* Slot number — always visible, helps users correlate grid ↔ config table */}
+                <span className="absolute top-1 right-1.5 text-[9px] font-mono text-muted-foreground/30 select-none pointer-events-none z-10 leading-none">
+                  #{i}
+                </span>
                 {isLive ? (
                   <CellChrome slotIndex={i} navState={navStates.get(i)} proxyVerified={proxyVerified.get(i)} />
                 ) : (
@@ -342,9 +374,18 @@ export default function App(): JSX.Element {
                     </Button>
                   </div>
                 )}
-                {/* Empty cell: subtle dot-grid gives premium depth without distraction */}
+                {/* Empty cell content */}
                 {!isLive && (
-                  <div className="flex-1 bg-dot-grid bg-background opacity-60" />
+                  <div className="flex-1 relative bg-dot-grid bg-background opacity-60">
+                    {/* Zero-state hint on slot #0 when nothing is running yet */}
+                    {i === 0 && occupiedSlots.size === 0 && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 opacity-100">
+                        <p className="text-[10px] text-muted-foreground/50 text-center px-2 leading-relaxed">
+                          Paste proxies in the<br/>Config panel, then<br/>click Apply All to Grid
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )
