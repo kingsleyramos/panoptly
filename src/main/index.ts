@@ -13,8 +13,11 @@ import type {
   GridSetSizeArgs, GridStatePayload, CellInfo,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedCellInfo, ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
-  SessionFile, CellState,
+  SessionFile, CellState, StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
 } from '../shared/types'
+
+// Mobile user-agent string used when emulation is enabled (§4)
+const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 
 const DEFAULT_COLS = 15
 const DEFAULT_ROWS = 2
@@ -177,6 +180,8 @@ async function remountCell(partition: string, targetSlotIndex: number): Promise<
   wc.on('did-finish-load', () => { cell.status = 'live'; pushGridState() })
   wc.on('did-fail-load', () => { cell.status = 'dead'; pushGridState() })
 
+  if (mobileEmulation) applyMobileEmulation(wc, true)
+
   if (parked.lastUrl) {
     cell.status = 'loading'
     wc.loadURL(parked.lastUrl).catch(() => { cell.status = 'dead'; pushGridState() })
@@ -192,6 +197,46 @@ function destroyAllActive(): void {
     cell.view.webContents.close()
   }
   activeCells.clear()
+}
+
+// ── Mobile emulation ──────────────────────────────────────────────────────
+
+// §4: mobile emulation — mobile UA + enableDeviceEmulation per cell webContents
+function applyMobileEmulation(wc: WebContents, enabled: boolean): void {
+  if (enabled) {
+    wc.setUserAgent(MOBILE_UA)
+    wc.enableDeviceEmulation({
+      screenPosition: 'mobile',
+      screenSize: { width: 390, height: 844 },   // iPhone 14 Pro
+      viewPosition: { x: 0, y: 0 },
+      screenScaleFactor: 0,
+      viewSize: { width: 0, height: 0 },
+      scale: 1,
+    })
+  } else {
+    wc.setUserAgent('')
+    wc.disableDeviceEmulation()
+  }
+}
+
+function applyMobileEmulationToAll(enabled: boolean): void {
+  for (const cell of activeCells.values()) {
+    applyMobileEmulation(cell.view.webContents, enabled)
+  }
+}
+
+// ── Stats polling ─────────────────────────────────────────────────────────
+
+let statsIntervalId: ReturnType<typeof setInterval> | null = null
+
+function startStatsPolling(): void {
+  if (statsIntervalId) return
+  statsIntervalId = setInterval(() => {
+    const metrics = app.getAppMetrics()
+    const cpuPercent = metrics.reduce((s, m) => s + m.cpu.percentCPUUsage, 0)
+    const ramMb = metrics.reduce((s, m) => s + m.memory.workingSetSize, 0) / 1024
+    mainWindow?.webContents.send(IPC.STATS_UPDATE, { cpuPercent, ramMb } as StatsPayload)
+  }, 2000)
 }
 
 // ── Save / Load ───────────────────────────────────────────────────────────
@@ -314,7 +359,11 @@ function createWindow(): void {
   else mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
 
   mainWindow.on('resize', () => { layoutAllCells(); pushGridState() })
-  mainWindow.webContents.on('did-finish-load', () => { pushGridState(); pushParkedTray() })
+  mainWindow.webContents.on('did-finish-load', () => {
+    pushGridState(); pushParkedTray()
+    mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, { enabled: mobileEmulation } as MobileEmulationStatePayload)
+  })
+  startStatsPolling()
 }
 
 // ── IPC ───────────────────────────────────────────────────────────────────
@@ -329,6 +378,12 @@ ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_e, a: PanelHeightArgs): void => {
 })
 ipcMain.handle(IPC.SESSION_SAVE, async (): Promise<void> => { await saveSession() })
 ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => { await loadSession() })
+
+ipcMain.handle(IPC.SET_MOBILE_EMULATION, (_e, args: SetMobileEmulationArgs): void => {
+  mobileEmulation = args.enabled
+  applyMobileEmulationToAll(mobileEmulation)
+  mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, { enabled: mobileEmulation } as MobileEmulationStatePayload)
+})
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
   const cell = activeCells.get(a.slotIndex); if (!cell) return
@@ -402,6 +457,9 @@ ipcMain.handle(IPC.CELL_LAUNCH, async (event, args: CellLaunchArgs): Promise<Cel
   wc.on('did-start-loading', () => pushStatus('loading'))
   wc.on('did-finish-load', () => pushStatus('live'))
   wc.on('did-fail-load', () => pushStatus('dead'))
+
+  // Apply mobile emulation to this cell if the global toggle is on (§4)
+  if (mobileEmulation) applyMobileEmulation(wc, true)
 
   pushStatus('loading'); wc.loadURL(url).catch(() => pushStatus('dead'))
   verifyProxy(slotIndex, ses)
