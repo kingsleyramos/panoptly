@@ -9,6 +9,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
+  ReloadAllArgs,
 } from '../shared/types'
 
 const api = {
@@ -19,6 +20,11 @@ const api = {
   // Call before opening any React popover/dropdown so cells don't render on top
   hideCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_HIDE),
   showCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_SHOW),
+
+  // Batch operations across all live cells
+  verifyAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_VERIFY_ALL),
+  reloadAll: (mode: ReloadMode): Promise<void> => ipcRenderer.invoke(IPC.CELLS_RELOAD_ALL, { mode } as ReloadAllArgs),
+  closeAll:  (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_CLOSE_ALL),
 
   cell: {
     launch: (slotIndex: number, proxyLine: string, url: string, reuseSession = false): Promise<CellLaunchResult> =>
