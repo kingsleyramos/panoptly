@@ -122,9 +122,11 @@ export default function App(): JSX.Element {
                 if (!d.isLoading) {
                     setSlotStatuses((prev) => {
                         const cur = prev.get(d.slotIndex);
-                        return cur === 'loading'
-                            ? new Map(prev).set(d.slotIndex, 'live')
-                            : prev;
+                        // Resolve any in-progress or errored status once loading is confirmed done
+                        if (cur === 'loading' || cur === 'dead' || cur === 'error') {
+                            return new Map(prev).set(d.slotIndex, 'live');
+                        }
+                        return prev;
                     });
                 }
             }),

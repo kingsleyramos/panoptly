@@ -104,6 +104,9 @@ export default function ConfigPanel({
   const [proxyValues, setProxyValues] = useState<string[]>([])
   const [labelValues, setLabelValues] = useState<string[]>([])   // per-slot proxy nicknames
   const [urlValues, setUrlValues] = useState<string[]>([])
+  // Local editing state for URL inputs — prevents React controlled-input focus loss
+  // when allRows recomputes mid-keystroke (the standard "uncontrolled while focused" pattern)
+  const [urlEditing, setUrlEditing] = useState<Map<number, string>>(new Map())
   const [importProxyText, setImportProxyText] = useState('')
   const [importUrlText, setImportUrlText] = useState('')
   const [ipEchoUrl, setIpEchoUrl] = useState(DEFAULT_IP_ECHO_URL)
@@ -634,31 +637,55 @@ export default function ConfigPanel({
                       </Tooltip>
                     </TableCell>
 
-                    {/* URL — flexible width, clips with tooltip */}
+                    {/* URL — local edit state prevents controlled-input focus loss mid-keystroke */}
                     <TableCell className="py-0 max-w-0 overflow-hidden">
                       <Input
-                        value={displayUrl}
-                        onChange={e => setUrlValues(prev => { const n=[...prev]; n[i]=e.target.value; return n })}
-                        onKeyDown={e => e.key === 'Enter' && commitUrl(i, displayUrl)}
+                        value={urlEditing.has(i) ? urlEditing.get(i)! : displayUrl}
+                        onChange={e => setUrlEditing(prev => new Map(prev).set(i, e.target.value))}
+                        onFocus={() => setUrlEditing(prev => new Map(prev).set(i, displayUrl))}
+                        onBlur={() => {
+                          const val = urlEditing.get(i)
+                          setUrlEditing(prev => { const m = new Map(prev); m.delete(i); return m })
+                          if (val !== undefined) {
+                            setUrlValues(prev => { const n=[...prev]; n[i]=val; return n })
+                          }
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            const val = urlEditing.get(i) ?? displayUrl
+                            commitUrl(i, val)
+                            setUrlEditing(prev => { const m = new Map(prev); m.delete(i); return m })
+                          }
+                        }}
                         placeholder="https://…"
                         title={live ? 'Press Enter to navigate' : 'Press Enter to store URL'}
                         className={cn('h-5 text-[11px] px-1.5 border-border/25 bg-input/20 hover:border-border/70 focus:border-primary focus:bg-input/40', live && 'text-blue-300')}
                       />
                     </TableCell>
 
-                    {/* Browser Status — uses same getDisplayStatus as the grid cell accent bar */}
+                    {/* Browser Status — raw browser load state ONLY (not combined with proxy).
+                        Using getDisplayStatus() here caused "error" to stick even after a
+                        successful reload because dead proxy verification overrode browser state. */}
                     <TableCell className="py-0">
                       {(() => {
-                        const ds = getDisplayStatus(status ?? undefined, verification, live)
-                        const color = STATUS_COLOR[ds]
-                        const label = ds === 'idle' ? 'live' : ds  // idle = live but unverified
+                        // Map raw browser status to a display color — independent of proxy state
+                        const browserColorMap: Record<string, string> = {
+                          live:    STATUS_COLOR.live,
+                          loading: STATUS_COLOR.loading,
+                          dead:    STATUS_COLOR.error,
+                          error:   STATUS_COLOR.error,
+                          idle:    STATUS_COLOR.idle,
+                        }
+                        const rawStatus = live ? (status ?? 'idle') : 'empty'
+                        const color = browserColorMap[rawStatus] ?? STATUS_COLOR.empty
+                        const label = rawStatus === 'dead' ? 'error' : rawStatus
                         return (
                           <div className="flex items-center gap-1.5">
                             <div
-                              className={cn('w-1.5 h-1.5 rounded-full shrink-0', ds === 'loading' && 'status-pulse')}
+                              className={cn('w-1.5 h-1.5 rounded-full shrink-0', rawStatus === 'loading' && 'status-pulse')}
                               style={{ background: color }}
                             />
-                            <span className="text-[10px] font-mono" style={{ color: ds === 'empty' ? undefined : color }}>
+                            <span className="text-[10px] font-mono" style={{ color: rawStatus === 'empty' ? undefined : color }}>
                               {label}
                             </span>
                           </div>
@@ -728,7 +755,10 @@ function FilterSelect({ value, options, onChange, placeholder, maxLen }: {
       className={cn('text-[11px] rounded border border-border bg-input/60 px-1.5 py-0.5 outline-none cursor-pointer', value !== 'all' && 'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50')}>
       {options.map(opt => (
         <option key={opt} value={opt}>
-          {opt === 'all' ? `All ${placeholder ?? ''}s` : (maxLen && opt.length > maxLen ? opt.slice(0, maxLen - 1) + '…' : opt)}
+          {opt === 'all'
+            // Avoid "Proxy Statuss" — don't blindly append 's'
+            ? (placeholder ? `All ${placeholder}` : 'All')
+            : (maxLen && opt.length > maxLen ? opt.slice(0, maxLen - 1) + '…' : opt)}
         </option>
       ))}
     </select>
