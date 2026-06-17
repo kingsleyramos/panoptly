@@ -362,13 +362,27 @@ export default function App(): JSX.Element {
                     : 'border border-border/50 z-[1]',
                 )}
               >
-                {/* Left accent bar — 3px status indicator visible at any grid scale */}
+                {/* Left accent bar — 3px status strip, pulses when loading */}
                 <div
-                  className="absolute left-0 top-0 bottom-0 w-[3px] z-10 transition-colors duration-300"
+                  className={cn(
+                    'absolute left-0 top-0 bottom-0 w-[3px] z-10 transition-colors duration-300',
+                    displayStatus === 'loading' && 'status-pulse',
+                  )}
                   style={{ background: accentColor }}
                 />
 
-                {/* Slot number — always visible, helps users correlate grid ↔ config table */}
+                {/* Status dot — small badge for dense grids where the bar alone may be missed */}
+                {displayStatus !== 'empty' && (
+                  <div
+                    className={cn(
+                      'absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full z-10 pointer-events-none shrink-0',
+                      displayStatus === 'loading' && 'status-pulse',
+                    )}
+                    style={{ background: accentColor }}
+                  />
+                )}
+
+                {/* Slot number */}
                 <span className="absolute top-1 right-1.5 text-[9px] font-mono text-muted-foreground/30 select-none pointer-events-none z-10 leading-none">
                   #{i}
                 </span>
