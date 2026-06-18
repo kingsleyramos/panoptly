@@ -16,6 +16,7 @@ import {
   MenuPopover,
   MenuList,
   MenuItem,
+  MenuItemCheckbox,
   MenuDivider,
   Popover,
   PopoverTrigger,
@@ -73,6 +74,10 @@ export interface AppShellProps {
   onToggleProxyLabels: () => void
   chromeVisible: boolean
   onToggleChrome: () => void
+  /** Optional config-table columns for the View ▸ Table toggle list. */
+  columnToggles: { id: string; label: string; visible: boolean }[]
+  onToggleColumn: (id: string) => void
+  onResetTableColumns: () => void
   emulationMode: EmulationMode
   onSetEmulationMode: (mode: EmulationMode) => void
   // Window
@@ -293,6 +298,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onToggleProxyLabels,
     chromeVisible,
     onToggleChrome,
+    columnToggles,
+    onToggleColumn,
+    onResetTableColumns,
     emulationMode,
     onSetEmulationMode,
     isMaximized,
@@ -401,6 +409,28 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <MenuList>
               <MenuItem icon={showProxyLabels ? <Checkmark16Regular /> : undefined} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem icon={chromeVisible ? <Checkmark16Regular /> : undefined} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              <Menu
+                checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
+                onCheckedValueChange={(_e, d) => {
+                  const now = new Set(d.checkedItems)
+                  for (const c of columnToggles) {
+                    if (c.visible !== now.has(c.id)) onToggleColumn(c.id)
+                  }
+                }}
+              >
+                <MenuTrigger disableButtonEnhancement>
+                  <MenuItem>Table columns</MenuItem>
+                </MenuTrigger>
+                <MenuPopover>
+                  <MenuList>
+                    {columnToggles.map((c) => (
+                      <MenuItemCheckbox key={c.id} name="cols" value={c.id}>{c.label}</MenuItemCheckbox>
+                    ))}
+                    <MenuDivider />
+                    <MenuItem onClick={onResetTableColumns}>Reset table columns (width · order · visibility)</MenuItem>
+                  </MenuList>
+                </MenuPopover>
+              </Menu>
               <MenuDivider />
               <MenuItem
                 icon={themeMode === 'light' ? <WeatherMoon16Regular /> : <WeatherSunny16Regular />}

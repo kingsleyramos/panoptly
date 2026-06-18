@@ -71,6 +71,7 @@ const mockPanoptly = {
     gridStateUpdate:     vi.fn().mockReturnValue(vi.fn()),
     parkedTrayUpdate:    vi.fn().mockReturnValue(vi.fn()),
     statsUpdate:         vi.fn().mockReturnValue(vi.fn()),
+    cellStatsUpdate:     vi.fn().mockReturnValue(vi.fn()),
     emulationMode:       vi.fn().mockReturnValue(vi.fn()),
     showHelp:            vi.fn().mockReturnValue(vi.fn()),
     cellSoloState:       vi.fn().mockReturnValue(vi.fn()),

@@ -7,6 +7,7 @@ import type {
   ReloadMode,
   ParkedTrayPayload,
   StatsPayload,
+  CellStatsPayload,
   EmulationMode,
   EmulationModeStatePayload,
   ExportResultsArgs,
@@ -77,6 +78,7 @@ export interface PanoptlyAPI {
     gridStateUpdate: (cb: (d: GridStatePayload) => void) => () => void
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
+    cellStatsUpdate: (cb: (d: CellStatsPayload) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void

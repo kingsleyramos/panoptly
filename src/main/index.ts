@@ -52,6 +52,8 @@ import type {
     SessionFile,
     CellState,
     StatsPayload,
+    CellStat,
+    CellStatsPayload,
     EmulationMode,
     SetEmulationModeArgs,
     EmulationModeStatePayload,
@@ -481,6 +483,32 @@ function startStatsPolling(): void {
             cpuPercent,
             ramMb,
         } as StatsPayload);
+
+        // Per-cell stats: map each cell's OS process to its metrics. Cells that
+        // share a renderer process report that process's totals (Chromium may
+        // coalesce processes), which is the honest figure for that process.
+        const byPid = new Map(metrics.map((m) => [m.pid, m]));
+        const cellStats: CellStat[] = [];
+        for (const cell of activeCells.values()) {
+            const wc = cell.view.webContents;
+            if (wc.isDestroyed()) continue;
+            let pid = 0;
+            try {
+                pid = wc.getOSProcessId();
+            } catch {
+                continue;
+            }
+            const m = byPid.get(pid);
+            if (!m) continue;
+            cellStats.push({
+                slotIndex: cell.slotIndex,
+                ramMb: m.memory.workingSetSize / 1024,
+                cpuPercent: m.cpu.percentCPUUsage,
+            });
+        }
+        mainWindow?.webContents.send(IPC.CELL_STATS_UPDATE, {
+            stats: cellStats,
+        } as CellStatsPayload);
     }, 2000);
 }
 

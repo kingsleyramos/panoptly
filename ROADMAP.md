@@ -27,6 +27,12 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
 - **Startup splash.** No white flash on launch — window deferred to
   `ready-to-show` over a dark background, with a themed inline splash
   (wordmark + spinner) removed once React mounts.
+- **Table mini-milestone.** Drag-to-reorder columns (# pinned first, Actions
+  last; persisted) and optional per-cell **RAM/CPU** stat columns (sampled in
+  main via `getAppMetrics` + each cell's pid; off by default). Column show/hide
+  lives in **View ▸ Table columns** (moved out of the table header) with a
+  **Reset table columns** (width · order · visibility). Column prefs lifted to
+  App so the menu and table share one state. Network down/up speed deferred.
 
 ## Next up — the "M3 pass" (one bounds-math rewrite, do together)
 
@@ -46,16 +52,28 @@ runtime verification of the current stack.
 ## Backlog
 
 ### Table / observability
-- **Per-cell live stats columns.** Optional table columns showing per-cell
-  metrics — RAM, download speed, upload speed, and other useful signals —
-  rendered as a number or an inline sparkline/line graph. **Off by default**,
-  toggled under **View** (or the table's column menu). Requires per-`WebContents`
-  metrics sampling in main + a stats stream to the renderer. *(Ties into the
-  broader observability milestone.)*
-- **Drag-and-drop column reordering.** Reorder table columns by dragging the
-  header, persisted alongside width/visibility prefs. Extends M7.1.
+- **Per-cell network speed (down/up) columns.** Extend the shipped per-cell
+  stat columns (RAM/CPU) with download/upload throughput. Harder than RAM/CPU:
+  Electron has no per-`WebContents` byte meter, so it needs a CDP `Network`
+  debugger attached per cell to sum `encodedDataLength` over an interval. That
+  **conflicts with the cell's "Open DevTools"** (one debugger client) — needs a
+  detach/reattach dance or an opt-in "stats vs devtools" mode. Optional inline
+  sparkline once values stream.
 - **Reconcile the two proxy-entry surfaces.** The Row-2 "Proxies" popover and
   the Config table's import overlap; decide on one canonical path / clearer split.
+
+### Import / export
+- **Export & import layout + config (à la carte).** A file-based export/import
+  with a dialog to choose *what* to include:
+  - **Config** — app settings, the proxy list, and the URL list (per-cell or
+    bulk). Exporting just proxies+URLs is a first-class option.
+  - **Layout** — visible/ordered/resized table columns, grid rows×cols, the
+    row/column/cell weights (resized dividers), panel state, and any other
+    layout settings.
+  - Either bundle (layout, config, or both) writes to a single file; import
+    reads it back and applies the chosen parts. Should round-trip cleanly and
+    tolerate partial files (e.g. a proxies-only export). Pairs with the saved
+    proxy pool (M9) and profiles (M10).
 
 ### Cells (deferred from M6)
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
@@ -68,7 +86,14 @@ runtime verification of the current stack.
   on/off + "leader cell" model. Off by default.
 
 ### Larger milestones
-- **M8 — Locale + timezone** overrides per cell.
+- **M8 — Locale + timezone + geolocation** overrides per cell ("appear to be
+  somewhere else"). Includes a **per-cell geolocation mock**: type a place
+  (city / state / country), geocode it to lat/long, and override the browser's
+  Geolocation API for that cell (`Emulation.setGeolocationOverride` via the cell
+  debugger, or `session`/permission hooks), ideally auto-pairing the matching
+  timezone + locale. Note: this spoofs the *browser* location signal — IP-based
+  geolocation still follows the proxy's exit IP. Per-cell override on a global
+  default, persisted. *(Captured here so the idea isn't lost.)*
 - **M9 — Saved proxy pool + file import** (reusable named proxy sets).
 - **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
   runs, helper automations).

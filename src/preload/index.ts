@@ -8,7 +8,7 @@ import type {
   GridSetSizeArgs, GridStatePayload, ReloadMode,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
-  StatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
+  StatsPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -130,6 +130,10 @@ const api = {
     statsUpdate: (cb: (d: StatsPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: StatsPayload): void => cb(d)
       ipcRenderer.on(IPC.STATS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.STATS_UPDATE, l)
+    },
+    cellStatsUpdate: (cb: (d: CellStatsPayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: CellStatsPayload): void => cb(d)
+      ipcRenderer.on(IPC.CELL_STATS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.CELL_STATS_UPDATE, l)
     },
     emulationMode: (cb: (d: EmulationModeStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: EmulationModeStatePayload): void => cb(d)

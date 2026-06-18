@@ -17,7 +17,6 @@ import {
     MenuPopover,
     MenuList,
     MenuItem,
-    MenuItemCheckbox,
     MenuDivider,
 } from '@fluentui/react-components';
 import {
@@ -28,12 +27,19 @@ import {
     Speaker216Regular,
     SpeakerMute16Regular,
     Add16Regular,
-    Options16Regular,
     MoreHorizontal16Regular,
 } from '@fluentui/react-icons';
 import {useCellOverlay} from '../hooks/useCellOverlay';
 import {CellActionItems} from '../cells/CellActionItems';
-import {getTableColumns, setTableColumns} from '../lib/uiState';
+import type {TableColumnPrefs} from '../lib/uiState';
+import {
+    type ColId,
+    type SortCol,
+    type SortDir,
+    NUM_WIDTH,
+    OPTIONAL_IDS,
+    TABLE_COLUMNS as COLUMNS,
+} from './tableColumns';
 import {
     getProxyErrorLabel,
     getProxyErrorMessage,
@@ -45,8 +51,7 @@ import type {
     ReloadMode,
 } from '../../../shared/types';
 
-export type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
-export type SortDir = 'asc' | 'desc';
+export type {SortCol, SortDir} from './tableColumns';
 
 /** One derived row of the config table (shape produced by ConfigPanel.allRows). */
 export interface ConfigRow {
@@ -87,48 +92,12 @@ interface ProxyTableProps {
     onCloseCell: (i: number) => void;
     /** Slot currently expanded to fill the grid (for the row "expand/exit" item). */
     soloedSlot: number | null;
+    /** Per-cell RAM/CPU keyed by slot index (for the optional stat columns). */
+    cellStats: Map<number, {ramMb: number; cpuPercent: number}>;
+    /** Column visibility / width / order — owned by App (View ▸ Table menu also edits it). */
+    tableColumns: TableColumnPrefs;
+    onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
 }
-
-type ColId =
-    | 'num'
-    | 'proxy'
-    | 'ipGeo'
-    | 'proxyStatus'
-    | 'url'
-    | 'browser'
-    | 'actions';
-
-/** The "#" numbering column is pinned to this fixed pixel width (not resizable). */
-const NUM_WIDTH = 40;
-
-/** Column order, default width (px), whether it can be hidden, and its sort key. */
-const COLUMNS: {
-    id: ColId;
-    label: string;
-    width: number;
-    optional: boolean;
-    sort?: SortCol;
-}[] = [
-    {id: 'num', label: '#', width: NUM_WIDTH, optional: false, sort: '#'},
-    {id: 'proxy', label: 'Proxy', width: 240, optional: true},
-    {id: 'ipGeo', label: 'IP / Geo', width: 176, optional: true},
-    {
-        id: 'proxyStatus',
-        label: 'Proxy Status',
-        width: 120,
-        optional: true,
-        sort: 'proxyStatus',
-    },
-    {id: 'url', label: 'URL', width: 300, optional: true, sort: 'url'},
-    {
-        id: 'browser',
-        label: 'Browser',
-        width: 88,
-        optional: true,
-        sort: 'browserStatus',
-    },
-    {id: 'actions', label: 'Actions', width: 172, optional: false},
-];
 
 /** Browser-status dot color, mapped to Fluent status tokens. */
 const STATUS_TOKEN: Record<string, string> = {
@@ -181,12 +150,6 @@ const useStyles = makeStyles({
             transitionDuration: tokens.durationFaster,
         },
         ':hover::after': {backgroundColor: tokens.colorBrandStroke1},
-    },
-    actionsHead: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '4px',
     },
     row: {cursor: 'default'},
     rowHovered: {
@@ -241,6 +204,19 @@ const useStyles = makeStyles({
         flexShrink: 0,
     },
     actions: {display: 'flex', gap: '2px'},
+    statValue: {
+        fontFamily: tokens.fontFamilyMonospace,
+        fontSize: tokens.fontSizeBase200,
+        color: tokens.colorNeutralForeground2,
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
+    },
+    // Reorderable header: grab cursor + drag feedback.
+    headerDraggable: {cursor: 'grab'},
+    headerDragging: {opacity: 0.4},
+    headerDropTarget: {
+        boxShadow: `inset 2px 0 0 0 ${tokens.colorBrandStroke1}`,
+    },
     pulse: {
         animationName: {'0%,100%': {opacity: 1}, '50%': {opacity: 0.35}},
         animationDuration: '1.6s',
@@ -437,16 +413,22 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         setUrlEditing,
         onCloseCell,
         soloedSlot,
+        cellStats,
+        tableColumns: prefs,
+        onTableColumnsChange,
     } = props;
 
-    // ── Column show/hide + resize (persisted) ──────────────────────────────
-    const [prefs, setPrefs] = React.useState(() => getTableColumns());
-    const prefsRef = React.useRef(prefs);
-    prefsRef.current = prefs;
-    const [colMenuOpen, setColMenuOpen] = React.useState(false);
-    const colOverlay = useCellOverlay();
+    // ── Column show/hide + resize + order ──────────────────────────────────
+    // `prefs` is owned by App (so the View ▸ Table menu and the table agree);
+    // App also persists it. We only emit changes via onTableColumnsChange.
     const tableRef = React.useRef<HTMLTableElement>(null);
     const scrollRef = React.useRef<HTMLDivElement>(null);
+    // Drag-to-reorder the optional column headers.
+    const [draggingId, setDraggingId] = React.useState<ColId | null>(null);
+    const [dragOverId, setDragOverId] = React.useState<ColId | null>(null);
+    // Set while grabbing a resize handle, so the (draggable) header doesn't also
+    // start a reorder drag.
+    const suppressDragRef = React.useRef(false);
     // Live pixel width of the table. Column widths are computed in *pixels* from
     // this (not CSS calc) — Chromium ignores `calc()` in `<col>` widths under
     // `table-layout: fixed` and falls back to equal columns.
@@ -482,28 +464,24 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         const def = COLUMNS.find((c) => c.id === id);
         return def ? !def.optional || !prefs.hidden.includes(id) : false;
     };
-    const visibleCols = COLUMNS.filter((c) => isVisible(c.id));
+    // Apply the persisted custom order to the reorderable (optional) columns,
+    // keeping "#" pinned first and "Actions" pinned last.
+    const orderedOptional: ColId[] = (() => {
+        const ord = (prefs.order ?? []).filter((id): id is ColId =>
+            OPTIONAL_IDS.includes(id as ColId),
+        );
+        const missing = OPTIONAL_IDS.filter((id) => !ord.includes(id));
+        return [...ord, ...missing];
+    })();
+    const colOrder: ColId[] = ['num', ...orderedOptional, 'actions'];
+    const visibleCols = colOrder
+        .map((id) => COLUMNS.find((c) => c.id === id)!)
+        .filter((c) => isVisible(c.id));
     // "#" is fixed-pixel; the remaining columns share the rest of the width by weight.
     const flexTotal = visibleCols.reduce(
         (sum, c) => (c.id === 'num' ? sum : sum + weightOf(c.id)),
         0,
     );
-
-    const commitPrefs = (next: typeof prefs): void => {
-        setPrefs(next);
-        setTableColumns(next);
-    };
-    const resetColumns = (): void => commitPrefs({hidden: [], widths: {}});
-    const onColumnsChange = (checked: string[]): void => {
-        const hidden = COLUMNS.filter(
-            (c) => c.optional && !checked.includes(c.id),
-        ).map((c) => c.id);
-        commitPrefs({...prefs, hidden});
-    };
-    const handleColMenuOpenChange = (open: boolean): void => {
-        setColMenuOpen(open);
-        colOverlay(open);
-    };
 
     const startResize = (
         leftId: ColId,
@@ -538,7 +516,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         const minW = (48 / r.basisW) * flexTotal; // ≈ 48px minimum per column
         const left = Math.max(minW, Math.min(pair - minW, r.leftW + dW));
         const right = pair - left;
-        setPrefs((p) => ({
+        onTableColumnsChange((p) => ({
             ...p,
             widths: {...p.widths, [r.leftId]: left, [r.rightId]: right},
         }));
@@ -547,7 +525,16 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         if (!resizeRef.current) return;
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
         resizeRef.current = null;
-        setTableColumns(prefsRef.current); // persist final widths
+    };
+
+    // Move `dragId` to just before `targetId` in the optional-column order.
+    const reorderColumn = (dragId: ColId, targetId: ColId): void => {
+        if (dragId === targetId) return;
+        const next = orderedOptional.filter((id) => id !== dragId);
+        const ti = next.indexOf(targetId);
+        if (ti < 0) return;
+        next.splice(ti, 0, dragId);
+        onTableColumnsChange((p) => ({...p, order: next}));
     };
 
     if (totalSlots === 0) {
@@ -609,85 +596,59 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             return (
                                 <TableHeaderCell
                                     key={c.id}
-                                    className={styles.headerCell}
+                                    className={mergeClasses(
+                                        styles.headerCell,
+                                        c.optional && styles.headerDraggable,
+                                        draggingId === c.id && styles.headerDragging,
+                                        dragOverId === c.id && styles.headerDropTarget,
+                                    )}
+                                    draggable={c.optional}
+                                    onDragStart={(e) => {
+                                        if (suppressDragRef.current || !c.optional) {
+                                            e.preventDefault();
+                                            return;
+                                        }
+                                        setDraggingId(c.id);
+                                        e.dataTransfer.effectAllowed = 'move';
+                                        e.dataTransfer.setData('text/plain', c.id);
+                                    }}
+                                    onDragOver={(e) => {
+                                        if (c.optional && draggingId && draggingId !== c.id) {
+                                            e.preventDefault();
+                                            if (dragOverId !== c.id) setDragOverId(c.id);
+                                        }
+                                    }}
+                                    onDragLeave={() => {
+                                        if (dragOverId === c.id) setDragOverId(null);
+                                    }}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        if (draggingId && c.optional)
+                                            reorderColumn(draggingId, c.id);
+                                        setDraggingId(null);
+                                        setDragOverId(null);
+                                    }}
+                                    onDragEnd={() => {
+                                        setDraggingId(null);
+                                        setDragOverId(null);
+                                    }}
                                     {...sortProps}
                                 >
-                                    {c.id === 'actions' ? (
-                                        <span className={styles.actionsHead}>
-                                            <span>{c.label}</span>
-                                            <Menu
-                                                open={colMenuOpen}
-                                                onOpenChange={(_e, d) =>
-                                                    handleColMenuOpenChange(
-                                                        d.open,
-                                                    )
-                                                }
-                                                checkedValues={{
-                                                    cols: visibleCols
-                                                        .filter(
-                                                            (v) => v.optional,
-                                                        )
-                                                        .map((v) => v.id),
-                                                }}
-                                                onCheckedValueChange={(_e, d) =>
-                                                    onColumnsChange(
-                                                        d.checkedItems,
-                                                    )
-                                                }
-                                            >
-                                                <MenuTrigger
-                                                    disableButtonEnhancement
-                                                >
-                                                    <Button
-                                                        appearance='subtle'
-                                                        size='small'
-                                                        aria-label='Show / hide columns'
-                                                        icon={
-                                                            <Options16Regular />
-                                                        }
-                                                        onClick={(e) =>
-                                                            e.stopPropagation()
-                                                        }
-                                                    />
-                                                </MenuTrigger>
-                                                <MenuPopover>
-                                                    <MenuList>
-                                                        {COLUMNS.filter(
-                                                            (col) =>
-                                                                col.optional,
-                                                        ).map((col) => (
-                                                            <MenuItemCheckbox
-                                                                key={col.id}
-                                                                name='cols'
-                                                                value={col.id}
-                                                            >
-                                                                {col.label}
-                                                            </MenuItemCheckbox>
-                                                        ))}
-                                                        <MenuDivider />
-                                                        <MenuItem
-                                                            onClick={
-                                                                resetColumns
-                                                            }
-                                                        >
-                                                            Reset columns
-                                                        </MenuItem>
-                                                    </MenuList>
-                                                </MenuPopover>
-                                            </Menu>
-                                        </span>
-                                    ) : (
-                                        c.label
-                                    )}
+                                    {c.label}
                                     {resizable && (
                                         <span
                                             className={styles.resizeHandle}
                                             title='Drag to resize'
-                                            onPointerDown={(e) =>
-                                                startResize(c.id, rightId, e)
-                                            }
+                                            draggable={false}
+                                            onPointerDown={(e) => {
+                                                suppressDragRef.current = true;
+                                                startResize(c.id, rightId, e);
+                                            }}
                                             onPointerMove={onResizeMove}
-                                            onPointerUp={endResize}
+                                            onPointerUp={(e) => {
+                                                suppressDragRef.current = false;
+                                                endResize(e);
+                                            }}
                                             onClick={(e) => e.stopPropagation()}
                                         />
                                     )}
@@ -742,25 +703,35 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             STATUS_TOKEN[rawBrowser] ?? STATUS_TOKEN.empty;
                         const browserLabel =
                             rawBrowser === 'dead' ? 'error' : rawBrowser;
+                        const stat = cellStats.get(i);
 
-                        return (
-                            <TableRow
-                                key={i}
-                                className={mergeClasses(
-                                    styles.row,
-                                    hoveredSlot === i && styles.rowHovered,
-                                )}
-                                onMouseEnter={() => onHoverSlot(i)}
-                                onMouseLeave={() => onHoverSlot(null)}
-                            >
-                                {isVisible('num') && (
-                                    <TableCell className={styles.numCell}>
-                                        {i}
-                                    </TableCell>
-                                )}
-
-                                {isVisible('proxy') && (
-                                    <TableCell>
+                        const cellFor = (id: ColId): JSX.Element | null => {
+                            switch (id) {
+                                case 'num':
+                                    return (
+                                        <TableCell key='num' className={styles.numCell}>
+                                            {i}
+                                        </TableCell>
+                                    );
+                                case 'ram':
+                                    return (
+                                        <TableCell key='ram'>
+                                            <span className={styles.statValue}>
+                                                {live && stat ? `${Math.round(stat.ramMb)} MB` : '—'}
+                                            </span>
+                                        </TableCell>
+                                    );
+                                case 'cpu':
+                                    return (
+                                        <TableCell key='cpu'>
+                                            <span className={styles.statValue}>
+                                                {live && stat ? `${stat.cpuPercent.toFixed(1)}%` : '—'}
+                                            </span>
+                                        </TableCell>
+                                    );
+                                case 'proxy':
+                                    return (
+                                    <TableCell key='proxy'>
                                         <div className={styles.proxyCell}>
                                             {showProxyLabels && (
                                                 <Input
@@ -845,10 +816,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             </Tooltip>
                                         </div>
                                     </TableCell>
-                                )}
-
-                                {isVisible('ipGeo') && (
-                                    <TableCell>
+                                    );
+                                case 'ipGeo':
+                                    return (
+                                    <TableCell key='ipGeo'>
                                         <Tooltip
                                             content={
                                                 v && !v.dead
@@ -878,10 +849,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             </button>
                                         </Tooltip>
                                     </TableCell>
-                                )}
-
-                                {isVisible('proxyStatus') && (
-                                    <TableCell>
+                                    );
+                                case 'proxyStatus':
+                                    return (
+                                    <TableCell key='proxyStatus'>
                                         <Tooltip
                                             content={failTooltip ?? ''}
                                             relationship='label'
@@ -897,10 +868,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             </span>
                                         </Tooltip>
                                     </TableCell>
-                                )}
-
-                                {isVisible('url') && (
-                                    <TableCell>
+                                    );
+                                case 'url':
+                                    return (
+                                    <TableCell key='url'>
                                         <Input
                                             size='small'
                                             appearance='filled-darker'
@@ -967,10 +938,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             }}
                                         />
                                     </TableCell>
-                                )}
-
-                                {isVisible('browser') && (
-                                    <TableCell>
+                                    );
+                                case 'browser':
+                                    return (
+                                    <TableCell key='browser'>
                                         <div className={styles.statusRow}>
                                             <div
                                                 className={mergeClasses(
@@ -995,10 +966,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             </span>
                                         </div>
                                     </TableCell>
-                                )}
-
-                                {isVisible('actions') && (
-                                    <TableCell>
+                                    );
+                                case 'actions':
+                                    return (
+                                    <TableCell key='actions'>
                                         <div className={styles.actions}>
                                             {live ? (
                                                 <>
@@ -1113,7 +1084,23 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             )}
                                         </div>
                                     </TableCell>
+                                    );
+                                default:
+                                    return null;
+                            }
+                        };
+
+                        return (
+                            <TableRow
+                                key={i}
+                                className={mergeClasses(
+                                    styles.row,
+                                    hoveredSlot === i && styles.rowHovered,
                                 )}
+                                onMouseEnter={() => onHoverSlot(i)}
+                                onMouseLeave={() => onHoverSlot(null)}
+                            >
+                                {visibleCols.map((c) => cellFor(c.id))}
                             </TableRow>
                         );
                     })}

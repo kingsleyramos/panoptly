@@ -13,6 +13,7 @@ import {useCellOverlay} from './hooks/useCellOverlay';
 import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
 import {ProxyTable} from './config/ProxyTable';
 import {ConfigToolbar} from './config/ConfigToolbar';
+import type {TableColumnPrefs} from './lib/uiState';
 
 export type ExportFormat =
     | 'csv-all'
@@ -48,6 +49,9 @@ interface Props {
     onCloseCell: (slotIndex: number) => void;
     showProxyLabels: boolean;
     soloedSlot: number | null;
+    cellStats: Map<number, {ramMb: number; cpuPercent: number}>;
+    tableColumns: TableColumnPrefs;
+    onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
     launchConcurrency: number;
     launchDelayMs: number;
     onRegisterExport?: (fn: ((format: ExportFormat) => void) | null) => void;
@@ -69,6 +73,9 @@ export default function ConfigPanel({
     onCloseCell,
     showProxyLabels,
     soloedSlot,
+    cellStats,
+    tableColumns,
+    onTableColumnsChange,
     launchConcurrency,
     launchDelayMs,
     onRegisterExport,
@@ -702,6 +709,9 @@ export default function ConfigPanel({
                     setUrlEditing={setUrlEditing}
                     onCloseCell={onCloseCell}
                     soloedSlot={soloedSlot}
+                    cellStats={cellStats}
+                    tableColumns={tableColumns}
+                    onTableColumnsChange={onTableColumnsChange}
                 />
             </div>
     );

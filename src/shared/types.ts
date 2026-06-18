@@ -152,6 +152,16 @@ export interface StatsPayload {
   ramMb: number
 }
 
+/** Per-cell resource use, sampled from the cell's OS process via app.getAppMetrics(). */
+export interface CellStat {
+  slotIndex: number
+  ramMb: number
+  cpuPercent: number
+}
+export interface CellStatsPayload {
+  stats: CellStat[]
+}
+
 /** Per-cell rendering emulation: off (default), force mobile, or force desktop. */
 export type EmulationMode = 'off' | 'mobile' | 'desktop'
 export interface SetEmulationModeArgs { mode: EmulationMode }
