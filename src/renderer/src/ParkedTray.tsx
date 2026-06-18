@@ -1,11 +1,34 @@
-import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+import * as React from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table'
+  makeStyles,
+  tokens,
+  MessageBar,
+  MessageBarBody,
+  MessageBarTitle,
+  MessageBarActions,
+  OverlayDrawer,
+  DrawerHeader,
+  DrawerHeaderTitle,
+  DrawerBody,
+  Table,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+  TableBody,
+  TableCell,
+  TableCellLayout,
+  Badge,
+  Button,
+  Text,
+} from '@fluentui/react-components'
+import {
+  Dismiss24Regular,
+  ArrowSync16Regular,
+  Delete16Regular,
+  Archive20Regular,
+} from '@fluentui/react-icons'
+import { toast } from './toast/Toaster'
 import type { ParkedCellInfo } from '../../shared/types'
 
 interface Props {
@@ -14,8 +37,57 @@ interface Props {
   occupiedSlots: Set<number>
 }
 
-export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props): JSX.Element | null {
+const useStyles = makeStyles({
+  dock: {
+    position: 'fixed',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 50,
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalM}`,
+    backgroundColor: tokens.colorNeutralBackground2,
+    borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+  },
+  drawer: { height: '46vh' },
+  tableWrap: { overflowY: 'auto' },
+  mono: { fontFamily: tokens.fontFamilyMonospace },
+  muted: { color: tokens.colorNeutralForeground3 },
+  truncate: {
+    maxWidth: '320px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  actions: { display: 'flex', gap: tokens.spacingHorizontalXS, justifyContent: 'flex-end' },
+})
+
+/**
+ * Parked-cell management. Shrinking the grid suspends excess cells; this dock
+ * surfaces them. The actual list lives in an OverlayDrawer — opening it hides
+ * the native cell views (which otherwise float above all DOM), so the table is
+ * fully visible and interactive.
+ */
+export default function ParkedTray({
+  cells,
+  totalSlots,
+  occupiedSlots,
+}: Props): JSX.Element | null {
+  const styles = useStyles()
   const [open, setOpen] = useState(false)
+
+  // Hide native cell views while the drawer is open so it isn't occluded.
+  useEffect(() => {
+    if (!open) return
+    void window.panoptly.hideCells()
+    return () => {
+      void window.panoptly.showCells()
+    }
+  }, [open])
+
+  // Nothing parked → close any open drawer and render nothing.
+  useEffect(() => {
+    if (cells.length === 0 && open) setOpen(false)
+  }, [cells.length, open])
 
   if (cells.length === 0) return null
 
@@ -30,72 +102,123 @@ export default function ParkedTray({ cells, totalSlots, occupiedSlots }: Props):
     const target = !occupiedSlots.has(cell.originalSlotIndex)
       ? cell.originalSlotIndex
       : firstEmpty()
-    if (target === null) { alert('No empty slot available.'); return }
+    if (target === null) {
+      toast.error('No empty slot available — grow the grid or close a cell first')
+      return
+    }
     window.panoptly.parked.remount(cell.partition, target)
   }
 
-  return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        <Badge variant="secondary" className="h-5 text-[11px] px-2">{cells.length}</Badge>
-        <span>parked cell{cells.length !== 1 ? 's' : ''}</span>
-        <span className="ml-auto text-[11px] text-muted-foreground/60">
-          {open ? 'click to collapse' : 'click to expand'}
-        </span>
-      </button>
+  const count = cells.length
 
-      {open && (
-        <>
-          <Separator />
-          <div className="max-h-40 overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="text-[11px]">
-                  <TableHead className="h-6 py-1">Slot</TableHead>
-                  <TableHead className="h-6 py-1">Partition</TableHead>
-                  <TableHead className="h-6 py-1">Last URL</TableHead>
-                  <TableHead className="h-6 py-1">Session</TableHead>
-                  <TableHead className="h-6 py-1 w-32"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {cells.map(cell => (
-                  <TableRow key={cell.partition} className="text-[11px]">
-                    <TableCell className="py-1 font-mono">{cell.originalSlotIndex}</TableCell>
-                    <TableCell className="py-1 font-mono text-muted-foreground max-w-[120px] truncate">
+  return (
+    <>
+      <div className={styles.dock}>
+        <MessageBar intent="info" layout="singleline">
+          <MessageBarBody>
+            <MessageBarTitle>
+              {count} parked cell{count !== 1 ? 's' : ''}
+            </MessageBarTitle>
+            <Text size={200} className={styles.muted}>
+              {' '}
+              session preserved · dormant
+            </Text>
+          </MessageBarBody>
+          <MessageBarActions>
+            <Button
+              size="small"
+              appearance="primary"
+              icon={<Archive20Regular />}
+              onClick={() => setOpen(true)}
+            >
+              Manage
+            </Button>
+          </MessageBarActions>
+        </MessageBar>
+      </div>
+
+      <OverlayDrawer
+        position="bottom"
+        open={open}
+        onOpenChange={(_e, d) => setOpen(d.open)}
+        className={styles.drawer}
+      >
+        <DrawerHeader>
+          <DrawerHeaderTitle
+            action={
+              <Button
+                appearance="subtle"
+                aria-label="Close"
+                icon={<Dismiss24Regular />}
+                onClick={() => setOpen(false)}
+              />
+            }
+          >
+            Parked cells ({count})
+          </DrawerHeaderTitle>
+        </DrawerHeader>
+        <DrawerBody className={styles.tableWrap}>
+          <Table size="small" aria-label="Parked cells">
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell>Slot</TableHeaderCell>
+                <TableHeaderCell>Partition</TableHeaderCell>
+                <TableHeaderCell>Last URL</TableHeaderCell>
+                <TableHeaderCell>Session</TableHeaderCell>
+                <TableHeaderCell />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {cells.map((cell) => (
+                <TableRow key={cell.partition}>
+                  <TableCell className={styles.mono}>{cell.originalSlotIndex}</TableCell>
+                  <TableCell>
+                    <TableCellLayout truncate className={styles.mono}>
                       {cell.partition}
-                    </TableCell>
-                    <TableCell className="py-1 text-muted-foreground max-w-[200px] truncate">
+                    </TableCellLayout>
+                  </TableCell>
+                  <TableCell>
+                    <TableCellLayout
+                      truncate
+                      className={cell.lastUrl ? styles.truncate : styles.muted}
+                    >
                       {cell.lastUrl ?? '—'}
-                    </TableCell>
-                    <TableCell className="py-1">
-                      <Badge variant={cell.persistent ? 'default' : 'secondary'} className="text-[11px] h-5 px-2">
-                        {cell.persistent ? 'persist' : 'fresh'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="py-1">
-                      <div className="flex gap-1.5">
-                        <Button size="xs" variant="secondary" onClick={() => remount(cell)}>
-                          <RotateCcw className="h-3 w-3" /> Remount
-                        </Button>
-                        <Button size="xs" variant="ghost"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => window.panoptly.parked.destroy(cell.partition)}>
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
-      )}
-    </div>
+                    </TableCellLayout>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      appearance="tint"
+                      color={cell.persistent ? 'brand' : 'informative'}
+                      size="small"
+                    >
+                      {cell.persistent ? 'persist' : 'fresh'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className={styles.actions}>
+                      <Button
+                        size="small"
+                        appearance="secondary"
+                        icon={<ArrowSync16Regular />}
+                        onClick={() => remount(cell)}
+                      >
+                        Remount
+                      </Button>
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        aria-label="Destroy parked cell"
+                        icon={<Delete16Regular />}
+                        onClick={() => window.panoptly.parked.destroy(cell.partition)}
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </DrawerBody>
+      </OverlayDrawer>
+    </>
   )
 }

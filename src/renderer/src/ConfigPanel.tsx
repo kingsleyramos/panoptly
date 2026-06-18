@@ -6,7 +6,7 @@ import {
     useCallback,
     useMemo,
 } from 'react';
-import {toast} from 'sonner';
+import {toast} from './toast/Toaster';
 import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
