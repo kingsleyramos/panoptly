@@ -1,23 +1,18 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
-import {Toaster} from 'sonner';
+import {Toaster, toast} from 'sonner';
 import {
     Zap,
-    Smartphone,
-    Save,
-    FolderOpen,
     LayoutGrid,
     Grid2x2,
-    HelpCircle,
     ChevronDown,
     VolumeX,
     Grip,
-    PanelTopOpen,
-    PanelTopClose,
     Minus,
     Square,
     Copy,
     Fullscreen,
     X as WindowClose,
+    Plus,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -29,9 +24,18 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+} from '@/components/ui/dropdown-menu';
 import {computeLayout} from '../../shared/layout';
 import {GRID_PRESETS} from './lib/gridPresets';
-import {getDisplayStatus, STATUS_COLOR, STATUS_BG} from './lib/cellStatus';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -41,13 +45,14 @@ import {
     GRID_DRAG_HANDLE_HEIGHT,
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
+    DEFAULT_IP_ECHO_URL,
 } from '../../shared/constants';
 import {cn} from '@/lib/utils';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import CellChrome from './CellChrome';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
-import type {RowEntry} from './ConfigPanel';
+import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
     GridStatePayload,
     CellInfo,
@@ -104,11 +109,39 @@ export default function App(): JSX.Element {
     // Open by default — the config panel is the primary workflow entry point
     const [panelOpen, setPanelOpen] = useState(true);
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
-    const [mobileEmulation, setMobileEmulation] = useState(false);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
+    const [showProxyLabels, setShowProxyLabels] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsIpEchoUrl, setSettingsIpEchoUrl] =
+        useState(DEFAULT_IP_ECHO_URL);
     const overlayPresets = useCellOverlay();
+    type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
+    const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
+    // "Engaged" = the user clicked a menu and the menu bar is now in active mode,
+    // where hovering a sibling trigger switches to it. A ref (not state) so it
+    // survives the brief gap while one menu closes and the next opens.
+    const menuEngagedRef = useRef(false)
+    const switchMenu = useCallback((id: MenuId) => {
+        if (menuEngagedRef.current) setOpenMenu(id)
+    }, [])
+    const onMenuOpenChange = useCallback((id: MenuId, open: boolean) => {
+        if (open) {
+            menuEngagedRef.current = true
+            setOpenMenu(id)
+        } else {
+            // Only disengage if THIS menu closed and nothing else took over
+            // (a hover-switch will have already set openMenu to the new id).
+            setOpenMenu((cur) => {
+                if (cur === id) {
+                    menuEngagedRef.current = false
+                    return null
+                }
+                return cur
+            })
+        }
+    }, [])
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
     >(null);
@@ -131,6 +164,38 @@ export default function App(): JSX.Element {
 
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
+        [],
+    );
+
+    const openSettings = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setSettingsOpen(true);
+    }, []);
+
+    const closeSettings = useCallback(() => {
+        setSettingsOpen(false);
+        void window.panoptly.showCells();
+    }, []);
+
+    useEffect(
+        () => window.panoptly.on.showSettings(() => { void openSettings(); }),
+        [openSettings],
+    );
+
+    // Hide native WebContentsViews while any top-bar menu is open.
+    // Switching between menus keeps anyMenuOpen=true so there's no flicker.
+    const anyMenuOpen = openMenu !== null;
+    useEffect(() => {
+        if (!anyMenuOpen) return;
+        void window.panoptly.hideCells();
+        return () => { void window.panoptly.showCells(); };
+    }, [anyMenuOpen]);
+
+    useEffect(
+        () =>
+            window.panoptly.on.toggleProxyLabels(() =>
+                setShowProxyLabels((show) => !show),
+            ),
         [],
     );
 
@@ -198,13 +263,6 @@ export default function App(): JSX.Element {
         [],
     );
     useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
-    useEffect(
-        () =>
-            window.panoptly.on.mobileEmulationState((d) =>
-                setMobileEmulation(d.enabled),
-            ),
-        [],
-    );
 
     // ── Derived state ──────────────────────────────────────────────────────
 
@@ -330,15 +388,41 @@ export default function App(): JSX.Element {
         [cellMap],
     );
 
-    const toggleMobile = useCallback((): void => {
-        window.panoptly.settings.setMobileEmulation(!mobileEmulation);
-    }, [mobileEmulation]);
+    // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
 
-    const toggleChromeVisible = useCallback((): void => {
-        const next = !chromeVisible;
-        setChromeVisible(next);
-        window.panoptly.setCellChromeVisible(next);
-    }, [chromeVisible]);
+    const exportHandlerRef = useRef<((format: ExportFormat) => void) | null>(
+        null,
+    );
+
+    const registerExport = useCallback(
+        (fn: ((format: ExportFormat) => void) | null): void => {
+            exportHandlerRef.current = fn;
+        },
+        [],
+    );
+
+    const handleExport = useCallback((format: ExportFormat): void => {
+        if (!exportHandlerRef.current) {
+            toast.error('Open the Config panel to export data');
+            return;
+        }
+        exportHandlerRef.current(format);
+    }, []);
+
+    useEffect(
+        () =>
+            window.panoptly.on.triggerExport((f) =>
+                handleExport(f as ExportFormat),
+            ),
+        [handleExport],
+    );
+
+    const saveSettings = useCallback((): void => {
+        const next = settingsIpEchoUrl.trim() || DEFAULT_IP_ECHO_URL;
+        setSettingsIpEchoUrl(next);
+        window.panoptly.settings.setIpEchoUrl(next);
+        closeSettings();
+    }, [settingsIpEchoUrl, closeSettings]);
 
     const togglePanel = useCallback((): void => {
         const next = !panelOpen;
@@ -395,7 +479,7 @@ export default function App(): JSX.Element {
     );
 
     return (
-        <TooltipProvider delayDuration={800}>
+        <TooltipProvider delayDuration={700}>
             <div className='relative w-screen h-screen overflow-hidden bg-background'>
                 {/* ── Toolbar — two rows, frameless custom titlebar ────── */}
                 <div
@@ -412,7 +496,7 @@ export default function App(): JSX.Element {
                 >
                     {/* ── ROW 1: Logo + Menus + Quick Launch + CPU/RAM + Window controls ── */}
                     <div
-                        className='flex items-center flex-1 min-h-0'
+                        className='flex items-center shrink-0'
                         style={{height: TOOLBAR_ROW_HEIGHT}}
                     >
                         {/* Logo + native menus */}
@@ -432,25 +516,269 @@ export default function App(): JSX.Element {
                                     </span>
                                 </span>
                             </div>
-                            {(
-                                [
-                                    'File',
-                                    'Edit',
-                                    'Grid',
-                                    'View',
-                                    'Help',
-                                ] as const
-                            ).map((name) => (
-                                <button
-                                    key={name}
-                                    onClick={() =>
-                                        window.panoptly.window.showMenu(name)
-                                    }
-                                    className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5'
+                            {/* File menu */}
+                            <DropdownMenu modal={false} open={openMenu === 'file'} onOpenChange={(o) => onMenuOpenChange('file', o)}>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('file')}
+                                    >
+                                        File
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align='start'
+                                    className='w-56 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
                                 >
-                                    {name}
-                                </button>
-                            ))}
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.session.save()
+                                        }
+                                    >
+                                        Save Session <Kbd k='Ctrl+S' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.session.load()
+                                        }
+                                    >
+                                        Load Session <Kbd k='Ctrl+O' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuSub>
+                                        <DropdownMenuSubTrigger className='text-[13px]'>
+                                            Export
+                                        </DropdownMenuSubTrigger>
+                                        <DropdownMenuSubContent className='w-56 text-[13px]'>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    handleExport('csv-all')
+                                                }
+                                            >
+                                                Export CSV (all rows)
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    handleExport('csv-live')
+                                                }
+                                            >
+                                                Export CSV (live only)
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    handleExport('tsv-all')
+                                                }
+                                            >
+                                                Export TSV (all rows)
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    handleExport('json-all')
+                                                }
+                                            >
+                                                Export JSON (all rows)
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    handleExport('copy-ips')
+                                                }
+                                            >
+                                                Copy IPs to clipboard{' '}
+                                                <Kbd k='Ctrl+Shift+I' />
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    handleExport('copy-tsv')
+                                                }
+                                            >
+                                                Copy as TSV
+                                            </DropdownMenuItem>
+                                        </DropdownMenuSubContent>
+                                    </DropdownMenuSub>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.window.close()
+                                        }
+                                    >
+                                        Quit
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Edit menu */}
+                            <DropdownMenu modal={false} open={openMenu === 'edit'} onOpenChange={(o) => onMenuOpenChange('edit', o)}>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('edit')}
+                                    >
+                                        Edit
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align='start'
+                                    className='w-52 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
+                                >
+                                    <DropdownMenuItem
+                                        onClick={() => { void openSettings(); }}
+                                    >
+                                        Settings… <Kbd k='Ctrl+,' />
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Grid menu */}
+                            <DropdownMenu modal={false} open={openMenu === 'grid'} onOpenChange={(o) => onMenuOpenChange('grid', o)}>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('grid')}
+                                    >
+                                        Grid
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align='start'
+                                    className='w-60 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
+                                >
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.verifyAll()
+                                        }
+                                    >
+                                        Verify All Proxies{' '}
+                                        <Kbd k='Ctrl+Shift+E' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.reloadAll('normal')
+                                        }
+                                    >
+                                        Reload All Cells{' '}
+                                        <Kbd k='Ctrl+Shift+R' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.reloadAll('hard')
+                                        }
+                                    >
+                                        Hard Reload All
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            setRowInput('1');
+                                            setColInput('1');
+                                            window.panoptly.grid.setSize(1, 1);
+                                        }}
+                                    >
+                                        1×1 Grid <Kbd k='Ctrl+1' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            setRowInput('2');
+                                            setColInput('3');
+                                            window.panoptly.grid.setSize(2, 3);
+                                        }}
+                                    >
+                                        2×3 Grid (default) <Kbd k='Ctrl+2' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            setRowInput('3');
+                                            setColInput('4');
+                                            window.panoptly.grid.setSize(3, 4);
+                                        }}
+                                    >
+                                        3×4 Grid <Kbd k='Ctrl+3' />
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            setRowInput('5');
+                                            setColInput('6');
+                                            window.panoptly.grid.setSize(5, 6);
+                                        }}
+                                    >
+                                        5×6 Grid (bulk) <Kbd k='Ctrl+6' />
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* View menu */}
+                            <DropdownMenu modal={false} open={openMenu === 'view'} onOpenChange={(o) => onMenuOpenChange('view', o)}>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('view')}
+                                    >
+                                        View
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align='start'
+                                    className='w-52 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
+                                >
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            setShowProxyLabels((s) => !s)
+                                        }
+                                    >
+                                        {showProxyLabels ? '✓ ' : ''}Proxy
+                                        Labels
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            const next = !chromeVisible;
+                                            setChromeVisible(next);
+                                            void window.panoptly.setCellChromeVisible(
+                                                next,
+                                            );
+                                        }}
+                                    >
+                                        {chromeVisible ? '✓ ' : ''}Cell
+                                        Browser Bars
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.window.toggleFullScreen()
+                                        }
+                                    >
+                                        Toggle Fullscreen
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            {/* Help menu */}
+                            <DropdownMenu modal={false} open={openMenu === 'help'} onOpenChange={(o) => onMenuOpenChange('help', o)}>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('help')}
+                                    >
+                                        Help
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    align='start'
+                                    className='w-52 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
+                                >
+                                    <DropdownMenuItem
+                                        onClick={() =>
+                                            window.panoptly.openHelp()
+                                        }
+                                    >
+                                        User Guide <Kbd k='F1' />
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
 
                         <Separator
@@ -479,35 +807,50 @@ export default function App(): JSX.Element {
                                 }
                             >
                                 {statusCounts.live > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20'>
-                                        ● {statusCounts.live} live
-                                    </span>
+                                    <Tip
+                                        content={`${statusCounts.live} cell${statusCounts.live !== 1 ? 's' : ''} fully loaded and running`}
+                                    >
+                                        <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[hsl(var(--success))]/12 text-[hsl(var(--success))] border border-[hsl(var(--success))]/20 cursor-default'>
+                                            ● {statusCounts.live} live
+                                        </span>
+                                    </Tip>
                                 )}
                                 {statusCounts.loading > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse'>
-                                        ● {statusCounts.loading} loading
-                                    </span>
+                                    <Tip
+                                        content={`${statusCounts.loading} cell${statusCounts.loading !== 1 ? 's' : ''} currently loading a page`}
+                                    >
+                                        <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-[hsl(var(--warning))]/12 text-[hsl(var(--warning))] border border-[hsl(var(--warning))]/20 status-pulse cursor-default'>
+                                            ● {statusCounts.loading} loading
+                                        </span>
+                                    </Tip>
                                 )}
                                 {statusCounts.dead > 0 && (
-                                    <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-destructive/12 text-destructive border border-destructive/20'>
-                                        ● {statusCounts.dead} dead
-                                    </span>
+                                    <Tip
+                                        content={`${statusCounts.dead} cell${statusCounts.dead !== 1 ? 's' : ''} failed to load or encountered a navigation error`}
+                                    >
+                                        <span className='inline-flex items-center gap-1 rounded px-2 py-0.5 bg-destructive/12 text-destructive border border-destructive/20 cursor-default'>
+                                            ● {statusCounts.dead} dead
+                                        </span>
+                                    </Tip>
                                 )}
                             </div>
                         )}
 
                         {/* CPU / RAM — bright enough to read at a glance */}
-                        <span
-                            className='text-[12px] text-muted-foreground tabular-nums select-none shrink-0 mr-4'
-                            style={
-                                {
-                                    WebkitAppRegion: 'no-drag',
-                                } as React.CSSProperties
-                            }
-                        >
-                            CPU&nbsp;{stats.cpuPercent.toFixed(1)}
-                            %&nbsp;·&nbsp;RAM&nbsp;{stats.ramMb.toFixed(0)}MB
-                        </span>
+                        <Tip content='Panoptly process CPU and RAM usage — includes all active browser cells'>
+                            <span
+                                className='text-[12px] text-muted-foreground tabular-nums select-none shrink-0 mr-4 cursor-default'
+                                style={
+                                    {
+                                        WebkitAppRegion: 'no-drag',
+                                    } as React.CSSProperties
+                                }
+                            >
+                                CPU&nbsp;{stats.cpuPercent.toFixed(1)}
+                                %&nbsp;·&nbsp;RAM&nbsp;{stats.ramMb.toFixed(0)}
+                                MB
+                            </span>
+                        </Tip>
 
                         {/* Fullscreen + window controls — flush right edge */}
                         <Separator
@@ -597,7 +940,7 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-7 w-12 text-[13px] text-center px-1.5 focus-visible:ring-0'
+                            className='h-7 w-12 text-[12px] text-center px-1.5 focus-visible:ring-0'
                         />
 
                         <Tip content='Grid columns — press Enter to apply'>
@@ -615,7 +958,7 @@ export default function App(): JSX.Element {
                             onKeyDown={(e) =>
                                 e.key === 'Enter' && applyGridSize()
                             }
-                            className='h-7 w-12 text-[13px] text-center px-1.5 focus-visible:ring-0'
+                            className='h-7 w-12 text-[12px] text-center px-1.5 focus-visible:ring-0'
                         />
 
                         <Popover onOpenChange={overlayPresets}>
@@ -676,7 +1019,7 @@ export default function App(): JSX.Element {
                                                                 );
                                                             }}
                                                             className={cn(
-                                                                 'flex flex-col items-center justify-center rounded-md border py-2.5 px-1.5 text-center cursor-pointer',
+                                                                'flex flex-col items-center justify-center rounded-md border py-2.5 px-1.5 text-center cursor-pointer',
                                                                 isActive
                                                                     ? 'border-primary bg-primary/10 text-primary'
                                                                     : 'border-border/50 bg-secondary/30 text-muted-foreground hover:border-border hover:text-foreground',
@@ -734,7 +1077,7 @@ export default function App(): JSX.Element {
                                     <LayoutGrid className='h-3 w-3' />
                                 )}
                                 {!panelOpen && (
-                                     <span className='text-[12px]'>Config</span>
+                                    <span className='text-[12px]'>Config</span>
                                 )}
                             </Button>
                         </Tip>
@@ -745,27 +1088,33 @@ export default function App(): JSX.Element {
                         />
 
                         {/* Quick Launch */}
-                        <div className='flex items-center gap-2 flex-1 min-w-0 px-2.5 py-0.5 rounded-md bg-secondary/40 border border-border/60 h-6'>
-                            <Input
-                                placeholder='proxy (user:pass@host:port)'
-                                value={proxyLine}
-                                onChange={(e) => setProxyLine(e.target.value)}
-                                className='h-6 flex-1 min-w-0 text-[13px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
-                            />
-                            <div className='w-px h-4 bg-border/70 shrink-0' />
-                            <Input
-                                placeholder='URL'
-                                value={launchUrl}
-                                onChange={(e) => setLaunchUrl(e.target.value)}
-                                onKeyDown={(e) =>
-                                    e.key === 'Enter' && quickLaunch()
-                                }
-                                className='h-6 flex-[2] min-w-0 text-[13px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-1.5'
-                            />
+                        <div className='flex items-center gap-1.5 flex-1 min-w-0'>
+                            <div className='flex items-center flex-1 min-w-0 rounded-md border border-border/60 bg-secondary/40 overflow-hidden h-7'>
+                                <Input
+                                    placeholder='proxy (user:pass@host:port)'
+                                    value={proxyLine}
+                                    onChange={(e) =>
+                                        setProxyLine(e.target.value)
+                                    }
+                                    className='h-7 font-mono flex-1 min-w-0 text-[12px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-2'
+                                />
+                                <div className='w-px h-4 bg-border/70 shrink-0' />
+                                <Input
+                                    placeholder='URL'
+                                    value={launchUrl}
+                                    onChange={(e) =>
+                                        setLaunchUrl(e.target.value)
+                                    }
+                                    onKeyDown={(e) =>
+                                        e.key === 'Enter' && quickLaunch()
+                                    }
+                                    className='h-7 font-mono flex-[2] min-w-0 text-[12px] bg-transparent border-0 shadow-none focus-visible:ring-0 px-2'
+                                />
+                            </div>
                             <Button
                                 size='xs'
                                 onClick={quickLaunch}
-                                className='gap-1.5 shrink-0 h-6 text-[12px] px-2.5'
+                                className='gap-1.5 shrink-0 h-7 text-[12px] px-3'
                             >
                                 <Zap className='h-3.5 w-3.5' /> Quick Launch
                             </Button>
@@ -795,6 +1144,8 @@ export default function App(): JSX.Element {
                                 onCloseCell={(slotIndex) =>
                                     window.panoptly.cell.close(slotIndex)
                                 }
+                                showProxyLabels={showProxyLabels}
+                                onRegisterExport={registerExport}
                             />
                         </div>
 
@@ -831,13 +1182,6 @@ export default function App(): JSX.Element {
                         const info = cellMap.get(i);
                         const isLive = info?.state === 'live';
                         const isHovered = hoveredSlot === i;
-                        const displayStatus = getDisplayStatus(
-                            slotStatuses.get(i),
-                            proxyVerified.get(i),
-                            isLive,
-                        );
-                        const accentColor = STATUS_COLOR[displayStatus];
-                        const bgTint = STATUS_BG[displayStatus];
                         return (
                             <div
                                 key={i}
@@ -851,84 +1195,53 @@ export default function App(): JSX.Element {
                                     height: rect.height,
                                 }}
                                 className={cn(
-                                    'flex flex-col box-border relative overflow-hidden rounded-md',
+                                    'flex flex-col box-border relative overflow-hidden rounded-md border border-border',
                                     isLive ? 'bg-background' : 'bg-card',
                                     isHovered
-                                        ? 'border-2 border-amber-400 shadow-[0_0_0_1px_rgb(251_191_36_/_0.4),0_0_24px_-2px_rgb(251_191_36_/_0.25)] z-[2]'
-                                        : 'border border-border z-[1]',
+                                        ? 'ring-2 ring-amber-400 ring-offset-0 shadow-[0_0_24px_-2px_rgb(251_191_36_/_0.3)] z-[2]'
+                                        : 'z-[1]',
                                 )}
                             >
-                                {/* Status dot — top-left corner badge */}
-                                {displayStatus !== 'empty' && (
-                                    <div
-                                        className={cn(
-                                            'absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full z-10 pointer-events-none shrink-0',
-                                            displayStatus === 'loading' &&
-                                                'status-pulse',
-                                        )}
-                                        style={{background: accentColor}}
-                                    />
-                                )}
-
-                                {/* Slot number + mute badge + proxy label */}
-                                <div className='absolute top-1 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]'>
-                                    <div className='flex items-center gap-1'>
+                                {/* Muted badge + proxy label — live cells only */}
+                                {isLive && (info?.muted || info?.label) && (
+                                    <div className='absolute top-1.5 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]'>
                                         {info?.muted && (
                                             <VolumeX className='h-2.5 w-2.5 text-amber-400/50' />
                                         )}
-                                        <span className='text-[10px] font-mono text-muted-foreground/40 leading-none'>
-                                            #{i}
-                                        </span>
+                                        {info?.label && (
+                                            <span className='text-[9px] text-amber-400/60 leading-none truncate italic'>
+                                                {info.label}
+                                            </span>
+                                        )}
                                     </div>
-                                    {info?.label && (
-                                        <span className='text-[9px] text-amber-400/60 leading-none truncate italic'>
-                                            {info.label}
-                                        </span>
-                                    )}
-                                </div>
-                                {
-                                    isLive && chromeVisible ? (
-                                        // Live cell with chrome visible — show the 32px browser bar
-                                        <CellChrome
-                                            slotIndex={i}
-                                            navState={navStates.get(i)}
-                                            proxyVerified={proxyVerified.get(i)}
-                                            muted={info?.muted ?? false}
-                                        />
-                                    ) : !isLive ? (
-                                        // Empty slot — show launch "+" button
-                                        <div
-                                            className='flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0'
-                                            style={{height: CELL_CHROME_HEIGHT}}
-                                        >
-                                            <Button
-                                                size='iconXs'
-                                                variant='ghost'
-                                                className='text-muted-foreground/25 hover:text-muted-foreground/70'
-                                                title={`Launch slot ${i}`}
-                                                onClick={() => launchSlot(i)}
-                                            >
-                                                +
-                                            </Button>
-                                        </div>
-                                    ) : null /* live cell but chrome hidden — no chrome strip shown */
-                                }
-                                {/* Empty cell content */}
+                                )}
+
+                                {/* CellChrome bar — live + chrome visible */}
+                                {isLive && chromeVisible && (
+                                    <CellChrome
+                                        slotIndex={i}
+                                        navState={navStates.get(i)}
+                                        proxyVerified={proxyVerified.get(i)}
+                                        muted={info?.muted ?? false}
+                                        hasProxy={!!info?.proxy?.raw}
+                                    />
+                                )}
+
+                                {/* Empty cell — full-height clickable launch area */}
                                 {!isLive && (
-                                    <div className='flex-1 relative bg-dot-grid bg-background opacity-60'>
-                                        {/* Zero-state hint on slot #0 when nothing is running yet */}
-                                        {i === 0 &&
-                                            occupiedSlots.size === 0 && (
-                                                <div className='absolute inset-0 flex flex-col items-center justify-center gap-1.5 opacity-100'>
-                                                    <p className='text-[11px] text-muted-foreground/55 text-center px-2 leading-relaxed'>
-                                                        Paste proxies in the
-                                                        <br />
-                                                        Config panel, then
-                                                        <br />
-                                                        click Apply All to Grid
-                                                    </p>
-                                                </div>
-                                            )}
+                                    <div
+                                        className='flex-1 flex flex-col items-center justify-center gap-3 cursor-pointer select-none'
+                                        onClick={() => launchSlot(i)}
+                                    >
+                                        <div className='w-9 h-9 rounded-lg border border-dashed border-amber-500/30 flex items-center justify-center'>
+                                            <Plus className='h-4 w-4 text-amber-500/50' />
+                                        </div>
+                                        {i === 0 && occupiedSlots.size === 0 && (
+                                            <p className='text-[10px] text-muted-foreground/40 text-center leading-relaxed'>
+                                                Open Config to add proxies,<br />
+                                                or click to quick-launch
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -944,6 +1257,89 @@ export default function App(): JSX.Element {
                 />
 
                 {/* Toast notifications — bottom-right, dark theme matching the app */}
+                {settingsOpen && (
+                    <div
+                        className='fixed inset-0 z-50 flex items-center justify-center bg-black/45'
+                        onMouseDown={(e) => {
+                            if (e.target === e.currentTarget)
+                                closeSettings();
+                        }}
+                    >
+                        <div
+                            className='w-[440px] max-w-[calc(100vw-32px)] rounded-md border border-border bg-popover text-popover-foreground shadow-xl'
+                            role='dialog'
+                            aria-modal='true'
+                            aria-labelledby='settings-title'
+                        >
+                            <div className='flex h-10 items-center justify-between border-b border-border px-3.5'>
+                                <h2
+                                    id='settings-title'
+                                    className='text-[13px] font-semibold'
+                                >
+                                    Settings
+                                </h2>
+                                <button
+                                    onClick={closeSettings}
+                                    className='flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                                    title='Close settings'
+                                >
+                                    <WindowClose className='h-4 w-4' />
+                                </button>
+                            </div>
+                            <div className='space-y-3 px-4 py-4'>
+                                <label
+                                    htmlFor='ip-echo-url'
+                                    className='block text-[13px] font-medium text-foreground'
+                                >
+                                    IP Echo URL
+                                </label>
+                                <Input
+                                    id='ip-echo-url'
+                                    value={settingsIpEchoUrl}
+                                    onChange={(e) =>
+                                        setSettingsIpEchoUrl(e.target.value)
+                                    }
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') saveSettings();
+                                        if (e.key === 'Escape')
+                                            closeSettings();
+                                    }}
+                                    className='font-mono'
+                                    autoFocus
+                                />
+                                <p className='text-[12px] leading-relaxed text-muted-foreground'>
+                                    Used through each cell's proxy to verify the
+                                    exit IP. The endpoint must return JSON with
+                                    an ip field.
+                                </p>
+                            </div>
+                            <div className='flex justify-end gap-2 border-t border-border bg-muted/20 px-4 py-3'>
+                                <Button
+                                    variant='outline'
+                                    size='xs'
+                                    onClick={() =>
+                                        setSettingsIpEchoUrl(
+                                            DEFAULT_IP_ECHO_URL,
+                                        )
+                                    }
+                                >
+                                    Reset
+                                </Button>
+                                <Button
+                                    variant='outline'
+                                    size='xs'
+                                    onClick={closeSettings}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button size='xs' onClick={saveSettings}>
+                                    Save
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 <Toaster
                     position='bottom-right'
                     theme='dark'
@@ -961,6 +1357,12 @@ export default function App(): JSX.Element {
     );
 }
 
+function Kbd({k}: {k: string}): JSX.Element {
+    return (
+        <span className='ml-auto pl-6 text-[12px] opacity-50 shrink-0'>{k}</span>
+    );
+}
+
 function Tip({
     content,
     children,
@@ -971,9 +1373,7 @@ function Tip({
     return (
         <Tooltip>
             <TooltipTrigger asChild>{children}</TooltipTrigger>
-            <TooltipContent className='text-xs max-w-52 leading-relaxed'>
-                {content}
-            </TooltipContent>
+            <TooltipContent className='max-w-56'>{content}</TooltipContent>
         </Tooltip>
     );
 }

@@ -131,6 +131,14 @@ const api = {
       const l = (): void => cb()
       ipcRenderer.on('show-help', l); return () => ipcRenderer.removeListener('show-help', l)
     },
+    showSettings: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.OPEN_SETTINGS, l); return () => ipcRenderer.removeListener(IPC.OPEN_SETTINGS, l)
+    },
+    toggleProxyLabels: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.TOGGLE_PROXY_LABELS, l); return () => ipcRenderer.removeListener(IPC.TOGGLE_PROXY_LABELS, l)
+    },
     cellHover: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)
       ipcRenderer.on(IPC.CELL_HOVER, l); return () => ipcRenderer.removeListener(IPC.CELL_HOVER, l)
@@ -142,6 +150,10 @@ const api = {
     chromeVisibleChange: (cb: (d: { visible: boolean }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { visible: boolean }): void => cb(d)
       ipcRenderer.on(IPC.CHROME_VISIBLE_CHANGE, l); return () => ipcRenderer.removeListener(IPC.CHROME_VISIBLE_CHANGE, l)
+    },
+    triggerExport: (cb: (format: string) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, format: string): void => cb(format)
+      ipcRenderer.on(IPC.TRIGGER_EXPORT, l); return () => ipcRenderer.removeListener(IPC.TRIGGER_EXPORT, l)
     },
   },
 }

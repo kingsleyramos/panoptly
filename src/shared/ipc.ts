@@ -35,12 +35,17 @@ export const IPC = {
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
   OPEN_HELP: 'app:open-help',
+  OPEN_SETTINGS: 'app:open-settings',
+  TOGGLE_PROXY_LABELS: 'app:toggle-proxy-labels',
   // Temporarily hide/show all cells so React popovers render above them
   CELLS_HIDE: 'cells:hide',
   CELLS_SHOW: 'cells:show',
 
   // Export results to file (renderer → main, invoke)
   EXPORT_RESULTS: 'export:results',
+
+  // Trigger export from native menu (main → renderer, send)
+  TRIGGER_EXPORT: 'export:trigger',
 
   // Staggered batch launch (renderer → main, invoke)
   // Replaces N individual CELL_LAUNCH calls with a single coordinated launch
