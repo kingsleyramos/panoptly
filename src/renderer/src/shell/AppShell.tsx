@@ -63,6 +63,7 @@ export interface AppShellProps {
   onProxyTextChange: (v: string) => void
   onLaunchUrlChange: (v: string) => void
   quickLaunch: () => void
+  quickLaunchAll: () => void
   onOpenUrlList: () => void
   // Config panel (the "Advanced" per-cell table)
   panelOpen: boolean
@@ -284,6 +285,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onProxyTextChange,
     onLaunchUrlChange,
     quickLaunch,
+    quickLaunchAll,
     onOpenUrlList,
     panelOpen,
     togglePanel,
@@ -570,6 +572,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
             </MenuTrigger>
             <MenuPopover>
               <MenuList>
+                <MenuItem onClick={quickLaunchAll}>
+                  Open URL in all {tabs} cells
+                </MenuItem>
                 <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
               </MenuList>
             </MenuPopover>

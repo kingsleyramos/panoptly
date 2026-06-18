@@ -1,0 +1,69 @@
+# Panoptly Roadmap
+
+Living backlog. Milestones ship one branch at a time, branch-chained off the
+previous. This file is the source of truth for what's done, what's next, and
+what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
+
+## Shipped
+
+- **M1 — Persistence & settings.** Settings store (`settings.json`), window-state
+  store, settings schema/validation, tabbed Settings dialog.
+- **M2 — Accessible launch.** URL-first launch bar, `buildLaunchPlan`
+  (URL×proxy pairing), auto grid-sizing, first-run starter, "open a list of URLs".
+- **M4 — Launch hardening.** WebRTC leak block, clear-cookies-on-launch,
+  image/media blocking (all opt-in, per-cell at launch).
+- **M5 — Toolbar IA.** Two-row chrome, action cluster, menus, status/stats.
+- **M6 — Cell interaction.** Per-cell overflow menu, Open DevTools, solo/expand.
+- **M7.1 — Table columns.** Configurable (show/hide) + resizable columns,
+  persisted prefs.
+- **M7.2 — Grid resize.** Resizable grid rows/cols (weight model) + reset.
+- **Emulation modes.** Force mobile / desktop / off (UA + device metrics).
+- **QA pass 1.** Launch crash fix (device-emulation on fresh WebContents),
+  launch-affordance hardening, tabs-spinner down-step, field sizing, settings
+  tooltips.
+- **QA pass 2.** "Open URL in all cells" launch option, larger table field text,
+  visible column-resize signifier + double-click auto-fit.
+
+## Next up — the "M3 pass" (one bounds-math rewrite, do together)
+
+These all rewrite the same native-view bounds math
+(`getSlotRects` / `getCellViewBounds`), so they're sequenced together after
+runtime verification of the current stack.
+
+- **M3 — Multi-window foundation.** Per-window refactor of the single-window
+  main process (globals → per-window contexts); New Window + Duplicate Window;
+  window-namespaced partitions.
+- **M3.x — Dock the config panel left/right** (ultra-wide monitors; was M7.3).
+- **M3.x — Individual cell-border resize.** Drag the border *between two
+  specific cells*, not just whole rows/columns. Default = whole row/col;
+  hold **Shift** = individual border. Plus a keyboard shortcut to reset the grid.
+  *(This is the "resize individual cell borders" item — it lives here.)*
+
+## Backlog
+
+### Table / observability
+- **Per-cell live stats columns.** Optional table columns showing per-cell
+  metrics — RAM, download speed, upload speed, and other useful signals —
+  rendered as a number or an inline sparkline/line graph. **Off by default**,
+  toggled under **View** (or the table's column menu). Requires per-`WebContents`
+  metrics sampling in main + a stats stream to the renderer. *(Ties into the
+  broader observability milestone.)*
+- **Drag-and-drop column reordering.** Reorder table columns by dragging the
+  header, persisted alongside width/visibility prefs. Extends M7.1.
+- **Reconcile the two proxy-entry surfaces.** The Row-2 "Proxies" popover and
+  the Config table's import overlap; decide on one canonical path / clearer split.
+
+### Cells (deferred from M6)
+- Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
+  free-form per-cell label.
+
+### Larger milestones
+- **Locale + timezone** overrides per cell.
+- **Saved proxy pool + file import** (reusable named proxy sets).
+- **Profiles + scheduling + helpers** (saved launch profiles, scheduled runs).
+- **Observability** (richer stats, history, export) — parent of the per-cell
+  stats columns above.
+
+### Docs
+- Deep settings explanations in the User Guide / HelpDialog (tooltips are the
+  concise version; manual is the in-depth version).

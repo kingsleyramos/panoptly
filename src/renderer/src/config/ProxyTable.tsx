@@ -120,12 +120,25 @@ const useStyles = makeStyles({
     top: 0,
     right: 0,
     bottom: 0,
-    width: '7px',
+    width: '9px',
     cursor: 'col-resize',
     userSelect: 'none',
     touchAction: 'none',
     zIndex: 2,
-    ':hover': { backgroundColor: tokens.colorBrandStroke1 },
+    // Always-visible divider line so it's clear the column edge can be dragged.
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      top: '6px',
+      bottom: '6px',
+      right: '4px',
+      width: '2px',
+      borderRadius: tokens.borderRadiusSmall,
+      backgroundColor: tokens.colorNeutralStroke2,
+      transitionProperty: 'background-color',
+      transitionDuration: tokens.durationFaster,
+    },
+    ':hover::after': { backgroundColor: tokens.colorBrandStroke1 },
   },
   actionsHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' },
   row: { cursor: 'default' },
@@ -202,6 +215,16 @@ function ReloadAction({ slotIndex, isLoading, navUrl, rawProxy }: {
 const sortDirOf = (active: boolean, dir: SortDir): 'ascending' | 'descending' | undefined =>
   active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined
 
+// Shared canvas for measuring text width (used by double-click column auto-fit).
+let measureCanvas: HTMLCanvasElement | null = null
+function textWidth(text: string, font: string): number {
+  if (!measureCanvas) measureCanvas = document.createElement('canvas')
+  const ctx = measureCanvas.getContext('2d')
+  if (!ctx) return 0
+  ctx.font = font
+  return ctx.measureText(text).width
+}
+
 export function ProxyTable(props: ProxyTableProps): JSX.Element {
   const styles = useStyles()
   const {
@@ -217,6 +240,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   const [colMenuOpen, setColMenuOpen] = React.useState(false)
   const colOverlay = useCellOverlay()
   const resizeRef = React.useRef<{ id: ColId; startX: number; startW: number } | null>(null)
+  const scrollRef = React.useRef<HTMLDivElement>(null)
 
   const widthOf = (id: ColId): number => prefs.widths[id] ?? COLUMNS.find((c) => c.id === id)!.width
   // Non-optional columns (#, Actions) can never be hidden, even by a stale pref.
@@ -253,6 +277,38 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     setTableColumns(prefsRef.current) // persist final widths
   }
 
+  // Double-click the handle → size the column to its widest content. Inputs are
+  // measured by their value/placeholder text (their box is fluid); plain text
+  // cells are measured by rendered overflow width.
+  const autoFitColumn = (id: ColId): void => {
+    const root = scrollRef.current
+    if (!root) return
+    const colIdx = visibleCols.findIndex((c) => c.id === id)
+    if (colIdx < 0) return
+    const measure = (cell: HTMLElement): number => {
+      const inputs = cell.querySelectorAll('input')
+      if (inputs.length > 0) {
+        let w = 0
+        inputs.forEach((node) => {
+          const inp = node as HTMLInputElement
+          const text = inp.value || inp.placeholder || ''
+          w = Math.max(w, textWidth(text, getComputedStyle(inp).font))
+        })
+        return w + 28 // input padding + border
+      }
+      return cell.scrollWidth
+    }
+    let max = 0
+    const head = root.querySelector('thead tr')?.children[colIdx] as HTMLElement | undefined
+    if (head) max = head.scrollWidth
+    root.querySelectorAll('tbody tr').forEach((tr) => {
+      const cell = tr.children[colIdx] as HTMLElement | undefined
+      if (cell) max = Math.max(max, measure(cell))
+    })
+    const width = Math.min(600, Math.max(48, Math.ceil(max) + 16))
+    commitPrefs({ ...prefs, widths: { ...prefs.widths, [id]: width } })
+  }
+
   if (totalSlots === 0) {
     return (
       <div className={styles.scroll} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.colorNeutralForeground4, fontSize: tokens.fontSizeBase200 }}>
@@ -262,7 +318,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   }
 
   return (
-    <div className={styles.scroll}>
+    <div className={styles.scroll} ref={scrollRef}>
       <Table className={styles.table} size="small" sortable aria-label="Proxy slots">
         <colgroup>
           {visibleCols.map((c) => (
@@ -308,10 +364,12 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                   {!isLast && (
                     <span
                       className={styles.resizeHandle}
+                      title="Drag to resize · double-click to fit content"
                       onPointerDown={(e) => startResize(c.id, e)}
                       onPointerMove={onResizeMove}
                       onPointerUp={endResize}
                       onClick={(e) => e.stopPropagation()}
+                      onDoubleClick={(e) => { e.stopPropagation(); autoFitColumn(c.id) }}
                     />
                   )}
                 </TableHeaderCell>
@@ -354,7 +412,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         className={styles.cellInput}
                         title="Optional label for this proxy — shown in the cell grid"
                         onChange={(_e, d) => setLabelValues((prev) => { const n = [...prev]; n[i] = d.value; return n })}
-                        input={{ style: { fontSize: '10px', fontStyle: 'italic' } }} />
+                        input={{ style: { fontSize: '11px', fontStyle: 'italic' } }} />
                     )}
                     <Tooltip
                       content={parsedProxy && !proxyValid ? 'Invalid proxy format — expected user:pass@host:port or host:port:user:pass' : ''}
@@ -364,7 +422,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         className={mergeClasses(styles.mono, styles.cellInput)}
                         onChange={(_e, d) => { setProxyValues((prev) => { const n = [...prev]; n[i] = d.value; return n }); scheduleVerify(i) }}
                         onKeyDown={(e) => { if (e.key === 'Enter') commitProxy(i, rawProxy) }}
-                        input={{ style: { fontSize: '10px', color: parsedProxy && !proxyValid ? tokens.colorStatusDangerForeground1 : undefined } }} />
+                        input={{ style: { fontSize: tokens.fontSizeBase200, color: parsedProxy && !proxyValid ? tokens.colorStatusDangerForeground1 : undefined } }} />
                     </Tooltip>
                   </div>
                 </TableCell>
@@ -409,7 +467,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         setUrlEditing((prev) => { const m = new Map(prev); m.delete(i); return m })
                       }
                     }}
-                    input={{ style: { fontSize: '10px' } }} />
+                    input={{ style: { fontSize: tokens.fontSizeBase200 } }} />
                 </TableCell>
                 )}
 

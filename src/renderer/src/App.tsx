@@ -421,6 +421,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         handleLaunch([launchUrl], parseLines(proxyText));
     }, [handleLaunch, launchUrl, proxyText]);
 
+    // Open the same URL in every cell of the current grid (proxies paired by
+    // index where given; a single proxy applies to all).
+    const quickLaunchAll = useCallback((): void => {
+        const count = Math.max(1, gridState.rows * gridState.cols);
+        handleLaunch(Array(count).fill(launchUrl), parseLines(proxyText));
+    }, [handleLaunch, launchUrl, proxyText, gridState.rows, gridState.cols]);
+
     // Launch a pasted list of URLs (no proxies) — wired to "Open a list of URLs…".
     const launchUrlList = useCallback(
         (urls: string[]): void => {
@@ -639,6 +646,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onProxyTextChange={setProxyText}
                     onLaunchUrlChange={setLaunchUrl}
                     quickLaunch={quickLaunch}
+                    quickLaunchAll={quickLaunchAll}
                     onOpenUrlList={() => void openUrlList()}
                     panelOpen={panelOpen}
                     togglePanel={togglePanel}
