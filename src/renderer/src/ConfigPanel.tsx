@@ -1,4 +1,4 @@
-import React, {
+import {
     useState,
     useEffect,
     useLayoutEffect,
@@ -7,55 +7,12 @@ import React, {
     useMemo,
 } from 'react';
 import {toast} from 'sonner';
-import {
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    RotateCcw,
-    X,
-    Plus,
-    ShieldCheck,
-    AlertTriangle,
-    Volume2,
-    VolumeX,
-    MoreHorizontal,
-} from 'lucide-react';
-import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
-import {Textarea} from '@/components/ui/textarea';
-import {Label} from '@/components/ui/label';
-import {Badge} from '@/components/ui/badge';
-import {Separator} from '@/components/ui/separator';
-import {ScrollArea} from '@/components/ui/scroll-area';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-    DropdownMenuCheckboxItem,
-} from '@/components/ui/dropdown-menu';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {cn} from '@/lib/utils';
+import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
-import {STATUS_COLOR} from './lib/cellStatus';
 import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
 import {ProxyTable} from './config/ProxyTable';
+import {ConfigToolbar} from './config/ConfigToolbar';
 
 export type ExportFormat =
     | 'csv-all'
@@ -64,10 +21,6 @@ export type ExportFormat =
     | 'json-all'
     | 'copy-ips'
     | 'copy-tsv';
-import {
-    getProxyErrorLabel,
-    getProxyErrorMessage,
-} from './lib/proxyErrorMessages';
 import type {
     CellStatus,
     CellInfo,
@@ -99,70 +52,6 @@ interface Props {
 
 type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
 type SortDir = 'asc' | 'desc';
-
-const TOOLBAR_TRIGGER_CLASS =
-    'h-7 rounded-md border-border/60 bg-background/70 px-3 text-[12px] font-medium text-foreground shadow-none hover:border-border hover:bg-accent/80';
-const TOOLBAR_CHEVRON_CLASS = 'h-3.5 w-3.5 opacity-60';
-
-// ── Numbered textarea ──────────────────────────────────────────────────────
-
-function NumberedTextarea({
-    value,
-    onChange,
-    placeholder,
-    minLines = 6,
-}: {
-    value: string;
-    onChange: (v: string) => void;
-    placeholder?: string;
-    minLines?: number;
-}): JSX.Element {
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const numbersRef = useRef<HTMLDivElement>(null);
-    const lines = value.split('\n');
-    const lineCount = Math.max(lines.length, minLines);
-
-    const syncScroll = (): void => {
-        if (textareaRef.current && numbersRef.current)
-            numbersRef.current.scrollTop = textareaRef.current.scrollTop;
-    };
-
-    return (
-        <div className='flex flex-1 overflow-hidden rounded-md border border-border text-[11px] font-mono'>
-            <div
-                ref={numbersRef}
-                className='shrink-0 select-none overflow-hidden bg-muted/40 px-2 pt-2 text-right text-muted-foreground/50'
-                style={{lineHeight: '18px', minWidth: 28}}
-            >
-                {Array.from({length: lineCount}, (_, i) => (
-                    <div key={i}>{i}</div>
-                ))}
-            </div>
-            <Textarea
-                ref={textareaRef as React.RefObject<HTMLTextAreaElement>}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                onScroll={syncScroll}
-                placeholder={placeholder}
-                className='flex-1 resize-none rounded-none border-0 border-l border-border bg-input/40 text-[11px] font-mono focus-visible:ring-0 overflow-x-auto'
-                wrap='off' /* prevent line-wrapping — each line is one entry */
-                style={{lineHeight: '18px'}}
-            />
-        </div>
-    );
-}
-
-// ── Status badge ───────────────────────────────────────────────────────────
-
-const STATUS_CLASS: Record<string, string> = {
-    live: 'bg-[hsl(var(--success))]/20 text-[hsl(var(--success))] border-[hsl(var(--success))]/30',
-    loading:
-        'bg-[hsl(var(--warning))]/20 text-[hsl(var(--warning))] border-[hsl(var(--warning))]/30',
-    error: 'bg-destructive/20 text-destructive border-destructive/30',
-    dead: 'bg-destructive/20 text-destructive border-destructive/30',
-    idle: 'bg-muted text-muted-foreground border-border',
-    empty: 'bg-muted/40 text-muted-foreground/50 border-border/50',
-};
 
 // ── Main component ─────────────────────────────────────────────────────────
 
@@ -736,471 +625,56 @@ export default function ConfigPanel({
     };
 
     return (
-        <TooltipProvider delayDuration={700}>
-            <div className='flex h-full flex-col bg-card border-b border-border/70 overflow-hidden'>
-                {/* ── Single combined toolbar + filter row ─────────────── */}
-                <div
-                    ref={toolbarRef}
-                    className='config-panel-toolbar flex items-center gap-2 px-3.5 py-2 shrink-0 border-b border-border/60'
-                    style={{
-                        backdropFilter: 'blur(12px)',
-                        background: 'hsl(0 0% 11% / 0.92)',
+        <div
+            style={{
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
+                overflow: 'hidden',
+                backgroundColor: tokens.colorNeutralBackground1,
+                borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+            }}
+        >
+                {/* ── Config toolbar (Fluent) ───────────────────────────── */}
+                <ConfigToolbar
+                    toolbarRef={toolbarRef}
+                    compact={compactBatchActions}
+                    importProxyText={importProxyText}
+                    onImportProxyText={setImportProxyText}
+                    applyProxyImport={applyProxyImport}
+                    overlayProxy={overlayProxy}
+                    importUrlText={importUrlText}
+                    onImportUrlText={setImportUrlText}
+                    applyUrlImport={applyUrlImport}
+                    overlayUrl={overlayUrl}
+                    filterGeo={{values: filterGeo, options: uniqueGeos, onChange: setFilterGeo, onOpenChange: overlayFilterGeo}}
+                    filterProxyStatus={{values: filterProxyStatus, options: uniqueProxyStatuses, onChange: setFilterProxyStatus, onOpenChange: overlayFilterProxy}}
+                    filterUrl={{values: filterUrl, options: uniqueUrls, onChange: setFilterUrl, onOpenChange: overlayFilterUrl}}
+                    filterBrowserStatus={{values: filterBrowserStatus, options: uniqueBrowserStatuses, onChange: setFilterBrowserStatus, onOpenChange: overlayFilterBrowser}}
+                    clearAllFilters={() => {
+                        setFilterProxyStatus([]);
+                        setFilterBrowserStatus([]);
+                        setFilterUrl([]);
+                        setFilterGeo([]);
                     }}
-                >
-                    {/* Import Proxies */}
-                    <Popover onOpenChange={overlayProxy}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant='outline'
-                                size='xs'
-                                className={TOOLBAR_TRIGGER_CLASS}
-                            >
-                                Proxies{' '}
-                                <ChevronDown
-                                    className={TOOLBAR_CHEVRON_CLASS}
-                                />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className='w-[600px] p-3' align='start'>
-                            <div className='space-y-2'>
-                                <Label className='text-[13px] font-semibold'>
-                                    Import Proxies
-                                </Label>
-                                <p className='text-[12px] text-muted-foreground'>
-                                    One per line. Line 0 → slot 0, etc.
-                                </p>
-                                <div className='h-44 flex'>
-                                    <NumberedTextarea
-                                        value={importProxyText}
-                                        onChange={setImportProxyText}
-                                        placeholder={
-                                            'user:pass@host:port\nhost:port:user:pass'
-                                        }
-                                        minLines={8}
-                                    />
-                                </div>
-                                <Button
-                                    size='xs'
-                                    className='w-full'
-                                    onClick={applyProxyImport}
-                                >
-                                    Apply to Table
-                                </Button>
-                            </div>
-                        </PopoverContent>
-                    </Popover>
-
-                    {/* Import URLs */}
-                    <Popover onOpenChange={overlayUrl}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant='outline'
-                                size='xs'
-                                className={TOOLBAR_TRIGGER_CLASS}
-                            >
-                                URLs{' '}
-                                <ChevronDown
-                                    className={TOOLBAR_CHEVRON_CLASS}
-                                />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className='w-[600px] p-3' align='start'>
-                            <div className='space-y-2'>
-                                <Label className='text-[13px] font-semibold'>
-                                    Import URLs
-                                </Label>
-                                <p className='text-[12px] text-muted-foreground'>
-                                    One per line. Line 0 → slot 0, etc.
-                                </p>
-                                <div className='h-44 flex'>
-                                    <NumberedTextarea
-                                        value={importUrlText}
-                                        onChange={setImportUrlText}
-                                        placeholder={
-                                            'https://example.com\nhttps://other.com'
-                                        }
-                                        minLines={8}
-                                    />
-                                </div>
-                                <Button
-                                    size='xs'
-                                    className='w-full'
-                                    onClick={applyUrlImport}
-                                >
-                                    Apply to Table
-                                </Button>
-                            </div>
-                        </PopoverContent>
-                    </Popover>
-
-                    <Separator orientation='vertical' className='h-5 mx-0.5' />
-
-                    {/* Filters */}
-                    <span className='text-[13px] text-muted-foreground shrink-0'>
-                        Filter:
-                    </span>
-                    <MultiFilterDropdown
-                        values={filterGeo}
-                        options={uniqueGeos}
-                        onChange={setFilterGeo}
-                        placeholder='IP/GEO'
-                        maxLen={24}
-                        onOpenChange={overlayFilterGeo}
-                    />
-                    <MultiFilterDropdown
-                        values={filterProxyStatus}
-                        options={uniqueProxyStatuses}
-                        onChange={setFilterProxyStatus}
-                        placeholder='Proxy Status'
-                        onOpenChange={overlayFilterProxy}
-                    />
-                    <MultiFilterDropdown
-                        values={filterUrl}
-                        options={uniqueUrls}
-                        onChange={setFilterUrl}
-                        placeholder='URL'
-                        maxLen={28}
-                        onOpenChange={overlayFilterUrl}
-                    />
-                    <MultiFilterDropdown
-                        values={filterBrowserStatus}
-                        options={uniqueBrowserStatuses}
-                        onChange={setFilterBrowserStatus}
-                        placeholder='Browser'
-                        onOpenChange={overlayFilterBrowser}
-                    />
-                    {(filterProxyStatus.length > 0 ||
-                        filterBrowserStatus.length > 0 ||
-                        filterUrl.length > 0 ||
-                        filterGeo.length > 0) && (
-                        <button
-                            onClick={() => {
-                                setFilterProxyStatus([]);
-                                setFilterBrowserStatus([]);
-                                setFilterUrl([]);
-                                setFilterGeo([]);
-                            }}
-                            className='text-muted-foreground/60 hover:text-foreground underline text-[11px] shrink-0'
-                        >
-                            clear
-                        </button>
-                    )}
-
-                    <div className='flex-1' />
-
-                    {/* Row count */}
-                    {/* Only show filter count when a filter is active so it's clear what changed */}
-                    {tableRows.length < totalSlots && (
-                        <span className='text-[11px] text-amber-400/70 tabular-nums shrink-0'>
-                            {tableRows.length} of {totalSlots} slots
-                        </span>
-                    )}
-
-                    {/* Proxy count */}
-                    {validCount > 0 && (
-                        <span className='text-[11px] shrink-0'>
-                            <span className='text-[hsl(var(--success))]'>
-                                {validCount}✓
-                            </span>
-                            {invalidCount > 0 && (
-                                <span className='text-destructive'>
-                                    {' '}
-                                    {invalidCount}✗
-                                </span>
-                            )}
-                        </span>
-                    )}
-
-                    {/* IP Echo URL moved to Edit > Settings in the native menu bar */}
-
-                    <Separator orientation='vertical' className='h-5 mx-0.5' />
-
-                    {/* Mute All / Unmute All — toggle based on current state */}
-                    {compactBatchActions && (
-                        <DropdownMenu onOpenChange={overlayReloadAll}>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    size='xs'
-                                    variant='outline'
-                                    className={cn(
-                                        'config-batch-actions-menu shrink-0',
-                                        TOOLBAR_TRIGGER_CLASS,
-                                    )}
-                                    disabled={liveCellCount === 0}
-                                    title={
-                                        liveCellCount === 0
-                                            ? 'No live cells'
-                                            : 'Cell actions'
-                                    }
-                                >
-                                    <MoreHorizontal className='h-3.5 w-3.5' />{' '}
-                                    Actions
-                                    <ChevronDown
-                                        className={TOOLBAR_CHEVRON_CLASS}
-                                    />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align='end'
-                                className='w-56 text-xs'
-                            >
-                                <DropdownMenuItem onClick={handleMuteAllToggle}>
-                                    {anyMuted ? (
-                                        <Volume2 className='h-3.5 w-3.5' />
-                                    ) : (
-                                        <VolumeX className='h-3.5 w-3.5' />
-                                    )}
-                                    {anyMuted ? 'Unmute All' : 'Mute All'}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={handleVerifyAll}>
-                                    <ShieldCheck className='h-3.5 w-3.5' />{' '}
-                                    Verify All
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                {(
-                                    [
-                                        ['normal', 'Reload'],
-                                        ['hard', 'Hard reload (ignore cache)'],
-                                        [
-                                            'hard-clear-cookies',
-                                            'Hard reload + clear cookies',
-                                        ],
-                                        ['clear-all', 'Clear all & reload'],
-                                    ] as const
-                                ).map(([mode, label]) => (
-                                    <DropdownMenuItem
-                                        key={mode}
-                                        onClick={() =>
-                                            handleReloadAll(mode, label)
-                                        }
-                                    >
-                                        <RotateCcw className='h-3.5 w-3.5' />
-                                        {label}
-                                    </DropdownMenuItem>
-                                ))}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleRelaunchAll(false)}>
-                                    <RotateCcw className='h-3.5 w-3.5' />
-                                    Relaunch All — fresh session
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleRelaunchAll(true)}>
-                                    <RotateCcw className='h-3.5 w-3.5' />
-                                    Relaunch All — reuse session
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    className={cn(
-                                        closeAllConfirm &&
-                                            'text-destructive focus:text-destructive',
-                                    )}
-                                    onClick={handleCloseAll}
-                                >
-                                    {closeAllConfirm ? (
-                                        <AlertTriangle className='h-3.5 w-3.5' />
-                                    ) : (
-                                        <X className='h-3.5 w-3.5' />
-                                    )}
-                                    {closeAllConfirm
-                                        ? 'Confirm Close'
-                                        : 'Close All'}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-
-                    {!compactBatchActions &&
-                        (() => {
-                            const anyMuted = allRows.some(
-                                (r) => r.live && r.muted,
-                            );
-                            return (
-                                <Button
-                                    size='xs'
-                                    variant='outline'
-                                    className={cn(
-                                        'config-batch-action-control shrink-0',
-                                        TOOLBAR_TRIGGER_CLASS,
-                                    )}
-                                    disabled={liveCellCount === 0}
-                                    title={
-                                        liveCellCount === 0
-                                            ? 'No live cells'
-                                            : anyMuted
-                                              ? 'Unmute all cells'
-                                              : 'Mute all cells'
-                                    }
-                                    onClick={() => {
-                                        if (anyMuted) {
-                                            window.panoptly.unmuteAll();
-                                            toast('All cells unmuted');
-                                        } else {
-                                            window.panoptly.muteAll();
-                                            toast('All cells muted');
-                                        }
-                                    }}
-                                >
-                                    {anyMuted ? (
-                                        <>
-                                            <Volume2 className='h-3.5 w-3.5' />{' '}
-                                            Unmute All
-                                        </>
-                                    ) : (
-                                        <>
-                                            <VolumeX className='h-3.5 w-3.5' />{' '}
-                                            Mute All
-                                        </>
-                                    )}
-                                </Button>
-                            );
-                        })()}
-
-                    {/* Verify All */}
-                    {!compactBatchActions && (
-                        <Button
-                            size='xs'
-                            variant='outline'
-                            className={cn(
-                                'config-batch-action-control shrink-0',
-                                TOOLBAR_TRIGGER_CLASS,
-                            )}
-                            disabled={liveCellCount === 0}
-                            title={
-                                liveCellCount === 0
-                                    ? 'No live cells to verify'
-                                    : 'Re-verify proxy exit IP for every live cell'
-                            }
-                            onClick={() => {
-                                const n = allRows.filter((r) => r.live).length;
-                                if (n === 0) {
-                                    toast.error('No live cells to verify');
-                                    return;
-                                }
-                                window.panoptly.verifyAll();
-                                toast.loading(
-                                    `Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}…`,
-                                    {
-                                        duration: 14000, // IP echo timeout is 12s, give a little extra
-                                        description:
-                                            'Results will update in the table as they arrive',
-                                    },
-                                );
-                            }}
-                        >
-                            <ShieldCheck className='h-3.5 w-3.5' /> Verify All
-                        </Button>
-                    )}
-
-                    {/* Reload All */}
-                    {!compactBatchActions && (
-                        <DropdownMenu onOpenChange={overlayReloadAll}>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    size='xs'
-                                    variant='outline'
-                                    className={cn(
-                                        'config-batch-action-control shrink-0',
-                                        TOOLBAR_TRIGGER_CLASS,
-                                    )}
-                                    disabled={liveCellCount === 0}
-                                    title={
-                                        liveCellCount === 0
-                                            ? 'No live cells to reload'
-                                            : 'Reload all live cells'
-                                    }
-                                >
-                                    <RotateCcw className='h-3.5 w-3.5' /> Reload
-                                    / Relaunch{' '}
-                                    <ChevronDown
-                                        className={TOOLBAR_CHEVRON_CLASS}
-                                    />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align='end'
-                                className='w-56 text-xs'
-                            >
-                                {(
-                                    [
-                                        ['normal', 'Reload'],
-                                        ['hard', 'Hard reload (ignore cache)'],
-                                        [
-                                            'hard-clear-cookies',
-                                            'Hard reload + clear cookies',
-                                        ],
-                                        ['clear-all', 'Clear all & reload'],
-                                    ] as const
-                                ).map(([mode, label]) => (
-                                    <DropdownMenuItem
-                                        key={mode}
-                                        onClick={() => handleReloadAll(mode, label)}
-                                    >
-                                        {label}
-                                    </DropdownMenuItem>
-                                ))}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleRelaunchAll(false)}>
-                                    Relaunch All — fresh session
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleRelaunchAll(true)}>
-                                    Relaunch All — reuse session
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-
-                    {/* Close All — two-click confirmation, disabled when nothing is running */}
-                    {!compactBatchActions && (
-                        <Button
-                            size='xs'
-                            variant={
-                                closeAllConfirm ? 'destructive' : 'outline'
-                            }
-                            className={cn(
-                                'config-batch-action-control shrink-0',
-                                TOOLBAR_TRIGGER_CLASS,
-                            )}
-                            disabled={liveCellCount === 0}
-                            title={
-                                liveCellCount === 0
-                                    ? 'No live cells to close'
-                                    : closeAllConfirm
-                                      ? 'Click again to confirm — closes ALL cells'
-                                      : 'Close all live cells'
-                            }
-                            onClick={handleCloseAll}
-                            onBlur={() => setCloseAllConfirm(false)}
-                        >
-                            {closeAllConfirm ? (
-                                <>
-                                    <AlertTriangle className='h-3.5 w-3.5' />{' '}
-                                    Confirm Close
-                                </>
-                            ) : (
-                                <>
-                                    <X className='h-3.5 w-3.5' /> Close All
-                                </>
-                            )}
-                        </Button>
-                    )}
-
-                    <Separator orientation='vertical' className='h-4 mx-0.5' />
-
-                    <Button
-                        size='xs'
-                        onClick={handleApplyAll}
-                        disabled={applyLoading}
-                        className='shrink-0 min-w-[110px]'
-                    >
-                        {applyLoading ? (
-                            <>
-                                <span className='inline-block h-3 w-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin mr-1' />
-                                Applying…
-                            </>
-                        ) : (
-                            'Launch / Navigate All'
-                        )}
-                    </Button>
-                </div>
+                    anyFilterActive={filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterGeo.length > 0}
+                    shownCount={tableRows.length}
+                    totalSlots={totalSlots}
+                    validCount={validCount}
+                    invalidCount={invalidCount}
+                    liveCellCount={liveCellCount}
+                    anyMuted={anyMuted}
+                    onMuteAllToggle={handleMuteAllToggle}
+                    onVerifyAll={handleVerifyAll}
+                    onReloadAll={handleReloadAll}
+                    onRelaunchAll={handleRelaunchAll}
+                    onCloseAll={handleCloseAll}
+                    closeAllConfirm={closeAllConfirm}
+                    setCloseAllConfirm={setCloseAllConfirm}
+                    overlayReloadAll={overlayReloadAll}
+                    onApplyAll={handleApplyAll}
+                    applyLoading={applyLoading}
+                />
 
                 {/* ── Proxy table (Fluent) ──────────────────────────────── */}
                 <ProxyTable
@@ -1223,258 +697,5 @@ export default function ConfigPanel({
                     onCloseCell={onCloseCell}
                 />
             </div>
-        </TooltipProvider>
-    );
-}
-
-// ── Helpers ────────────────────────────────────────────────────────────────
-
-function SortableTh({
-    col,
-    sortCol,
-    sortDir,
-    onSort,
-    children,
-    className,
-}: {
-    col: SortCol;
-    sortCol: SortCol;
-    sortDir: SortDir;
-    onSort: (c: SortCol) => void;
-    children: React.ReactNode;
-    className?: string;
-}): JSX.Element {
-    const active = col === sortCol;
-    return (
-        <TableHead
-            className={cn(
-                'py-0 text-[13px] h-8 cursor-pointer select-none hover:text-foreground',
-                active && 'text-primary',
-                className,
-            )}
-            onClick={() => onSort(col)}
-        >
-            {children}
-            <span className='ml-1 text-[10px] opacity-50'>
-                {active ? (sortDir === 'asc' ? '▲' : '▼') : '⇅'}
-            </span>
-        </TableHead>
-    );
-}
-
-function MultiFilterDropdown({
-    values,
-    options,
-    onChange,
-    placeholder,
-    maxLen,
-    onOpenChange,
-}: {
-    values: string[];
-    options: string[];
-    onChange: (v: string[]) => void;
-    placeholder?: string;
-    maxLen?: number;
-    onOpenChange?: (open: boolean) => void;
-}): JSX.Element {
-    const active = values.length > 0;
-    const toggle = (opt: string): void => {
-        if (values.includes(opt)) onChange(values.filter((v) => v !== opt));
-        else onChange([...values, opt]);
-    };
-    const label = active
-        ? values.length === 1
-            ? maxLen && values[0].length > maxLen
-                ? values[0].slice(0, maxLen - 1) + '…'
-                : values[0]
-            : `${placeholder ?? 'Filter'} (${values.length})`
-        : (placeholder ?? 'Filter');
-    return (
-        <DropdownMenu onOpenChange={onOpenChange}>
-            <DropdownMenuTrigger asChild>
-                <button
-                    className={cn(
-                        'flex items-center whitespace-nowrap outline-none cursor-pointer transition-colors',
-                        TOOLBAR_TRIGGER_CLASS,
-                        active &&
-                            'text-[hsl(var(--ring))] border-[hsl(var(--ring))]/50',
-                    )}
-                >
-                    {label}
-                    <ChevronDown className={TOOLBAR_CHEVRON_CLASS} />
-                </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align='start'
-                className='min-w-[150px] text-[13px]'
-            >
-                {options.length === 0 && (
-                    <div className='px-2.5 py-2 text-muted-foreground/50 text-[13px]'>
-                        No values
-                    </div>
-                )}
-                {options.map((opt) => (
-                    <DropdownMenuCheckboxItem
-                        key={opt}
-                        checked={values.includes(opt)}
-                        onCheckedChange={() => toggle(opt)}
-                        onSelect={(e) => e.preventDefault()}
-                        className='text-[13px]'
-                    >
-                        {maxLen && opt.length > maxLen
-                            ? opt.slice(0, maxLen - 1) + '…'
-                            : opt}
-                    </DropdownMenuCheckboxItem>
-                ))}
-                {active && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            className='text-[13px] text-muted-foreground'
-                            onSelect={() => onChange([])}
-                        >
-                            Clear filter
-                        </DropdownMenuItem>
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-function ReloadAction({
-    slotIndex,
-    isLoading,
-    navUrl,
-    rawProxy,
-}: {
-    slotIndex: number;
-    isLoading: boolean;
-    navUrl: string;
-    rawProxy: string;
-}): JSX.Element {
-    const [open, setOpen] = useState(false);
-    const overlay = useCellOverlay();
-
-    const handleOpenChange = (o: boolean): void => {
-        setOpen(o);
-        overlay(o);
-    };
-
-    return (
-        <DropdownMenu open={open} onOpenChange={handleOpenChange}>
-            <DropdownMenuTrigger asChild>
-                <Button
-                    variant='ghost'
-                    size='iconXs'
-                    title={
-                        isLoading
-                            ? 'Stop (right-click for more options)'
-                            : 'Reload (right-click for more options)'
-                    }
-                    onPointerDown={(e) => {
-                        if (e.button === 0) e.preventDefault();
-                    }}
-                    onClick={() =>
-                        window.panoptly.cell.reload(slotIndex, 'normal')
-                    }
-                    onContextMenu={(e) => {
-                        e.preventDefault();
-                        handleOpenChange(true);
-                    }}
-                >
-                    {isLoading ? (
-                        <X className='h-3 w-3' />
-                    ) : (
-                        <RotateCcw className='h-3 w-3' />
-                    )}
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align='start' className='w-56'>
-                <DropdownMenuItem
-                    onClick={() =>
-                        window.panoptly.cell.reload(slotIndex, 'normal')
-                    }
-                >
-                    Reload
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                    onClick={() =>
-                        window.panoptly.cell.reload(slotIndex, 'hard')
-                    }
-                >
-                    Hard reload (ignore cache)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                    onClick={() =>
-                        window.panoptly.cell.reload(
-                            slotIndex,
-                            'hard-clear-cookies',
-                        )
-                    }
-                >
-                    Hard reload + clear cookies
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                    onClick={() =>
-                        window.panoptly.cell.reload(slotIndex, 'clear-all')
-                    }
-                >
-                    Clear all &amp; reload
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                    onClick={() =>
-                        window.panoptly.cell.launch(
-                            slotIndex,
-                            rawProxy,
-                            navUrl || 'about:blank',
-                            false,
-                        )
-                    }
-                >
-                    Relaunch — fresh session
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                    onClick={() =>
-                        window.panoptly.cell.launch(
-                            slotIndex,
-                            rawProxy,
-                            navUrl || 'about:blank',
-                            true,
-                        )
-                    }
-                >
-                    Relaunch — reuse session
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
-    );
-}
-
-function ActionBtn({
-    children,
-    onClick,
-    title,
-    danger,
-}: {
-    children: React.ReactNode;
-    onClick: () => void;
-    title?: string;
-    danger?: boolean;
-}): JSX.Element {
-    return (
-        <Button
-            variant='ghost'
-            size='iconXs'
-            title={title}
-            className={cn(
-                danger && 'hover:text-destructive hover:bg-destructive/10',
-            )}
-            onClick={onClick}
-        >
-            {children}
-        </Button>
     );
 }
