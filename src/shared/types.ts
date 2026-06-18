@@ -1,5 +1,27 @@
 // Data models shared between main process and renderer.
 
+/** How a launched cell's session is partitioned. */
+export type SessionMode = 'persistent' | 'fresh'
+
+/**
+ * Persistent app settings (stored as JSON under userData). The foundation for
+ * defaults and the launch pipeline; privacy/perf toggles land in a later
+ * milestone and will extend this shape.
+ */
+export interface AppSettings {
+  ipEchoUrl: string
+  defaultUrl: string
+  defaultRows: number
+  defaultCols: number
+  defaultSessionMode: SessionMode
+  launchConcurrency: number
+  launchDelayMs: number
+  /** App-global: whether the first-run starter has been shown. */
+  onboardingSeen: boolean
+}
+
+export type AppSettingsPatch = Partial<AppSettings>
+
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error'
 export type CellState = 'empty' | 'live' | 'parked'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'

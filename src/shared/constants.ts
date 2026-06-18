@@ -25,3 +25,25 @@ export const GRID_DRAG_HANDLE_HEIGHT = 10;
 export const GRID_TOP_PAD = GRID_OUTER_PAD;
 
 export const DEFAULT_IP_ECHO_URL = 'https://ipapi.co/json/';
+
+// ── App settings defaults ──────────────────────────────────────────────────
+// Single source of truth for launch/grid defaults, consumed by the settings
+// store (main) and the renderer. Concurrency/delay were previously hardcoded
+// in the renderer; they now flow from here through the settings store.
+
+export const DEFAULT_LAUNCH_URL = 'https://example.com';
+export const DEFAULT_GRID_ROWS = 2;
+export const DEFAULT_GRID_COLS = 3;
+export const DEFAULT_LAUNCH_CONCURRENCY = 5; // max parallel launches per wave
+export const DEFAULT_LAUNCH_DELAY_MS = 300; // ms between waves (avoids proxy rate-limit)
+
+export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
+  ipEchoUrl: DEFAULT_IP_ECHO_URL,
+  defaultUrl: DEFAULT_LAUNCH_URL,
+  defaultRows: DEFAULT_GRID_ROWS,
+  defaultCols: DEFAULT_GRID_COLS,
+  defaultSessionMode: 'persistent',
+  launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
+  launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
+  onboardingSeen: false,
+};

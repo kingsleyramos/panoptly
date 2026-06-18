@@ -10,7 +10,7 @@ import type {
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
-  CellsLaunchBatchArgs,
+  CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
 
 const api = {
@@ -80,6 +80,8 @@ const api = {
   },
 
   settings: {
+    getAll: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.SETTINGS_GET),
+    set: (patch: AppSettingsPatch): Promise<AppSettings> => ipcRenderer.invoke(IPC.SETTINGS_SET, patch),
     setIpEchoUrl: (url: string): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_IP_ECHO_URL, { url } as SetIpEchoUrlArgs),
     setMobileEmulation: (enabled: boolean): Promise<void> =>

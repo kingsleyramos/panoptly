@@ -47,6 +47,8 @@ interface Props {
     onApply: (rows: RowEntry[]) => void;
     onCloseCell: (slotIndex: number) => void;
     showProxyLabels: boolean;
+    launchConcurrency: number;
+    launchDelayMs: number;
     onRegisterExport?: (fn: ((format: ExportFormat) => void) | null) => void;
 }
 
@@ -65,6 +67,8 @@ export default function ConfigPanel({
     onApply,
     onCloseCell,
     showProxyLabels,
+    launchConcurrency,
+    launchDelayMs,
     onRegisterExport,
 }: Props): JSX.Element {
     const [proxyValues, setProxyValues] = useState<string[]>([]);
@@ -616,8 +620,8 @@ export default function ConfigPanel({
                 url: r.currentUrl || 'about:blank',
                 reuseSession,
             })),
-            concurrency: 5,
-            delayMs: 300,
+            concurrency: launchConcurrency,
+            delayMs: launchDelayMs,
         });
         toast(
             `Relaunching ${liveRows.length} cell${liveRows.length !== 1 ? 's' : ''}…`,

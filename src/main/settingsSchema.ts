@@ -1,0 +1,37 @@
+import { DEFAULT_APP_SETTINGS } from '../shared/constants'
+import type { AppSettings, AppSettingsPatch } from '../shared/types'
+
+/**
+ * Pure settings validation — kept free of Electron/fs so it is unit-testable.
+ * `settingsStore` owns the IO and caching; this owns "what is a valid value."
+ */
+
+export function clampInt(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(Math.round(n), max))
+}
+
+/**
+ * Whitelist + type-guard incoming data so a hand-edited or stale settings file
+ * (or an out-of-range patch) can never poison the in-memory state. Unknown keys
+ * are dropped; wrong-typed values are ignored (falling back to the current/default).
+ */
+export function sanitizeSettings(raw: unknown): AppSettingsPatch {
+  if (!raw || typeof raw !== 'object') return {}
+  const o = raw as Record<string, unknown>
+  const out: AppSettingsPatch = {}
+  if (typeof o.ipEchoUrl === 'string') out.ipEchoUrl = o.ipEchoUrl
+  if (typeof o.defaultUrl === 'string') out.defaultUrl = o.defaultUrl
+  if (Number.isFinite(o.defaultRows)) out.defaultRows = clampInt(o.defaultRows as number, 1, 20)
+  if (Number.isFinite(o.defaultCols)) out.defaultCols = clampInt(o.defaultCols as number, 1, 30)
+  if (o.defaultSessionMode === 'persistent' || o.defaultSessionMode === 'fresh')
+    out.defaultSessionMode = o.defaultSessionMode
+  if (Number.isFinite(o.launchConcurrency)) out.launchConcurrency = clampInt(o.launchConcurrency as number, 1, 50)
+  if (Number.isFinite(o.launchDelayMs)) out.launchDelayMs = clampInt(o.launchDelayMs as number, 0, 10000)
+  if (typeof o.onboardingSeen === 'boolean') out.onboardingSeen = o.onboardingSeen
+  return out
+}
+
+/** Merge sanitized input over the defaults to produce a complete settings object. */
+export function mergeSettings(raw: unknown): AppSettings {
+  return { ...DEFAULT_APP_SETTINGS, ...sanitizeSettings(raw) }
+}

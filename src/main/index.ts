@@ -23,6 +23,9 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
 } from '../shared/constants';
+import {loadSettings, getSettings, setSettings} from './settingsStore';
+import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
+import type {WindowBounds} from './windowStateStore';
 import type {
     CellLaunchArgs,
     CellLaunchResult,
@@ -39,6 +42,7 @@ import type {
     CellInfo,
     PanelHeightArgs,
     SetIpEchoUrlArgs,
+    AppSettingsPatch,
     VerifyCellArgs,
     ParkedCellInfo,
     ParkedTrayPayload,
@@ -72,7 +76,6 @@ let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
-let ipEchoUrl = DEFAULT_IP_ECHO_URL;
 let mobileEmulation = false; // managed in M9
 
 interface ActiveCell {
@@ -128,7 +131,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
 
     try {
         const res = await Promise.race([
-            ses.fetch(ipEchoUrl),
+            ses.fetch(getSettings().ipEchoUrl),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
@@ -581,10 +584,24 @@ function startCellHoverPolling(): void {
     }, 50);
 }
 
+/** True if saved bounds intersect any connected display (avoids off-screen restore). */
+function boundsVisible(b: WindowBounds): boolean {
+    return screen.getAllDisplays().some((d) => {
+        const wa = d.workArea;
+        return (
+            b.x < wa.x + wa.width &&
+            b.x + b.width > wa.x &&
+            b.y < wa.y + wa.height &&
+            b.y + b.height > wa.y
+        );
+    });
+}
+
 function createWindow(): void {
-    mainWindow = new BrowserWindow({
-        width: 1400,
-        height: 900,
+    const savedWindow = loadWindowState();
+    const winOpts: Electron.BrowserWindowConstructorOptions = {
+        width: savedWindow.bounds?.width ?? 1400,
+        height: savedWindow.bounds?.height ?? 900,
         title: 'Panoptly',
         frame: false,
         // NOTE: native Mica (`backgroundMaterial: 'mica'`) is intentionally not
@@ -597,7 +614,14 @@ function createWindow(): void {
             contextIsolation: true,
             nodeIntegration: false,
         },
-    });
+    };
+    // Restore position only if it lands on a connected display.
+    if (savedWindow.bounds && boundsVisible(savedWindow.bounds)) {
+        winOpts.x = savedWindow.bounds.x;
+        winOpts.y = savedWindow.bounds.y;
+    }
+    mainWindow = new BrowserWindow(winOpts);
+    if (savedWindow.maximized) mainWindow.maximize();
     if (process.env['ELECTRON_RENDERER_URL'])
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
     else mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
@@ -606,6 +630,14 @@ function createWindow(): void {
     // Each call does setBounds × N cells + IPC serialisation — far too often.
     // 8ms debounce keeps layout feeling instant while capping at ~125fps max.
     let resizeDebounce: ReturnType<typeof setTimeout> | null = null;
+    const persistWindowBounds = (): void => {
+        if (!mainWindow) return;
+        setWindowState({
+            bounds: mainWindow.getNormalBounds(),
+            maximized: mainWindow.isMaximized(),
+        });
+    };
+
     mainWindow.on('resize', () => {
         if (resizeDebounce) clearTimeout(resizeDebounce);
         resizeDebounce = setTimeout(() => {
@@ -613,14 +645,24 @@ function createWindow(): void {
             pushGridState();
             resizeDebounce = null;
         }, 8);
+        persistWindowBounds();
+    });
+    mainWindow.on('move', persistWindowBounds);
+
+    mainWindow.on('maximize', () => {
+        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true);
+        persistWindowBounds();
+    });
+    mainWindow.on('unmaximize', () => {
+        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false);
+        persistWindowBounds();
     });
 
-    mainWindow.on('maximize', () =>
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true),
-    );
-    mainWindow.on('unmaximize', () =>
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false),
-    );
+    // Synchronous final write so the last geometry survives quit.
+    mainWindow.on('close', () => {
+        persistWindowBounds();
+        flushWindowState();
+    });
 
     startCellHoverPolling();
 
@@ -1138,8 +1180,10 @@ ipcMain.handle(
 // did-finish-load push (which fires before React effects register listeners).
 ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState());
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
-    ipEchoUrl = a.url || DEFAULT_IP_ECHO_URL;
+    setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });
+ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
+ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => setSettings(patch));
 ipcMain.handle(
     IPC.VERIFY_CELL,
     async (_e, a: VerifyCellArgs): Promise<void> => {
@@ -1368,6 +1412,7 @@ ipcMain.handle(
 );
 
 app.whenReady().then(() => {
+    loadSettings(); // hydrate persisted settings before the first window/launch
     createWindow();
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();

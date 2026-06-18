@@ -13,9 +13,19 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
     DEFAULT_IP_ECHO_URL,
+    DEFAULT_APP_SETTINGS,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
+import {
+    getPanelOpen,
+    setPanelOpen as persistPanelOpen,
+    getPanelHeight,
+    setPanelHeight as persistPanelHeight,
+    getLastGrid,
+    setLastGrid,
+    pushRecentUrl,
+} from './lib/uiState';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
 import {AppShell} from './shell/AppShell';
@@ -27,14 +37,11 @@ import type {
     CellProxyVerifiedPayload,
     ParkedCellInfo,
     StatsPayload,
+    AppSettings,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
-
-// Batch launch defaults — will become user-configurable in the settings panel
-const LAUNCH_CONCURRENCY = 5; // max parallel sessions per wave
-const LAUNCH_DELAY_MS = 300; // ms between waves (prevents proxy rate-limit hits)
 
 const useStyles = makeStyles({
     root: {
@@ -120,8 +127,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         Map<number, CellProxyVerifiedPayload>
     >(new Map());
     const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([]);
-    // Open by default — the config panel is the primary workflow entry point
-    const [panelOpen, setPanelOpen] = useState(true);
+    // Restore last panel state (defaults open — the config panel is the
+    // primary workflow entry point; M2 will flip the first-run default).
+    const [panelOpen, setPanelOpen] = useState(() => getPanelOpen(true));
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
@@ -129,8 +137,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
-    const [settingsIpEchoUrl, setSettingsIpEchoUrl] =
-        useState(DEFAULT_IP_ECHO_URL);
+    const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+    useEffect(() => {
+        void window.panoptly.settings.getAll().then(setAppSettings);
+    }, []);
     const overlayPresets = useCellOverlay();
     type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
     const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
@@ -159,7 +169,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [])
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
-    >(null);
+    >(() => getPanelHeight());
     const dragRef = useRef<{startY: number; startH: number} | null>(null);
 
     // ── IPC subscriptions ──────────────────────────────────────────────────
@@ -256,9 +266,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
-    // Sync initial panel height to main process (panel starts open)
+    // Sync the restored panel state to the main process on mount.
     useEffect(() => {
-        window.panoptly.panel.setHeight(CONFIG_PANEL_HEIGHT);
+        window.panoptly.panel.setHeight(
+            panelOpen ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT) : 0,
+        );
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(
@@ -303,6 +316,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const r = Math.max(1, Math.min(rows || DEFAULT_ROWS, 20));
         const c = Math.max(1, Math.min(cols || DEFAULT_COLS, 30));
         window.panoptly.grid.setSize(r, c);
+        setLastGrid(r, c);
+    }, []);
+
+    // Restore the last grid size on mount (takes precedence over the default).
+    useEffect(() => {
+        const g = getLastGrid();
+        if (g) setGridSize(g.rows, g.cols);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const launchSlot = useCallback(
@@ -314,6 +335,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // Quick Launch — uses staggered batch so all slots don't hit proxies at t=0
     const quickLaunch = useCallback((): void => {
+        pushRecentUrl(launchUrl);
         const total = gridState.rows * gridState.cols;
         const toLaunch: {slotIndex: number; proxyLine: string; url: string}[] =
             [];
@@ -336,11 +358,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         if (toLaunch.length > 0) {
             window.panoptly.launchBatch({
                 items: toLaunch,
-                concurrency: LAUNCH_CONCURRENCY,
-                delayMs: LAUNCH_DELAY_MS,
+                concurrency: appSettings.launchConcurrency,
+                delayMs: appSettings.launchDelayMs,
             });
         }
-    }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap]);
+    }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap, appSettings]);
 
     // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
     const handleApply = useCallback(
@@ -373,12 +395,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             if (toLaunch.length > 0) {
                 window.panoptly.launchBatch({
                     items: toLaunch,
-                    concurrency: LAUNCH_CONCURRENCY,
-                    delayMs: LAUNCH_DELAY_MS,
+                    concurrency: appSettings.launchConcurrency,
+                    delayMs: appSettings.launchDelayMs,
                 });
             }
         },
-        [cellMap],
+        [cellMap, appSettings],
     );
 
     // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
@@ -410,16 +432,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [handleExport],
     );
 
-    const saveSettings = useCallback((): void => {
-        const next = settingsIpEchoUrl.trim() || DEFAULT_IP_ECHO_URL;
-        setSettingsIpEchoUrl(next);
-        window.panoptly.settings.setIpEchoUrl(next);
+    const saveSettings = useCallback((next: AppSettings): void => {
+        setAppSettings(next);
+        void window.panoptly.settings.set(next);
         closeSettings();
-    }, [settingsIpEchoUrl, closeSettings]);
+    }, [closeSettings]);
 
     const togglePanel = useCallback((): void => {
         const next = !panelOpen;
         setPanelOpen(next);
+        persistPanelOpen(next);
         window.panoptly.panel.setHeight(
             next ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT) : 0,
         );
@@ -430,6 +452,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             e.preventDefault();
             const currentH = panelHeightOverride ?? CONFIG_PANEL_HEIGHT;
             dragRef.current = {startY: e.clientY, startH: currentH};
+            let lastH = currentH;
             const onMove = (ev: MouseEvent): void => {
                 if (!dragRef.current) return;
                 const newH = Math.max(
@@ -440,11 +463,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         height - CHROME_HEIGHT - 100,
                     ),
                 );
+                lastH = newH;
                 setPanelHeightOverride(newH);
                 window.panoptly.panel.setHeight(newH);
             };
             const onUp = (): void => {
                 dragRef.current = null;
+                persistPanelHeight(lastH); // persist once at drag end
                 document.removeEventListener('mousemove', onMove);
                 document.removeEventListener('mouseup', onUp);
             };
@@ -530,6 +555,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                     window.panoptly.cell.close(slotIndex)
                                 }
                                 showProxyLabels={showProxyLabels}
+                                launchConcurrency={appSettings.launchConcurrency}
+                                launchDelayMs={appSettings.launchDelayMs}
                                 onRegisterExport={registerExport}
                             />
                         </div>
@@ -599,9 +626,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* ── Settings ─────────────────────────────────────────────── */}
                 <SettingsDialog
                     open={settingsOpen}
-                    ipEchoUrl={settingsIpEchoUrl}
+                    initial={appSettings}
                     defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
-                    onIpEchoUrlChange={setSettingsIpEchoUrl}
                     onSave={saveSettings}
                     onClose={closeSettings}
                 />

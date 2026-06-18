@@ -1,0 +1,56 @@
+import { describe, it, expect } from 'vitest'
+import { sanitizeSettings, mergeSettings, clampInt } from '../../main/settingsSchema'
+import { DEFAULT_APP_SETTINGS } from '../../shared/constants'
+
+describe('clampInt', () => {
+  it('rounds then clamps to range', () => {
+    expect(clampInt(2.6, 1, 10)).toBe(3)
+    expect(clampInt(-5, 1, 10)).toBe(1)
+    expect(clampInt(999, 1, 10)).toBe(10)
+  })
+})
+
+describe('sanitizeSettings', () => {
+  it('returns empty for non-objects', () => {
+    expect(sanitizeSettings(null)).toEqual({})
+    expect(sanitizeSettings(undefined)).toEqual({})
+    expect(sanitizeSettings('nope')).toEqual({})
+  })
+
+  it('drops unknown keys', () => {
+    expect(sanitizeSettings({ foo: 1, ipEchoUrl: 'https://x' })).toEqual({ ipEchoUrl: 'https://x' })
+  })
+
+  it('ignores wrong-typed values', () => {
+    expect(
+      sanitizeSettings({ ipEchoUrl: 42, onboardingSeen: 'yes', defaultSessionMode: 'bogus' }),
+    ).toEqual({})
+  })
+
+  it('accepts a valid session mode', () => {
+    expect(sanitizeSettings({ defaultSessionMode: 'fresh' })).toEqual({ defaultSessionMode: 'fresh' })
+  })
+
+  it('clamps numeric ranges', () => {
+    expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
+    expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)
+    expect(sanitizeSettings({ launchConcurrency: 0 }).launchConcurrency).toBe(1)
+    expect(sanitizeSettings({ launchDelayMs: -5 }).launchDelayMs).toBe(0)
+    expect(sanitizeSettings({ launchDelayMs: 99999 }).launchDelayMs).toBe(10000)
+  })
+})
+
+describe('mergeSettings', () => {
+  it('returns defaults for empty/invalid input', () => {
+    expect(mergeSettings({})).toEqual(DEFAULT_APP_SETTINGS)
+    expect(mergeSettings(null)).toEqual(DEFAULT_APP_SETTINGS)
+  })
+
+  it('overlays a valid patch on the defaults', () => {
+    expect(mergeSettings({ defaultSessionMode: 'fresh', onboardingSeen: true })).toEqual({
+      ...DEFAULT_APP_SETTINGS,
+      defaultSessionMode: 'fresh',
+      onboardingSeen: true,
+    })
+  })
+})
