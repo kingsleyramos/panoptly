@@ -24,6 +24,8 @@ import {
     GRID_TOP_PAD,
 } from '../shared/constants';
 import {loadSettings, getSettings, setSettings} from './settingsStore';
+import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
+import type {WindowBounds} from './windowStateStore';
 import type {
     CellLaunchArgs,
     CellLaunchResult,
@@ -582,10 +584,24 @@ function startCellHoverPolling(): void {
     }, 50);
 }
 
+/** True if saved bounds intersect any connected display (avoids off-screen restore). */
+function boundsVisible(b: WindowBounds): boolean {
+    return screen.getAllDisplays().some((d) => {
+        const wa = d.workArea;
+        return (
+            b.x < wa.x + wa.width &&
+            b.x + b.width > wa.x &&
+            b.y < wa.y + wa.height &&
+            b.y + b.height > wa.y
+        );
+    });
+}
+
 function createWindow(): void {
-    mainWindow = new BrowserWindow({
-        width: 1400,
-        height: 900,
+    const savedWindow = loadWindowState();
+    const winOpts: Electron.BrowserWindowConstructorOptions = {
+        width: savedWindow.bounds?.width ?? 1400,
+        height: savedWindow.bounds?.height ?? 900,
         title: 'Panoptly',
         frame: false,
         // NOTE: native Mica (`backgroundMaterial: 'mica'`) is intentionally not
@@ -598,7 +614,14 @@ function createWindow(): void {
             contextIsolation: true,
             nodeIntegration: false,
         },
-    });
+    };
+    // Restore position only if it lands on a connected display.
+    if (savedWindow.bounds && boundsVisible(savedWindow.bounds)) {
+        winOpts.x = savedWindow.bounds.x;
+        winOpts.y = savedWindow.bounds.y;
+    }
+    mainWindow = new BrowserWindow(winOpts);
+    if (savedWindow.maximized) mainWindow.maximize();
     if (process.env['ELECTRON_RENDERER_URL'])
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
     else mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
@@ -607,6 +630,14 @@ function createWindow(): void {
     // Each call does setBounds × N cells + IPC serialisation — far too often.
     // 8ms debounce keeps layout feeling instant while capping at ~125fps max.
     let resizeDebounce: ReturnType<typeof setTimeout> | null = null;
+    const persistWindowBounds = (): void => {
+        if (!mainWindow) return;
+        setWindowState({
+            bounds: mainWindow.getNormalBounds(),
+            maximized: mainWindow.isMaximized(),
+        });
+    };
+
     mainWindow.on('resize', () => {
         if (resizeDebounce) clearTimeout(resizeDebounce);
         resizeDebounce = setTimeout(() => {
@@ -614,14 +645,24 @@ function createWindow(): void {
             pushGridState();
             resizeDebounce = null;
         }, 8);
+        persistWindowBounds();
+    });
+    mainWindow.on('move', persistWindowBounds);
+
+    mainWindow.on('maximize', () => {
+        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true);
+        persistWindowBounds();
+    });
+    mainWindow.on('unmaximize', () => {
+        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false);
+        persistWindowBounds();
     });
 
-    mainWindow.on('maximize', () =>
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true),
-    );
-    mainWindow.on('unmaximize', () =>
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false),
-    );
+    // Synchronous final write so the last geometry survives quit.
+    mainWindow.on('close', () => {
+        persistWindowBounds();
+        flushWindowState();
+    });
 
     startCellHoverPolling();
 

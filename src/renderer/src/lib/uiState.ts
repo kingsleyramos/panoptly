@@ -1,0 +1,76 @@
+/**
+ * Renderer-side UI state persisted in localStorage — things that belong to the
+ * window's React app (config-panel open/height, last grid size, recently
+ * launched URLs) rather than the main-process settings store.
+ */
+
+const KEY = {
+  panelOpen: 'panoptly.panelOpen',
+  panelHeight: 'panoptly.panelHeight',
+  grid: 'panoptly.grid',
+  recentUrls: 'panoptly.recentUrls',
+} as const
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw === null ? fallback : (JSON.parse(raw) as T)
+  } catch {
+    return fallback
+  }
+}
+
+function write(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Ignore quota / availability errors — persistence is best-effort.
+  }
+}
+
+export function getPanelOpen(fallback: boolean): boolean {
+  const v = read<unknown>(KEY.panelOpen, fallback)
+  return typeof v === 'boolean' ? v : fallback
+}
+export function setPanelOpen(v: boolean): void {
+  write(KEY.panelOpen, v)
+}
+
+export function getPanelHeight(): number | null {
+  const v = read<unknown>(KEY.panelHeight, null)
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+export function setPanelHeight(v: number): void {
+  write(KEY.panelHeight, v)
+}
+
+export interface SavedGrid {
+  rows: number
+  cols: number
+}
+export function getLastGrid(): SavedGrid | null {
+  const v = read<unknown>(KEY.grid, null)
+  if (v && typeof v === 'object') {
+    const g = v as Record<string, unknown>
+    if (Number.isFinite(g.rows) && Number.isFinite(g.cols)) {
+      return { rows: g.rows as number, cols: g.cols as number }
+    }
+  }
+  return null
+}
+export function setLastGrid(rows: number, cols: number): void {
+  write(KEY.grid, { rows, cols })
+}
+
+export function getRecentUrls(): string[] {
+  const v = read<unknown>(KEY.recentUrls, [])
+  return Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : []
+}
+/** Push a URL to the front (dedup, most-recent-first, capped). Returns the new list. */
+export function pushRecentUrl(url: string, cap = 20): string[] {
+  const u = url.trim()
+  if (!u) return getRecentUrls()
+  const next = [u, ...getRecentUrls().filter((x) => x !== u)].slice(0, cap)
+  write(KEY.recentUrls, next)
+  return next
+}
