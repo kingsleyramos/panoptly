@@ -52,7 +52,9 @@
         border-radius: 50%;
         border: 3px solid rgba(255, 255, 255, 0.14);
         border-top-color: #479ef5;
-        animation: app-splash-spin 0.8s linear infinite;
+        /* !important so the app's global reduced-motion reset (which freezes all
+           animations) doesn't kill this functional loading spinner. */
+        animation: app-splash-spin 0.9s linear infinite !important;
       }
       :root[data-theme='light'] #app-splash {
         background: #f5f5f5;
@@ -72,8 +74,9 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
+        /* Respect the setting by slowing the spin rather than stopping it. */
         .app-splash__spinner {
-          animation-duration: 2.4s;
+          animation-duration: 1.8s !important;
         }
       }
     </style>
