@@ -110,11 +110,11 @@ const STATUS_TOKEN: Record<string, string> = {
 }
 
 const useStyles = makeStyles({
-  scroll: { flex: 1, overflowY: 'auto', overflowX: 'auto' },
-  // Width is set inline to the exact sum of the column widths so `table-layout:
-  // fixed` doesn't redistribute slack across all columns (which made resizing
-  // one column shift its neighbours). Each column keeps its absolute width.
-  table: { tableLayout: 'fixed' },
+  scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden' },
+  // Always spans the full width; column widths are proportional (see weightOf),
+  // and a resize only shifts the border between two adjacent columns, so the
+  // total never changes.
+  table: { tableLayout: 'fixed', width: '100%' },
   header: {
     position: 'sticky',
     top: 0,
@@ -270,16 +270,25 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   prefsRef.current = prefs
   const [colMenuOpen, setColMenuOpen] = React.useState(false)
   const colOverlay = useCellOverlay()
-  const resizeRef = React.useRef<{ id: ColId; startX: number; startW: number } | null>(null)
+  const tableRef = React.useRef<HTMLTableElement>(null)
+  // Resize moves the border between two adjacent columns: `leftId` grows by the
+  // drag delta, `rightId` shrinks by the same amount, so the total stays
+  // constant and the table always fills its width (like the grid resizers).
+  const resizeRef = React.useRef<
+    { leftId: ColId; rightId: ColId; startX: number; leftW: number; rightW: number; tableW: number } | null
+  >(null)
 
-  const widthOf = (id: ColId): number => prefs.widths[id] ?? COLUMNS.find((c) => c.id === id)!.width
+  // Column "widths" are stored as relative weights; they're rendered as a share
+  // of the table's full width, so the table always spans 100% regardless of the
+  // absolute numbers (existing px-valued prefs work unchanged as weights).
+  const weightOf = (id: ColId): number => prefs.widths[id] ?? COLUMNS.find((c) => c.id === id)!.width
   // Non-optional columns (#, Actions) can never be hidden, even by a stale pref.
   const isVisible = (id: ColId): boolean => {
     const def = COLUMNS.find((c) => c.id === id)
     return def ? !def.optional || !prefs.hidden.includes(id) : false
   }
   const visibleCols = COLUMNS.filter((c) => isVisible(c.id))
-  const totalWidth = visibleCols.reduce((sum, c) => sum + widthOf(c.id), 0)
+  const totalWeight = visibleCols.reduce((sum, c) => sum + weightOf(c.id), 0)
 
   const commitPrefs = (next: typeof prefs): void => { setPrefs(next); setTableColumns(next) }
   const resetColumns = (): void => commitPrefs({ hidden: [], widths: {} })
@@ -289,17 +298,29 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   }
   const handleColMenuOpenChange = (open: boolean): void => { setColMenuOpen(open); colOverlay(open) }
 
-  const startResize = (id: ColId, e: React.PointerEvent): void => {
+  const startResize = (leftId: ColId, rightId: ColId, e: React.PointerEvent): void => {
     e.preventDefault()
     e.stopPropagation() // don't trigger column sort
-    resizeRef.current = { id, startX: e.clientX, startW: widthOf(id) }
+    resizeRef.current = {
+      leftId,
+      rightId,
+      startX: e.clientX,
+      leftW: weightOf(leftId),
+      rightW: weightOf(rightId),
+      tableW: tableRef.current?.clientWidth ?? 1,
+    }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
   const onResizeMove = (e: React.PointerEvent): void => {
     const r = resizeRef.current
     if (!r) return
-    const w = Math.max(48, Math.round(r.startW + (e.clientX - r.startX)))
-    setPrefs((p) => ({ ...p, widths: { ...p.widths, [r.id]: w } }))
+    // px delta → weight delta (in the same units as the stored weights)
+    const dW = ((e.clientX - r.startX) / r.tableW) * totalWeight
+    const pair = r.leftW + r.rightW
+    const minW = (48 / r.tableW) * totalWeight // ≈ 48px minimum per column
+    const left = Math.max(minW, Math.min(pair - minW, r.leftW + dW))
+    const right = pair - left
+    setPrefs((p) => ({ ...p, widths: { ...p.widths, [r.leftId]: left, [r.rightId]: right } }))
   }
   const endResize = (e: React.PointerEvent): void => {
     if (!resizeRef.current) return
@@ -318,18 +339,20 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
 
   return (
     <div className={styles.scroll}>
-      <Table className={styles.table} style={{ width: `${totalWidth}px` }} size="small" sortable aria-label="Proxy slots">
+      <Table ref={tableRef} className={styles.table} size="small" sortable aria-label="Proxy slots">
         <colgroup>
           {visibleCols.map((c) => (
-            <col key={c.id} style={{ width: `${widthOf(c.id)}px` }} />
+            <col key={c.id} style={{ width: `${(weightOf(c.id) / totalWeight) * 100}%` }} />
           ))}
         </colgroup>
         <TableHeader className={styles.header}>
           <TableRow>
             {visibleCols.map((c, idx) => {
               const isLast = idx === visibleCols.length - 1
-              // The "#" column is fixed-width numbering — not resizable.
-              const resizable = !isLast && c.id !== 'num'
+              // A handle sits on this column's right edge and drags the border
+              // with the next column. The "#" numbering column isn't resizable.
+              const rightId = visibleCols[idx + 1]?.id
+              const resizable = !isLast && c.id !== 'num' && !!rightId
               const sortProps = c.sort
                 ? { sortDirection: sortDirOf(sortCol === c.sort, sortDir), onClick: () => onSort(c.sort as SortCol) }
                 : {}
@@ -366,7 +389,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     <span
                       className={styles.resizeHandle}
                       title="Drag to resize"
-                      onPointerDown={(e) => startResize(c.id, e)}
+                      onPointerDown={(e) => startResize(c.id, rightId, e)}
                       onPointerMove={onResizeMove}
                       onPointerUp={endResize}
                       onClick={(e) => e.stopPropagation()}

@@ -56,6 +56,12 @@ runtime verification of the current stack.
 ### Cells (deferred from M6)
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
   free-form per-cell label.
+- **Mirror input to all cells.** A toggle that broadcasts one cell's
+  interactions to every cell — scroll, clicks, focus, and typing are replicated
+  with the same target/coordinates/keystrokes across the grid (intended for when
+  all cells show the same page). Needs an input-capture + replay channel per
+  `WebContents` (e.g. `sendInputEvent` / DOM event mirroring) and a clear
+  on/off + "leader cell" model. Off by default.
 
 ### Larger milestones
 - **M8 — Locale + timezone** overrides per cell.
@@ -74,7 +80,8 @@ runtime verification of the current stack.
     cell, so you see a full desktop layout shrunk into the tile.
   - **Mobile:** extend the existing device metrics with the same
     preset/custom + scale model (replacing today's hard-coded 390×844).
-  - Likely **per-cell override** on top of a global default, persisted.
+  - **Global default with a per-cell override** (a cell can emulate its own
+    viewport on top of the global setting), persisted.
   - Implementation: `webContents.enableDeviceEmulation` with explicit
     `screenSize` + `scale` (scale = cellWidth / targetWidth), recomputed on cell
     resize. Builds directly on the emulation foundation already shipped.
