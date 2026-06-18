@@ -88,6 +88,14 @@ runtime verification of the current stack.
   - *Recommendation: this is a self-contained milestone (clear scope, depends
     only on the existing emulation code), not loose backlog — hence M12.*
 
+### Polish
+- **Startup splash / no white flash.** On launch there's a ~1s white screen
+  before the renderer (React + Fluent bundle) mounts. Replace it with a themed
+  splash — at minimum paint the window in the app background color and defer
+  `show` until `ready-to-show`; ideally a small branded loading animation
+  (logo + spinner) shown until the React app signals "ready". Cheap, high-impact
+  first-impression fix. *(Quick win — could land before its milestone.)*
+
 ### Docs
 - Deep settings explanations in the User Guide / HelpDialog (tooltips are the
   concise version; manual is the in-depth version).
