@@ -330,7 +330,7 @@ npm run test:coverage # generate HTML coverage report in coverage/
 |------|-------|--------|
 | `shared/proxyParser` | 25 | Both proxy formats, boundary ports, invalid input, whitespace trimming |
 | `shared/layout` | 17 | Even/uneven grids, gap math, custom weights, zero-dimension guards |
-| `renderer/lib/cellStatus` | 14 | Priority ordering (error › loading › live › idle › empty), stale-status scenario |
+| `renderer/lib/cellStatus` | 5 | Browser-status color map (distinct colors, transparent empty, red error) and error background tint |
 | `renderer/lib/exportData` | 21 | CSV RFC 4180 escaping, TSV tab replacement, JSON round-trip, liveOnly filter |
 | `renderer/lib/proxyErrorMessages` | 14 | Per-error-type labels and actionable messages |
 | `renderer/lib/gridPresets` | 8 | Structure integrity, ordering, no duplicates, one 'default' tag |

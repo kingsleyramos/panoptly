@@ -53,7 +53,7 @@ import {
 import {cn} from '@/lib/utils';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
-import {getDisplayStatus, STATUS_COLOR} from './lib/cellStatus';
+import {STATUS_COLOR} from './lib/cellStatus';
 import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
 
 export type ExportFormat =
@@ -87,7 +87,6 @@ interface Props {
     totalSlots: number;
     cells: CellInfo[];
     navStates: Map<number, CellNavStatePayload>;
-    slotStatuses: Map<number, CellStatus>;
     proxyVerified: Map<number, CellProxyVerifiedPayload>;
     hoveredSlot: number | null;
     onHoverSlot: (slot: number | null) => void;
@@ -170,7 +169,6 @@ export default function ConfigPanel({
     totalSlots,
     cells,
     navStates,
-    slotStatuses,
     proxyVerified,
     hoveredSlot,
     onHoverSlot,
@@ -366,7 +364,7 @@ export default function ConfigPanel({
                   }
                 : null,
             url: urlValues[i] || navStates.get(i)?.url || '',
-            status: slotStatuses.get(i) ?? 'idle',
+            status: cellMap.get(i)?.status ?? 'idle',
         }));
 
         // Count what's about to happen before dispatching
@@ -435,7 +433,11 @@ export default function ConfigPanel({
             Array.from({length: totalSlots}, (_, i) => {
                 const cell = cellMap.get(i);
                 const live = cell?.state === 'live';
-                const status = live ? (slotStatuses.get(i) ?? 'idle') : null;
+                // Use the authoritative status from grid state (main pushes it on
+                // every change, including park/restore). The separate slotStatuses
+                // map is fed only by CELL_STATUS_UPDATE, which the restore path
+                // doesn't emit — so reading it here made live cells decay to "idle".
+                const status = live ? (cell?.status ?? 'idle') : null;
                 const currentUrl = live ? (navStates.get(i)?.url ?? '') : '';
                 const rawProxy = proxyValues[i] || cell?.proxy?.raw || '';
                 const hasProxy = rawProxy.trim().length > 0;
@@ -481,7 +483,6 @@ export default function ConfigPanel({
         [
             totalSlots,
             cellMap,
-            slotStatuses,
             navStates,
             proxyValues,
             labelValues,
@@ -1568,8 +1569,9 @@ export default function ConfigPanel({
                                             </TableCell>
 
                                             {/* Browser Status — raw browser load state ONLY (not combined with proxy).
-                        Using getDisplayStatus() here caused "error" to stick even after a
-                        successful reload because dead proxy verification overrode browser state. */}
+                        Folding proxy verification in here previously made "error" stick even
+                        after a successful reload, because a dead-proxy result overrode the
+                        live browser state. Proxy health is shown in its own column. */}
                                             <TableCell className='py-0'>
                                                 {(() => {
                                                     // Map raw browser status to a display color — independent of proxy state

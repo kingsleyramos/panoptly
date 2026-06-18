@@ -57,7 +57,6 @@ import type {
     GridStatePayload,
     CellInfo,
     CellNavStatePayload,
-    CellStatus,
     CellProxyVerifiedPayload,
     ParkedCellInfo,
     StatsPayload,
@@ -99,9 +98,6 @@ export default function App(): JSX.Element {
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
     >(new Map());
-    const [slotStatuses, setSlotStatuses] = useState<Map<number, CellStatus>>(
-        new Map(),
-    );
     const [proxyVerified, setProxyVerified] = useState<
         Map<number, CellProxyVerifiedPayload>
     >(new Map());
@@ -216,30 +212,6 @@ export default function App(): JSX.Element {
         () =>
             window.panoptly.on.cellNavState((d) => {
                 setNavStates((prev) => new Map(prev).set(d.slotIndex, d));
-                if (!d.isLoading) {
-                    setSlotStatuses((prev) => {
-                        const cur = prev.get(d.slotIndex);
-                        // Resolve any in-progress or errored status once loading is confirmed done
-                        if (
-                            cur === 'loading' ||
-                            cur === 'dead' ||
-                            cur === 'error'
-                        ) {
-                            return new Map(prev).set(d.slotIndex, 'live');
-                        }
-                        return prev;
-                    });
-                }
-            }),
-        [],
-    );
-
-    useEffect(
-        () =>
-            window.panoptly.on.cellStatusUpdate((d) => {
-                const idx = parseInt(d.cellId.replace('cell-', ''), 10);
-                if (!isNaN(idx))
-                    setSlotStatuses((prev) => new Map(prev).set(idx, d.status));
             }),
         [],
     );
@@ -280,22 +252,15 @@ export default function App(): JSX.Element {
             .map((c) => c.slotIndex),
     );
 
-    // Status summary counts — only count slots with an active WebContentsView
-    // (cellMap.state === 'live'). Slots that were closed still have stale entries
-    // in slotStatuses; filtering on cellMap prevents phantom "live" counts.
+    // Status summary counts — derived from the authoritative grid state, which
+    // main pushes on every status change (including park/restore). Only count
+    // slots with an active WebContentsView (state === 'live').
+    const liveCells = [...cellMap.values()].filter((c) => c.state === 'live');
     const statusCounts = {
-        live: [...slotStatuses.entries()].filter(
-            ([slot, s]) => s === 'live' && cellMap.get(slot)?.state === 'live',
-        ).length,
-        loading: [...slotStatuses.entries()].filter(
-            ([slot, s]) =>
-                s === 'loading' && cellMap.get(slot)?.state === 'live',
-        ).length,
-        dead: [...slotStatuses.entries()].filter(
-            ([slot, s]) =>
-                (s === 'dead' || s === 'error') &&
-                cellMap.get(slot)?.state === 'live',
-        ).length,
+        live: liveCells.filter((c) => c.status === 'live').length,
+        loading: liveCells.filter((c) => c.status === 'loading').length,
+        dead: liveCells.filter((c) => c.status === 'dead' || c.status === 'error')
+            .length,
     };
 
     // ── Actions ────────────────────────────────────────────────────────────
@@ -1136,7 +1101,6 @@ export default function App(): JSX.Element {
                                 totalSlots={gridState.rows * gridState.cols}
                                 cells={gridState.cells}
                                 navStates={navStates}
-                                slotStatuses={slotStatuses}
                                 proxyVerified={proxyVerified}
                                 hoveredSlot={hoveredSlot}
                                 onHoverSlot={setHoveredSlot}
