@@ -361,7 +361,7 @@ t = 600ms:  launch slots 10-14  …and so on
 
 Navigate-only operations (no proxy/session change) fire immediately — they don't create new sessions so staggering isn't needed.
 
-The concurrency and delay values will be user-configurable in an upcoming Settings panel.
+The concurrency and delay values are configurable in **Settings** (Launch) and persist with the settings store.
 
 ---
 
