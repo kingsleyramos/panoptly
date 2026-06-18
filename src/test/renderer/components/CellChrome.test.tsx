@@ -83,20 +83,25 @@ describe('CellChrome', () => {
 
   describe('IP badge', () => {
     it('shows the verified IP when proxy is alive', () => {
-      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={verifiedProxy} />)
+      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={verifiedProxy} hasProxy />)
       expect(screen.getByText(/1\.2\.3\.4/)).toBeTruthy()
     })
 
     it('shows ShieldOff icon (no text) when proxy is dead (timeout)', () => {
-      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={deadProxy} />)
+      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={deadProxy} hasProxy />)
       // Dead proxy shows icon-only — text label is in the tooltip, not the badge itself
       expect(screen.queryByText(/timed out/i)).toBeNull()
+    })
+
+    it('shows an em dash when no proxy is configured', () => {
+      render(<CellChrome slotIndex={0} navState={defaultNav} hasProxy={false} />)
+      expect(screen.getByText('—')).toBeTruthy()
     })
 
     it('copies IP to clipboard when IP badge is clicked', () => {
       const writeText = vi.fn().mockResolvedValue(undefined)
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, writable: true })
-      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={verifiedProxy} />)
+      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={verifiedProxy} hasProxy />)
       const ipBadge = screen.getByText(/1\.2\.3\.4/).closest('button')
       if (ipBadge) fireEvent.click(ipBadge)
       expect(writeText).toHaveBeenCalledWith('1.2.3.4')

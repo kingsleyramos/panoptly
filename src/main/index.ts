@@ -608,7 +608,10 @@ Use it to test websites across many proxy exit IPs simultaneously.</p>
 <div class="row"><span class="label">Grid → Reload All</span><span>Reload all live cells (normal or hard reload). <kbd>Ctrl+Shift+R</kbd></span></div>
 <div class="row"><span class="label">Grid → Presets</span><span>Jump to a common grid layout: 1×1, 2×3, 3×4, 5×6. <kbd>Ctrl+1–6</kbd></span></div>
 <div class="row"><span class="label">View → Proxy Labels</span><span>Toggle proxy nickname labels visible in the grid cells.</span></div>
+<div class="row"><span class="label">View → Cell Browser Bars</span><span>Show or hide the per-cell browser chrome strip (back/forward/reload/URL) on every cell.</span></div>
+<div class="row"><span class="label">View → Toggle Fullscreen</span><span>Enter or leave fullscreen.</span></div>
 <div class="row"><span class="label">Help → User Guide</span><span>Opens this window. <kbd>F1</kbd></span></div>
+<p style="margin-top:8px">Click a top-bar menu to open it; while one is open, hovering another menu name switches straight to it.</p>
 
 <h2>Toolbar</h2>
 <div class="row"><span class="label">Rows / Cols</span><span>Grid dimensions. Change and press <kbd>Enter</kbd> to resize. Shrinking parks excess cells; growing remounts them.</span></div>
@@ -634,22 +637,29 @@ Use it to test websites across many proxy exit IPs simultaneously.</p>
   <li><b>IP / Geo</b> — Verified exit IP and location. Click to copy the IP.</li>
   <li><b>Proxy Status</b> — <span class="green">Verified</span> · <span class="red">Unreachable</span> (hover for reason) · <span class="amber">Checking…</span></li>
   <li><b>URL</b> — Editable. Press <kbd>Enter</kbd> to navigate the live cell immediately.</li>
-  <li><b>Browser</b> — <span class="green">● live</span> · <span class="amber">● loading</span> · <span class="red">● error</span></li>
-  <li><b>Actions</b> — Back / Forward / <b>Stop</b> (while loading) or <b>Reload</b> (when live) / Mute / Close. Empty slots show a Launch button.</li>
+  <li><b>Browser</b> — The page load state (see below): <span class="blue">● idle</span> · <span class="amber">● loading</span> · <span class="green">● live</span> · <span class="red">● error</span></li>
+  <li><b>Actions</b> — Back / Forward / <b>Reload</b> (left-click; shows <b>Stop</b> while loading) / Mute / Close. Right-click Reload for hard-reload and relaunch options. Empty slots show a Launch button.</li>
 </ul>
 <p><b>Hover highlight:</b> hover a table row → the matching grid cell gets an amber outline, and vice versa.</p>
 
+<h2>Browser Status</h2>
+<p>The <b>Browser</b> column (and the cell's load state) reflects <b>only the page navigation lifecycle</b> — it is completely independent of the proxy. Proxy health is shown separately in the <b>Proxy Status</b> column and the cell's WiFi/Shield badge.</p>
+<div class="row"><span class="label"><span class="blue">● idle</span></span><span>The browser is open but no page has been loaded yet (e.g. launched without a URL, or a blank cell).</span></div>
+<div class="row"><span class="label"><span class="amber">● loading</span></span><span>A page is currently loading.</span></div>
+<div class="row"><span class="label"><span class="green">● live</span></span><span>The current page finished loading successfully.</span></div>
+<div class="row"><span class="label"><span class="red">● error</span></span><span>Navigation failed (DNS, connection, or proxy-level failure that stopped the page from loading).</span></div>
+
 <h2>Per-Cell Browser Chrome</h2>
-<p>Each live cell has a compact 32px strip at the top:</p>
+<p>Each live cell has a compact strip at the top (toggle it for all cells via <b>View → Cell Browser Bars</b>):</p>
 <ul>
   <li><b>← →</b> — Back and Forward navigation.</li>
-  <li><b>✕ / ↺</b> — Stop loading (while page loads) or Reload. Click the arrow for reload options: Hard reload · Hard + clear cookies · Clear all &amp; reload.</li>
+  <li><b>↺ Reload</b> — Left-click to reload (it becomes <b>✕ Stop</b> while the page is loading). <b>Right-click</b> for the full menu: Reload · Hard reload (ignore cache) · Hard reload + clear cookies · Clear all &amp; reload · Relaunch (fresh session) · Relaunch (reuse session).</li>
   <li><b>URL bar</b> — Current URL. Edit and press <kbd>Enter</kbd> to navigate.</li>
   <li><b>WiFi / ShieldOff icon + IP</b> — Proxy exit IP. <span class="green">WiFi</span> = verified. <span class="red">ShieldOff</span> = failed (hover for reason). Click to copy IP. <span style="color:#666">—</span> = no proxy configured.</li>
   <li><b>Speaker icon</b> — Mute/unmute this cell. Amber = muted. Audio is suppressed without pausing the page.</li>
-  <li><b>↻ Relaunch</b> — Fresh session (clean) or Reuse session (keeps cookies).</li>
   <li><b>✕ Close</b> — Close the cell and destroy its session.</li>
 </ul>
+<div class="tip"><b>Reload vs Relaunch:</b> Reload re-fetches the page in the same browser session (cookies and storage intact). Relaunch tears down and recreates the cell's browser — "fresh" starts from a clean session, "reuse" keeps the existing cookies/storage.</div>
 
 <h2>Exporting Data</h2>
 <p>Use <b>File → Export</b> from the menu bar. Options:</p>
@@ -667,7 +677,7 @@ Use it to test websites across many proxy exit IPs simultaneously.</p>
   <li><b>Config panel Actions column</b> — Speaker icon per row.</li>
   <li><b>Mute All / Unmute All</b> — Smart toggle in the Config panel toolbar.</li>
 </ul>
-<p>A muted cell shows a VolumeX badge next to its slot number in the top-right corner.</p>
+<p>A muted cell shows the speaker icon in amber in its browser chrome strip.</p>
 
 <h2>Proxy Formats</h2>
 <pre>user:pass@host:port      (recommended)
@@ -675,8 +685,16 @@ host:port:user:pass      (colon-separated)
 host:port                (unauthenticated)</pre>
 
 <h2>Proxy Verification</h2>
-<p>On launch, each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its proxy to confirm it works and reveal the exit IP. Change the URL via <b>Edit → Settings</b>.</p>
-<p>Cells without a proxy show <b>—</b> in the proxy status area instead of running verification.</p>
+<p>Each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its proxy to confirm it works and reveal the exit IP. Change the URL via <b>Edit → Settings</b>.</p>
+<p><b>Automatic checking</b> — verification runs on its own; you don't need to trigger it manually:</p>
+<ul>
+  <li>Starts automatically once a proxy value is present (a short debounce after you finish typing/editing the proxy field).</li>
+  <li><span class="red">Unreachable</span> proxies are retried frequently (about every 30 seconds) in case they recover.</li>
+  <li><span class="green">Verified</span> proxies are re-checked occasionally (about every 3 minutes) to catch drops.</li>
+  <li>Empty proxy fields are never checked — the status shows <b>—</b>.</li>
+</ul>
+<p>You can still force an immediate re-check of every live cell with <b>Grid → Verify All</b> (<kbd>Ctrl+Shift+E</kbd>).</p>
+<p>Proxy Status values: <span class="green">Verified</span> (working, IP shown) · <span class="red">Unreachable</span> (failed — hover for the reason) · <span class="amber">Checking…</span> (verification in progress) · <b>—</b> (no proxy configured).</p>
 
 <h2>Parked Cells</h2>
 <p>When the grid shrinks, excess cells are <b>parked</b> — session preserved, browser suspended.
