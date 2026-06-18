@@ -101,6 +101,11 @@ export const IPC = {
   SET_VIEWPORT_WIDTH: 'viewport:set',
   // Viewport state push (main -> renderer): { width } (0 = auto)
   VIEWPORT_STATE: 'viewport:state',
+
+  // Location override: spoof geolocation + locale to a city (renderer -> main)
+  SET_LOCATION: 'location:set',
+  // Location state push (main -> renderer): { locationId } (null = off)
+  LOCATION_STATE: 'location:state',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

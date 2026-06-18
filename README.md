@@ -267,6 +267,27 @@ global default and persists across restarts. (Per-cell overrides are planned.)
 
 ---
 
+## Location override
+
+The **Location** picker (globe button) makes every cell *appear* to be somewhere
+else by overriding two browser signals:
+
+- **Geolocation** — `navigator.geolocation` is spoofed to the chosen city's
+  latitude / longitude (re-applied on every page load).
+- **Locale** — the `Accept-Language` header is set to a matching language tag
+  (e.g. `fr-FR` for Paris), taking effect on each cell's next request / reload.
+
+Pick from a built-in list of major cities, or **Off** for the real location.
+The choice is a global default and persists across restarts.
+
+> **Important:** this overrides the *browser* location signal only. **IP-based
+> geolocation still follows each cell's proxy exit IP.** For a fully consistent
+> "I'm in Tokyo" story, align the proxy, the location override, and (coming soon)
+> the timezone. Timezone overrides need a per-cell debugger that conflicts with
+> the cell's DevTools, so they're tracked as a follow-up.
+
+---
+
 ## Save / load sessions
 
 **💾 Save** (`Ctrl+S`) writes a `.json` file containing:

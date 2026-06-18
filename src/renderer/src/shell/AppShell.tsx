@@ -46,6 +46,7 @@ import {
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
+import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { GRID_PRESETS } from '../lib/gridPresets'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
@@ -84,6 +85,8 @@ export interface AppShellProps {
   onSetEmulationMode: (mode: EmulationMode) => void
   viewportWidth: number
   onSetViewportWidth: (width: number) => void
+  locationId: string | null
+  onSetLocation: (locationId: string | null) => void
   // Window
   isMaximized: boolean
   // Status + stats
@@ -344,6 +347,54 @@ function ViewportPicker({
   )
 }
 
+/**
+ * Location picker (M8). Spoofs every cell's browser geolocation + Accept-Language
+ * to a built-in city so the grid "appears" elsewhere (IP geo still follows the
+ * proxy). Global override; null = off.
+ */
+function LocationPicker({
+  locationId,
+  onChange,
+}: {
+  locationId: string | null
+  onChange: (id: string | null) => void
+}): JSX.Element {
+  const active = findLocation(locationId)
+  return (
+    <Menu
+      checkedValues={{ loc: [locationId ?? 'off'] }}
+      onCheckedValueChange={(_e, d) => {
+        const v = d.checkedItems[0] ?? 'off'
+        onChange(v === 'off' ? null : v)
+      }}
+    >
+      <MenuTrigger disableButtonEnhancement>
+        <Tooltip
+          content="Location — spoof browser geolocation + locale (IP geo still follows the proxy)"
+          relationship="label"
+        >
+          <Button
+            size="small"
+            appearance={active ? 'primary' : 'subtle'}
+            icon={<Globe20Regular />}
+          >
+            {active ? active.label.split(',')[0] : 'Location'}
+          </Button>
+        </Tooltip>
+      </MenuTrigger>
+      <MenuPopover>
+        <MenuList style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+          <MenuItemRadio name="loc" value="off">Off (real location)</MenuItemRadio>
+          <MenuDivider />
+          {LOCATIONS.map((l) => (
+            <MenuItemRadio key={l.id} name="loc" value={l.id}>{l.label}</MenuItemRadio>
+          ))}
+        </MenuList>
+      </MenuPopover>
+    </Menu>
+  )
+}
+
 export function AppShell(props: AppShellProps): JSX.Element {
   const styles = useStyles()
   const {
@@ -371,6 +422,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onSetEmulationMode,
     viewportWidth,
     onSetViewportWidth,
+    locationId,
+    onSetLocation,
     isMaximized,
     stats,
     statusCounts,
@@ -556,6 +609,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering" />
           </Tooltip>
           <ViewportPicker viewportWidth={viewportWidth} onChange={onSetViewportWidth} />
+          <LocationPicker locationId={locationId} onChange={onSetLocation} />
           <Tooltip content="Verify all proxies" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>

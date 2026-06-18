@@ -45,6 +45,13 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
   bounds-aware `syncCellEmulation` in main; scale math is pure + unit-tested
   (`shared/emulation.ts`). Global default, persisted. _Per-cell override and a
   quick visual spot-check remain._
+- **M8 (part 1) — Location override.** A toolbar **Location** picker spoofs every
+  cell's browser **geolocation** (`navigator.geolocation` overridden per page
+  load — debugger-free, so it doesn't fight DevTools) and **locale**
+  (`Accept-Language` header) to a built-in city. Global default, persisted; pure
+  city table + injection builder unit-tested (`shared/locations.ts`). _Timezone
+  override (needs the cell debugger), per-cell overrides, and geocoding arbitrary
+  "city, state, country" input remain — see M8 follow-ups._
 
 ## Next up — the "M3 pass"
 
@@ -98,14 +105,15 @@ and the contained, verifiable piece — docking the panel — kept its M3.x slot
 
 ### Larger milestones
 
-- **M8 — Locale + timezone + geolocation** overrides per cell ("appear to be
-  somewhere else"). Includes a **per-cell geolocation mock**: type a place
-  (city / state / country), geocode it to lat/long, and override the browser's
-  Geolocation API for that cell (`Emulation.setGeolocationOverride` via the cell
-  debugger, or `session`/permission hooks), ideally auto-pairing the matching
-  timezone + locale. Note: this spoofs the _browser_ location signal — IP-based
-  geolocation still follows the proxy's exit IP. Per-cell override on a global
-  default, persisted. _(Captured here so the idea isn't lost.)_
+- **M8 follow-ups** *(global geolocation + locale shipped — see M8 part 1)*.
+  - **Timezone override** — make `Date`/`Intl` report the city's zone. Needs
+    `Emulation.setTimezoneOverride` over the cell debugger, which conflicts with
+    the cell's "Open DevTools" (one debugger client) — same detach/reattach
+    problem as per-cell network stats; pair the two efforts.
+  - **Per-cell override** — let a single cell pick its own location on top of the
+    global default (mirrors the M12 per-cell-viewport follow-up).
+  - **Geocode free text** — type a real "city, state, country" and geocode it to
+    lat/long instead of choosing from the built-in city list.
 - **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
   runs, helper automations).
 - **M11 — Observability** (richer stats, history, export) — parent of the

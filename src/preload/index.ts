@@ -10,6 +10,7 @@ import type {
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   SetViewportWidthArgs, ViewportStatePayload,
+  SetLocationArgs, LocationStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -95,6 +96,8 @@ const api = {
       ipcRenderer.invoke(IPC.SET_EMULATION_MODE, { mode } as SetEmulationModeArgs),
     setViewportWidth: (width: number): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_VIEWPORT_WIDTH, { width } as SetViewportWidthArgs),
+    setLocation: (locationId: string | null): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_LOCATION, { locationId } as SetLocationArgs),
   },
 
   session: {
@@ -145,6 +148,10 @@ const api = {
     viewportState: (cb: (d: ViewportStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: ViewportStatePayload): void => cb(d)
       ipcRenderer.on(IPC.VIEWPORT_STATE, l); return () => ipcRenderer.removeListener(IPC.VIEWPORT_STATE, l)
+    },
+    locationState: (cb: (d: LocationStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: LocationStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.LOCATION_STATE, l); return () => ipcRenderer.removeListener(IPC.LOCATION_STATE, l)
     },
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)

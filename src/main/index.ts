@@ -15,6 +15,7 @@ import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
+import {findLocation, buildGeoInjection} from '../shared/locations';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -60,6 +61,8 @@ import type {
     EmulationModeStatePayload,
     SetViewportWidthArgs,
     ViewportStatePayload,
+    SetLocationArgs,
+    LocationStatePayload,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -87,6 +90,7 @@ let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
+let locationId: string | null = null; // M8: spoof geolocation + locale to a built-in city; null = off
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 
 interface ActiveCell {
@@ -489,6 +493,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
     wc.on('dom-ready', () => {
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex));
+        injectGeo(wc); // re-spoof geolocation after every document load
     });
 }
 
@@ -500,6 +505,21 @@ function applyEmulationToAll(): void {
             cell.view.webContents.setUserAgent(emulationUserAgent(emulationMode));
     }
     layoutAllCells();
+}
+
+// ── Location override (M8) ──────────────────────────────────────────────────
+// Spoof the browser's Geolocation API + Accept-Language to a chosen city, so
+// every cell "appears" elsewhere. This is the *browser* location signal only —
+// IP-based geolocation still follows each cell's proxy exit IP.
+
+// Inject the geolocation spoof into a cell's page. Runs on every dom-ready (the
+// page context resets per navigation) and immediately when the location changes.
+function injectGeo(wc: WebContents): void {
+    const loc = findLocation(locationId);
+    if (!loc || wc.isDestroyed()) return;
+    wc.executeJavaScript(buildGeoInjection(loc.lat, loc.lng), true).catch(() => {
+        /* page may have navigated away mid-inject — best-effort */
+    });
 }
 
 // ── Stats polling ─────────────────────────────────────────────────────────
@@ -825,6 +845,9 @@ function createWindow(): void {
         mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
             width: viewportWidth,
         } as ViewportStatePayload);
+        mainWindow?.webContents.send(IPC.LOCATION_STATE, {
+            locationId,
+        } as LocationStatePayload);
     });
     startStatsPolling();
 
@@ -1200,6 +1223,18 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
             (details.resourceType === 'image' || details.resourceType === 'media');
         cb({cancel: block});
     });
+    // M8: send a locale-matched Accept-Language when a location override is set.
+    // Reads the live override at request time, so it tracks runtime changes for
+    // every new request (already-loaded pages pick it up on their next reload).
+    ses.webRequest.onBeforeSendHeaders((details, cb) => {
+        const loc = findLocation(locationId);
+        const headers = details.requestHeaders;
+        if (loc) {
+            const lang = loc.locale.split('-')[0];
+            headers['Accept-Language'] = `${loc.locale},${lang};q=0.9`;
+        }
+        cb({requestHeaders: headers});
+    });
 }
 
 /** Optionally start a launch cookie-free (privacy default; opt-in). */
@@ -1430,6 +1465,17 @@ ipcMain.handle(
         } as ViewportStatePayload);
     },
 );
+
+ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
+    // Only accept ids we know; anything else clears the override.
+    locationId = findLocation(args.locationId) ? args.locationId : null;
+    // Geo spoof applies to live cells immediately; Accept-Language takes effect
+    // on each cell's next request/reload (the header handler reads it live).
+    for (const cell of activeCells.values()) injectGeo(cell.view.webContents);
+    mainWindow?.webContents.send(IPC.LOCATION_STATE, {
+        locationId,
+    } as LocationStatePayload);
+});
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     const cell = activeCells.get(a.slotIndex);
