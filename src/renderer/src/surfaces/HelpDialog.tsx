@@ -247,6 +247,13 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   → slot 0, and so on. Apply fills the matching column.
                 </li>
                 <li>
+                  <B>Proxy pools</B> — inside <B>Proxies ▾</B>, save the current
+                  list as a named pool and reload it later, or{' '}
+                  <B>Import file…</B> / <B>Export file</B> a <C>.txt</C>/
+                  <C>.csv</C> of proxies (<C>#</C> and <C>//</C> lines are
+                  comments). Pools are de-duplicated and persist between sessions.
+                </li>
+                <li>
                   <B>Launch / Navigate All</B> — applies every row&apos;s proxy +
                   URL: valid-proxy rows launch/relaunch, URL-only rows navigate
                   live cells or launch empty ones direct.

@@ -33,21 +33,22 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
   lives in **View ▸ Table columns** (moved out of the table header) with a
   **Reset table columns** (width · order · visibility). Column prefs lifted to
   App so the menu and table share one state. Network down/up speed deferred.
+- **M9 — Saved proxy pool + file import.** Reusable named proxy sets in the
+  **Proxies ▾** popover: load a pool into the import box, **Save as…** (overwrites
+  a same-named pool), **Import file…** / **Export file** a `.txt`/`.csv`
+  (`#`/`//` comments). De-duplicated, persisted in localStorage. Pure helpers
+  (`lib/proxyPools.ts`) unit-tested.
 
-## Next up — the "M3 pass" (one bounds-math rewrite, do together)
+## Next up — the "M3 pass"
 
-These all rewrite the same native-view bounds math
-(`getSlotRects` / `getCellViewBounds`), so they're sequenced together after
-runtime verification of the current stack.
+The original M3 pass bundled three native-view-bounds changes. Two of them turned
+out to be large, hard-to-verify rewrites that put the working single-window app at
+risk, so they were **promoted to their own dedicated milestones** (M13, M14 below)
+and the contained, verifiable piece — docking the panel — kept its M3.x slot.
 
-- **M3 — Multi-window foundation.** Per-window refactor of the single-window
-  main process (globals → per-window contexts); New Window + Duplicate Window;
-  window-namespaced partitions.
 - **M3.x — Dock the config panel left/right** (ultra-wide monitors; was M7.3).
-- **M3.x — Individual cell-border resize.** Drag the border *between two
-  specific cells*, not just whole rows/columns. Default = whole row/col;
-  hold **Shift** = individual border. Plus a keyboard shortcut to reset the grid.
-  *(This is the "resize individual cell borders" item — it lives here.)*
+  Generalises the layout from "panel = top strip" to a panel inset on any of three
+  edges; shared by the main-process bounds math and the renderer overlay.
 
 ## Backlog
 
@@ -94,7 +95,6 @@ runtime verification of the current stack.
   timezone + locale. Note: this spoofs the *browser* location signal — IP-based
   geolocation still follows the proxy's exit IP. Per-cell override on a global
   default, persisted. *(Captured here so the idea isn't lost.)*
-- **M9 — Saved proxy pool + file import** (reusable named proxy sets).
 - **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
   runs, helper automations).
 - **M11 — Observability** (richer stats, history, export) — parent of the
@@ -116,6 +116,23 @@ runtime verification of the current stack.
     resize. Builds directly on the emulation foundation already shipped.
   - *Recommendation: this is a self-contained milestone (clear scope, depends
     only on the existing emulation code), not loose backlog — hence M12.*
+- **M13 — Multi-window foundation** *(promoted out of the M3 pass)*. Per-window
+  refactor of the single-window main process (module globals → a per-window
+  context resolved from `event.sender`); New Window + Duplicate Window;
+  window-namespaced partitions so `persist:cell-0` in window A can't collide with
+  window B; per-window cell-hover + stats pollers; native-menu actions targeting
+  the focused window. *Why its own milestone:* it touches every IPC handler and
+  the payoff (cells across multiple monitors) only proves out under live
+  multi-window interaction — it deserves a dedicated branch + E2E verification
+  rather than riding along with smaller UI work.
+- **M14 — Free-form cell layout** *(promoted out of the M3 pass; the "resize
+  individual cell borders" item)*. Drag the border *between two specific cells*,
+  not just whole rows/columns. Requires replacing the separable
+  `columnWeights[] × rowWeights[]` model with a true per-cell layout (offsets or
+  a split tree), which `computeLayout`, the main bounds math, the renderer
+  overlay, and persistence all share — so it's a layout-engine change, not a
+  handler tweak. Default = whole row/col; hold **Shift** = single border. Plus a
+  keyboard shortcut to reset the grid.
 
 ### Docs
 - Deep settings explanations in the User Guide / HelpDialog (tooltips are the

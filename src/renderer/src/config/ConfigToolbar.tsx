@@ -29,6 +29,7 @@ import {
   MoreHorizontal20Regular,
 } from '@fluentui/react-icons'
 import type { ReloadMode } from '../../../shared/types'
+import { ProxyPoolBar } from './ProxyPoolBar'
 
 interface FilterState {
   values: string[]
@@ -175,9 +176,10 @@ function NumberedTextarea({ value, onChange, placeholder, styles }: {
   )
 }
 
-function ImportPopover({ label, hint, text, onText, onApply, onOpenChange, placeholder, styles }: {
+function ImportPopover({ label, hint, text, onText, onApply, onOpenChange, placeholder, styles, extra }: {
   label: string; hint: string; text: string; onText: (v: string) => void; onApply: () => void
   onOpenChange: (o: boolean) => void; placeholder: string; styles: ReturnType<typeof useStyles>
+  extra?: React.ReactNode
 }): JSX.Element {
   return (
     <Popover onOpenChange={(_e, d) => onOpenChange(d.open)} positioning="below-start">
@@ -189,6 +191,7 @@ function ImportPopover({ label, hint, text, onText, onApply, onOpenChange, place
           <Label weight="semibold">{label}</Label>
           <Text size={200} className={styles.hint}>{hint}</Text>
           <NumberedTextarea value={text} onChange={onText} placeholder={placeholder} styles={styles} />
+          {extra}
           <Button size="small" appearance="primary" onClick={onApply}>Apply to Table</Button>
         </div>
       </PopoverSurface>
@@ -255,7 +258,8 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
     <div ref={toolbarRef} className={styles.toolbar}>
       <ImportPopover label="Proxies" hint="One per line. Line 0 → slot 0, etc." text={importProxyText}
         onText={onImportProxyText} onApply={applyProxyImport} onOpenChange={overlayProxy}
-        placeholder={'user:pass@host:port\nhost:port:user:pass'} styles={styles} />
+        placeholder={'user:pass@host:port\nhost:port:user:pass'} styles={styles}
+        extra={<ProxyPoolBar text={importProxyText} onText={onImportProxyText} />} />
       <ImportPopover label="URLs" hint="One per line. Line 0 → slot 0, etc." text={importUrlText}
         onText={onImportUrlText} onApply={applyUrlImport} onOpenChange={overlayUrl}
         placeholder={'https://example.com\nhttps://other.com'} styles={styles} />
