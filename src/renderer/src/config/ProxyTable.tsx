@@ -253,16 +253,6 @@ function RowActionsMenu({ slotIndex, rawProxy, verification, navUrl, soloed }: {
 const sortDirOf = (active: boolean, dir: SortDir): 'ascending' | 'descending' | undefined =>
   active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined
 
-// Shared canvas for measuring text width (used by double-click column auto-fit).
-let measureCanvas: HTMLCanvasElement | null = null
-function textWidth(text: string, font: string): number {
-  if (!measureCanvas) measureCanvas = document.createElement('canvas')
-  const ctx = measureCanvas.getContext('2d')
-  if (!ctx) return 0
-  ctx.font = font
-  return ctx.measureText(text).width
-}
-
 export function ProxyTable(props: ProxyTableProps): JSX.Element {
   const styles = useStyles()
   const {
@@ -278,7 +268,6 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   const [colMenuOpen, setColMenuOpen] = React.useState(false)
   const colOverlay = useCellOverlay()
   const resizeRef = React.useRef<{ id: ColId; startX: number; startW: number } | null>(null)
-  const scrollRef = React.useRef<HTMLDivElement>(null)
 
   const widthOf = (id: ColId): number => prefs.widths[id] ?? COLUMNS.find((c) => c.id === id)!.width
   // Non-optional columns (#, Actions) can never be hidden, even by a stale pref.
@@ -315,43 +304,6 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     setTableColumns(prefsRef.current) // persist final widths
   }
 
-  // Double-click the handle → size the column to its widest content, so it can
-  // shrink as well as grow. We measure the *text* with a canvas (using each
-  // element's own font) rather than scrollWidth — scrollWidth is clamped to the
-  // current column width under `table-layout: fixed`, so it could only ever grow.
-  const autoFitColumn = (id: ColId): void => {
-    const root = scrollRef.current
-    if (!root) return
-    const colIdx = visibleCols.findIndex((c) => c.id === id)
-    if (colIdx < 0) return
-    const def = COLUMNS.find((c) => c.id === id)
-    const measure = (cell: HTMLElement): number => {
-      const inputs = cell.querySelectorAll('input')
-      if (inputs.length > 0) {
-        let w = 0
-        inputs.forEach((node) => {
-          const inp = node as HTMLInputElement
-          const text = inp.value || inp.placeholder || ''
-          w = Math.max(w, textWidth(text, getComputedStyle(inp).font))
-        })
-        return w + 28 // input padding + border
-      }
-      const text = (cell.textContent ?? '').trim()
-      if (!text) return 0
-      const fontEl = (cell.querySelector('*') as HTMLElement | null) ?? cell
-      return textWidth(text, getComputedStyle(fontEl).font) + 24 // cell padding
-    }
-    // Header label width (+ room for the sort arrow and resize handle).
-    const head = root.querySelector('thead tr')?.children[colIdx] as HTMLElement | undefined
-    let max = def ? textWidth(def.label, getComputedStyle(head ?? root).font) + 44 : 0
-    root.querySelectorAll('tbody tr').forEach((tr) => {
-      const cell = tr.children[colIdx] as HTMLElement | undefined
-      if (cell) max = Math.max(max, measure(cell))
-    })
-    const width = Math.min(600, Math.max(48, Math.ceil(max)))
-    commitPrefs({ ...prefs, widths: { ...prefs.widths, [id]: width } })
-  }
-
   if (totalSlots === 0) {
     return (
       <div className={styles.scroll} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.colorNeutralForeground4, fontSize: tokens.fontSizeBase200 }}>
@@ -361,7 +313,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   }
 
   return (
-    <div className={styles.scroll} ref={scrollRef}>
+    <div className={styles.scroll}>
       <Table className={styles.table} size="small" sortable aria-label="Proxy slots">
         <colgroup>
           {visibleCols.map((c) => (
@@ -372,6 +324,8 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
           <TableRow>
             {visibleCols.map((c, idx) => {
               const isLast = idx === visibleCols.length - 1
+              // The "#" column is fixed-width numbering — not resizable.
+              const resizable = !isLast && c.id !== 'num'
               const sortProps = c.sort
                 ? { sortDirection: sortDirOf(sortCol === c.sort, sortDir), onClick: () => onSort(c.sort as SortCol) }
                 : {}
@@ -404,15 +358,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                   ) : (
                     c.label
                   )}
-                  {!isLast && (
+                  {resizable && (
                     <span
                       className={styles.resizeHandle}
-                      title="Drag to resize · double-click to fit content"
+                      title="Drag to resize"
                       onPointerDown={(e) => startResize(c.id, e)}
                       onPointerMove={onResizeMove}
                       onPointerUp={endResize}
                       onClick={(e) => e.stopPropagation()}
-                      onDoubleClick={(e) => { e.stopPropagation(); autoFitColumn(c.id) }}
                     />
                   )}
                 </TableHeaderCell>
