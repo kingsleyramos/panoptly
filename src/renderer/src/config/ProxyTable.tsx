@@ -498,17 +498,20 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     ): void => {
         e.preventDefault();
         e.stopPropagation(); // don't trigger column sort
+        // Read the table width straight from the DOM (Fluent's <Table> ref does
+        // not reliably reach the <table> element); the flexible/resizable area
+        // excludes the fixed "#" column.
+        const tableEl =
+            (e.currentTarget as HTMLElement).closest('table') ??
+            tableRef.current;
+        const tableW = tableEl?.clientWidth ?? 1;
         resizeRef.current = {
             leftId,
             rightId,
             startX: e.clientX,
             leftW: weightOf(leftId),
             rightW: weightOf(rightId),
-            // The flexible (resizable) area excludes the fixed "#" column.
-            basisW: Math.max(
-                1,
-                (tableRef.current?.clientWidth ?? 1) - NUM_WIDTH,
-            ),
+            basisW: Math.max(1, tableW - NUM_WIDTH),
         };
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     };
