@@ -17,7 +17,6 @@ import {
     MenuPopover,
     MenuList,
     MenuItem,
-    MenuItemCheckbox,
     MenuDivider,
 } from '@fluentui/react-components';
 import {
@@ -28,12 +27,19 @@ import {
     Speaker216Regular,
     SpeakerMute16Regular,
     Add16Regular,
-    Options16Regular,
     MoreHorizontal16Regular,
 } from '@fluentui/react-icons';
 import {useCellOverlay} from '../hooks/useCellOverlay';
 import {CellActionItems} from '../cells/CellActionItems';
-import {getTableColumns, setTableColumns} from '../lib/uiState';
+import type {TableColumnPrefs} from '../lib/uiState';
+import {
+    type ColId,
+    type SortCol,
+    type SortDir,
+    NUM_WIDTH,
+    OPTIONAL_IDS,
+    TABLE_COLUMNS as COLUMNS,
+} from './tableColumns';
 import {
     getProxyErrorLabel,
     getProxyErrorMessage,
@@ -45,8 +51,7 @@ import type {
     ReloadMode,
 } from '../../../shared/types';
 
-export type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
-export type SortDir = 'asc' | 'desc';
+export type {SortCol, SortDir} from './tableColumns';
 
 /** One derived row of the config table (shape produced by ConfigPanel.allRows). */
 export interface ConfigRow {
@@ -89,61 +94,10 @@ interface ProxyTableProps {
     soloedSlot: number | null;
     /** Per-cell RAM/CPU keyed by slot index (for the optional stat columns). */
     cellStats: Map<number, {ramMb: number; cpuPercent: number}>;
+    /** Column visibility / width / order — owned by App (View ▸ Table menu also edits it). */
+    tableColumns: TableColumnPrefs;
+    onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
 }
-
-type ColId =
-    | 'num'
-    | 'proxy'
-    | 'ipGeo'
-    | 'proxyStatus'
-    | 'url'
-    | 'browser'
-    | 'ram'
-    | 'cpu'
-    | 'actions';
-
-/** The "#" numbering column is pinned to this fixed pixel width (not resizable). */
-const NUM_WIDTH = 40;
-
-/**
- * Column order, default width (relative weight), whether it can be hidden, its
- * sort key, and whether it starts hidden (stat columns are opt-in via View /
- * the column menu). The optional columns between # and Actions are reorderable.
- */
-const COLUMNS: {
-    id: ColId;
-    label: string;
-    width: number;
-    optional: boolean;
-    sort?: SortCol;
-    defaultHidden?: boolean;
-}[] = [
-    {id: 'num', label: '#', width: NUM_WIDTH, optional: false, sort: '#'},
-    {id: 'proxy', label: 'Proxy', width: 240, optional: true},
-    {id: 'ipGeo', label: 'IP / Geo', width: 176, optional: true},
-    {
-        id: 'proxyStatus',
-        label: 'Proxy Status',
-        width: 120,
-        optional: true,
-        sort: 'proxyStatus',
-    },
-    {id: 'url', label: 'URL', width: 300, optional: true, sort: 'url'},
-    {
-        id: 'browser',
-        label: 'Browser',
-        width: 88,
-        optional: true,
-        sort: 'browserStatus',
-    },
-    {id: 'ram', label: 'RAM', width: 84, optional: true, defaultHidden: true},
-    {id: 'cpu', label: 'CPU', width: 76, optional: true, defaultHidden: true},
-    {id: 'actions', label: 'Actions', width: 172, optional: false},
-];
-
-/** Optional columns are the reorderable middle group (# and Actions stay pinned). */
-const OPTIONAL_IDS: ColId[] = COLUMNS.filter((c) => c.optional).map((c) => c.id);
-const DEFAULT_HIDDEN_IDS: string[] = COLUMNS.filter((c) => c.defaultHidden).map((c) => c.id);
 
 /** Browser-status dot color, mapped to Fluent status tokens. */
 const STATUS_TOKEN: Record<string, string> = {
@@ -196,12 +150,6 @@ const useStyles = makeStyles({
             transitionDuration: tokens.durationFaster,
         },
         ':hover::after': {backgroundColor: tokens.colorBrandStroke1},
-    },
-    actionsHead: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '4px',
     },
     row: {cursor: 'default'},
     rowHovered: {
@@ -466,32 +414,13 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         onCloseCell,
         soloedSlot,
         cellStats,
+        tableColumns: prefs,
+        onTableColumnsChange,
     } = props;
 
-    // ── Column show/hide + resize + order (persisted) ──────────────────────
-    const [prefs, setPrefs] = React.useState(() => {
-        const p = getTableColumns();
-        // One-time: seed default-hidden columns (stats) into `hidden` so they
-        // start off for both new and existing users, then never force again.
-        if (!p.seededStats) {
-            return {
-                ...p,
-                hidden: [...new Set([...p.hidden, ...DEFAULT_HIDDEN_IDS])],
-                seededStats: true,
-            };
-        }
-        return p;
-    });
-    const prefsRef = React.useRef(prefs);
-    prefsRef.current = prefs;
-    // Persist once on mount so the seeded default-hidden state sticks even if the
-    // user never opens the column menu.
-    React.useEffect(() => {
-        setTableColumns(prefsRef.current);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    const [colMenuOpen, setColMenuOpen] = React.useState(false);
-    const colOverlay = useCellOverlay();
+    // ── Column show/hide + resize + order ──────────────────────────────────
+    // `prefs` is owned by App (so the View ▸ Table menu and the table agree);
+    // App also persists it. We only emit changes via onTableColumnsChange.
     const tableRef = React.useRef<HTMLTableElement>(null);
     const scrollRef = React.useRef<HTMLDivElement>(null);
     // Drag-to-reorder the optional column headers.
@@ -554,22 +483,6 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         0,
     );
 
-    const commitPrefs = (next: typeof prefs): void => {
-        setPrefs(next);
-        setTableColumns(next);
-    };
-    const resetColumns = (): void => commitPrefs({hidden: [], widths: {}});
-    const onColumnsChange = (checked: string[]): void => {
-        const hidden = COLUMNS.filter(
-            (c) => c.optional && !checked.includes(c.id),
-        ).map((c) => c.id);
-        commitPrefs({...prefs, hidden});
-    };
-    const handleColMenuOpenChange = (open: boolean): void => {
-        setColMenuOpen(open);
-        colOverlay(open);
-    };
-
     const startResize = (
         leftId: ColId,
         rightId: ColId,
@@ -603,7 +516,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         const minW = (48 / r.basisW) * flexTotal; // ≈ 48px minimum per column
         const left = Math.max(minW, Math.min(pair - minW, r.leftW + dW));
         const right = pair - left;
-        setPrefs((p) => ({
+        onTableColumnsChange((p) => ({
             ...p,
             widths: {...p.widths, [r.leftId]: left, [r.rightId]: right},
         }));
@@ -612,7 +525,6 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         if (!resizeRef.current) return;
         (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
         resizeRef.current = null;
-        setTableColumns(prefsRef.current); // persist final widths
     };
 
     // Move `dragId` to just before `targetId` in the optional-column order.
@@ -622,7 +534,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         const ti = next.indexOf(targetId);
         if (ti < 0) return;
         next.splice(ti, 0, dragId);
-        commitPrefs({...prefs, order: next});
+        onTableColumnsChange((p) => ({...p, order: next}));
     };
 
     if (totalSlots === 0) {
@@ -722,73 +634,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                     }}
                                     {...sortProps}
                                 >
-                                    {c.id === 'actions' ? (
-                                        <span className={styles.actionsHead}>
-                                            <span>{c.label}</span>
-                                            <Menu
-                                                open={colMenuOpen}
-                                                onOpenChange={(_e, d) =>
-                                                    handleColMenuOpenChange(
-                                                        d.open,
-                                                    )
-                                                }
-                                                checkedValues={{
-                                                    cols: visibleCols
-                                                        .filter(
-                                                            (v) => v.optional,
-                                                        )
-                                                        .map((v) => v.id),
-                                                }}
-                                                onCheckedValueChange={(_e, d) =>
-                                                    onColumnsChange(
-                                                        d.checkedItems,
-                                                    )
-                                                }
-                                            >
-                                                <MenuTrigger
-                                                    disableButtonEnhancement
-                                                >
-                                                    <Button
-                                                        appearance='subtle'
-                                                        size='small'
-                                                        aria-label='Show / hide columns'
-                                                        icon={
-                                                            <Options16Regular />
-                                                        }
-                                                        onClick={(e) =>
-                                                            e.stopPropagation()
-                                                        }
-                                                    />
-                                                </MenuTrigger>
-                                                <MenuPopover>
-                                                    <MenuList>
-                                                        {COLUMNS.filter(
-                                                            (col) =>
-                                                                col.optional,
-                                                        ).map((col) => (
-                                                            <MenuItemCheckbox
-                                                                key={col.id}
-                                                                name='cols'
-                                                                value={col.id}
-                                                            >
-                                                                {col.label}
-                                                            </MenuItemCheckbox>
-                                                        ))}
-                                                        <MenuDivider />
-                                                        <MenuItem
-                                                            onClick={
-                                                                resetColumns
-                                                            }
-                                                        >
-                                                            Reset columns
-                                                        </MenuItem>
-                                                    </MenuList>
-                                                </MenuPopover>
-                                            </Menu>
-                                        </span>
-                                    ) : (
-                                        c.label
-                                    )}
+                                    {c.label}
                                     {resizable && (
                                         <span
                                             className={styles.resizeHandle}

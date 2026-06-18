@@ -26,7 +26,15 @@ import {
     getLastGrid,
     setLastGrid,
     pushRecentUrl,
+    getTableColumns,
+    setTableColumns as persistTableColumns,
+    type TableColumnPrefs,
 } from './lib/uiState';
+import {
+    OPTIONAL_COLUMNS,
+    seedTableColumnPrefs,
+    defaultTableColumnPrefs,
+} from './config/tableColumns';
 import {buildLaunchPlan, gridForCount, parseLines} from './lib/launchPlan';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
@@ -140,6 +148,35 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
     // Per-cell RAM/CPU, keyed by slot index (for the optional table stat columns).
     const [cellStats, setCellStats] = useState<Map<number, {ramMb: number; cpuPercent: number}>>(new Map());
+    // Config-table column prefs (visibility/width/order). Owned here so the
+    // View ▸ Table menu and the table edit the same state; persisted (debounced).
+    const [tableColumns, setTableColumns] = useState<TableColumnPrefs>(() =>
+        seedTableColumnPrefs(getTableColumns()),
+    );
+    useEffect(() => {
+        const t = setTimeout(() => persistTableColumns(tableColumns), 200);
+        return () => clearTimeout(t);
+    }, [tableColumns]);
+    const columnToggles = useMemo(
+        () =>
+            OPTIONAL_COLUMNS.map((c) => ({
+                id: c.id,
+                label: c.label,
+                visible: !tableColumns.hidden.includes(c.id),
+            })),
+        [tableColumns.hidden],
+    );
+    const toggleTableColumn = useCallback((id: string): void => {
+        setTableColumns((p) => ({
+            ...p,
+            hidden: p.hidden.includes(id)
+                ? p.hidden.filter((x) => x !== id)
+                : [...p.hidden, id],
+        }));
+    }, []);
+    const resetTableColumns = useCallback((): void => {
+        setTableColumns(defaultTableColumnPrefs());
+    }, []);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
@@ -669,6 +706,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         setChromeVisible(next);
                         void window.panoptly.setCellChromeVisible(next);
                     }}
+                    columnToggles={columnToggles}
+                    onToggleColumn={toggleTableColumn}
+                    onResetTableColumns={resetTableColumns}
                     isMaximized={isMaximized}
                     stats={stats}
                     statusCounts={statusCounts}
@@ -713,6 +753,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 showProxyLabels={showProxyLabels}
                                 soloedSlot={soloedSlot}
                                 cellStats={cellStats}
+                                tableColumns={tableColumns}
+                                onTableColumnsChange={setTableColumns}
                                 launchConcurrency={appSettings.launchConcurrency}
                                 launchDelayMs={appSettings.launchDelayMs}
                                 onRegisterExport={registerExport}

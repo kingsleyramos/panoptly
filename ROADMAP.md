@@ -29,8 +29,10 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
   (wordmark + spinner) removed once React mounts.
 - **Table mini-milestone.** Drag-to-reorder columns (# pinned first, Actions
   last; persisted) and optional per-cell **RAM/CPU** stat columns (sampled in
-  main via `getAppMetrics` + each cell's pid; off by default, toggled in the
-  column menu). Network down/up speed deferred — see backlog.
+  main via `getAppMetrics` + each cell's pid; off by default). Column show/hide
+  lives in **View ▸ Table columns** (moved out of the table header) with a
+  **Reset table columns** (width · order · visibility). Column prefs lifted to
+  App so the menu and table share one state. Network down/up speed deferred.
 
 ## Next up — the "M3 pass" (one bounds-math rewrite, do together)
 
@@ -59,6 +61,19 @@ runtime verification of the current stack.
   sparkline once values stream.
 - **Reconcile the two proxy-entry surfaces.** The Row-2 "Proxies" popover and
   the Config table's import overlap; decide on one canonical path / clearer split.
+
+### Import / export
+- **Export & import layout + config (à la carte).** A file-based export/import
+  with a dialog to choose *what* to include:
+  - **Config** — app settings, the proxy list, and the URL list (per-cell or
+    bulk). Exporting just proxies+URLs is a first-class option.
+  - **Layout** — visible/ordered/resized table columns, grid rows×cols, the
+    row/column/cell weights (resized dividers), panel state, and any other
+    layout settings.
+  - Either bundle (layout, config, or both) writes to a single file; import
+    reads it back and applies the chosen parts. Should round-trip cleanly and
+    tolerate partial files (e.g. a proxies-only export). Pairs with the saved
+    proxy pool (M9) and profiles (M10).
 
 ### Cells (deferred from M6)
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
