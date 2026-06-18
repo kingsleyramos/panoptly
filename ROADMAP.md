@@ -4,6 +4,33 @@ Living backlog. Milestones ship one branch at a time, branch-chained off the
 previous. This file is the source of truth for what's done, what's next, and
 what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
 
+## Core feature set (v1 product bar)
+
+The v1 "must-have" set, mapped to status. Note: in product language a "window" =
+one **cell** in our grid (the grid _is_ the multi-instance view), so most
+"per-window" items are **per-cell** features — which raises the priority of
+per-cell overrides and lowers the urgency of true multi-OS-window (M13).
+
+| # | Feature | Status |
+|---|---------|--------|
+| 1 | Grid multi-instance view | ✅ **Have** — core (a `WebContentsView` per cell) |
+| 2 | Layout presets (2×2, 3×3, auto-arrange) | ✅ **Have** — presets 1×1/2×3/3×4/5×6 + auto-size on bulk launch (add literal 2×2/3×3) |
+| 3 | Session isolation (cookies/cache/storage per window) | ✅ **Have** — one `session.fromPartition()` per cell |
+| 4 | Per-window proxy/location + HTTP/HTTPS/**SOCKS5** + auth | ◐ **Partial** — per-cell proxy + auth ✅; global location ✅ (M8); **SOCKS5 not yet** · **per-cell location not yet** |
+| 5 | Bulk import (paste URLs + proxies, grid spins up) | ✅ **Have** — M2 launch plan + auto grid-size |
+| 6 | Navigate / reload all | ✅ **Have** — reload/verify/relaunch all + "open URL in all cells" |
+| 7 | **Synchronized interaction** (scroll/click mirror) — *hero* | ⏳ **Backlogged** — "Mirror input to all cells" (now elevated) |
+| 8 | Saved workspaces (named, one-click reopen) | ◐ **Partial** — file Save/Load ✅; named one-click workspaces = M10 + export/import |
+| 9 | Per-window viewport (mobile/tablet/desktop) | ◐ **Partial** — global viewport ✅ (M12); **per-cell + tablet preset not yet** |
+| 10 | Per-window labels | ◐ **Partial** — proxy nickname shown on cell ✅; **free-form per-cell label not yet** (backlog) |
+| 11 | **Screenshot capture** (single / whole grid) | ❌ **Not tracked** — added to backlog below |
+| 12 | **Resource management** (suspend/throttle inactive) — *non-negotiable* | ◐ **Partial** — park-on-shrink suspends ✅; **active throttle of inactive cells not yet** (elevated) |
+
+**Reads as:** 6 of 12 essentially done, 5 partial (mostly "make it per-cell"), 1
+untracked (screenshots). The two flagged as critical — **synchronized
+interaction** (hero) and **resource throttling** (non-negotiable) — are the real
+gaps to close next.
+
 ## Shipped
 
 - **M1 — Persistence & settings.** Settings store (`settings.json`), window-state
@@ -96,12 +123,28 @@ and the contained, verifiable piece — docking the panel — kept its M3.x slot
 
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
   free-form per-cell label.
-- **Mirror input to all cells.** A toggle that broadcasts one cell's
-  interactions to every cell — scroll, clicks, focus, and typing are replicated
-  with the same target/coordinates/keystrokes across the grid (intended for when
-  all cells show the same page). Needs an input-capture + replay channel per
-  `WebContents` (e.g. `sendInputEvent` / DOM event mirroring) and a clear
-  on/off + "leader cell" model. Off by default.
+- **Mirror input to all cells — *the hero feature* (synchronized interaction).**
+  A toggle that broadcasts one "leader" cell's interactions to every cell —
+  scroll, clicks, focus, and typing replicated with the same
+  target/coordinates/keystrokes across the grid. Needs an input-capture + replay
+  channel per `WebContents` (`sendInputEvent` / DOM event mirroring) and a clear
+  on/off + leader-cell model. Off by default. **Elevated — this is the
+  "why people switch" differentiator.**
+
+### Capture, resource & connectivity
+
+- **Screenshot capture (single cell / whole grid).** `webContents.capturePage()`
+  per cell → PNG; "capture all" stitches or zips the grid. Native save dialog.
+  Pairs with the existing export pipeline. *(Untracked v1 feature — added here.)*
+- **Resource management — suspend / throttle inactive cells.** *Non-negotiable
+  for reviews.* Today cells only suspend when **parked** (grid shrink). Add
+  opt-in throttling of cells that aren't focused/visible: lower frame rate /
+  background-throttle, or fully suspend (`wc.setBackgroundThrottling(true)`,
+  pause media, or park-and-restore on demand) when a cell is offscreen or idle.
+  Surface RAM/CPU pressure (we already sample it) and a "suspend inactive" toggle.
+- **SOCKS5 / HTTPS proxy schemes + scheme-aware parsing.** Today `setProxy` uses
+  `host:port` (HTTP). Support `socks5://` / `https://` / `http://` prefixes in
+  the proxy line and pass the scheme through to `proxyRules`, with auth.
 
 ### Larger milestones
 
