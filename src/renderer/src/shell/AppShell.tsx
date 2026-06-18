@@ -28,10 +28,13 @@ import {
   Grid20Regular,
   AppsList20Regular,
   Checkmark16Regular,
+  WeatherMoon16Regular,
+  WeatherSunny16Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { GRID_PRESETS } from '../lib/gridPresets'
 import type { ExportFormat } from '../ConfigPanel'
+import type { ThemeMode } from '../theme/theme'
 
 export type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
 
@@ -67,6 +70,9 @@ export interface AppShellProps {
   // Actions
   handleExport: (format: ExportFormat) => void
   openSettings: () => void
+  // Theme
+  themeMode: ThemeMode
+  onToggleTheme: () => void
 }
 
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
@@ -252,6 +258,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onPresetsOpenChange,
     handleExport,
     openSettings,
+    themeMode,
+    onToggleTheme,
   } = props
 
   const onRows = (_e: unknown, d: SpinButtonOnChangeData): void => {
@@ -322,6 +330,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuItem icon={showProxyLabels ? <Checkmark16Regular /> : undefined} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem icon={chromeVisible ? <Checkmark16Regular /> : undefined} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
               <MenuDivider />
+              <MenuItem
+                icon={themeMode === 'light' ? <WeatherMoon16Regular /> : <WeatherSunny16Regular />}
+                onClick={onToggleTheme}
+              >
+                {themeMode === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+              </MenuItem>
               <MenuItem onClick={() => window.panoptly.window.toggleFullScreen()}>Toggle Fullscreen</MenuItem>
             </MenuList>
           </MenuBarButton>

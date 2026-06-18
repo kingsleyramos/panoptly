@@ -3,6 +3,7 @@ import {makeStyles, tokens} from '@fluentui/react-components';
 import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
+import {type ThemeMode} from './theme/theme';
 import {computeLayout} from '../../shared/layout';
 import {
     CHROME_HEIGHT,
@@ -96,7 +97,12 @@ function useWindowSize(): {width: number; height: number} {
     return size;
 }
 
-export default function App(): JSX.Element {
+interface AppProps {
+    themeMode: ThemeMode;
+    onToggleTheme: () => void;
+}
+
+export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const styles = useStyles();
     const {width, height} = useWindowSize();
     const [gridState, setGridState] = useState<GridStatePayload>({
@@ -498,6 +504,8 @@ export default function App(): JSX.Element {
                     openSettings={() => {
                         void openSettings();
                     }}
+                    themeMode={themeMode}
+                    onToggleTheme={onToggleTheme}
                 />
 
                 {/* ── Config panel + drag handle ──────────────────────────── */}
