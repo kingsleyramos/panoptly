@@ -15,6 +15,7 @@ export interface CellTileProps {
   muted: boolean
   label?: string
   hasProxy: boolean
+  proxyRaw?: string
   navState?: CellNavStatePayload
   proxyVerified?: CellProxyVerifiedPayload
   /** Show the onboarding hint (first empty slot, nothing running yet). */
@@ -120,7 +121,7 @@ const useStyles = makeStyles({
 export function CellTile(props: CellTileProps): JSX.Element {
   const styles = useStyles()
   const {
-    style, isLive, isHovered, chromeVisible, muted, label, hasProxy,
+    style, isLive, isHovered, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, onHoverEnter, onHoverLeave, onLaunch,
   } = props
 
@@ -150,6 +151,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               proxyVerified={proxyVerified}
               muted={muted}
               hasProxy={hasProxy}
+              proxyRaw={proxyRaw}
             />
           )}
         </>

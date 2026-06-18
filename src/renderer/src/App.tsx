@@ -140,6 +140,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
+    const [mobileEnabled, setMobileEnabled] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
@@ -199,6 +200,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         () =>
             window.panoptly.on.chromeVisibleChange((d) =>
                 setChromeVisible(d.visible),
+            ),
+        [],
+    );
+
+    useEffect(
+        () =>
+            window.panoptly.on.mobileEmulationState((d) =>
+                setMobileEnabled(d.enabled),
             ),
         [],
     );
@@ -621,6 +630,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         void openSettings();
                     }}
                     onNewSession={() => void openStarter()}
+                    mobileEnabled={mobileEnabled}
+                    onToggleMobile={() =>
+                        void window.panoptly.settings.setMobileEmulation(
+                            !mobileEnabled,
+                        )
+                    }
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                 />
@@ -697,6 +712,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 muted={info?.muted ?? false}
                                 label={info?.label}
                                 hasProxy={!!info?.proxy?.raw}
+                                proxyRaw={info?.proxy?.raw}
                                 navState={navStates.get(i)}
                                 proxyVerified={proxyVerified.get(i)}
                                 showHint={i === 0 && occupiedSlots.size === 0}

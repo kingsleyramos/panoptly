@@ -23,6 +23,7 @@ import {
   ShieldProhibitedRegular,
   Speaker216Regular,
   SpeakerMute16Regular,
+  MoreHorizontal16Regular,
 } from '@fluentui/react-icons'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
@@ -35,6 +36,8 @@ interface Props {
   proxyVerified?: CellProxyVerifiedPayload
   muted?: boolean
   hasProxy?: boolean
+  /** Raw proxy line (for "copy proxy" in the overflow menu). */
+  proxyRaw?: string
 }
 
 const useStyles = makeStyles({
@@ -94,15 +97,21 @@ const useStyles = makeStyles({
   mutedBtn: { color: tokens.colorBrandForeground1 },
 })
 
-export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false, proxyRaw }: Props): JSX.Element {
   const styles = useStyles()
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
   const [reloadOpen, setReloadOpen] = useState(false)
+  const [overflowOpen, setOverflowOpen] = useState(false)
   const overlayDropdown = useCellOverlay()
 
   const handleReloadOpenChange = useCallback((open: boolean) => {
     setReloadOpen(open)
+    overlayDropdown(open)
+  }, [overlayDropdown])
+
+  const handleOverflowOpenChange = useCallback((open: boolean) => {
+    setOverflowOpen(open)
     overlayDropdown(open)
   }, [overlayDropdown])
 
@@ -140,6 +149,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
         isDead && styles.chromeDead,
         !isDead && muted && styles.chromeMuted,
       )}
+      onContextMenu={(e) => { e.preventDefault(); handleOverflowOpenChange(true) }}
     >
       <Tooltip content="Back" relationship="label">
         <Button appearance="subtle" size="small" icon={<ChevronLeft16Regular />}
@@ -163,7 +173,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
             icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
             onPointerDown={(e) => { if (e.button === 0) e.preventDefault() }}
             onClick={() => reload('normal')}
-            onContextMenu={(e) => { e.preventDefault(); handleReloadOpenChange(true) }}
+            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) }}
           />
         </MenuTrigger>
         <MenuPopover>
@@ -234,6 +244,40 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
           onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
         />
       </Tooltip>
+
+      {/* Overflow — right-click the chrome opens this too */}
+      <Menu open={overflowOpen} onOpenChange={(_e, d) => handleOverflowOpenChange(d.open)}>
+        <MenuTrigger disableButtonEnhancement>
+          <Tooltip content="More actions" relationship="label">
+            <Button appearance="subtle" size="small" aria-label="More actions" icon={<MoreHorizontal16Regular />} />
+          </Tooltip>
+        </MenuTrigger>
+        <MenuPopover>
+          <MenuList>
+            <MenuItem
+              disabled={!proxyRaw}
+              onClick={() => { if (proxyRaw) navigator.clipboard.writeText(proxyRaw).catch(() => {}) }}
+            >
+              Copy proxy
+            </MenuItem>
+            <MenuItem
+              disabled={!proxyVerified || isDead}
+              onClick={() => { if (proxyVerified && !isDead) navigator.clipboard.writeText(proxyVerified.ip).catch(() => {}) }}
+            >
+              Copy IP
+            </MenuItem>
+            <MenuDivider />
+            <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
+              Relaunch — fresh session
+            </MenuItem>
+            <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
+              Relaunch — reuse session
+            </MenuItem>
+            <MenuDivider />
+            <MenuItem onClick={() => window.panoptly.cell.close(slotIndex)}>Close cell</MenuItem>
+          </MenuList>
+        </MenuPopover>
+      </Menu>
 
       {/* Close */}
       <Tooltip content="Close cell" relationship="label">

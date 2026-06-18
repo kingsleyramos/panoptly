@@ -36,6 +36,10 @@ import {
   Checkmark16Regular,
   WeatherMoon16Regular,
   WeatherSunny16Regular,
+  Phone20Regular,
+  Settings20Regular,
+  ArrowSync20Regular,
+  CheckmarkCircle20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { GRID_PRESETS } from '../lib/gridPresets'
@@ -65,6 +69,8 @@ export interface AppShellProps {
   onToggleProxyLabels: () => void
   chromeVisible: boolean
   onToggleChrome: () => void
+  mobileEnabled: boolean
+  onToggleMobile: () => void
   // Window
   isMaximized: boolean
   // Status + stats
@@ -152,6 +158,13 @@ const useStyles = makeStyles({
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
+    flexShrink: 0,
+    marginRight: tokens.spacingHorizontalS,
+  },
+  actions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '2px',
     flexShrink: 0,
     marginRight: tokens.spacingHorizontalS,
   },
@@ -273,6 +286,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onToggleProxyLabels,
     chromeVisible,
     onToggleChrome,
+    mobileEnabled,
+    onToggleMobile,
     isMaximized,
     stats,
     statusCounts,
@@ -411,6 +426,22 @@ export function AppShell(props: AppShellProps): JSX.Element {
             CPU {stats.cpuPercent.toFixed(1)}% · RAM {stats.ramMb.toFixed(0)}MB
           </Text>
         </Tooltip>
+
+        {/* Primary actions — always visible */}
+        <div className={styles.actions} style={noDrag}>
+          <Tooltip content={mobileEnabled ? 'Mobile emulation: on' : 'Mobile emulation: off'} relationship="label">
+            <ToggleButton size="small" appearance="subtle" checked={mobileEnabled} icon={<Phone20Regular />} onClick={onToggleMobile} aria-label="Toggle mobile emulation" />
+          </Tooltip>
+          <Tooltip content="Verify all proxies" relationship="label">
+            <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
+          </Tooltip>
+          <Tooltip content="Reload all cells" relationship="label">
+            <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
+          </Tooltip>
+          <Tooltip content="Settings (Ctrl+,)" relationship="label">
+            <Button size="small" appearance="subtle" icon={<Settings20Regular />} onClick={openSettings} aria-label="Settings" />
+          </Tooltip>
+        </div>
 
         <div className={styles.captionGroup} style={noDrag}>
           <button className={styles.captionBtn} title="Full screen" onClick={() => window.panoptly.window.toggleFullScreen()}>
