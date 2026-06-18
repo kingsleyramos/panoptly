@@ -86,7 +86,14 @@ runtime verification of the current stack.
   on/off + "leader cell" model. Off by default.
 
 ### Larger milestones
-- **M8 — Locale + timezone** overrides per cell.
+- **M8 — Locale + timezone + geolocation** overrides per cell ("appear to be
+  somewhere else"). Includes a **per-cell geolocation mock**: type a place
+  (city / state / country), geocode it to lat/long, and override the browser's
+  Geolocation API for that cell (`Emulation.setGeolocationOverride` via the cell
+  debugger, or `session`/permission hooks), ideally auto-pairing the matching
+  timezone + locale. Note: this spoofs the *browser* location signal — IP-based
+  geolocation still follows the proxy's exit IP. Per-cell override on a global
+  default, persisted. *(Captured here so the idea isn't lost.)*
 - **M9 — Saved proxy pool + file import** (reusable named proxy sets).
 - **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
   runs, helper automations).
