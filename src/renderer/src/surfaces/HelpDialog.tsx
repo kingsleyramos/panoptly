@@ -214,6 +214,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 Save the grid layout, proxies, and URLs to JSON; Load restores a
                 session (cells return parked). <K>Ctrl+S</K> / <K>Ctrl+O</K>
               </Row>
+              <Row styles={styles} label="File → Workspaces">
+                Save the current arrangement under a name and reopen it in one
+                click (no file dialog); restored cells return parked.
+              </Row>
               <Row styles={styles} label="File → Export">
                 Export to CSV, TSV, or JSON, or copy IPs/data to the clipboard.{' '}
                 <K>Ctrl+Shift+I</K> copies IPs.

@@ -73,6 +73,9 @@ export interface SessionFile {
   cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'>>
 }
 
+/** Restore a named workspace (M18) from a previously-snapshotted SessionFile. */
+export interface WorkspaceRestoreArgs { file: SessionFile }
+
 // ── IPC payload types ──────────────────────────────────────────────────────
 
 export interface CellLaunchArgs { slotIndex: number; proxyLine: string; url: string; reuseSession?: boolean }

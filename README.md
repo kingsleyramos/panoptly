@@ -330,6 +330,13 @@ If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 
 **Default location:** `%APPDATA%\Panoptly\sessions\`
 
+### Named workspaces (one-click)
+
+**File → Workspaces** saves the current arrangement under a name and reopens it in
+one click — no file dialog. It captures the same data as Save Session (grid,
+per-cell proxies/URLs, layout) and persists locally; restored cells come back
+**parked**, just like Load Session. Re-using a name overwrites that workspace.
+
 ---
 
 ## Keyboard shortcuts

@@ -87,6 +87,10 @@ export const IPC = {
   SESSION_SAVE: 'session:save',
   SESSION_LOAD: 'session:load',
 
+  // Named in-app workspaces (M18): snapshot current state / restore from data
+  WORKSPACE_SNAPSHOT: 'workspace:snapshot',
+  WORKSPACE_RESTORE: 'workspace:restore',
+
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',
   CELL_STATS_UPDATE: 'cell-stats:update',

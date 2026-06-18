@@ -52,6 +52,7 @@ import type {
     ParkedRemountArgs,
     ParkedDestroyArgs,
     SessionFile,
+    WorkspaceRestoreArgs,
     CellState,
     StatsPayload,
     CellStat,
@@ -701,6 +702,74 @@ function startStatsPolling(): void {
 
 // ── Save / Load ───────────────────────────────────────────────────────────
 
+// Serialize the current grid + cells into a SessionFile. Shared by file-based
+// Save (saveSession) and the in-app named workspaces (M18).
+function buildSessionFile(): SessionFile {
+    const cells: SessionFile['cells'] = [
+        ...Array.from(activeCells.values()).map((c) => ({
+            id: `cell-${c.slotIndex}`,
+            slotIndex: c.slotIndex,
+            state: 'live' as CellState,
+            partition: c.partition,
+            persistent: c.persistent,
+            proxy: c.proxy,
+            url: c.view.webContents.getURL() || undefined,
+        })),
+        ...Array.from(parkedCells.values()).map((p) => ({
+            id: `cell-${p.originalSlotIndex}`,
+            slotIndex: p.originalSlotIndex,
+            state: 'parked' as CellState,
+            partition: p.partition,
+            persistent: p.persistent,
+            proxy: p.proxy,
+            url: p.lastUrl,
+        })),
+    ];
+    return {
+        version: 1,
+        layout: {columnWeights, rowWeights, gap},
+        mobileEmulation: emulationMode === 'mobile',
+        cells,
+    };
+}
+
+// Restore a SessionFile: all cells come back parked / dormant — never
+// auto-navigated (§8). Returns false on an unsupported version.
+function restoreSessionFile(file: SessionFile): boolean {
+    if (file.version !== 1) return false;
+
+    destroyAllActive();
+    parkedCells.clear();
+    sessionCredentials.clear();
+
+    gridCols = file.layout.columnWeights.length;
+    gridRows = file.layout.rowWeights.length;
+    columnWeights = file.layout.columnWeights;
+    rowWeights = file.layout.rowWeights;
+    emulationMode = file.mobileEmulation ? 'mobile' : 'off';
+
+    for (const c of file.cells) {
+        if (c.state === 'empty') continue;
+        parkedCells.set(c.partition, {
+            partition: c.partition,
+            persistent: c.persistent,
+            originalSlotIndex: c.slotIndex,
+            lastUrl: c.url,
+            proxy: c.proxy,
+        });
+        if (c.proxy?.username && c.proxy?.password) {
+            sessionCredentials.set(c.partition, {
+                username: c.proxy.username,
+                password: c.proxy.password,
+            });
+        }
+    }
+
+    pushGridState();
+    pushParkedTray();
+    return true;
+}
+
 async function saveSession(): Promise<void> {
     if (!mainWindow) return;
 
@@ -727,35 +796,7 @@ async function saveSession(): Promise<void> {
     });
     if (!filePath) return;
 
-    const cells: SessionFile['cells'] = [
-        ...Array.from(activeCells.values()).map((c) => ({
-            id: `cell-${c.slotIndex}`,
-            slotIndex: c.slotIndex,
-            state: 'live' as CellState,
-            partition: c.partition,
-            persistent: c.persistent,
-            proxy: c.proxy,
-            url: c.view.webContents.getURL() || undefined,
-        })),
-        ...Array.from(parkedCells.values()).map((p) => ({
-            id: `cell-${p.originalSlotIndex}`,
-            slotIndex: p.originalSlotIndex,
-            state: 'parked' as CellState,
-            partition: p.partition,
-            persistent: p.persistent,
-            proxy: p.proxy,
-            url: p.lastUrl,
-        })),
-    ];
-
-    const file: SessionFile = {
-        version: 1,
-        layout: {columnWeights, rowWeights, gap},
-        mobileEmulation: emulationMode === 'mobile',
-        cells,
-    };
-
-    await writeFile(filePath, JSON.stringify(file, null, 2), 'utf-8');
+    await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
 }
 
 async function loadSession(): Promise<void> {
@@ -771,45 +812,9 @@ async function loadSession(): Promise<void> {
 
     const raw = await readFile(filePaths[0], 'utf-8');
     const file = JSON.parse(raw) as SessionFile;
-
-    if (file.version !== 1) {
+    if (!restoreSessionFile(file)) {
         dialog.showErrorBox('Load failed', 'Unsupported session file version.');
-        return;
     }
-
-    // Destroy all current cells
-    destroyAllActive();
-    parkedCells.clear();
-    sessionCredentials.clear();
-
-    // Restore grid layout
-    gridCols = file.layout.columnWeights.length;
-    gridRows = file.layout.rowWeights.length;
-    columnWeights = file.layout.columnWeights;
-    rowWeights = file.layout.rowWeights;
-    emulationMode = file.mobileEmulation ? 'mobile' : 'off';
-
-    // All saved cells come back as parked / dormant — never auto-navigated (§8)
-    for (const c of file.cells) {
-        if (c.state === 'empty') continue;
-        parkedCells.set(c.partition, {
-            partition: c.partition,
-            persistent: c.persistent,
-            originalSlotIndex: c.slotIndex,
-            lastUrl: c.url,
-            proxy: c.proxy,
-        });
-        // Restore proxy credentials if available
-        if (c.proxy?.username && c.proxy?.password) {
-            sessionCredentials.set(c.partition, {
-                username: c.proxy.username,
-                password: c.proxy.password,
-            });
-        }
-    }
-
-    pushGridState();
-    pushParkedTray();
 }
 
 // ── Window ────────────────────────────────────────────────────────────────
@@ -1578,6 +1583,13 @@ ipcMain.handle(IPC.SESSION_SAVE, async (): Promise<void> => {
 ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => {
     await loadSession();
 });
+
+// M18: named workspaces — snapshot current state to data / restore from data.
+ipcMain.handle(IPC.WORKSPACE_SNAPSHOT, (): SessionFile => buildSessionFile());
+ipcMain.handle(
+    IPC.WORKSPACE_RESTORE,
+    (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
+);
 
 ipcMain.handle(
     IPC.SET_EMULATION_MODE,

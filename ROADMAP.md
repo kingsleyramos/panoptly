@@ -92,9 +92,12 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   a clear on/off + leader model; off by default. **Advanced layer:** typing sync,
   **subset/group targeting**, and **mirrored navigation** (type a URL once, all
   follow). _"Why people switch."_
-- **M18 — Named workspaces (one-click).** Save the whole arrangement (grid,
-  per-cell proxy/URL/overrides, layout) under a name; reopen in one click. The
-  lightweight, in-app sibling of file Save/Load (M2) and full profiles (M29).
+- **M18 — Named workspaces (one-click). ✅ Shipped.** **File → Workspaces** saves
+  the current arrangement under a name and reopens it in one click (no file
+  dialog). Main `buildSessionFile`/`restoreSessionFile` were extracted from
+  Save/Load and reused via IPC `WORKSPACE_SNAPSHOT`/`WORKSPACE_RESTORE`; the named
+  list persists in localStorage (`lib/workspaces.ts`, unit-tested). Restored cells
+  come back parked, matching Load Session. _Closes core #8._
 - **M19 — Auto-restore on startup.** Reopen the last workspace on launch — build
   right after M18, same machinery.
 

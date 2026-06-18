@@ -55,6 +55,8 @@ const mockPanoptly = {
   session: {
     save: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue(undefined),
+    snapshot: vi.fn().mockResolvedValue({ version: 1, layout: { columnWeights: [1], rowWeights: [1], gap: 4 }, mobileEmulation: false, cells: [] }),
+    restore: vi.fn().mockResolvedValue(true),
   },
 
   settings: {

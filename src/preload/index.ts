@@ -15,6 +15,7 @@ import type {
   SetThrottleArgs, ThrottleStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
+  SessionFile, WorkspaceRestoreArgs,
 } from '../shared/types'
 
 const api = {
@@ -113,6 +114,10 @@ const api = {
   session: {
     save: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_SAVE),
     load: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_LOAD),
+    // Named in-app workspaces (M18)
+    snapshot: (): Promise<SessionFile> => ipcRenderer.invoke(IPC.WORKSPACE_SNAPSHOT),
+    restore: (file: SessionFile): Promise<boolean> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_RESTORE, { file } as WorkspaceRestoreArgs),
   },
 
   parked: {
