@@ -81,6 +81,8 @@ export interface AppShellProps {
   columnToggles: { id: string; label: string; visible: boolean }[]
   onToggleColumn: (id: string) => void
   onResetTableColumns: () => void
+  throttleInactive: boolean
+  onToggleThrottle: () => void
   emulationMode: EmulationMode
   onSetEmulationMode: (mode: EmulationMode) => void
   viewportWidth: number
@@ -418,6 +420,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     columnToggles,
     onToggleColumn,
     onResetTableColumns,
+    throttleInactive,
+    onToggleThrottle,
     emulationMode,
     onSetEmulationMode,
     viewportWidth,
@@ -530,6 +534,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <MenuList>
               <MenuItem icon={showProxyLabels ? <Checkmark16Regular /> : undefined} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem icon={chromeVisible ? <Checkmark16Regular /> : undefined} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              <MenuItem icon={throttleInactive ? <Checkmark16Regular /> : undefined} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {

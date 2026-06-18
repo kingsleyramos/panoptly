@@ -112,6 +112,10 @@ export const IPC = {
 
   // Per-cell override (viewport / zoom) on top of the global emulation defaults
   SET_CELL_OVERRIDE: 'cell:set-override',
+
+  // Resource throttling of inactive cells (renderer -> main / main -> renderer)
+  SET_THROTTLE_INACTIVE: 'throttle:set',
+  THROTTLE_STATE: 'throttle:state',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

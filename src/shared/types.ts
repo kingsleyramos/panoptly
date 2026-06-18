@@ -197,3 +197,7 @@ export interface CellOverridePatch {
   viewportWidth?: number | null
   zoomFactor?: number
 }
+
+/** Resource throttling of inactive cells (M15). */
+export interface SetThrottleArgs { enabled: boolean }
+export interface ThrottleStatePayload { enabled: boolean }

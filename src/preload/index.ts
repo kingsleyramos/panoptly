@@ -12,6 +12,7 @@ import type {
   SetViewportWidthArgs, ViewportStatePayload,
   SetLocationArgs, LocationStatePayload,
   ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
+  SetThrottleArgs, ThrottleStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -105,6 +106,8 @@ const api = {
       ipcRenderer.invoke(IPC.SET_VIEWPORT_WIDTH, { width } as SetViewportWidthArgs),
     setLocation: (locationId: string | null): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_LOCATION, { locationId } as SetLocationArgs),
+    setThrottleInactive: (enabled: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_THROTTLE_INACTIVE, { enabled } as SetThrottleArgs),
   },
 
   session: {
@@ -159,6 +162,10 @@ const api = {
     locationState: (cb: (d: LocationStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: LocationStatePayload): void => cb(d)
       ipcRenderer.on(IPC.LOCATION_STATE, l); return () => ipcRenderer.removeListener(IPC.LOCATION_STATE, l)
+    },
+    throttleState: (cb: (d: ThrottleStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: ThrottleStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.THROTTLE_STATE, l); return () => ipcRenderer.removeListener(IPC.THROTTLE_STATE, l)
     },
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)

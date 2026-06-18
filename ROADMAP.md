@@ -73,11 +73,11 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   core #9 (per-cell viewport). _Follow-ups:_ per-cell **location/locale**,
   **free-form label**, **touch/DPR**, and **persistence** across restart (overrides
   are session-scoped for now). **Land the M26 toolbar consolidation with these.**
-- **M15 — Resource throttling of inactive cells.** _(Non-negotiable at scale.)_
-  Beyond park-on-shrink: opt-in throttle of unfocused/offscreen cells —
-  `setBackgroundThrottling(true)`, pause media, lower frame rate, or
-  park-and-restore on demand. Surface the RAM/CPU pressure we already sample + a
-  "suspend inactive" toggle.
+- **M15 — Resource throttling of inactive cells. ✅ Shipped.** **View → Throttle
+  inactive cells** (off by default, persisted) caps the frame rate (`setFrameRate`
+  8 fps) and `setBackgroundThrottling(true)` on every cell except the active
+  (hovered/soloed) one, which stays 60 fps — re-applied on hover/solo/launch.
+  _Follow-up:_ full suspend (park-and-restore) of long-idle cells.
 - **M16 — Proxy schemes (SOCKS5 / HTTPS) + DNS-leak hardening.** Support
   `socks5://` / `https://` / `http://` prefixes → `setProxy({ proxyRules })` with
   auth; scheme-aware `proxyParser` + tests. Verify DNS rides the proxy (esp.

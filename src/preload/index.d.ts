@@ -14,6 +14,7 @@ import type {
   LocationStatePayload,
   ProxyTestResult,
   CellOverridePatch,
+  ThrottleStatePayload,
   ExportResultsArgs,
   CellsLaunchBatchArgs,
   AppSettings,
@@ -70,6 +71,7 @@ export interface PanoptlyAPI {
     setEmulationMode: (mode: EmulationMode) => Promise<void>
     setViewportWidth: (width: number) => Promise<void>
     setLocation: (locationId: string | null) => Promise<void>
+    setThrottleInactive: (enabled: boolean) => Promise<void>
   }
   session: {
     save: () => Promise<void>
@@ -90,6 +92,7 @@ export interface PanoptlyAPI {
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     locationState: (cb: (d: LocationStatePayload) => void) => () => void
+    throttleState: (cb: (d: ThrottleStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void
