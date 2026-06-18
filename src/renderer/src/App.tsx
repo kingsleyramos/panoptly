@@ -1,13 +1,12 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
 import {Toaster, toast} from 'sonner';
-import {VolumeX, X as WindowClose, Plus} from 'lucide-react';
+import {X as WindowClose} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {TooltipProvider} from '@/components/ui/tooltip';
 import {computeLayout} from '../../shared/layout';
 import {
     CHROME_HEIGHT,
-    CELL_CHROME_HEIGHT,
     CONFIG_PANEL_HEIGHT,
     DEFAULT_GRID_GAP,
     GRID_DRAG_HANDLE_HEIGHT,
@@ -15,9 +14,8 @@ import {
     GRID_TOP_PAD,
     DEFAULT_IP_ECHO_URL,
 } from '../../shared/constants';
-import {cn} from '@/lib/utils';
 import {useCellOverlay} from './hooks/useCellOverlay';
-import CellChrome from './CellChrome';
+import {CellTile} from './cells/CellTile';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
 import {AppShell} from './shell/AppShell';
@@ -498,10 +496,9 @@ export default function App(): JSX.Element {
                         const isLive = info?.state === 'live';
                         const isHovered = hoveredSlot === i;
                         return (
-                            <div
+                            <CellTile
                                 key={i}
-                                onMouseEnter={() => setHoveredSlot(i)}
-                                onMouseLeave={() => setHoveredSlot(null)}
+                                index={i}
                                 style={{
                                     position: 'absolute',
                                     left: rect.x + GRID_OUTER_PAD,
@@ -509,57 +506,19 @@ export default function App(): JSX.Element {
                                     width: rect.width,
                                     height: rect.height,
                                 }}
-                                className={cn(
-                                    'flex flex-col box-border relative overflow-hidden rounded-md border border-border',
-                                    isLive ? 'bg-background' : 'bg-card',
-                                    isHovered
-                                        ? 'ring-2 ring-amber-400 ring-offset-0 shadow-[0_0_24px_-2px_rgb(251_191_36_/_0.3)] z-[2]'
-                                        : 'z-[1]',
-                                )}
-                            >
-                                {/* Muted badge + proxy label — live cells only */}
-                                {isLive && (info?.muted || info?.label) && (
-                                    <div className='absolute top-1.5 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]'>
-                                        {info?.muted && (
-                                            <VolumeX className='h-2.5 w-2.5 text-amber-400/50' />
-                                        )}
-                                        {info?.label && (
-                                            <span className='text-[9px] text-amber-400/60 leading-none truncate italic'>
-                                                {info.label}
-                                            </span>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* CellChrome bar — live + chrome visible */}
-                                {isLive && chromeVisible && (
-                                    <CellChrome
-                                        slotIndex={i}
-                                        navState={navStates.get(i)}
-                                        proxyVerified={proxyVerified.get(i)}
-                                        muted={info?.muted ?? false}
-                                        hasProxy={!!info?.proxy?.raw}
-                                    />
-                                )}
-
-                                {/* Empty cell — full-height clickable launch area */}
-                                {!isLive && (
-                                    <div
-                                        className='flex-1 flex flex-col items-center justify-center gap-3 cursor-pointer select-none'
-                                        onClick={() => launchSlot(i)}
-                                    >
-                                        <div className='w-9 h-9 rounded-lg border border-dashed border-amber-500/30 flex items-center justify-center'>
-                                            <Plus className='h-4 w-4 text-amber-500/50' />
-                                        </div>
-                                        {i === 0 && occupiedSlots.size === 0 && (
-                                            <p className='text-[10px] text-muted-foreground/40 text-center leading-relaxed'>
-                                                Open Config to add proxies,<br />
-                                                or click to quick-launch
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
+                                isLive={isLive}
+                                isHovered={isHovered}
+                                chromeVisible={chromeVisible}
+                                muted={info?.muted ?? false}
+                                label={info?.label}
+                                hasProxy={!!info?.proxy?.raw}
+                                navState={navStates.get(i)}
+                                proxyVerified={proxyVerified.get(i)}
+                                showHint={i === 0 && occupiedSlots.size === 0}
+                                onHoverEnter={() => setHoveredSlot(i)}
+                                onHoverLeave={() => setHoveredSlot(null)}
+                                onLaunch={() => launchSlot(i)}
+                            />
                         );
                     })}
                 </div>

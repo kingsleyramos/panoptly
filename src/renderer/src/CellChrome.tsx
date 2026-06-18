@@ -1,14 +1,29 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import * as React from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
-  ChevronLeft, ChevronRight, RotateCcw, X,
-  Wifi, ShieldOff, Volume2, VolumeX,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+  makeStyles,
+  mergeClasses,
+  tokens,
+  Button,
+  Input,
+  Tooltip,
+  Menu,
+  MenuTrigger,
+  MenuPopover,
+  MenuList,
+  MenuItem,
+  MenuDivider,
+} from '@fluentui/react-components'
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+  ChevronLeft16Regular,
+  ChevronRight16Regular,
+  ArrowClockwise16Regular,
+  Dismiss16Regular,
+  Wifi1Regular,
+  ShieldProhibitedRegular,
+  Speaker216Regular,
+  SpeakerMute16Regular,
+} from '@fluentui/react-icons'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
@@ -22,7 +37,61 @@ interface Props {
   hasProxy?: boolean
 }
 
+const useStyles = makeStyles({
+  chrome: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '2px',
+    paddingLeft: '4px',
+    paddingRight: '4px',
+    flexShrink: 0,
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  chromeDead: {
+    backgroundColor: tokens.colorStatusDangerBackground1,
+    borderBottomColor: tokens.colorStatusDangerBorder1,
+  },
+  chromeMuted: {
+    backgroundColor: tokens.colorNeutralBackground3Hover,
+  },
+  urlInput: { flex: 1, minWidth: 0 },
+  none: {
+    color: tokens.colorNeutralForeground4,
+    paddingLeft: '4px',
+    paddingRight: '4px',
+    flexShrink: 0,
+    userSelect: 'none',
+    fontSize: tokens.fontSizeBase200,
+  },
+  ipBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    flexShrink: 0,
+    border: 'none',
+    background: 'transparent',
+    borderRadius: tokens.borderRadiusSmall,
+    paddingLeft: '4px',
+    paddingRight: '4px',
+    height: '22px',
+    maxWidth: '110px',
+    fontSize: tokens.fontSizeBase200,
+    cursor: 'pointer',
+    outlineStyle: 'none',
+  },
+  ipText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  ipOk: {
+    color: tokens.colorStatusSuccessForeground1,
+    ':hover': { backgroundColor: tokens.colorStatusSuccessBackground1 },
+  },
+  ipDead: { color: tokens.colorStatusDangerForeground1, cursor: 'default' },
+  ipPending: { color: tokens.colorNeutralForeground3, cursor: 'default' },
+  mutedBtn: { color: tokens.colorBrandForeground1 },
+})
+
 export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false }: Props): JSX.Element {
+  const styles = useStyles()
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
   const [reloadOpen, setReloadOpen] = useState(false)
@@ -62,120 +131,116 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
   return (
     <div
       style={{ height: CELL_CHROME_HEIGHT }}
-      className={cn(
-        'flex items-center gap-1 px-1.5 shrink-0 border-b',
-        isDead ? 'bg-destructive/8 border-destructive/20' : muted ? 'bg-amber-500/5 border-border/60' : 'bg-card/80 border-border/60',
+      className={mergeClasses(
+        styles.chrome,
+        isDead && styles.chromeDead,
+        !isDead && muted && styles.chromeMuted,
       )}
     >
-      {/* Back */}
-      <Button
-        variant="ghost" size="iconXs"
-        title="Back"
-        disabled={!navState?.canGoBack}
-        onClick={() => window.panoptly.cell.navigateBack(slotIndex)}
-      >
-        <ChevronLeft className="h-3 w-3" />
-      </Button>
+      <Tooltip content="Back" relationship="label">
+        <Button appearance="subtle" size="small" icon={<ChevronLeft16Regular />}
+          disabled={!navState?.canGoBack}
+          onClick={() => window.panoptly.cell.navigateBack(slotIndex)} />
+      </Tooltip>
 
-      {/* Forward */}
-      <Button
-        variant="ghost" size="iconXs"
-        title="Forward"
-        disabled={!navState?.canGoForward}
-        onClick={() => window.panoptly.cell.navigateForward(slotIndex)}
-      >
-        <ChevronRight className="h-3 w-3" />
-      </Button>
+      <Tooltip content="Forward" relationship="label">
+        <Button appearance="subtle" size="small" icon={<ChevronRight16Regular />}
+          disabled={!navState?.canGoForward}
+          onClick={() => window.panoptly.cell.navigateForward(slotIndex)} />
+      </Tooltip>
 
-      {/* Reload / Stop / Relaunch — left click = default action, right click = all options */}
-      <DropdownMenu open={reloadOpen} onOpenChange={handleReloadOpenChange}>
-        <DropdownMenuTrigger asChild>
+      {/* Reload / Stop — left click = default action, right-click = all options */}
+      <Menu open={reloadOpen} onOpenChange={(_e, d) => handleReloadOpenChange(d.open)}>
+        <MenuTrigger disableButtonEnhancement>
           <Button
-            variant="ghost" size="iconXs"
+            appearance="subtle"
+            size="small"
             title={navState?.isLoading ? 'Stop (right-click for more)' : 'Reload (right-click for more)'}
+            icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
             onPointerDown={(e) => { if (e.button === 0) e.preventDefault() }}
             onClick={() => reload('normal')}
             onContextMenu={(e) => { e.preventDefault(); handleReloadOpenChange(true) }}
-          >
-            {navState?.isLoading ? <X className="h-3 w-3" /> : <RotateCcw className="h-3 w-3" />}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">
-          <DropdownMenuItem onClick={() => reload('normal')}>Reload</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
-            Relaunch — fresh session
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
-            Relaunch — reuse session
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          />
+        </MenuTrigger>
+        <MenuPopover>
+          <MenuList>
+            <MenuItem onClick={() => reload('normal')}>Reload</MenuItem>
+            <MenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</MenuItem>
+            <MenuDivider />
+            <MenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</MenuItem>
+            <MenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</MenuItem>
+            <MenuDivider />
+            <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
+              Relaunch — fresh session
+            </MenuItem>
+            <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
+              Relaunch — reuse session
+            </MenuItem>
+          </MenuList>
+        </MenuPopover>
+      </Menu>
 
       {/* URL bar */}
       <Input
+        className={styles.urlInput}
+        size="small"
+        appearance="filled-darker"
         value={urlInput}
-        onChange={e => setUrlInput(e.target.value)}
+        placeholder="URL"
+        onChange={(_e, d) => setUrlInput(d.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
-        onKeyDown={e => { if (e.key === 'Enter') commitUrl() }}
-        className="h-6 flex-1 min-w-0 text-[11px] px-2.5 bg-input/70 border-border/60 rounded-sm focus-visible:ring-0 focus-visible:border-primary/70"
-        placeholder="URL"
+        onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
+        input={{ style: { fontFamily: tokens.fontFamilyMonospace, fontSize: '11px' } }}
       />
 
-      {/* IP / geo badge — click to copy IP; shows "—" when no proxy configured */}
+      {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}
       {!hasProxy ? (
-        <span className='text-[11px] text-muted-foreground/40 px-1 shrink-0 select-none'>—</span>
+        <span className={styles.none}>—</span>
       ) : (
-        <button
-          title={proxyTitle}
-          onClick={() => {
-            if (!proxyVerified || isDead) return
-            navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
-          }}
-          className={cn(
-            'flex items-center gap-1 shrink-0 rounded-sm px-1 transition-colors',
-            isDead
-              ? 'text-destructive cursor-default'
+        <Tooltip content={proxyTitle} relationship="label">
+          <button
+            className={mergeClasses(
+              styles.ipBtn,
+              isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
+            )}
+            onClick={() => {
+              if (!proxyVerified || isDead) return
+              navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+            }}
+          >
+            {isDead
+              ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
               : proxyVerified
-                ? 'text-[hsl(var(--success))] text-[11px] max-w-[96px] truncate cursor-pointer hover:bg-[hsl(var(--success))]/10'
-                : 'text-muted-foreground text-[11px] cursor-default',
-          )}
-        >
-          {isDead
-            ? <ShieldOff className="h-3 w-3 shrink-0" />
-            : proxyVerified
-              ? <Wifi className="h-2.5 w-2.5 shrink-0" />
-              : null}
-          {!isDead && ipLabel}
-        </button>
+                ? <Wifi1Regular style={{ fontSize: '16px' }} />
+                : null}
+            {!isDead && <span className={styles.ipText}>{ipLabel}</span>}
+          </button>
+        </Tooltip>
       )}
 
       {/* Mute / unmute */}
-      <Button
-        variant="ghost" size="iconXs"
-        title={muted ? 'Unmute this cell' : 'Mute this cell'}
-        aria-label={muted ? 'Unmute this cell' : 'Mute this cell'}
-        className={muted ? 'text-amber-400 hover:text-amber-300' : ''}
-        onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
-      >
-        {muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-      </Button>
+      <Tooltip content={muted ? 'Unmute this cell' : 'Mute this cell'} relationship="label">
+        <Button
+          appearance="subtle"
+          size="small"
+          className={muted ? styles.mutedBtn : undefined}
+          aria-label={muted ? 'Unmute this cell' : 'Mute this cell'}
+          icon={muted ? <SpeakerMute16Regular /> : <Speaker216Regular />}
+          onClick={() => window.panoptly.cell.setMuted(slotIndex, !muted)}
+        />
+      </Tooltip>
 
       {/* Close */}
-      <Button
-        variant="ghost" size="iconXs"
-        title="Close cell"
-        aria-label="Close cell"
-        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        onClick={() => window.panoptly.cell.close(slotIndex)}
-      >
-        <X className="h-3 w-3" />
-      </Button>
+      <Tooltip content="Close cell" relationship="label">
+        <Button
+          appearance="subtle"
+          size="small"
+          aria-label="Close cell"
+          icon={<Dismiss16Regular />}
+          onClick={() => window.panoptly.cell.close(slotIndex)}
+        />
+      </Tooltip>
     </div>
   )
 }
