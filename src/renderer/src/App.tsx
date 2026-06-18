@@ -700,6 +700,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                     window.panoptly.cell.close(slotIndex)
                                 }
                                 showProxyLabels={showProxyLabels}
+                                soloedSlot={soloedSlot}
                                 launchConcurrency={appSettings.launchConcurrency}
                                 launchDelayMs={appSettings.launchDelayMs}
                                 onRegisterExport={registerExport}

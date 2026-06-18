@@ -58,11 +58,12 @@ runtime verification of the current stack.
   free-form per-cell label.
 
 ### Larger milestones
-- **Locale + timezone** overrides per cell.
-- **Saved proxy pool + file import** (reusable named proxy sets).
-- **Profiles + scheduling + helpers** (saved launch profiles, scheduled runs).
-- **Observability** (richer stats, history, export) — parent of the per-cell
-  stats columns above.
+- **M8 — Locale + timezone** overrides per cell.
+- **M9 — Saved proxy pool + file import** (reusable named proxy sets).
+- **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
+  runs, helper automations).
+- **M11 — Observability** (richer stats, history, export) — parent of the
+  per-cell live-stats columns listed under "Table / observability" above.
 
 ### Docs
 - Deep settings explanations in the User Guide / HelpDialog (tooltips are the

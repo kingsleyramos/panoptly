@@ -29,8 +29,10 @@ import {
   SpeakerMute16Regular,
   Add16Regular,
   Options16Regular,
+  MoreHorizontal16Regular,
 } from '@fluentui/react-icons'
 import { useCellOverlay } from '../hooks/useCellOverlay'
+import { CellActionItems } from '../cells/CellActionItems'
 import { getTableColumns, setTableColumns } from '../lib/uiState'
 import { getProxyErrorLabel, getProxyErrorMessage } from '../lib/proxyErrorMessages'
 import type {
@@ -80,6 +82,8 @@ interface ProxyTableProps {
   urlEditing: Map<number, string>
   setUrlEditing: React.Dispatch<React.SetStateAction<Map<number, string>>>
   onCloseCell: (i: number) => void
+  /** Slot currently expanded to fill the grid (for the row "expand/exit" item). */
+  soloedSlot: number | null
 }
 
 type ColId = 'num' | 'proxy' | 'ipGeo' | 'proxyStatus' | 'url' | 'browser' | 'actions'
@@ -92,7 +96,7 @@ const COLUMNS: { id: ColId; label: string; width: number; optional: boolean; sor
   { id: 'proxyStatus', label: 'Proxy Status', width: 120, optional: true, sort: 'proxyStatus' },
   { id: 'url', label: 'URL', width: 300, optional: true, sort: 'url' },
   { id: 'browser', label: 'Browser', width: 88, optional: true, sort: 'browserStatus' },
-  { id: 'actions', label: 'Actions', width: 140, optional: false },
+  { id: 'actions', label: 'Actions', width: 172, optional: false },
 ]
 
 /** Browser-status dot color, mapped to Fluent status tokens. */
@@ -212,6 +216,40 @@ function ReloadAction({ slotIndex, isLoading, navUrl, rawProxy }: {
   )
 }
 
+/** Per-row "more actions" overflow — same items as the in-cell chrome menu. */
+function RowActionsMenu({ slotIndex, rawProxy, verification, navUrl, soloed }: {
+  slotIndex: number
+  rawProxy: string
+  verification?: CellProxyVerifiedPayload
+  navUrl: string
+  soloed: boolean
+}): JSX.Element {
+  const [open, setOpen] = React.useState(false)
+  const overlay = useCellOverlay()
+  const change = (o: boolean): void => { setOpen(o); overlay(o) }
+  return (
+    <Menu open={open} onOpenChange={(_e, d) => change(d.open)}>
+      <MenuTrigger disableButtonEnhancement>
+        <Tooltip content="More actions" relationship="label">
+          <Button appearance="subtle" size="small" aria-label="More actions" icon={<MoreHorizontal16Regular />} />
+        </Tooltip>
+      </MenuTrigger>
+      <MenuPopover>
+        <MenuList>
+          <CellActionItems
+            slotIndex={slotIndex}
+            proxyRaw={rawProxy}
+            proxyVerified={verification}
+            navUrl={navUrl}
+            soloed={soloed}
+            includeClose={false}
+          />
+        </MenuList>
+      </MenuPopover>
+    </Menu>
+  )
+}
+
 const sortDirOf = (active: boolean, dir: SortDir): 'ascending' | 'descending' | undefined =>
   active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined
 
@@ -230,7 +268,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   const {
     rows, totalSlots, sortCol, sortDir, onSort, hoveredSlot, onHoverSlot, showProxyLabels,
     setLabelValues, setProxyValues, setUrlValues, scheduleVerify, commitProxy, commitUrl,
-    urlEditing, setUrlEditing, onCloseCell,
+    urlEditing, setUrlEditing, onCloseCell, soloedSlot,
   } = props
 
   // ── Column show/hide + resize (persisted) ──────────────────────────────
@@ -277,14 +315,16 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     setTableColumns(prefsRef.current) // persist final widths
   }
 
-  // Double-click the handle → size the column to its widest content. Inputs are
-  // measured by their value/placeholder text (their box is fluid); plain text
-  // cells are measured by rendered overflow width.
+  // Double-click the handle → size the column to its widest content, so it can
+  // shrink as well as grow. We measure the *text* with a canvas (using each
+  // element's own font) rather than scrollWidth — scrollWidth is clamped to the
+  // current column width under `table-layout: fixed`, so it could only ever grow.
   const autoFitColumn = (id: ColId): void => {
     const root = scrollRef.current
     if (!root) return
     const colIdx = visibleCols.findIndex((c) => c.id === id)
     if (colIdx < 0) return
+    const def = COLUMNS.find((c) => c.id === id)
     const measure = (cell: HTMLElement): number => {
       const inputs = cell.querySelectorAll('input')
       if (inputs.length > 0) {
@@ -296,16 +336,19 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         })
         return w + 28 // input padding + border
       }
-      return cell.scrollWidth
+      const text = (cell.textContent ?? '').trim()
+      if (!text) return 0
+      const fontEl = (cell.querySelector('*') as HTMLElement | null) ?? cell
+      return textWidth(text, getComputedStyle(fontEl).font) + 24 // cell padding
     }
-    let max = 0
+    // Header label width (+ room for the sort arrow and resize handle).
     const head = root.querySelector('thead tr')?.children[colIdx] as HTMLElement | undefined
-    if (head) max = head.scrollWidth
+    let max = def ? textWidth(def.label, getComputedStyle(head ?? root).font) + 44 : 0
     root.querySelectorAll('tbody tr').forEach((tr) => {
       const cell = tr.children[colIdx] as HTMLElement | undefined
       if (cell) max = Math.max(max, measure(cell))
     })
-    const width = Math.min(600, Math.max(48, Math.ceil(max) + 16))
+    const width = Math.min(600, Math.max(48, Math.ceil(max)))
     commitPrefs({ ...prefs, widths: { ...prefs.widths, [id]: width } })
   }
 
@@ -497,6 +540,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             icon={muted ? <SpeakerMute16Regular /> : <Speaker216Regular />}
                             onClick={() => window.panoptly.cell.setMuted(i, !muted)} />
                         </Tooltip>
+                        <RowActionsMenu slotIndex={i} rawProxy={rawProxy} verification={v} navUrl={displayUrl} soloed={soloedSlot === i} />
                         <Tooltip content="Close cell" relationship="label">
                           <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} onClick={() => onCloseCell(i)} />
                         </Tooltip>
