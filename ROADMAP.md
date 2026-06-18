@@ -31,6 +31,35 @@ M15–M20 under "Next up" — most collapse into **per-cell overrides (M15)**, p
 the two flagged-critical builds: **synchronized interaction (M16)** and
 **resource throttling (M17)**. Screenshots (#11) are parked.
 
+## Advanced / phase-2 feature set
+
+The differentiator / polish set, mapped to status. Several are already done; the
+genuinely new ones are tracked under "Differentiators" in the backlog.
+
+| Feature | Status |
+| ------- | ------ |
+| Sync interaction (advanced): typing + subset/group targeting | ⏳ **M16+** — typing is in M16; **subset/group targeting** is an advanced layer on it |
+| Mirrored navigation (type a URL once, all follow) | ◐ **Partial** — "open URL in all cells" ✅; live per-keystroke mirror = M16 |
+| Device emulation: touch + device-pixel-ratio | ◐ **Partial** — mobile mode enables touch; **DPR + explicit touch toggle** → M15 |
+| Visual diff across windows | ❌ **New** — backlog (pairs with screenshots, on hold) |
+| Console / network error surfacing | ◐ **Partial** — load failures → `dead` ✅; **JS console + failed-request** surfacing → M11 |
+| Fingerprint controls (UA/timezone/locale matched to proxy region) | ◐ **Partial** — UA ✅, locale ✅ (M8); timezone = M8 follow-up; **auto-match to proxy region** = new |
+| WebRTC / DNS leak protection | ✅ **Mostly** — WebRTC block ✅ (M4); **DNS leak** hardening to verify/add |
+| One-click clear (cookies/cache per cell or grid) | ✅ **Have** — reload "hard-clear-cookies" / "clear-all", per cell + all |
+| Proxy manager + **pre-launch** health testing | ◐ **Partial** — store/label ✅ (M9); verify is **post-launch** today → pre-launch test = new |
+| Network throttling (slow / 3G per window) | ❌ **New** — backlog (CDP `emulateNetworkConditions`, debugger constraint) |
+| Templates + export/import config | ⏳ **Planned** — export/import à la carte (backlog) + named workspaces (M19) |
+| Auto-restore on startup | ❌ **New** — backlog (pairs with M19) |
+| Multi-monitor | ⏳ **Planned** — M13 |
+| Per-window zoom | ◐ **Partial** — global zoom ✅; **per-cell zoom** → M15 |
+| Audio mute | ✅ **Have** — per-cell + mute all |
+| Resource indicators | ✅ **Have** — global CPU/RAM + per-cell RAM/CPU columns |
+| Persistent profiles (save logins across sessions) | ✅ **Mostly** — persistent `persist:` partitions keep logins (Reuse session); **named** profiles = M10 |
+
+**Reads as:** 5 already done, 6 partial (extend M8/M11/M15/M16), 4 genuinely new
+(visual diff, network throttling, pre-launch proxy testing, auto-restore) — all
+captured under "Differentiators" below.
+
 ## Shipped
 
 - **M1 — Persistence & settings.** Settings store (`settings.json`), window-state
@@ -90,11 +119,17 @@ M17; M15 is the foundation that closes the most "partial" rows at once.
   (free-form per-cell label). Folds in the old M8/M12 per-cell follow-ups and the
   M6 free-form-label item. Per-slot state in main + persisted; the emulation/geo
   resolvers already read per-cell bounds, so this extends them to per-cell config.
+  Also absorbs **per-cell zoom** (`wc.setZoomFactor`) and the **touch / DPR**
+  device-emulation toggles (`screenScaleFactor`, mobile `screenPosition` enables
+  touch) — same per-cell config surface.
 - **M16 — Synchronized interaction (the hero).** A toggle that broadcasts one
   "leader" cell's interactions to every cell — scroll, clicks, focus, typing —
   replicated with the same target/coordinates/keystrokes. Needs an input-capture
   + replay channel per `WebContents` (`sendInputEvent` / DOM event mirroring) and
   a clear on/off + leader-cell model. Off by default. _"Why people switch."_
+  **Advanced layer (M16+):** typing sync, **subset/group targeting** (mirror to a
+  chosen group of cells, not all), and **mirrored navigation** (type a URL once in
+  the leader, every cell follows).
 - **M17 — Resource management: throttle/suspend inactive cells (non-negotiable).**
   Today cells only suspend when **parked** (grid shrink). Add opt-in throttling of
   cells that aren't focused/visible: `wc.setBackgroundThrottling(true)`, pause
@@ -151,6 +186,36 @@ M17; M15 is the foundation that closes the most "partial" rows at once.
 
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell.
   (Free-form per-cell label → folded into **M15**; mirror input → **M16**.)
+
+### Differentiators (advanced / phase 2)
+
+New items surfaced from the phase-2 wishlist that aren't yet tracked elsewhere:
+
+- **Pre-launch proxy health testing.** Today verification runs _after_ a cell
+  launches (fetches the IP-echo URL through the live session). Add a
+  test-before-launch path: spin a throwaway `session.fromPartition` per proxy,
+  `setProxy`, `session.fetch` the echo URL, report ✓/✗/latency — so the **Proxies
+  ▾** pool manager can vet a list before committing cells. Builds on M9.
+- **Fingerprint auto-match to proxy region.** After a proxy verifies (we already
+  get its exit-IP geo), optionally auto-set that cell's **location + locale +
+  timezone** to match the exit region, so the browser story and the IP story
+  agree without manual picking. Sits on top of M8 + M15.
+- **Network throttling (slow / 3G / offline) per cell.** CDP
+  `Network.emulateNetworkConditions` per cell — shares the one-debugger-client
+  constraint with per-cell network stats + the M8 timezone override, so build the
+  debugger attach/detach manager once and reuse it for all three.
+- **Console / network error surfacing.** Flag JS console errors and failed
+  requests per cell (a small badge + a drill-in list). Part of **M11
+  Observability**; the cheap first slice is `console-message` + `did-fail-load`
+  counts without a full debugger.
+- **Visual diff across cells.** Capture each cell and highlight rendering
+  differences (e.g. against a reference cell). Depends on **screenshot capture**
+  (currently on hold), so it stays parked until that resumes.
+- **Auto-restore on startup.** Reopen the last workspace (grid + per-cell config)
+  on launch — the natural pairing with **M19 named workspaces**.
+- **DNS leak hardening.** Verify DNS resolution rides the proxy (esp. SOCKS5 from
+  M18) and add a guard / indicator if the real resolver could leak. Extends the
+  M4 WebRTC-leak protection.
 
 ### Larger milestones
 
