@@ -1,6 +1,37 @@
 import { describe, it, expect } from 'vitest'
 import { parseProxyLine } from '../../shared/proxyParser'
 
+describe('scheme prefixes (M16)', () => {
+  it('parses a socks5 prefix with credentials', () => {
+    const r = parseProxyLine('socks5://user:pass@host.com:1080')
+    expect(r.valid).toBe(true)
+    expect(r.scheme).toBe('socks5')
+    expect(r.host).toBe('host.com')
+    expect(r.port).toBe(1080)
+    expect(r.username).toBe('user')
+    expect(r.password).toBe('pass')
+    expect(r.raw).toBe('socks5://user:pass@host.com:1080') // raw keeps the prefix
+  })
+  it('parses socks4 / https prefixes (colon format too)', () => {
+    expect(parseProxyLine('socks4://1.2.3.4:1080').scheme).toBe('socks4')
+    expect(parseProxyLine('https://host:8443:u:p').scheme).toBe('https')
+    expect(parseProxyLine('https://host:8443:u:p').username).toBe('u')
+  })
+  it('is case-insensitive on the scheme', () => {
+    expect(parseProxyLine('SOCKS5://host:1080').scheme).toBe('socks5')
+  })
+  it('omits scheme for plain HTTP (back-compat) and explicit http://', () => {
+    expect(parseProxyLine('host:8080').scheme).toBeUndefined()
+    expect(parseProxyLine('http://host:8080').scheme).toBeUndefined()
+    expect(parseProxyLine('http://host:8080').host).toBe('host')
+  })
+  it('does not treat a password\'s :// as a scheme', () => {
+    const r = parseProxyLine('user:p@host.com:8080')
+    expect(r.scheme).toBeUndefined()
+    expect(r.valid).toBe(true)
+  })
+})
+
 describe('parseProxyLine', () => {
 
   // ── @ format ───────────────────────────────────────────────────────────

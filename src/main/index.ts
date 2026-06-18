@@ -84,6 +84,16 @@ const DESKTOP_UA =
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
 
+// M16: build the Chromium proxyRules string, honouring an optional scheme.
+// Plain HTTP keeps the bare `host:port` form; socks5/socks4/https get a prefix
+// (socks5 resolves DNS remotely, which avoids a local DNS leak).
+function proxyRulesFor(p: ProxyConfig): string {
+    const scheme = p.scheme ?? 'http';
+    return scheme === 'http'
+        ? `${p.host}:${p.port}`
+        : `${scheme}://${p.host}:${p.port}`;
+}
+
 // ── State ─────────────────────────────────────────────────────────────────
 
 let gridCols = DEFAULT_COLS;
@@ -219,7 +229,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
         .slice(2, 8)}`;
     const ses = electronSession.fromPartition(partition);
     try {
-        await ses.setProxy({proxyRules: `${proxy.host}:${proxy.port}`});
+        await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
         if (proxy.username && proxy.password)
             sessionCredentials.set(partition, {
                 username: proxy.username,
@@ -1397,7 +1407,7 @@ async function launchOneCell(
 
     const ses = electronSession.fromPartition(partition);
     if (proxy.valid) {
-        await ses.setProxy({proxyRules: `${proxy.host}:${proxy.port}`});
+        await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
         if (proxy.username && proxy.password)
             sessionCredentials.set(partition, {
                 username: proxy.username,
@@ -1717,7 +1727,7 @@ ipcMain.handle(
 
         const ses = electronSession.fromPartition(partition);
         if (proxy.valid) {
-            await ses.setProxy({proxyRules: `${proxy.host}:${proxy.port}`});
+            await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
             if (proxy.username && proxy.password)
                 sessionCredentials.set(partition, {
                     username: proxy.username,

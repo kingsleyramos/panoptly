@@ -78,10 +78,12 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   8 fps) and `setBackgroundThrottling(true)` on every cell except the active
   (hovered/soloed) one, which stays 60 fps — re-applied on hover/solo/launch.
   _Follow-up:_ full suspend (park-and-restore) of long-idle cells.
-- **M16 — Proxy schemes (SOCKS5 / HTTPS) + DNS-leak hardening.** Support
-  `socks5://` / `https://` / `http://` prefixes → `setProxy({ proxyRules })` with
-  auth; scheme-aware `proxyParser` + tests. Verify DNS rides the proxy (esp.
-  SOCKS5) with a leak guard/indicator (extends M4).
+- **M16 — Proxy schemes (SOCKS5 / HTTPS). ✅ Shipped.** Optional
+  `socks5://` / `socks4://` / `https://` / `http://` prefix on a proxy line →
+  scheme-aware `proxyParser` (`ProxyConfig.scheme`, back-compat: absent = HTTP) →
+  `proxyRulesFor()` builds the Chromium `proxyRules` for all 3 setProxy sites
+  (launch, relaunch, M13 test). SOCKS5 resolves DNS remotely (no local DNS leak).
+  5 new parser tests. _Follow-up:_ an explicit DNS-leak indicator.
 
 ## Phase 2 — Differentiators
 

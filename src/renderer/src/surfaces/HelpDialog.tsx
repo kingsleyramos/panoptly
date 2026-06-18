@@ -334,7 +334,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               <pre className={styles.pre}>
                 {`user:pass@host:port      (@ separator)
 host:port:user:pass      (colon separated)
-host:port                (unauthenticated)`}
+host:port                (unauthenticated)
+socks5://user:pass@host:port   (scheme prefix:
+https://host:port               http/https/socks5/socks4)`}
               </pre>
               Invalid lines are flagged per-row and skipped — they never fail the
               whole batch.
