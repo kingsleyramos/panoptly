@@ -7,6 +7,11 @@ import './index.css'
 
 const THEME_STORAGE_KEY = 'panoptly.theme'
 
+// Keep the launch splash up for at least this long so it reads as an intentional
+// brand moment rather than a flash — measured from when it first painted, so a
+// slow bundle load (which already shows the splash) just counts toward it.
+const MIN_SPLASH_MS = 2500
+
 function getInitialTheme(): ThemeMode {
   return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
 }
@@ -25,17 +30,24 @@ function Root(): JSX.Element {
     localStorage.setItem(THEME_STORAGE_KEY, mode)
   }, [mode])
 
-  // Dismiss the static launch splash once the app has mounted and painted.
+  // Dismiss the static launch splash once the app has mounted — but not before
+  // it has been visible for MIN_SPLASH_MS, so a fast load still shows it fully.
   useEffect(() => {
     const splash = document.getElementById('app-splash')
     if (!splash) return
-    const raf = requestAnimationFrame(() => {
+    const start = (window as { __panoSplashStart?: number }).__panoSplashStart ?? Date.now()
+    const remaining = Math.max(0, MIN_SPLASH_MS - (Date.now() - start))
+    let removeTimer = 0
+    const hideTimer = window.setTimeout(() => {
       splash.classList.add('is-hidden')
       const done = (): void => splash.remove()
       splash.addEventListener('transitionend', done, { once: true })
-      window.setTimeout(done, 600) // fallback if transitionend doesn't fire
-    })
-    return () => cancelAnimationFrame(raf)
+      removeTimer = window.setTimeout(done, 600) // fallback if transitionend doesn't fire
+    }, remaining)
+    return () => {
+      window.clearTimeout(hideTimer)
+      window.clearTimeout(removeTimer)
+    }
   }, [])
 
   const toggleTheme = useCallback(() => {

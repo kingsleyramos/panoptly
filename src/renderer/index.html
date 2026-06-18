@@ -4,12 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Panoptly</title>
-    <!-- Match the splash (and body) to the saved theme before first paint. -->
+    <!-- Match the splash (and body) to the saved theme before first paint, and
+         stamp when the splash first appears so the renderer can keep it up for a
+         minimum, comfortable duration. -->
     <script>
       try {
         document.documentElement.dataset.theme =
           localStorage.getItem('panoptly.theme') === 'light' ? 'light' : 'dark'
       } catch (e) {}
+      window.__panoSplashStart = Date.now()
     </script>
     <style>
       /* Inline so the splash paints immediately, before the app bundle loads —
