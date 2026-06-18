@@ -64,6 +64,22 @@ runtime verification of the current stack.
   runs, helper automations).
 - **M11 — Observability** (richer stats, history, export) — parent of the
   per-cell live-stats columns listed under "Table / observability" above.
+- **M12 — Viewport emulation & scaling.** Decouple the *rendered viewport
+  width* from the cell's pixel size, like the DevTools device toolbar. Today
+  emulation only swaps the user-agent (and, for mobile, a fixed device metric);
+  this lets a cell request a chosen viewport and scale the page to fit.
+  - **Default:** request the cell's own width (current behaviour).
+  - **Desktop:** pick a target viewport — standard presets (e.g. 1280/1440/
+    1920) or a **custom width** — and scale the rendered page down to fit the
+    cell, so you see a full desktop layout shrunk into the tile.
+  - **Mobile:** extend the existing device metrics with the same
+    preset/custom + scale model (replacing today's hard-coded 390×844).
+  - Likely **per-cell override** on top of a global default, persisted.
+  - Implementation: `webContents.enableDeviceEmulation` with explicit
+    `screenSize` + `scale` (scale = cellWidth / targetWidth), recomputed on cell
+    resize. Builds directly on the emulation foundation already shipped.
+  - *Recommendation: this is a self-contained milestone (clear scope, depends
+    only on the existing emulation code), not loose backlog — hence M12.*
 
 ### Docs
 - Deep settings explanations in the User Guide / HelpDialog (tooltips are the
