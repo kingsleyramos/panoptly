@@ -13,6 +13,7 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
     DEFAULT_IP_ECHO_URL,
+    DEFAULT_APP_SETTINGS,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
@@ -27,14 +28,11 @@ import type {
     CellProxyVerifiedPayload,
     ParkedCellInfo,
     StatsPayload,
+    AppSettings,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
-
-// Batch launch defaults — will become user-configurable in the settings panel
-const LAUNCH_CONCURRENCY = 5; // max parallel sessions per wave
-const LAUNCH_DELAY_MS = 300; // ms between waves (prevents proxy rate-limit hits)
 
 const useStyles = makeStyles({
     root: {
@@ -129,8 +127,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
-    const [settingsIpEchoUrl, setSettingsIpEchoUrl] =
-        useState(DEFAULT_IP_ECHO_URL);
+    const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
+    useEffect(() => {
+        void window.panoptly.settings.getAll().then(setAppSettings);
+    }, []);
     const overlayPresets = useCellOverlay();
     type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
     const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
@@ -336,11 +336,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         if (toLaunch.length > 0) {
             window.panoptly.launchBatch({
                 items: toLaunch,
-                concurrency: LAUNCH_CONCURRENCY,
-                delayMs: LAUNCH_DELAY_MS,
+                concurrency: appSettings.launchConcurrency,
+                delayMs: appSettings.launchDelayMs,
             });
         }
-    }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap]);
+    }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap, appSettings]);
 
     // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
     const handleApply = useCallback(
@@ -373,12 +373,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             if (toLaunch.length > 0) {
                 window.panoptly.launchBatch({
                     items: toLaunch,
-                    concurrency: LAUNCH_CONCURRENCY,
-                    delayMs: LAUNCH_DELAY_MS,
+                    concurrency: appSettings.launchConcurrency,
+                    delayMs: appSettings.launchDelayMs,
                 });
             }
         },
-        [cellMap],
+        [cellMap, appSettings],
     );
 
     // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
@@ -410,12 +410,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [handleExport],
     );
 
-    const saveSettings = useCallback((): void => {
-        const next = settingsIpEchoUrl.trim() || DEFAULT_IP_ECHO_URL;
-        setSettingsIpEchoUrl(next);
-        window.panoptly.settings.setIpEchoUrl(next);
+    const saveSettings = useCallback((next: AppSettings): void => {
+        setAppSettings(next);
+        void window.panoptly.settings.set(next);
         closeSettings();
-    }, [settingsIpEchoUrl, closeSettings]);
+    }, [closeSettings]);
 
     const togglePanel = useCallback((): void => {
         const next = !panelOpen;
@@ -530,6 +529,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                     window.panoptly.cell.close(slotIndex)
                                 }
                                 showProxyLabels={showProxyLabels}
+                                launchConcurrency={appSettings.launchConcurrency}
+                                launchDelayMs={appSettings.launchDelayMs}
                                 onRegisterExport={registerExport}
                             />
                         </div>
@@ -599,9 +600,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* ── Settings ─────────────────────────────────────────────── */}
                 <SettingsDialog
                     open={settingsOpen}
-                    ipEchoUrl={settingsIpEchoUrl}
+                    initial={appSettings}
                     defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
-                    onIpEchoUrlChange={setSettingsIpEchoUrl}
                     onSave={saveSettings}
                     onClose={closeSettings}
                 />
