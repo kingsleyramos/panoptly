@@ -240,14 +240,30 @@ Muted cells continue playing internally — the audio is suppressed at the Chrom
 
 ---
 
-## Mobile emulation
+## Rendering emulation
 
-The **📱 Mobile** button in the toolbar switches all live cells to:
+The toolbar action cluster has three rendering controls that apply to every live
+cell (and to new cells launched while active):
 
-- iPhone 17 user-agent
-- 390 × 844 device viewport (`enableDeviceEmulation`)
+| Control | Effect |
+|---------|--------|
+| **📱 Mobile** | iPhone user-agent + 390 × 844 device metrics (`enableDeviceEmulation`) |
+| **🖥 Desktop** | Desktop user-agent (overrides a site's mobile redirect) |
+| **Viewport** (`Auto` / `1280` / `1440` / …) | Render the page at a target width and **scale it to fit** the cell |
 
-Applies to new cells launched while mobile mode is active.
+### Viewport emulation & scaling
+
+The **Viewport** picker decouples the *rendered viewport width* from the cell's
+pixel size — like the DevTools device toolbar:
+
+- **Auto** — the page uses the cell's own width (default).
+- **Preset / custom width** — the page lays out at, say, 1440 px and is scaled
+  down (`scale = cellWidth ÷ targetWidth`, capped at 1) so a full desktop layout
+  fits inside a small tile. Great for eyeballing how a site renders at desktop
+  widths across many proxies at once.
+
+The scale is recomputed automatically as cells resize. The chosen width is a
+global default and persists across restarts. (Per-cell overrides are planned.)
 
 ---
 

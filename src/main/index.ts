@@ -14,6 +14,7 @@ import {mkdir, writeFile, readFile} from 'fs/promises';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
+import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -57,6 +58,8 @@ import type {
     EmulationMode,
     SetEmulationModeArgs,
     EmulationModeStatePayload,
+    SetViewportWidthArgs,
+    ViewportStatePayload,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -83,6 +86,7 @@ const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
+let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 
 interface ActiveCell {
@@ -252,7 +256,11 @@ function layoutAllCells(): void {
         } else {
             cell.view.setVisible(true);
             const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
-            if (b) cell.view.setBounds(b);
+            if (b) {
+                cell.view.setBounds(b);
+                // Re-sync device metrics: viewport scale depends on cell size.
+                syncCellEmulation(cell.view.webContents, b);
+            }
         }
     }
 }
@@ -383,7 +391,7 @@ async function remountCell(
         }
     });
 
-    wireEmulation(wc);
+    wireEmulation(wc, targetSlotIndex);
 
     applySessionHardening(ses, wc);
 
@@ -423,19 +431,50 @@ function emulationUserAgent(mode: EmulationMode): string {
     return mode === 'mobile' ? MOBILE_UA : mode === 'desktop' ? DESKTOP_UA : '';
 }
 
-// Apply (or clear) device-metric emulation. No-op until the frame is ready;
-// the pending mode is re-applied from `dom-ready` via `wireEmulation`.
-function syncDeviceMetrics(wc: WebContents, mode: EmulationMode): void {
-    if (wc.isDestroyed() || !frameReady.has(wc)) return;
+// Build the device-emulation parameters for a cell from the global emulation
+// mode + viewport width + the cell's current pixel bounds. Mobile keeps its
+// fixed device metric; otherwise a viewport width (M12), if set, scales the page
+// to fit the cell. Returns null when no emulation should be active.
+function emulationParams(
+    mode: EmulationMode,
+    vw: number,
+    b: Electron.Rectangle | null,
+): Electron.Parameters | null {
     if (mode === 'mobile') {
-        wc.enableDeviceEmulation({
+        return {
             screenPosition: 'mobile',
             screenSize: {width: 390, height: 844}, // iPhone 14 Pro
             viewPosition: {x: 0, y: 0},
             screenScaleFactor: 0,
             viewSize: {width: 0, height: 0},
             scale: 1,
-        });
+        };
+    }
+    if (b) {
+        const vp = computeViewportEmulation(vw, b.width, b.height);
+        if (vp) {
+            return {
+                screenPosition: 'desktop',
+                screenSize: {width: vp.width, height: vp.height},
+                viewPosition: {x: 0, y: 0},
+                screenScaleFactor: 0,
+                viewSize: {width: 0, height: 0},
+                scale: vp.scale,
+            };
+        }
+    }
+    return null;
+}
+
+// Apply (or clear) device-metric emulation for one cell at its current bounds.
+// No-op until the frame is ready — enable/disableDeviceEmulation crash on a WC
+// with no committed render frame. Re-applied from `dom-ready` (wireEmulation)
+// and on every relayout (layoutAllCells), so the scale tracks cell resizes.
+function syncCellEmulation(wc: WebContents, b: Electron.Rectangle | null): void {
+    if (wc.isDestroyed() || !frameReady.has(wc)) return;
+    const p = emulationParams(emulationMode, viewportWidth, b);
+    if (p) {
+        wc.enableDeviceEmulation(p);
         deviceEmulated.add(wc);
     } else if (deviceEmulated.has(wc)) {
         wc.disableDeviceEmulation();
@@ -443,26 +482,24 @@ function syncDeviceMetrics(wc: WebContents, mode: EmulationMode): void {
     }
 }
 
-// Full emulation for a WebContents: UA now (safe), device metrics when ready.
-function applyEmulation(wc: WebContents, mode: EmulationMode): void {
-    wc.setUserAgent(emulationUserAgent(mode));
-    syncDeviceMetrics(wc, mode);
-}
-
 // Call once per freshly created cell WebContents: sets the initial UA and
 // defers device metrics until the first frame commits.
-function wireEmulation(wc: WebContents): void {
+function wireEmulation(wc: WebContents, slotIndex: number): void {
     wc.setUserAgent(emulationUserAgent(emulationMode));
     wc.on('dom-ready', () => {
         frameReady.add(wc);
-        syncDeviceMetrics(wc, emulationMode);
+        syncCellEmulation(wc, getCellViewBounds(slotIndex));
     });
 }
 
-function applyEmulationToAll(mode: EmulationMode): void {
+// Re-apply UA to every live cell after a mode change, then relayout so device
+// metrics (which depend on each cell's bounds) are recomputed in one place.
+function applyEmulationToAll(): void {
     for (const cell of activeCells.values()) {
-        applyEmulation(cell.view.webContents, mode);
+        if (!cell.view.webContents.isDestroyed())
+            cell.view.webContents.setUserAgent(emulationUserAgent(emulationMode));
     }
+    layoutAllCells();
 }
 
 // ── Stats polling ─────────────────────────────────────────────────────────
@@ -785,6 +822,9 @@ function createWindow(): void {
         mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
             mode: emulationMode,
         } as EmulationModeStatePayload);
+        mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
+            width: viewportWidth,
+        } as ViewportStatePayload);
     });
     startStatsPolling();
 
@@ -1251,7 +1291,7 @@ async function launchOneCell(
         if (errorCode !== -3) pushStatus('dead');
     });
 
-    wireEmulation(wc);
+    wireEmulation(wc, slotIndex);
 
     applySessionHardening(ses, wc);
     await maybeClearCookies(ses);
@@ -1373,10 +1413,21 @@ ipcMain.handle(
     IPC.SET_EMULATION_MODE,
     (_e, args: SetEmulationModeArgs): void => {
         emulationMode = args.mode;
-        applyEmulationToAll(emulationMode);
+        applyEmulationToAll();
         mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
             mode: emulationMode,
         } as EmulationModeStatePayload);
+    },
+);
+
+ipcMain.handle(
+    IPC.SET_VIEWPORT_WIDTH,
+    (_e, args: SetViewportWidthArgs): void => {
+        viewportWidth = clampViewportWidth(args.width);
+        applyEmulationToAll();
+        mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
+            width: viewportWidth,
+        } as ViewportStatePayload);
     },
 );
 
@@ -1520,7 +1571,7 @@ ipcMain.handle(
 
         // Force-emulation (mobile/desktop) for this cell, if active. UA applies
         // immediately; device metrics are deferred until the frame is ready.
-        wireEmulation(wc);
+        wireEmulation(wc, slotIndex);
 
         applySessionHardening(ses, wc);
         await maybeClearCookies(ses);

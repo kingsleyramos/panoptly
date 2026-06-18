@@ -38,6 +38,13 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
   a same-named pool), **Import file…** / **Export file** a `.txt`/`.csv`
   (`#`/`//` comments). De-duplicated, persisted in localStorage. Pure helpers
   (`lib/proxyPools.ts`) unit-tested.
+- **M12 — Viewport emulation & scaling.** A toolbar **Viewport** picker
+  (Auto / presets / custom) renders each cell at a target width and scales the
+  page to fit (`scale = cellWidth ÷ targetWidth`, capped at 1), recomputed on
+  cell resize. Unified with the existing mobile/desktop emulation through one
+  bounds-aware `syncCellEmulation` in main; scale math is pure + unit-tested
+  (`shared/emulation.ts`). Global default, persisted. _Per-cell override and a
+  quick visual spot-check remain._
 
 ## Next up — the "M3 pass"
 
@@ -53,6 +60,7 @@ and the contained, verifiable piece — docking the panel — kept its M3.x slot
 ## Backlog
 
 ### Table / observability
+
 - **Per-cell network speed (down/up) columns.** Extend the shipped per-cell
   stat columns (RAM/CPU) with download/upload throughput. Harder than RAM/CPU:
   Electron has no per-`WebContents` byte meter, so it needs a CDP `Network`
@@ -64,19 +72,21 @@ and the contained, verifiable piece — docking the panel — kept its M3.x slot
   the Config table's import overlap; decide on one canonical path / clearer split.
 
 ### Import / export
+
 - **Export & import layout + config (à la carte).** A file-based export/import
-  with a dialog to choose *what* to include:
-  - **Config** — app settings, the proxy list, and the URL list (per-cell or
-    bulk). Exporting just proxies+URLs is a first-class option.
-  - **Layout** — visible/ordered/resized table columns, grid rows×cols, the
-    row/column/cell weights (resized dividers), panel state, and any other
-    layout settings.
-  - Either bundle (layout, config, or both) writes to a single file; import
-    reads it back and applies the chosen parts. Should round-trip cleanly and
-    tolerate partial files (e.g. a proxies-only export). Pairs with the saved
-    proxy pool (M9) and profiles (M10).
+  with a dialog to choose _what_ to include:
+    - **Config** — app settings, the proxy list, and the URL list (per-cell or
+      bulk). Exporting just proxies+URLs is a first-class option.
+    - **Layout** — visible/ordered/resized table columns, grid rows×cols, the
+      row/column/cell weights (resized dividers), panel state, and any other
+      layout settings.
+    - Either bundle (layout, config, or both) writes to a single file; import
+      reads it back and applies the chosen parts. Should round-trip cleanly and
+      tolerate partial files (e.g. a proxies-only export). Pairs with the saved
+      proxy pool (M9) and profiles (M10).
 
 ### Cells (deferred from M6)
+
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
   free-form per-cell label.
 - **Mirror input to all cells.** A toggle that broadcasts one cell's
@@ -87,46 +97,33 @@ and the contained, verifiable piece — docking the panel — kept its M3.x slot
   on/off + "leader cell" model. Off by default.
 
 ### Larger milestones
+
 - **M8 — Locale + timezone + geolocation** overrides per cell ("appear to be
   somewhere else"). Includes a **per-cell geolocation mock**: type a place
   (city / state / country), geocode it to lat/long, and override the browser's
   Geolocation API for that cell (`Emulation.setGeolocationOverride` via the cell
   debugger, or `session`/permission hooks), ideally auto-pairing the matching
-  timezone + locale. Note: this spoofs the *browser* location signal — IP-based
+  timezone + locale. Note: this spoofs the _browser_ location signal — IP-based
   geolocation still follows the proxy's exit IP. Per-cell override on a global
-  default, persisted. *(Captured here so the idea isn't lost.)*
+  default, persisted. _(Captured here so the idea isn't lost.)_
 - **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
   runs, helper automations).
 - **M11 — Observability** (richer stats, history, export) — parent of the
   per-cell live-stats columns listed under "Table / observability" above.
-- **M12 — Viewport emulation & scaling.** Decouple the *rendered viewport
-  width* from the cell's pixel size, like the DevTools device toolbar. Today
-  emulation only swaps the user-agent (and, for mobile, a fixed device metric);
-  this lets a cell request a chosen viewport and scale the page to fit.
-  - **Default:** request the cell's own width (current behaviour).
-  - **Desktop:** pick a target viewport — standard presets (e.g. 1280/1440/
-    1920) or a **custom width** — and scale the rendered page down to fit the
-    cell, so you see a full desktop layout shrunk into the tile.
-  - **Mobile:** extend the existing device metrics with the same
-    preset/custom + scale model (replacing today's hard-coded 390×844).
-  - **Global default with a per-cell override** (a cell can emulate its own
-    viewport on top of the global setting), persisted.
-  - Implementation: `webContents.enableDeviceEmulation` with explicit
-    `screenSize` + `scale` (scale = cellWidth / targetWidth), recomputed on cell
-    resize. Builds directly on the emulation foundation already shipped.
-  - *Recommendation: this is a self-contained milestone (clear scope, depends
-    only on the existing emulation code), not loose backlog — hence M12.*
-- **M13 — Multi-window foundation** *(promoted out of the M3 pass)*. Per-window
+- **M12 follow-ups** *(M12 global viewport shipped)*. Add a **per-cell viewport
+  override** on top of the global default, and extend the same preset/custom +
+  scale model to **mobile** device metrics (replacing the hard-coded 390×844).
+- **M13 — Multi-window foundation** _(promoted out of the M3 pass)_. Per-window
   refactor of the single-window main process (module globals → a per-window
   context resolved from `event.sender`); New Window + Duplicate Window;
   window-namespaced partitions so `persist:cell-0` in window A can't collide with
   window B; per-window cell-hover + stats pollers; native-menu actions targeting
-  the focused window. *Why its own milestone:* it touches every IPC handler and
+  the focused window. _Why its own milestone:_ it touches every IPC handler and
   the payoff (cells across multiple monitors) only proves out under live
   multi-window interaction — it deserves a dedicated branch + E2E verification
   rather than riding along with smaller UI work.
-- **M14 — Free-form cell layout** *(promoted out of the M3 pass; the "resize
-  individual cell borders" item)*. Drag the border *between two specific cells*,
+- **M14 — Free-form cell layout** _(promoted out of the M3 pass; the "resize
+  individual cell borders" item)_. Drag the border _between two specific cells_,
   not just whole rows/columns. Requires replacing the separable
   `columnWeights[] × rowWeights[]` model with a true per-cell layout (offsets or
   a split tree), which `computeLayout`, the main bounds math, the renderer
@@ -134,6 +131,7 @@ and the contained, verifiable piece — docking the panel — kept its M3.x slot
   handler tweak. Default = whole row/col; hold **Shift** = single border. Plus a
   keyboard shortcut to reset the grid.
 
-### Docs
+### Docs ()
+
 - Deep settings explanations in the User Guide / HelpDialog (tooltips are the
   concise version; manual is the in-depth version).

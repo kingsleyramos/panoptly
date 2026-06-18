@@ -299,6 +299,22 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </ul>
             </Section>
 
+            <Section styles={styles} title="Rendering &amp; Viewport">
+              Toolbar controls that apply to every live cell:
+              <ul className={styles.list}>
+                <li>
+                  <B>📱 Mobile</B> / <B>🖥 Desktop</B> — force a mobile or desktop
+                  user-agent (and, for mobile, device metrics).
+                </li>
+                <li>
+                  <B>Viewport</B> (<C>Auto</C> / <C>1440</C> / custom) — render the
+                  page at a target width and scale it to fit the cell, so a full
+                  desktop layout previews inside a small tile. <C>Auto</C> uses the
+                  cell&apos;s own width. The choice persists across restarts.
+                </li>
+              </ul>
+            </Section>
+
             <Section styles={styles} title="Proxy Formats">
               Paste proxies one per line. Three forms are accepted:
               <pre className={styles.pre}>

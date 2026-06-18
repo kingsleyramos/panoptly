@@ -28,6 +28,8 @@ import {
     pushRecentUrl,
     getTableColumns,
     setTableColumns as persistTableColumns,
+    getViewportWidth,
+    setViewportWidth as persistViewportWidth,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
@@ -182,6 +184,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [emulationMode, setEmulationMode] = useState<EmulationMode>('off');
+    // Global viewport-emulation width (M12). 0 = auto. Main is the source of
+    // truth at runtime; we persist locally and re-push the saved value on mount.
+    const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Per-column / per-row weights for resizable cells (uniform by default).
     const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
@@ -262,6 +267,24 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             ),
         [],
     );
+
+    // Viewport: keep local state in sync with main's pushes, and persist.
+    useEffect(
+        () =>
+            window.panoptly.on.viewportState((d) => {
+                setViewportWidth(d.width);
+                persistViewportWidth(d.width);
+            }),
+        [],
+    );
+    // Re-apply the persisted viewport to main on mount (main defaults to auto).
+    useEffect(() => {
+        const w = getViewportWidth();
+        if (w > 0) void window.panoptly.settings.setViewportWidth(w);
+    }, []);
+    const onSetViewportWidth = useCallback((w: number): void => {
+        void window.panoptly.settings.setViewportWidth(w);
+    }, []);
 
     useEffect(
         () =>
@@ -725,6 +748,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetEmulationMode={(m) =>
                         void window.panoptly.settings.setEmulationMode(m)
                     }
+                    viewportWidth={viewportWidth}
+                    onSetViewportWidth={onSetViewportWidth}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                 />
