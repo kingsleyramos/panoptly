@@ -11,7 +11,7 @@ import type {
   StatsPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   SetViewportWidthArgs, ViewportStatePayload,
   SetLocationArgs, LocationStatePayload,
-  ProxyTestResult, ProxiesTestArgs,
+  ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -78,6 +78,8 @@ const api = {
       ipcRenderer.invoke(IPC.CELL_OPEN_DEVTOOLS, { slotIndex }),
     solo: (slotIndex: number | null): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_SOLO, { slotIndex }),
+    setOverride: (patch: CellOverridePatch): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_CELL_OVERRIDE, patch),
   },
 
   grid: {

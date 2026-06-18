@@ -267,7 +267,11 @@ pixel size — like the DevTools device toolbar:
   widths across many proxies at once.
 
 The scale is recomputed automatically as cells resize. The chosen width is a
-global default and persists across restarts. (Per-cell overrides are planned.)
+global default and persists across restarts.
+
+**Per-cell override:** each cell's **⋯ overflow menu** has **Cell viewport…**
+(Inherit / Auto / preset width) and **Cell zoom…** (50–200%), so one cell can run
+a different viewport or zoom from the rest. (Per-cell location is planned.)
 
 ---
 

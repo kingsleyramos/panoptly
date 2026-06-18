@@ -41,6 +41,7 @@ const mockPanoptly = {
     setMuted:       vi.fn().mockResolvedValue(undefined),
     openDevTools:   vi.fn().mockResolvedValue(undefined),
     solo:           vi.fn().mockResolvedValue(undefined),
+    setOverride:    vi.fn().mockResolvedValue(undefined),
   },
 
   grid: {

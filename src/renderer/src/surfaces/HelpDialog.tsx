@@ -320,6 +320,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   Note: this is the <B>browser</B> signal only — IP-based geo still
                   follows the proxy exit IP.
                 </li>
+                <li>
+                  <B>Per-cell override</B> — a cell&apos;s <B>⋯</B> menu has{' '}
+                  <B>Cell viewport…</B> and <B>Cell zoom…</B> to override the global
+                  viewport / zoom for just that cell.
+                </li>
               </ul>
             </Section>
 

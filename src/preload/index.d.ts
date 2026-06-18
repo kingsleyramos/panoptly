@@ -13,6 +13,7 @@ import type {
   ViewportStatePayload,
   LocationStatePayload,
   ProxyTestResult,
+  CellOverridePatch,
   ExportResultsArgs,
   CellsLaunchBatchArgs,
   AppSettings,
@@ -53,6 +54,7 @@ export interface PanoptlyAPI {
     setMuted: (slotIndex: number, muted: boolean) => Promise<void>
     openDevTools: (slotIndex: number) => Promise<void>
     solo: (slotIndex: number | null) => Promise<void>
+    setOverride: (patch: CellOverridePatch) => Promise<void>
   }
   grid: {
     setSize: (rows: number, cols: number) => Promise<void>

@@ -109,6 +109,9 @@ export const IPC = {
 
   // Pre-launch proxy health test (renderer -> main, invoke): returns results[]
   PROXIES_TEST: 'proxies:test',
+
+  // Per-cell override (viewport / zoom) on top of the global emulation defaults
+  SET_CELL_OVERRIDE: 'cell:set-override',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]
