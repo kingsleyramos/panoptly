@@ -23,11 +23,8 @@ export default defineConfig({
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),
-        // @/ resolves to the renderer src root — used by shadcn/ui components
-        '@': resolve('src/renderer/src'),
       }
     },
     plugins: [react()]
-    // PostCSS (Tailwind) is auto-discovered from postcss.config.cjs in project root
   }
 })

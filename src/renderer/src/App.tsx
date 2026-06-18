@@ -1,8 +1,9 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
-import {TooltipProvider} from '@/components/ui/tooltip';
+import {makeStyles, tokens} from '@fluentui/react-components';
 import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
+import {type ThemeMode} from './theme/theme';
 import {computeLayout} from '../../shared/layout';
 import {
     CHROME_HEIGHT,
@@ -35,6 +36,53 @@ const DEFAULT_ROWS = 2;
 const LAUNCH_CONCURRENCY = 5; // max parallel sessions per wave
 const LAUNCH_DELAY_MS = 300; // ms between waves (prevents proxy rate-limit hits)
 
+const useStyles = makeStyles({
+    root: {
+        position: 'relative',
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
+        backgroundColor: tokens.colorNeutralBackground1,
+    },
+    panelWrap: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        zIndex: 9,
+    },
+    dragHandle: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        zIndex: 20,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'ns-resize',
+        backgroundColor: tokens.colorNeutralBackground2,
+        borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+        borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+        ':hover': { backgroundColor: tokens.colorNeutralBackground2Hover },
+    },
+    dragDots: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '3px',
+    },
+    dot: {
+        width: '4px',
+        height: '4px',
+        borderRadius: tokens.borderRadiusCircular,
+        backgroundColor: tokens.colorNeutralForeground4,
+    },
+    gridOverlay: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
+})
+
 function useWindowSize(): {width: number; height: number} {
     const [size, setSize] = useState({
         width: window.innerWidth,
@@ -49,7 +97,13 @@ function useWindowSize(): {width: number; height: number} {
     return size;
 }
 
-export default function App(): JSX.Element {
+interface AppProps {
+    themeMode: ThemeMode;
+    onToggleTheme: () => void;
+}
+
+export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
+    const styles = useStyles();
     const {width, height} = useWindowSize();
     const [gridState, setGridState] = useState<GridStatePayload>({
         rows: DEFAULT_ROWS,
@@ -418,8 +472,7 @@ export default function App(): JSX.Element {
     );
 
     return (
-        <TooltipProvider delayDuration={700}>
-            <div className='relative w-screen h-screen overflow-hidden bg-background'>
+        <div className={styles.root}>
                 {/* ── App shell — Fluent title bar + command bar ──────────── */}
                 <AppShell
                     rows={gridState.rows}
@@ -451,13 +504,15 @@ export default function App(): JSX.Element {
                     openSettings={() => {
                         void openSettings();
                     }}
+                    themeMode={themeMode}
+                    onToggleTheme={onToggleTheme}
                 />
 
                 {/* ── Config panel + drag handle ──────────────────────────── */}
                 {panelOpen && (
                     <>
                         <div
-                            className='absolute left-0 right-0 z-[9]'
+                            className={styles.panelWrap}
                             style={{
                                 top: CHROME_HEIGHT,
                                 height: currentPanelHeight,
@@ -482,21 +537,15 @@ export default function App(): JSX.Element {
                         {/* Drag handle — always visible, spans gap between panel and grid */}
                         <div
                             onMouseDown={startDrag}
-                            className='absolute left-0 right-0 z-20 flex items-center justify-center cursor-ns-resize'
+                            className={styles.dragHandle}
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,
                                 height: GRID_DRAG_HANDLE_HEIGHT,
-                                background: 'hsl(0 0% 12%)',
-                                borderTop: '1px solid hsl(0 0% 22%)',
-                                borderBottom: '1px solid hsl(0 0% 22%)',
                             }}
                         >
-                            <div className='flex items-center gap-0.5'>
+                            <div className={styles.dragDots}>
                                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                                    <div
-                                        key={i}
-                                        className='w-1 h-1 rounded-full bg-amber-500/70 hover:bg-amber-500'
-                                    />
+                                    <div key={i} className={styles.dot} />
                                 ))}
                             </div>
                         </div>
@@ -505,7 +554,7 @@ export default function App(): JSX.Element {
 
                 {/* ── Grid overlay ─────────────────────────────────────────── */}
                 <div
-                    className='absolute left-0 right-0 bottom-0'
+                    className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight}}
                 >
                     {slotRects.map((rect, i) => {
@@ -562,8 +611,7 @@ export default function App(): JSX.Element {
 
                 {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}
                 <PanoptlyToaster />
-            </div>
-        </TooltipProvider>
+        </div>
     );
 }
 

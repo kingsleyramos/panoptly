@@ -36,3 +36,5 @@ export const panoptlyBrand: BrandVariants = {
 
 export const panoptlyLightTheme: Theme = createLightTheme(panoptlyBrand)
 export const panoptlyDarkTheme: Theme = createDarkTheme(panoptlyBrand)
+
+export type ThemeMode = 'dark' | 'light'

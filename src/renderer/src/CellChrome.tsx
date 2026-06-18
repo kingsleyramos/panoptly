@@ -79,6 +79,10 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase200,
     cursor: 'pointer',
     outlineStyle: 'none',
+    ':focus-visible': {
+      outline: `2px solid ${tokens.colorStrokeFocus2}`,
+      outlineOffset: '1px',
+    },
   },
   ipText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   ipOk: {

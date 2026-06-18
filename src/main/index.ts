@@ -587,6 +587,11 @@ function createWindow(): void {
         height: 900,
         title: 'Panoptly',
         frame: false,
+        // NOTE: native Mica (`backgroundMaterial: 'mica'`) is intentionally not
+        // enabled. It needs Windows 11 22H2+ (no-op on the current Win10 dev
+        // target) and a transparent window, which repaints poorly behind the
+        // native WebContentsView cells. Revisit once a Win11 target and
+        // translucent app surfaces are validated end-to-end.
         webPreferences: {
             preload: join(__dirname, '../preload/index.js'),
             contextIsolation: true,
