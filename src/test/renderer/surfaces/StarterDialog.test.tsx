@@ -1,0 +1,49 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { StarterDialog } from '../../../renderer/src/surfaces/StarterDialog'
+
+function setup(overrides: Record<string, unknown> = {}) {
+  const props = {
+    open: true,
+    defaultUrl: 'https://example.com',
+    onDismiss: vi.fn(),
+    onSameUrl: vi.fn(),
+    onUrlList: vi.fn(),
+    onAdvanced: vi.fn(),
+    ...overrides,
+  }
+  render(<StarterDialog {...(props as never)} />)
+  return props
+}
+
+describe('StarterDialog', () => {
+  it('shows the three on-ramps', () => {
+    setup()
+    expect(screen.getByText('Same URL across tabs')).toBeTruthy()
+    expect(screen.getByText('A list of URLs')).toBeTruthy()
+    expect(screen.getByText('Advanced: URLs × proxies')).toBeTruthy()
+  })
+
+  it('Open launches the default URL across the chosen tab count', () => {
+    const props = setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    expect(props.onSameUrl).toHaveBeenCalledWith('https://example.com', 6)
+  })
+
+  it('"A list of URLs" routes to the list flow', () => {
+    const props = setup()
+    fireEvent.click(screen.getByText('A list of URLs'))
+    expect(props.onUrlList).toHaveBeenCalled()
+  })
+
+  it('"Advanced" opens the per-cell setup', () => {
+    const props = setup()
+    fireEvent.click(screen.getByText('Advanced: URLs × proxies'))
+    expect(props.onAdvanced).toHaveBeenCalled()
+  })
+
+  it('renders nothing when closed', () => {
+    setup({ open: false })
+    expect(screen.queryByText('Same URL across tabs')).toBeNull()
+  })
+})

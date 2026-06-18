@@ -9,6 +9,7 @@ import {
   Text,
   Badge,
   Input,
+  Textarea,
   SpinButton,
   Menu,
   MenuTrigger,
@@ -16,6 +17,9 @@ import {
   MenuList,
   MenuItem,
   MenuDivider,
+  Popover,
+  PopoverTrigger,
+  PopoverSurface,
   type SpinButtonOnChangeData,
 } from '@fluentui/react-components'
 import {
@@ -24,17 +28,26 @@ import {
   Maximize16Regular,
   SquareMultiple16Regular,
   Dismiss16Regular,
+  ChevronDown16Regular,
   FullScreenMaximize16Regular,
   Grid20Regular,
+  Globe20Regular,
   AppsList20Regular,
   Checkmark16Regular,
   WeatherMoon16Regular,
   WeatherSunny16Regular,
+  Phone20Regular,
+  Desktop20Regular,
+  Settings20Regular,
+  ArrowSync20Regular,
+  CheckmarkCircle20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { GRID_PRESETS } from '../lib/gridPresets'
+import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
+import type { EmulationMode } from '../../../shared/types'
 
 export type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
 
@@ -43,13 +56,15 @@ export interface AppShellProps {
   rows: number
   cols: number
   setGridSize: (rows: number, cols: number) => void
-  // Quick launch
-  proxyLine: string
+  onResetGridLayout: () => void
+  // Launch bar (URL-first; proxies optional, one per line)
+  proxyText: string
   launchUrl: string
-  onProxyLineChange: (v: string) => void
+  onProxyTextChange: (v: string) => void
   onLaunchUrlChange: (v: string) => void
   quickLaunch: () => void
-  // Config panel
+  onOpenUrlList: () => void
+  // Config panel (the "Advanced" per-cell table)
   panelOpen: boolean
   togglePanel: () => void
   // View toggles
@@ -57,6 +72,8 @@ export interface AppShellProps {
   onToggleProxyLabels: () => void
   chromeVisible: boolean
   onToggleChrome: () => void
+  emulationMode: EmulationMode
+  onSetEmulationMode: (mode: EmulationMode) => void
   // Window
   isMaximized: boolean
   // Status + stats
@@ -66,10 +83,12 @@ export interface AppShellProps {
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
   switchMenu: (id: MenuId) => void
-  onPresetsOpenChange: (open: boolean) => void
+  /** Hide native cells while any row-2 popover/menu is open (avoids occlusion). */
+  onOverlayOpenChange: (open: boolean) => void
   // Actions
   handleExport: (format: ExportFormat) => void
   openSettings: () => void
+  onNewSession: () => void
   // Theme
   themeMode: ThemeMode
   onToggleTheme: () => void
@@ -145,6 +164,13 @@ const useStyles = makeStyles({
     flexShrink: 0,
     marginRight: tokens.spacingHorizontalS,
   },
+  actions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '2px',
+    flexShrink: 0,
+    marginRight: tokens.spacingHorizontalS,
+  },
   stats: {
     color: tokens.colorNeutralForeground3,
     fontVariantNumeric: 'tabular-nums',
@@ -198,9 +224,14 @@ const useStyles = makeStyles({
     marginLeft: '2px',
     marginRight: '2px',
   },
-  quickLaunch: { display: 'flex', alignItems: 'center', gap: '6px', flex: 1, minWidth: 0 },
-  proxyInput: { flex: 1, minWidth: 0 },
-  urlInput: { flex: 2, minWidth: 0 },
+  urlInput: { flex: 1, minWidth: '160px' },
+  gridPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '240px' },
+  gridPopRow: { display: 'flex', alignItems: 'center', gap: '6px' },
+  presetCol: { display: 'flex', flexDirection: 'column' },
+  presetBtn: { justifyContent: 'space-between', fontWeight: tokens.fontWeightRegular },
+  proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, width: '340px' },
+  popHint: { color: tokens.colorNeutralForeground3, lineHeight: tokens.lineHeightBase200 },
+  launchGroup: { display: 'flex', alignItems: 'center', gap: '1px' },
 })
 
 /** Keyboard-cap helper shown as MenuItem secondary content. */
@@ -246,26 +277,31 @@ export function AppShell(props: AppShellProps): JSX.Element {
     rows,
     cols,
     setGridSize,
-    proxyLine,
+    onResetGridLayout,
+    proxyText,
     launchUrl,
-    onProxyLineChange,
+    onProxyTextChange,
     onLaunchUrlChange,
     quickLaunch,
+    onOpenUrlList,
     panelOpen,
     togglePanel,
     showProxyLabels,
     onToggleProxyLabels,
     chromeVisible,
     onToggleChrome,
+    emulationMode,
+    onSetEmulationMode,
     isMaximized,
     stats,
     statusCounts,
     openMenu,
     onMenuOpenChange,
     switchMenu,
-    onPresetsOpenChange,
+    onOverlayOpenChange,
     handleExport,
     openSettings,
+    onNewSession,
     themeMode,
     onToggleTheme,
   } = props
@@ -278,6 +314,16 @@ export function AppShell(props: AppShellProps): JSX.Element {
     const v = d.value ?? parseInt(d.displayValue ?? '', 10)
     if (Number.isFinite(v)) setGridSize(rows, v as number)
   }
+  // "Tabs" is the cell count; changing it snaps to a near-square grid.
+  const onTabs = (_e: unknown, d: SpinButtonOnChangeData): void => {
+    const v = d.value ?? parseInt(d.displayValue ?? '', 10)
+    if (Number.isFinite(v)) {
+      const g = gridForCount(v as number)
+      setGridSize(g.rows, g.cols)
+    }
+  }
+  const tabs = rows * cols
+  const proxyCount = parseLines(proxyText).length
 
   return (
     <div className={styles.chrome} style={drag}>
@@ -290,6 +336,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
           <MenuBarButton id="file" label="File" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
+              <MenuItem onClick={onNewSession}>New session…</MenuItem>
+              <MenuDivider />
               <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Session</MenuItem>
               <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Load Session</MenuItem>
               <MenuDivider />
@@ -330,6 +378,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuItem secondaryContent="Ctrl+2" onClick={() => setGridSize(2, 3)}>2×3 Grid (default)</MenuItem>
               <MenuItem secondaryContent="Ctrl+3" onClick={() => setGridSize(3, 4)}>3×4 Grid</MenuItem>
               <MenuItem secondaryContent="Ctrl+6" onClick={() => setGridSize(5, 6)}>5×6 Grid (bulk)</MenuItem>
+              <MenuDivider />
+              <MenuItem onClick={onResetGridLayout}>Reset grid layout</MenuItem>
             </MenuList>
           </MenuBarButton>
 
@@ -383,6 +433,27 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Text>
         </Tooltip>
 
+        {/* Primary actions — always visible */}
+        <div className={styles.actions} style={noDrag}>
+          <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile — click to clear' : 'Force mobile rendering'} relationship="label">
+            <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
+              onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering" />
+          </Tooltip>
+          <Tooltip content={emulationMode === 'desktop' ? 'Forcing desktop — click to clear' : 'Force desktop rendering'} relationship="label">
+            <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'desktop'} icon={<Desktop20Regular />}
+              onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering" />
+          </Tooltip>
+          <Tooltip content="Verify all proxies" relationship="label">
+            <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
+          </Tooltip>
+          <Tooltip content="Reload all cells" relationship="label">
+            <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
+          </Tooltip>
+          <Tooltip content="Settings (Ctrl+,)" relationship="label">
+            <Button size="small" appearance="subtle" icon={<Settings20Regular />} onClick={openSettings} aria-label="Settings" />
+          </Tooltip>
+        </div>
+
         <div className={styles.captionGroup} style={noDrag}>
           <button className={styles.captionBtn} title="Full screen" onClick={() => window.panoptly.window.toggleFullScreen()}>
             <FullScreenMaximize16Regular />
@@ -399,74 +470,114 @@ export function AppShell(props: AppShellProps): JSX.Element {
         </div>
       </div>
 
-      {/* ── ROW 2: grid size · presets · config · quick launch ── */}
+      {/* ── ROW 2: URL-first launch · tabs · proxies · advanced ── */}
       <div className={mergeClasses(styles.row, styles.rowTwo)} style={noDrag}>
-        <Text className={styles.label}>Rows</Text>
-        <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} />
-        <Text className={styles.label}>Cols</Text>
-        <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} />
+        {/* URL — the hero input */}
+        <Input
+          className={styles.urlInput}
+          size="small"
+          placeholder="URL — e.g. example.com"
+          value={launchUrl}
+          onChange={(_e, d) => onLaunchUrlChange(d.value)}
+          onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
+          input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
+        />
 
-        <Menu onOpenChange={(_e, d) => onPresetsOpenChange(d.open)}>
-          <MenuTrigger disableButtonEnhancement>
-            <Tooltip content="Grid size presets" relationship="label">
-              <Button size="small" appearance="subtle" icon={<Grid20Regular />} />
+        {/* Tabs count + grid layout popover (rows/cols + presets) */}
+        <Text className={styles.label}>Tabs</Text>
+        <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} />
+        <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
+          <PopoverTrigger disableButtonEnhancement>
+            <Tooltip content="Grid layout & presets" relationship="label">
+              <Button size="small" appearance="subtle" icon={<Grid20Regular />}>{rows}×{cols}</Button>
             </Tooltip>
-          </MenuTrigger>
-          <MenuPopover>
-            <MenuList>
-              {GRID_PRESETS.map((p) => (
-                <MenuItem
-                  key={p.label}
-                  secondaryContent={p.tag ?? `${p.rows}×${p.cols}`}
-                  onClick={() => setGridSize(p.rows, p.cols)}
-                >
-                  {p.label} — {p.description}
-                </MenuItem>
-              ))}
-            </MenuList>
-          </MenuPopover>
-        </Menu>
+          </PopoverTrigger>
+          <PopoverSurface>
+            <div className={styles.gridPop}>
+              <div className={styles.gridPopRow}>
+                <Text className={styles.label}>Rows</Text>
+                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} />
+                <Text className={styles.label}>Cols</Text>
+                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} />
+              </div>
+              <div className={styles.presetCol}>
+                {GRID_PRESETS.map((p) => (
+                  <Button
+                    key={p.label}
+                    className={styles.presetBtn}
+                    size="small"
+                    appearance="subtle"
+                    onClick={() => setGridSize(p.rows, p.cols)}
+                  >
+                    {p.label} — {p.description}
+                    <Text className={styles.label}>{p.tag ?? `${p.rows}×${p.cols}`}</Text>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </PopoverSurface>
+        </Popover>
+
+        {/* Proxies — optional, one per line */}
+        <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
+          <PopoverTrigger disableButtonEnhancement>
+            <Tooltip content="Add proxies (optional)" relationship="label">
+              <Button size="small" appearance="subtle" icon={<Globe20Regular />}>
+                {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
+              </Button>
+            </Tooltip>
+          </PopoverTrigger>
+          <PopoverSurface>
+            <div className={styles.proxyPop}>
+              <Textarea
+                value={proxyText}
+                placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
+                onChange={(_e, d) => onProxyTextChange(d.value)}
+                textarea={{ rows: 5, style: { fontFamily: tokens.fontFamilyMonospace } }}
+                resize="vertical"
+              />
+              <Text size={200} className={styles.popHint}>
+                Optional. Paired to cells in order — a single proxy applies to all.
+              </Text>
+            </div>
+          </PopoverSurface>
+        </Popover>
+
+        {/* Launch (primary) + overflow for "open a list of URLs" */}
+        <div className={styles.launchGroup}>
+          <Tooltip content="Launch / navigate cells from the URL (and any proxies)" relationship="label">
+            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch}>
+              Launch
+            </Button>
+          </Tooltip>
+          <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
+            <MenuTrigger disableButtonEnhancement>
+              <Tooltip content="More launch options" relationship="label">
+                <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
+              </Tooltip>
+            </MenuTrigger>
+            <MenuPopover>
+              <MenuList>
+                <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
+              </MenuList>
+            </MenuPopover>
+          </Menu>
+        </div>
 
         <div className={styles.divider} />
 
-        <Tooltip content={panelOpen ? 'Close config panel' : 'Open config panel'} relationship="label">
+        {/* Advanced — the per-cell config table */}
+        <Tooltip content={panelOpen ? 'Hide the advanced table' : 'Advanced per-cell setup (proxies, URLs, labels)'} relationship="label">
           <ToggleButton
             size="small"
             checked={panelOpen}
-            appearance={panelOpen ? 'subtle' : 'primary'}
+            appearance="subtle"
             icon={<AppsList20Regular />}
             onClick={togglePanel}
           >
-            {panelOpen ? '' : 'Config'}
+            Advanced
           </ToggleButton>
         </Tooltip>
-
-        <div className={styles.divider} />
-
-        <div className={styles.quickLaunch}>
-          <Input
-            className={styles.proxyInput}
-            size="small"
-            placeholder="proxy (user:pass@host:port)"
-            value={proxyLine}
-            onChange={(_e, d) => onProxyLineChange(d.value)}
-            input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
-          />
-          <Input
-            className={styles.urlInput}
-            size="small"
-            placeholder="URL"
-            value={launchUrl}
-            onChange={(_e, d) => onLaunchUrlChange(d.value)}
-            onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
-            input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
-          />
-          <Tooltip content="Launch / navigate all cells" relationship="label">
-            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch}>
-              Quick Launch
-            </Button>
-          </Tooltip>
-        </div>
       </div>
     </div>
   )

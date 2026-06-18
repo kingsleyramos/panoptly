@@ -38,6 +38,7 @@ import type {
     CellLoadUrlArgs,
     CellCloseArgs,
     GridSetSizeArgs,
+    GridSetWeightsArgs,
     GridStatePayload,
     CellInfo,
     PanelHeightArgs,
@@ -51,8 +52,9 @@ import type {
     SessionFile,
     CellState,
     StatsPayload,
-    SetMobileEmulationArgs,
-    MobileEmulationStatePayload,
+    EmulationMode,
+    SetEmulationModeArgs,
+    EmulationModeStatePayload,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -60,9 +62,11 @@ import type {
     BatchLaunchItem,
 } from '../shared/types';
 
-// Mobile user-agent string used when emulation is enabled (§4)
+// User-agent strings used when emulation is forced.
 const MOBILE_UA =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const DESKTOP_UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
@@ -76,7 +80,8 @@ let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
-let mobileEmulation = false; // managed in M9
+let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
+let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 
 interface ActiveCell {
     view: WebContentsView;
@@ -220,10 +225,33 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     };
 }
 
+/** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
+function getSoloViewBounds(): Electron.Rectangle | null {
+    if (!mainWindow) return null;
+    const [w, h] = mainWindow.getContentSize();
+    const gridTopOffset =
+        (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
+    const areaW = w - GRID_OUTER_PAD * 2;
+    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
+    return {
+        x: GRID_OUTER_PAD + 1,
+        y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
+        width: Math.max(0, areaW - 2),
+        height: Math.max(0, areaH - cch - 1),
+    };
+}
+
 function layoutAllCells(): void {
+    const solo = soloedSlot !== null && activeCells.has(soloedSlot);
     for (const cell of activeCells.values()) {
-        const b = getCellViewBounds(cell.slotIndex);
-        if (b) cell.view.setBounds(b);
+        if (solo && cell.slotIndex !== soloedSlot) {
+            cell.view.setVisible(false); // hide non-soloed cells while expanded
+        } else {
+            cell.view.setVisible(true);
+            const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
+            if (b) cell.view.setBounds(b);
+        }
     }
 }
 
@@ -289,6 +317,7 @@ function parkCell(slotIndex: number): void {
         proxy: cell.proxy,
     });
     activeCells.delete(slotIndex);
+    clearSoloIfGone();
 }
 
 async function remountCell(
@@ -352,7 +381,9 @@ async function remountCell(
         }
     });
 
-    if (mobileEmulation) applyMobileEmulation(wc, true);
+    applyEmulation(wc, emulationMode);
+
+    applySessionHardening(ses, wc);
 
     if (parked.lastUrl) {
         cell.status = 'loading';
@@ -377,9 +408,10 @@ function destroyAllActive(): void {
 
 // ── Mobile emulation ──────────────────────────────────────────────────────
 
-// §4: mobile emulation — mobile UA + enableDeviceEmulation per cell webContents
-function applyMobileEmulation(wc: WebContents, enabled: boolean): void {
-    if (enabled) {
+// Per-cell rendering emulation: force a mobile/desktop UA (+ device metrics for
+// mobile) or clear overrides for the default behaviour.
+function applyEmulation(wc: WebContents, mode: EmulationMode): void {
+    if (mode === 'mobile') {
         wc.setUserAgent(MOBILE_UA);
         wc.enableDeviceEmulation({
             screenPosition: 'mobile',
@@ -389,15 +421,18 @@ function applyMobileEmulation(wc: WebContents, enabled: boolean): void {
             viewSize: {width: 0, height: 0},
             scale: 1,
         });
+    } else if (mode === 'desktop') {
+        wc.setUserAgent(DESKTOP_UA);
+        wc.disableDeviceEmulation();
     } else {
         wc.setUserAgent('');
         wc.disableDeviceEmulation();
     }
 }
 
-function applyMobileEmulationToAll(enabled: boolean): void {
+function applyEmulationToAll(mode: EmulationMode): void {
     for (const cell of activeCells.values()) {
-        applyMobileEmulation(cell.view.webContents, enabled);
+        applyEmulation(cell.view.webContents, mode);
     }
 }
 
@@ -474,7 +509,7 @@ async function saveSession(): Promise<void> {
     const file: SessionFile = {
         version: 1,
         layout: {columnWeights, rowWeights, gap},
-        mobileEmulation,
+        mobileEmulation: emulationMode === 'mobile',
         cells,
     };
 
@@ -510,7 +545,7 @@ async function loadSession(): Promise<void> {
     gridRows = file.layout.rowWeights.length;
     columnWeights = file.layout.columnWeights;
     rowWeights = file.layout.rowWeights;
-    mobileEmulation = file.mobileEmulation;
+    emulationMode = file.mobileEmulation ? 'mobile' : 'off';
 
     // All saved cells come back as parked / dormant — never auto-navigated (§8)
     for (const c of file.cells) {
@@ -684,9 +719,9 @@ function createWindow(): void {
     mainWindow.webContents.on('did-finish-load', () => {
         pushGridState();
         pushParkedTray();
-        mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, {
-            enabled: mobileEmulation,
-        } as MobileEmulationStatePayload);
+        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+            mode: emulationMode,
+        } as EmulationModeStatePayload);
     });
     startStatsPolling();
 
@@ -944,11 +979,34 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
     cellHideDepth = Math.max(0, cellHideDepth - 1);
     if (cellHideDepth === 0 && mainWindow) {
         for (const cell of activeCells.values()) {
-            const bounds = getCellViewBounds(cell.slotIndex);
-            if (bounds) cell.view.setBounds(bounds);
             mainWindow.contentView.addChildView(cell.view);
         }
+        layoutAllCells(); // re-applies solo visibility/bounds
     }
+});
+
+function pushSoloState(): void {
+    mainWindow?.webContents.send(IPC.CELL_SOLO_STATE, {slotIndex: soloedSlot});
+}
+
+/** Reset solo if the expanded cell is no longer live (closed/parked). */
+function clearSoloIfGone(): void {
+    if (soloedSlot !== null && !activeCells.has(soloedSlot)) {
+        soloedSlot = null;
+        pushSoloState();
+    }
+}
+
+ipcMain.handle(IPC.CELL_OPEN_DEVTOOLS, (_e, a: {slotIndex: number}): void => {
+    const cell = activeCells.get(a.slotIndex);
+    if (cell) cell.view.webContents.openDevTools({mode: 'detach'});
+});
+
+ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
+    soloedSlot =
+        a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null;
+    layoutAllCells();
+    pushSoloState();
 });
 
 // ── Batch operations ──────────────────────────────────────────────────────
@@ -1010,6 +1068,7 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
         activeCells.delete(slotIndex);
         sessionCredentials.delete(cell.partition);
     }
+    clearSoloIfGone();
     pushGridState();
     pushParkedTray();
 });
@@ -1017,6 +1076,39 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
 // Launches cells in waves of `concurrency` with `delayMs` between each wave.
 // This prevents all sessions hitting their proxies simultaneously, which can
 // trigger rate-limiting on shared proxy endpoints or verification APIs.
+
+/**
+ * Per-launch session/webContents hardening driven by settings: stop WebRTC from
+ * leaking the real IP around the proxy, and optionally block image/media for
+ * speed. The block check is live (per request) so the toggle takes effect on the
+ * next request without a relaunch.
+ */
+function applySessionHardening(ses: Session, wc: WebContents): void {
+    if (getSettings().disableWebRtc) {
+        try {
+            wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+        } catch {
+            /* unsupported build — ignore */
+        }
+    }
+    ses.webRequest.onBeforeRequest((details, cb) => {
+        const block =
+            getSettings().blockImages &&
+            (details.resourceType === 'image' || details.resourceType === 'media');
+        cb({cancel: block});
+    });
+}
+
+/** Optionally start a launch cookie-free (privacy default; opt-in). */
+async function maybeClearCookies(ses: Session): Promise<void> {
+    if (getSettings().clearCookiesOnLaunch) {
+        try {
+            await ses.clearStorageData({storages: ['cookies']});
+        } catch {
+            /* best-effort */
+        }
+    }
+}
 
 async function launchOneCell(
     item: BatchLaunchItem,
@@ -1096,7 +1188,10 @@ async function launchOneCell(
         if (errorCode !== -3) pushStatus('dead');
     });
 
-    if (mobileEmulation) applyMobileEmulation(wc, true);
+    applyEmulation(wc, emulationMode);
+
+    applySessionHardening(ses, wc);
+    await maybeClearCookies(ses);
 
     pushStatus('loading');
     wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
@@ -1179,6 +1274,14 @@ ipcMain.handle(
 // Renderer calls this on mount so it gets current state even if it missed the
 // did-finish-load push (which fires before React effects register listeners).
 ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState());
+ipcMain.handle(IPC.GRID_SET_WEIGHTS, (_e, a: GridSetWeightsArgs): void => {
+    // Renderer owns the weights; only apply if they match the current grid.
+    const okCol = a.columnWeights.length === gridCols && a.columnWeights.every((n) => Number.isFinite(n) && n > 0);
+    const okRow = a.rowWeights.length === gridRows && a.rowWeights.every((n) => Number.isFinite(n) && n > 0);
+    if (okCol) columnWeights = a.columnWeights;
+    if (okRow) rowWeights = a.rowWeights;
+    if (okCol || okRow) layoutAllCells();
+});
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });
@@ -1204,13 +1307,13 @@ ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => {
 });
 
 ipcMain.handle(
-    IPC.SET_MOBILE_EMULATION,
-    (_e, args: SetMobileEmulationArgs): void => {
-        mobileEmulation = args.enabled;
-        applyMobileEmulationToAll(mobileEmulation);
-        mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, {
-            enabled: mobileEmulation,
-        } as MobileEmulationStatePayload);
+    IPC.SET_EMULATION_MODE,
+    (_e, args: SetEmulationModeArgs): void => {
+        emulationMode = args.mode;
+        applyEmulationToAll(emulationMode);
+        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+            mode: emulationMode,
+        } as EmulationModeStatePayload);
     },
 );
 
@@ -1221,6 +1324,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     cell.view.webContents.close();
     activeCells.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
+    clearSoloIfGone();
     pushGridState();
     pushParkedTray();
 });
@@ -1352,7 +1456,10 @@ ipcMain.handle(
         });
 
         // Apply mobile emulation to this cell if the global toggle is on (§4)
-        if (mobileEmulation) applyMobileEmulation(wc, true);
+        applyEmulation(wc, emulationMode);
+
+        applySessionHardening(ses, wc);
+        await maybeClearCookies(ses);
 
         pushStatus('loading');
         wc.loadURL(url).catch(() => pushStatus('dead'));

@@ -16,6 +16,12 @@ export interface AppSettings {
   defaultSessionMode: SessionMode
   launchConcurrency: number
   launchDelayMs: number
+  /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
+  disableWebRtc: boolean
+  /** Start every launch with no cookies. */
+  clearCookiesOnLaunch: boolean
+  /** Block image/media requests for speed (matters at 20–30 cells). */
+  blockImages: boolean
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
 }
@@ -91,6 +97,7 @@ export interface CellProxyVerifiedPayload {
 }
 
 export interface GridSetSizeArgs { rows: number; cols: number }
+export interface GridSetWeightsArgs { columnWeights: number[]; rowWeights: number[] }
 
 export interface CellInfo {
   slotIndex: number
@@ -145,5 +152,7 @@ export interface StatsPayload {
   ramMb: number
 }
 
-export interface SetMobileEmulationArgs { enabled: boolean }
-export interface MobileEmulationStatePayload { enabled: boolean }
+/** Per-cell rendering emulation: off (default), force mobile, or force desktop. */
+export type EmulationMode = 'off' | 'mobile' | 'desktop'
+export interface SetEmulationModeArgs { mode: EmulationMode }
+export interface EmulationModeStatePayload { mode: EmulationMode }

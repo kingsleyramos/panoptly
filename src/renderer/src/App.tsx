@@ -17,6 +17,7 @@ import {
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
+import {GridResizers} from './cells/GridResizers';
 import {
     getPanelOpen,
     setPanelOpen as persistPanelOpen,
@@ -26,6 +27,10 @@ import {
     setLastGrid,
     pushRecentUrl,
 } from './lib/uiState';
+import {buildLaunchPlan, gridForCount, parseLines} from './lib/launchPlan';
+import {parseProxyLine} from '../../shared/proxyParser';
+import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
+import {StarterDialog} from './surfaces/StarterDialog';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
 import {AppShell} from './shell/AppShell';
@@ -38,6 +43,7 @@ import type {
     ParkedCellInfo,
     StatsPayload,
     AppSettings,
+    EmulationMode,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 3;
@@ -118,7 +124,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         gap: DEFAULT_GRID_GAP,
         cells: [],
     });
-    const [proxyLine, setProxyLine] = useState('');
+    const [proxyText, setProxyText] = useState('');
+    const [urlListOpen, setUrlListOpen] = useState(false);
     const [launchUrl, setLaunchUrl] = useState('https://example.com');
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
@@ -135,11 +142,33 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
+    const [emulationMode, setEmulationMode] = useState<EmulationMode>('off');
+    const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
+    // Per-column / per-row weights for resizable cells (uniform by default).
+    const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
+    const [rowWeights, setRowWeights] = useState<number[]>(() => Array(DEFAULT_ROWS).fill(1));
+    // Reset weights to uniform whenever the grid dimensions change (main does
+    // the same on resize, so the two layouts stay in sync).
+    useEffect(() => {
+        setColWeights(Array(gridState.cols).fill(1));
+        setRowWeights(Array(gridState.rows).fill(1));
+    }, [gridState.cols, gridState.rows]);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [starterOpen, setStarterOpen] = useState(false);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
-        void window.panoptly.settings.getAll().then(setAppSettings);
+        void window.panoptly.settings.getAll().then((s) => {
+            setAppSettings(s);
+            // First ever launch: greet with the starter and keep the advanced
+            // config table closed (the simple bar is the entry point).
+            if (!s.onboardingSeen) {
+                setPanelOpen(false);
+                persistPanelOpen(false);
+                window.panoptly.panel.setHeight(0);
+                void window.panoptly.hideCells().then(() => setStarterOpen(true));
+            }
+        });
     }, []);
     const overlayPresets = useCellOverlay();
     type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
@@ -183,6 +212,22 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         () =>
             window.panoptly.on.chromeVisibleChange((d) =>
                 setChromeVisible(d.visible),
+            ),
+        [],
+    );
+
+    useEffect(
+        () =>
+            window.panoptly.on.emulationMode((d) =>
+                setEmulationMode(d.mode),
+            ),
+        [],
+    );
+
+    useEffect(
+        () =>
+            window.panoptly.on.cellSoloState((d) =>
+                setSoloedSlot(d.slotIndex),
             ),
         [],
     );
@@ -328,41 +373,115 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     const launchSlot = useCallback(
         (slotIndex: number): void => {
-            window.panoptly.cell.launch(slotIndex, proxyLine, launchUrl);
+            window.panoptly.cell.launch(slotIndex, parseLines(proxyText)[0] ?? '', launchUrl);
         },
-        [proxyLine, launchUrl],
+        [proxyText, launchUrl],
     );
 
-    // Quick Launch — uses staggered batch so all slots don't hit proxies at t=0
-    const quickLaunch = useCallback((): void => {
-        pushRecentUrl(launchUrl);
-        const total = gridState.rows * gridState.cols;
-        const toLaunch: {slotIndex: number; proxyLine: string; url: string}[] =
-            [];
+    // Unified launcher for the URL-first bar: pair URLs + proxies by index,
+    // auto-size the grid to fit, then navigate live cells / launch the rest as
+    // a staggered batch. Resizing first is safe — main processes the grid IPC
+    // before the launch batch, so the new slots exist by launch time.
+    const handleLaunch = useCallback(
+        (urls: string[], proxies: string[]): void => {
+            const items = buildLaunchPlan(urls, proxies);
+            if (items.length === 0) return;
+            urls.forEach((u) => pushRecentUrl(u));
 
-        for (let i = 0; i < total; i++) {
-            if (proxyLine.trim()) {
-                toLaunch.push({slotIndex: i, proxyLine, url: launchUrl});
-            } else {
-                const state = cellMap.get(i)?.state;
-                if (!state || state === 'empty')
-                    toLaunch.push({
-                        slotIndex: i,
-                        proxyLine: '',
-                        url: launchUrl,
-                    });
-                else window.panoptly.cell.loadUrl(i, launchUrl); // navigate-only: no session change needed, no stagger
+            if (items.length > gridState.rows * gridState.cols) {
+                const g = gridForCount(items.length);
+                setGridSize(g.rows, g.cols);
             }
-        }
 
-        if (toLaunch.length > 0) {
-            window.panoptly.launchBatch({
-                items: toLaunch,
-                concurrency: appSettings.launchConcurrency,
-                delayMs: appSettings.launchDelayMs,
-            });
-        }
-    }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap, appSettings]);
+            const batch: typeof items = [];
+            for (const item of items) {
+                const proxied = !!item.proxyLine && parseProxyLine(item.proxyLine).valid;
+                if (proxied) {
+                    batch.push(item);
+                } else {
+                    const state = cellMap.get(item.slotIndex)?.state;
+                    if (!state || state === 'empty') batch.push({...item, proxyLine: ''});
+                    else window.panoptly.cell.loadUrl(item.slotIndex, item.url); // navigate-only
+                }
+            }
+
+            if (batch.length > 0) {
+                window.panoptly.launchBatch({
+                    items: batch,
+                    concurrency: appSettings.launchConcurrency,
+                    delayMs: appSettings.launchDelayMs,
+                });
+            }
+        },
+        [gridState.rows, gridState.cols, cellMap, appSettings, setGridSize],
+    );
+
+    // Launch from the bar: single URL + the optional proxy list.
+    const quickLaunch = useCallback((): void => {
+        handleLaunch([launchUrl], parseLines(proxyText));
+    }, [handleLaunch, launchUrl, proxyText]);
+
+    // Launch a pasted list of URLs (no proxies) — wired to "Open a list of URLs…".
+    const launchUrlList = useCallback(
+        (urls: string[]): void => {
+            handleLaunch(urls, []);
+        },
+        [handleLaunch],
+    );
+
+    const openUrlList = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setUrlListOpen(true);
+    }, []);
+
+    const closeUrlList = useCallback(() => {
+        setUrlListOpen(false);
+        void window.panoptly.showCells();
+    }, []);
+
+    // ── First-run starter ───────────────────────────────────────────────────
+
+    const markOnboardingSeen = useCallback((): void => {
+        setAppSettings((s) => ({...s, onboardingSeen: true}));
+        void window.panoptly.settings.set({onboardingSeen: true});
+    }, []);
+
+    const openStarter = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setStarterOpen(true);
+    }, []);
+
+    const dismissStarter = useCallback((): void => {
+        markOnboardingSeen();
+        setStarterOpen(false);
+        void window.panoptly.showCells();
+    }, [markOnboardingSeen]);
+
+    const starterSameUrl = useCallback(
+        (url: string, tabs: number): void => {
+            markOnboardingSeen();
+            setStarterOpen(false);
+            void window.panoptly.showCells();
+            setLaunchUrl(url);
+            handleLaunch(Array(Math.max(1, tabs)).fill(url), []);
+        },
+        [markOnboardingSeen, handleLaunch],
+    );
+
+    const starterUrlList = useCallback((): void => {
+        markOnboardingSeen();
+        setStarterOpen(false);
+        setUrlListOpen(true); // cells already hidden by the starter
+    }, [markOnboardingSeen]);
+
+    const starterAdvanced = useCallback((): void => {
+        markOnboardingSeen();
+        setStarterOpen(false);
+        void window.panoptly.showCells();
+        setPanelOpen(true);
+        persistPanelOpen(true);
+        window.panoptly.panel.setHeight(panelHeightOverride ?? CONFIG_PANEL_HEIGHT);
+    }, [markOnboardingSeen, panelHeightOverride]);
 
     // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
     const handleApply = useCallback(
@@ -488,13 +607,24 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const gridTopOffset =
         (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
-    const slotRects = computeLayout(
-        Array(gridState.cols).fill(1),
-        Array(gridState.rows).fill(1),
-        gridState.gap,
-        width - GRID_OUTER_PAD * 2,
-        cellAreaHeight - gridTopOffset - GRID_OUTER_PAD,
-    );
+    // Guard against a one-frame array-length mismatch right after a resize.
+    const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
+    const rowW = rowWeights.length === gridState.rows ? rowWeights : Array(gridState.rows).fill(1);
+    const gridAreaW = width - GRID_OUTER_PAD * 2;
+    const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
+
+    const slotRects = computeLayout(colW, rowW, gridState.gap, gridAreaW, gridAreaH);
+
+    const sendWeights = (c: number[], r: number[]): void => {
+        void window.panoptly.grid.setWeights(c, r);
+    };
+    const applyColWeights = (c: number[]): void => { setColWeights(c); sendWeights(c, rowW); };
+    const applyRowWeights = (r: number[]): void => { setRowWeights(r); sendWeights(colW, r); };
+    const resetGridLayout = (): void => {
+        const c = Array(gridState.cols).fill(1);
+        const r = Array(gridState.rows).fill(1);
+        setColWeights(c); setRowWeights(r); sendWeights(c, r);
+    };
 
     return (
         <div className={styles.root}>
@@ -503,11 +633,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     rows={gridState.rows}
                     cols={gridState.cols}
                     setGridSize={setGridSize}
-                    proxyLine={proxyLine}
+                    onResetGridLayout={resetGridLayout}
+                    proxyText={proxyText}
                     launchUrl={launchUrl}
-                    onProxyLineChange={setProxyLine}
+                    onProxyTextChange={setProxyText}
                     onLaunchUrlChange={setLaunchUrl}
                     quickLaunch={quickLaunch}
+                    onOpenUrlList={() => void openUrlList()}
                     panelOpen={panelOpen}
                     togglePanel={togglePanel}
                     showProxyLabels={showProxyLabels}
@@ -524,11 +656,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     openMenu={openMenu}
                     onMenuOpenChange={onMenuOpenChange}
                     switchMenu={switchMenu}
-                    onPresetsOpenChange={overlayPresets}
+                    onOverlayOpenChange={overlayPresets}
                     handleExport={handleExport}
                     openSettings={() => {
                         void openSettings();
                     }}
+                    onNewSession={() => void openStarter()}
+                    emulationMode={emulationMode}
+                    onSetEmulationMode={(m) =>
+                        void window.panoptly.settings.setEmulationMode(m)
+                    }
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                 />
@@ -584,7 +721,31 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight}}
                 >
-                    {slotRects.map((rect, i) => {
+                    {(soloedSlot !== null &&
+                    cellMap.get(soloedSlot)?.state === 'live'
+                        ? [
+                              {
+                                  i: soloedSlot,
+                                  style: {
+                                      position: 'absolute',
+                                      left: GRID_OUTER_PAD,
+                                      top: gridTopOffset,
+                                      right: GRID_OUTER_PAD,
+                                      bottom: GRID_OUTER_PAD,
+                                  } as React.CSSProperties,
+                              },
+                          ]
+                        : slotRects.map((rect, i) => ({
+                              i,
+                              style: {
+                                  position: 'absolute',
+                                  left: rect.x + GRID_OUTER_PAD,
+                                  top: rect.y + gridTopOffset,
+                                  width: rect.width,
+                                  height: rect.height,
+                              } as React.CSSProperties,
+                          }))
+                    ).map(({i, style}) => {
                         const info = cellMap.get(i);
                         const isLive = info?.state === 'live';
                         const isHovered = hoveredSlot === i;
@@ -592,19 +753,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             <CellTile
                                 key={i}
                                 index={i}
-                                style={{
-                                    position: 'absolute',
-                                    left: rect.x + GRID_OUTER_PAD,
-                                    top: rect.y + gridTopOffset,
-                                    width: rect.width,
-                                    height: rect.height,
-                                }}
+                                style={style}
                                 isLive={isLive}
                                 isHovered={isHovered}
+                                soloed={soloedSlot === i}
                                 chromeVisible={chromeVisible}
                                 muted={info?.muted ?? false}
                                 label={info?.label}
                                 hasProxy={!!info?.proxy?.raw}
+                                proxyRaw={info?.proxy?.raw}
                                 navState={navStates.get(i)}
                                 proxyVerified={proxyVerified.get(i)}
                                 showHint={i === 0 && occupiedSlots.size === 0}
@@ -614,6 +771,22 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             />
                         );
                     })}
+                    {soloedSlot === null && (
+                        <GridResizers
+                            slotRects={slotRects}
+                            cols={gridState.cols}
+                            rows={gridState.rows}
+                            gap={gridState.gap}
+                            outerPad={GRID_OUTER_PAD}
+                            topOffset={gridTopOffset}
+                            totalWidth={gridAreaW}
+                            totalHeight={gridAreaH}
+                            colWeights={colW}
+                            rowWeights={rowW}
+                            onColWeights={applyColWeights}
+                            onRowWeights={applyRowWeights}
+                        />
+                    )}
                 </div>
 
                 {/* ── Parked tray ──────────────────────────────────────────── */}
@@ -634,6 +807,23 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* ── User guide ───────────────────────────────────────────── */}
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
+
+                {/* ── Open a list of URLs ──────────────────────────────────── */}
+                <OpenUrlListDialog
+                    open={urlListOpen}
+                    onClose={closeUrlList}
+                    onLaunch={launchUrlList}
+                />
+
+                {/* ── First-run starter ────────────────────────────────────── */}
+                <StarterDialog
+                    open={starterOpen}
+                    defaultUrl={appSettings.defaultUrl}
+                    onDismiss={dismissStarter}
+                    onSameUrl={starterSameUrl}
+                    onUrlList={starterUrlList}
+                    onAdvanced={starterAdvanced}
+                />
 
                 {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}
                 <PanoptlyToaster />

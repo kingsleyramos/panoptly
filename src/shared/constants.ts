@@ -45,5 +45,8 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   defaultSessionMode: 'persistent',
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
+  disableWebRtc: true,
+  clearCookiesOnLaunch: false,
+  blockImages: false,
   onboardingSeen: false,
 };

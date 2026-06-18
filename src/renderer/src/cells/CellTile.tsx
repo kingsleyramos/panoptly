@@ -11,10 +11,13 @@ export interface CellTileProps {
   isLive: boolean
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
+  /** This cell is expanded to fill the grid area. */
+  soloed?: boolean
   chromeVisible: boolean
   muted: boolean
   label?: string
   hasProxy: boolean
+  proxyRaw?: string
   navState?: CellNavStatePayload
   proxyVerified?: CellProxyVerifiedPayload
   /** Show the onboarding hint (first empty slot, nothing running yet). */
@@ -120,7 +123,7 @@ const useStyles = makeStyles({
 export function CellTile(props: CellTileProps): JSX.Element {
   const styles = useStyles()
   const {
-    style, isLive, isHovered, chromeVisible, muted, label, hasProxy,
+    style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, onHoverEnter, onHoverLeave, onLaunch,
   } = props
 
@@ -150,6 +153,8 @@ export function CellTile(props: CellTileProps): JSX.Element {
               proxyVerified={proxyVerified}
               muted={muted}
               hasProxy={hasProxy}
+              proxyRaw={proxyRaw}
+              soloed={soloed}
             />
           )}
         </>
@@ -169,7 +174,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
           </span>
           {showHint && (
             <Text size={200} className={styles.hint}>
-              Open Config to add proxies, or click to quick-launch
+              Type a URL above and click Launch — or click here to open it
             </Text>
           )}
         </div>

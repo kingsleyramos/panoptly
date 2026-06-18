@@ -28,6 +28,12 @@ export const IPC = {
   CELL_NAV_STATE: 'cell:nav-state',
   CELL_PROXY_VERIFIED: 'cell:proxy-verified',
 
+  // Per-cell devtools + solo/expand (renderer → main, invoke)
+  CELL_OPEN_DEVTOOLS: 'cell:open-devtools',
+  CELL_SOLO: 'cell:solo',
+  // Main → renderer push: which slot is soloed ({slotIndex: number|null})
+  CELL_SOLO_STATE: 'cell:solo-state',
+
   VERIFY_CELL: 'cell:verify',
   SET_IP_ECHO_URL: 'set-ip-echo-url',
 
@@ -36,6 +42,8 @@ export const IPC = {
   SETTINGS_SET: 'settings:set',
 
   GRID_SET_SIZE: 'grid:set-size',
+  // Per-row/column weights for resizable cells (renderer → main, invoke)
+  GRID_SET_WEIGHTS: 'grid:set-weights',
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
   OPEN_HELP: 'app:open-help',
@@ -82,11 +90,11 @@ export const IPC = {
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',
 
-  // Mobile emulation (renderer -> main, invoke)
-  SET_MOBILE_EMULATION: 'mobile:set',
+  // Rendering emulation: off / mobile / desktop (renderer -> main, invoke)
+  SET_EMULATION_MODE: 'emulation:set',
 
-  // Mobile emulation state push (main -> renderer)
-  MOBILE_EMULATION_STATE: 'mobile:state',
+  // Emulation mode state push (main -> renderer)
+  EMULATION_MODE_STATE: 'emulation:state',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

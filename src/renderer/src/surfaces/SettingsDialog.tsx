@@ -12,6 +12,7 @@ import {
   SpinButton,
   RadioGroup,
   Radio,
+  Switch,
   TabList,
   Tab,
   Text,
@@ -54,7 +55,7 @@ const useStyles = makeStyles({
   spin: { width: '100%' },
 })
 
-type TabValue = 'general' | 'verification'
+type TabValue = 'general' | 'privacy' | 'verification'
 
 /**
  * App settings, tabbed. The dialog owns an editable draft seeded from the
@@ -102,10 +103,11 @@ export function SettingsDialog({
           <DialogContent className={styles.body}>
             <TabList selectedValue={tab} onTabSelect={(_e, d) => setTab(d.value as TabValue)}>
               <Tab value="general">General</Tab>
+              <Tab value="privacy">Privacy &amp; perf</Tab>
               <Tab value="verification">Verification</Tab>
             </TabList>
 
-            {tab === 'general' ? (
+            {tab === 'general' && (
               <div className={styles.section}>
                 <Field label="Default URL" hint="Pre-fills the launch bar for new sessions.">
                   <Input
@@ -176,7 +178,33 @@ export function SettingsDialog({
                   </Field>
                 </div>
               </div>
-            ) : (
+            )}
+
+            {tab === 'privacy' && (
+              <div className={styles.section}>
+                <Switch
+                  checked={draft.disableWebRtc}
+                  onChange={(_e, d) => set('disableWebRtc', d.checked)}
+                  label="Disable WebRTC (prevents real-IP leak around the proxy)"
+                />
+                <Switch
+                  checked={draft.clearCookiesOnLaunch}
+                  onChange={(_e, d) => set('clearCookiesOnLaunch', d.checked)}
+                  label="Clear cookies on every launch"
+                />
+                <Switch
+                  checked={draft.blockImages}
+                  onChange={(_e, d) => set('blockImages', d.checked)}
+                  label="Block images & media for speed"
+                />
+                <Text size={200} className={styles.hint}>
+                  Applied to each cell at launch. Image/media blocking takes effect on the
+                  next request, so a reload may be needed for already-open cells.
+                </Text>
+              </div>
+            )}
+
+            {tab === 'verification' && (
               <div className={styles.section}>
                 <Field label="IP Echo URL">
                   <Input
