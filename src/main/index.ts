@@ -77,6 +77,7 @@ const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
 let mobileEmulation = false; // managed in M9
+let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 
 interface ActiveCell {
     view: WebContentsView;
@@ -220,10 +221,33 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     };
 }
 
+/** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
+function getSoloViewBounds(): Electron.Rectangle | null {
+    if (!mainWindow) return null;
+    const [w, h] = mainWindow.getContentSize();
+    const gridTopOffset =
+        (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
+    const areaW = w - GRID_OUTER_PAD * 2;
+    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
+    return {
+        x: GRID_OUTER_PAD + 1,
+        y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
+        width: Math.max(0, areaW - 2),
+        height: Math.max(0, areaH - cch - 1),
+    };
+}
+
 function layoutAllCells(): void {
+    const solo = soloedSlot !== null && activeCells.has(soloedSlot);
     for (const cell of activeCells.values()) {
-        const b = getCellViewBounds(cell.slotIndex);
-        if (b) cell.view.setBounds(b);
+        if (solo && cell.slotIndex !== soloedSlot) {
+            cell.view.setVisible(false); // hide non-soloed cells while expanded
+        } else {
+            cell.view.setVisible(true);
+            const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
+            if (b) cell.view.setBounds(b);
+        }
     }
 }
 
@@ -289,6 +313,7 @@ function parkCell(slotIndex: number): void {
         proxy: cell.proxy,
     });
     activeCells.delete(slotIndex);
+    clearSoloIfGone();
 }
 
 async function remountCell(
@@ -946,11 +971,34 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
     cellHideDepth = Math.max(0, cellHideDepth - 1);
     if (cellHideDepth === 0 && mainWindow) {
         for (const cell of activeCells.values()) {
-            const bounds = getCellViewBounds(cell.slotIndex);
-            if (bounds) cell.view.setBounds(bounds);
             mainWindow.contentView.addChildView(cell.view);
         }
+        layoutAllCells(); // re-applies solo visibility/bounds
     }
+});
+
+function pushSoloState(): void {
+    mainWindow?.webContents.send(IPC.CELL_SOLO_STATE, {slotIndex: soloedSlot});
+}
+
+/** Reset solo if the expanded cell is no longer live (closed/parked). */
+function clearSoloIfGone(): void {
+    if (soloedSlot !== null && !activeCells.has(soloedSlot)) {
+        soloedSlot = null;
+        pushSoloState();
+    }
+}
+
+ipcMain.handle(IPC.CELL_OPEN_DEVTOOLS, (_e, a: {slotIndex: number}): void => {
+    const cell = activeCells.get(a.slotIndex);
+    if (cell) cell.view.webContents.openDevTools({mode: 'detach'});
+});
+
+ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
+    soloedSlot =
+        a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null;
+    layoutAllCells();
+    pushSoloState();
 });
 
 // ── Batch operations ──────────────────────────────────────────────────────
@@ -1012,6 +1060,7 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
         activeCells.delete(slotIndex);
         sessionCredentials.delete(cell.partition);
     }
+    clearSoloIfGone();
     pushGridState();
     pushParkedTray();
 });
@@ -1259,6 +1308,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     cell.view.webContents.close();
     activeCells.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
+    clearSoloIfGone();
     pushGridState();
     pushParkedTray();
 });

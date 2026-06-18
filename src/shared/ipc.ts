@@ -28,6 +28,12 @@ export const IPC = {
   CELL_NAV_STATE: 'cell:nav-state',
   CELL_PROXY_VERIFIED: 'cell:proxy-verified',
 
+  // Per-cell devtools + solo/expand (renderer → main, invoke)
+  CELL_OPEN_DEVTOOLS: 'cell:open-devtools',
+  CELL_SOLO: 'cell:solo',
+  // Main → renderer push: which slot is soloed ({slotIndex: number|null})
+  CELL_SOLO_STATE: 'cell:solo-state',
+
   VERIFY_CELL: 'cell:verify',
   SET_IP_ECHO_URL: 'set-ip-echo-url',
 

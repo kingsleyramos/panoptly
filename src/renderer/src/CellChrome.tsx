@@ -38,6 +38,8 @@ interface Props {
   hasProxy?: boolean
   /** Raw proxy line (for "copy proxy" in the overflow menu). */
   proxyRaw?: string
+  /** This cell is expanded to fill the grid area. */
+  soloed?: boolean
 }
 
 const useStyles = makeStyles({
@@ -97,7 +99,7 @@ const useStyles = makeStyles({
   mutedBtn: { color: tokens.colorBrandForeground1 },
 })
 
-export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false, proxyRaw }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false, proxyRaw, soloed = false }: Props): JSX.Element {
   const styles = useStyles()
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
@@ -265,6 +267,13 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
               onClick={() => { if (proxyVerified && !isDead) navigator.clipboard.writeText(proxyVerified.ip).catch(() => {}) }}
             >
               Copy IP
+            </MenuItem>
+            <MenuDivider />
+            <MenuItem onClick={() => window.panoptly.cell.openDevTools(slotIndex)}>
+              Open DevTools
+            </MenuItem>
+            <MenuItem onClick={() => window.panoptly.cell.solo(soloed ? null : slotIndex)}>
+              {soloed ? 'Exit expanded view' : 'Expand to fill (solo)'}
             </MenuItem>
             <MenuDivider />
             <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>

@@ -45,6 +45,8 @@ export interface PanoptlyAPI {
     loadUrl: (slotIndex: number, url: string) => Promise<void>
     verify: (slotIndex: number) => Promise<void>
     setMuted: (slotIndex: number, muted: boolean) => Promise<void>
+    openDevTools: (slotIndex: number) => Promise<void>
+    solo: (slotIndex: number | null) => Promise<void>
   }
   grid: {
     setSize: (rows: number, cols: number) => Promise<void>
@@ -74,6 +76,7 @@ export interface PanoptlyAPI {
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
     mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void) => () => void
+    cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void
     toggleProxyLabels: (cb: () => void) => () => void

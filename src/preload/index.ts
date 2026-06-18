@@ -67,6 +67,10 @@ const api = {
       ipcRenderer.invoke(IPC.VERIFY_CELL, { slotIndex } as VerifyCellArgs),
     setMuted: (slotIndex: number, muted: boolean): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_SET_MUTED, { slotIndex, muted } as CellSetMutedArgs),
+    openDevTools: (slotIndex: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_OPEN_DEVTOOLS, { slotIndex }),
+    solo: (slotIndex: number | null): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_SOLO, { slotIndex }),
   },
 
   grid: {
@@ -128,6 +132,10 @@ const api = {
     mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: MobileEmulationStatePayload): void => cb(d)
       ipcRenderer.on(IPC.MOBILE_EMULATION_STATE, l); return () => ipcRenderer.removeListener(IPC.MOBILE_EMULATION_STATE, l)
+    },
+    cellSoloState: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)
+      ipcRenderer.on(IPC.CELL_SOLO_STATE, l); return () => ipcRenderer.removeListener(IPC.CELL_SOLO_STATE, l)
     },
     showHelp: (cb: () => void): (() => void) => {
       const l = (): void => cb()

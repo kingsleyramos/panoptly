@@ -141,6 +141,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [mobileEnabled, setMobileEnabled] = useState(false);
+    const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
@@ -208,6 +209,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         () =>
             window.panoptly.on.mobileEmulationState((d) =>
                 setMobileEnabled(d.enabled),
+            ),
+        [],
+    );
+
+    useEffect(
+        () =>
+            window.panoptly.on.cellSoloState((d) =>
+                setSoloedSlot(d.slotIndex),
             ),
         [],
     );
@@ -691,7 +700,31 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight}}
                 >
-                    {slotRects.map((rect, i) => {
+                    {(soloedSlot !== null &&
+                    cellMap.get(soloedSlot)?.state === 'live'
+                        ? [
+                              {
+                                  i: soloedSlot,
+                                  style: {
+                                      position: 'absolute',
+                                      left: GRID_OUTER_PAD,
+                                      top: gridTopOffset,
+                                      right: GRID_OUTER_PAD,
+                                      bottom: GRID_OUTER_PAD,
+                                  } as React.CSSProperties,
+                              },
+                          ]
+                        : slotRects.map((rect, i) => ({
+                              i,
+                              style: {
+                                  position: 'absolute',
+                                  left: rect.x + GRID_OUTER_PAD,
+                                  top: rect.y + gridTopOffset,
+                                  width: rect.width,
+                                  height: rect.height,
+                              } as React.CSSProperties,
+                          }))
+                    ).map(({i, style}) => {
                         const info = cellMap.get(i);
                         const isLive = info?.state === 'live';
                         const isHovered = hoveredSlot === i;
@@ -699,15 +732,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             <CellTile
                                 key={i}
                                 index={i}
-                                style={{
-                                    position: 'absolute',
-                                    left: rect.x + GRID_OUTER_PAD,
-                                    top: rect.y + gridTopOffset,
-                                    width: rect.width,
-                                    height: rect.height,
-                                }}
+                                style={style}
                                 isLive={isLive}
                                 isHovered={isHovered}
+                                soloed={soloedSlot === i}
                                 chromeVisible={chromeVisible}
                                 muted={info?.muted ?? false}
                                 label={info?.label}

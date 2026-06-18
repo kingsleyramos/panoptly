@@ -27,6 +27,8 @@ const mockPanoptly = {
     loadUrl:        vi.fn().mockResolvedValue(undefined),
     verify:         vi.fn().mockResolvedValue(undefined),
     setMuted:       vi.fn().mockResolvedValue(undefined),
+    openDevTools:   vi.fn().mockResolvedValue(undefined),
+    solo:           vi.fn().mockResolvedValue(undefined),
   },
 
   grid: {
@@ -61,6 +63,7 @@ const mockPanoptly = {
     statsUpdate:         vi.fn().mockReturnValue(vi.fn()),
     mobileEmulationState:vi.fn().mockReturnValue(vi.fn()),
     showHelp:            vi.fn().mockReturnValue(vi.fn()),
+    cellSoloState:       vi.fn().mockReturnValue(vi.fn()),
   },
 }
 

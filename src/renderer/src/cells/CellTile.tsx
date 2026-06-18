@@ -11,6 +11,8 @@ export interface CellTileProps {
   isLive: boolean
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
+  /** This cell is expanded to fill the grid area. */
+  soloed?: boolean
   chromeVisible: boolean
   muted: boolean
   label?: string
@@ -121,7 +123,7 @@ const useStyles = makeStyles({
 export function CellTile(props: CellTileProps): JSX.Element {
   const styles = useStyles()
   const {
-    style, isLive, isHovered, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, onHoverEnter, onHoverLeave, onLaunch,
   } = props
 
@@ -152,6 +154,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               muted={muted}
               hasProxy={hasProxy}
               proxyRaw={proxyRaw}
+              soloed={soloed}
             />
           )}
         </>

@@ -132,4 +132,27 @@ describe('CellChrome', () => {
       expect(mockPanoptly.cell.close).toHaveBeenCalledWith(5)
     })
   })
+
+  describe('overflow menu', () => {
+    it('opens DevTools for the cell', () => {
+      render(<CellChrome slotIndex={1} navState={defaultNav} />)
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      fireEvent.click(screen.getByText('Open DevTools'))
+      expect(mockPanoptly.cell.openDevTools).toHaveBeenCalledWith(1)
+    })
+
+    it('expands (solos) the cell', () => {
+      render(<CellChrome slotIndex={3} navState={defaultNav} />)
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      fireEvent.click(screen.getByText('Expand to fill (solo)'))
+      expect(mockPanoptly.cell.solo).toHaveBeenCalledWith(3)
+    })
+
+    it('exits the expanded view when already soloed', () => {
+      render(<CellChrome slotIndex={3} navState={defaultNav} soloed />)
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      fireEvent.click(screen.getByText('Exit expanded view'))
+      expect(mockPanoptly.cell.solo).toHaveBeenCalledWith(null)
+    })
+  })
 })
