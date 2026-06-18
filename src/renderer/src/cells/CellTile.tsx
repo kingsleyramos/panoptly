@@ -44,11 +44,6 @@ const useStyles = makeStyles({
   live: { backgroundColor: tokens.colorNeutralBackground1 },
   empty: {
     backgroundColor: tokens.colorNeutralBackground2,
-    cursor: 'pointer',
-    ':hover': {
-      backgroundColor: tokens.colorNeutralBackground2Hover,
-      border: `1px solid ${tokens.colorNeutralStroke1}`,
-    },
   },
   selected: {
     outline: `2px solid ${tokens.colorBrandStroke1}`,
@@ -64,6 +59,27 @@ const useStyles = makeStyles({
     justifyContent: 'center',
     gap: tokens.spacingVerticalM,
     userSelect: 'none',
+  },
+  // The launch affordance is its own button so clicking elsewhere in the cell
+  // does nothing — avoids accidentally opening a browser.
+  launchButton: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: tokens.spacingVerticalS,
+    padding: tokens.spacingVerticalS,
+    border: 'none',
+    background: 'transparent',
+    borderRadius: tokens.borderRadiusMedium,
+    cursor: 'pointer',
+    color: tokens.colorNeutralForeground2,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground2Hover,
+    },
+    ':focus-visible': {
+      outline: `2px solid ${tokens.colorStrokeFocus2}`,
+      outlineOffset: '2px',
+    },
   },
   addCircle: {
     width: '44px',
@@ -82,7 +98,6 @@ const useStyles = makeStyles({
     display: 'inline-flex',
     alignItems: 'center',
     gap: tokens.spacingHorizontalXS,
-    color: tokens.colorNeutralForeground2,
   },
   hint: {
     color: tokens.colorNeutralForeground4,
@@ -159,22 +174,24 @@ export function CellTile(props: CellTileProps): JSX.Element {
           )}
         </>
       ) : (
-        <div
-          className={styles.emptyInner}
-          onClick={onLaunch}
-          role="button"
-          aria-label={`Launch cell ${index + 1}`}
-        >
-          <div className={styles.addCircle}>
-            <Add24Regular />
-          </div>
-          <span className={styles.launchRow}>
-            <Rocket20Regular />
-            <Text size={200}>Launch</Text>
-          </span>
+        <div className={styles.emptyInner}>
+          <button
+            type="button"
+            className={styles.launchButton}
+            onClick={onLaunch}
+            aria-label={`Launch cell ${index + 1}`}
+          >
+            <div className={styles.addCircle}>
+              <Add24Regular />
+            </div>
+            <span className={styles.launchRow}>
+              <Rocket20Regular />
+              <Text size={200}>Launch</Text>
+            </span>
+          </button>
           {showHint && (
             <Text size={200} className={styles.hint}>
-              Type a URL above and click Launch — or click here to open it
+              Type a URL above and click Launch — or click the + in any cell
             </Text>
           )}
         </div>

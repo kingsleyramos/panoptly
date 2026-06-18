@@ -38,6 +38,7 @@ const props = {
   urlEditing: new Map<number, string>(),
   setUrlEditing: vi.fn(),
   onCloseCell: vi.fn(),
+  soloedSlot: null,
 }
 
 beforeEach(() => localStorage.clear())

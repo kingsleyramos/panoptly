@@ -47,6 +47,7 @@ interface Props {
     onApply: (rows: RowEntry[]) => void;
     onCloseCell: (slotIndex: number) => void;
     showProxyLabels: boolean;
+    soloedSlot: number | null;
     launchConcurrency: number;
     launchDelayMs: number;
     onRegisterExport?: (fn: ((format: ExportFormat) => void) | null) => void;
@@ -67,6 +68,7 @@ export default function ConfigPanel({
     onApply,
     onCloseCell,
     showProxyLabels,
+    soloedSlot,
     launchConcurrency,
     launchDelayMs,
     onRegisterExport,
@@ -699,6 +701,7 @@ export default function ConfigPanel({
                     urlEditing={urlEditing}
                     setUrlEditing={setUrlEditing}
                     onCloseCell={onCloseCell}
+                    soloedSlot={soloedSlot}
                 />
             </div>
     );

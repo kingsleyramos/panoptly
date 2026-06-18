@@ -23,8 +23,9 @@ export interface OpenUrlListDialogProps {
 }
 
 const useStyles = makeStyles({
-  surface: { maxWidth: '520px' },
-  area: { width: '100%' },
+  // fit-content lets the surface follow the textarea when it's dragged wider.
+  surface: { maxWidth: '80vw', width: 'fit-content' },
+  area: { width: '460px', minWidth: '320px', maxWidth: '78vw' },
   preview: {
     display: 'block',
     marginTop: tokens.spacingVerticalS,
@@ -77,7 +78,7 @@ export function OpenUrlListDialog({ open, onClose, onLaunch }: OpenUrlListDialog
               onChange={(_e, d) => setText(d.value)}
               placeholder={'https://example.com\nhttps://another.com\n…'}
               textarea={{ rows: 10, style: { fontFamily: tokens.fontFamilyMonospace } }}
-              resize="vertical"
+              resize="both"
             />
             <Text size={200} className={styles.preview}>
               {count === 0

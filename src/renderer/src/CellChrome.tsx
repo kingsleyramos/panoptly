@@ -26,6 +26,7 @@ import {
   MoreHorizontal16Regular,
 } from '@fluentui/react-icons'
 import { useCellOverlay } from './hooks/useCellOverlay'
+import { CellActionItems } from './cells/CellActionItems'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, ReloadMode } from '../../shared/types'
@@ -207,7 +208,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
         onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
-        input={{ style: { fontFamily: tokens.fontFamilyMonospace, fontSize: '11px' } }}
+        input={{ style: { fontSize: '11px' } }}
       />
 
       {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}
@@ -256,34 +257,13 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
         </MenuTrigger>
         <MenuPopover>
           <MenuList>
-            <MenuItem
-              disabled={!proxyRaw}
-              onClick={() => { if (proxyRaw) navigator.clipboard.writeText(proxyRaw).catch(() => {}) }}
-            >
-              Copy proxy
-            </MenuItem>
-            <MenuItem
-              disabled={!proxyVerified || isDead}
-              onClick={() => { if (proxyVerified && !isDead) navigator.clipboard.writeText(proxyVerified.ip).catch(() => {}) }}
-            >
-              Copy IP
-            </MenuItem>
-            <MenuDivider />
-            <MenuItem onClick={() => window.panoptly.cell.openDevTools(slotIndex)}>
-              Open DevTools
-            </MenuItem>
-            <MenuItem onClick={() => window.panoptly.cell.solo(soloed ? null : slotIndex)}>
-              {soloed ? 'Exit expanded view' : 'Expand to fill (solo)'}
-            </MenuItem>
-            <MenuDivider />
-            <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
-              Relaunch — fresh session
-            </MenuItem>
-            <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
-              Relaunch — reuse session
-            </MenuItem>
-            <MenuDivider />
-            <MenuItem onClick={() => window.panoptly.cell.close(slotIndex)}>Close cell</MenuItem>
+            <CellActionItems
+              slotIndex={slotIndex}
+              proxyRaw={proxyRaw}
+              proxyVerified={proxyVerified}
+              navUrl={navState?.url}
+              soloed={soloed}
+            />
           </MenuList>
         </MenuPopover>
       </Menu>

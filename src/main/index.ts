@@ -381,7 +381,7 @@ async function remountCell(
         }
     });
 
-    applyEmulation(wc, emulationMode);
+    wireEmulation(wc);
 
     applySessionHardening(ses, wc);
 
@@ -406,13 +406,26 @@ function destroyAllActive(): void {
     activeCells.clear();
 }
 
-// ── Mobile emulation ──────────────────────────────────────────────────────
+// ── Rendering emulation ───────────────────────────────────────────────────
 
-// Per-cell rendering emulation: force a mobile/desktop UA (+ device metrics for
-// mobile) or clear overrides for the default behaviour.
-function applyEmulation(wc: WebContents, mode: EmulationMode): void {
+// Device-metric emulation (enable/disableDeviceEmulation) hard-crashes the
+// process when called on a WebContents that has no live render frame yet — i.e.
+// a freshly created view before its first load. So we gate those calls on
+// `frameReady` (set on the first `dom-ready`) and only `disable` the ones we
+// actually `enabled` (`deviceEmulated`). The user-agent override has no such
+// restriction and is set immediately, before the first request goes out.
+const frameReady = new WeakSet<WebContents>();
+const deviceEmulated = new WeakSet<WebContents>();
+
+function emulationUserAgent(mode: EmulationMode): string {
+    return mode === 'mobile' ? MOBILE_UA : mode === 'desktop' ? DESKTOP_UA : '';
+}
+
+// Apply (or clear) device-metric emulation. No-op until the frame is ready;
+// the pending mode is re-applied from `dom-ready` via `wireEmulation`.
+function syncDeviceMetrics(wc: WebContents, mode: EmulationMode): void {
+    if (wc.isDestroyed() || !frameReady.has(wc)) return;
     if (mode === 'mobile') {
-        wc.setUserAgent(MOBILE_UA);
         wc.enableDeviceEmulation({
             screenPosition: 'mobile',
             screenSize: {width: 390, height: 844}, // iPhone 14 Pro
@@ -421,13 +434,27 @@ function applyEmulation(wc: WebContents, mode: EmulationMode): void {
             viewSize: {width: 0, height: 0},
             scale: 1,
         });
-    } else if (mode === 'desktop') {
-        wc.setUserAgent(DESKTOP_UA);
+        deviceEmulated.add(wc);
+    } else if (deviceEmulated.has(wc)) {
         wc.disableDeviceEmulation();
-    } else {
-        wc.setUserAgent('');
-        wc.disableDeviceEmulation();
+        deviceEmulated.delete(wc);
     }
+}
+
+// Full emulation for a WebContents: UA now (safe), device metrics when ready.
+function applyEmulation(wc: WebContents, mode: EmulationMode): void {
+    wc.setUserAgent(emulationUserAgent(mode));
+    syncDeviceMetrics(wc, mode);
+}
+
+// Call once per freshly created cell WebContents: sets the initial UA and
+// defers device metrics until the first frame commits.
+function wireEmulation(wc: WebContents): void {
+    wc.setUserAgent(emulationUserAgent(emulationMode));
+    wc.on('dom-ready', () => {
+        frameReady.add(wc);
+        syncDeviceMetrics(wc, emulationMode);
+    });
 }
 
 function applyEmulationToAll(mode: EmulationMode): void {
@@ -1188,7 +1215,7 @@ async function launchOneCell(
         if (errorCode !== -3) pushStatus('dead');
     });
 
-    applyEmulation(wc, emulationMode);
+    wireEmulation(wc);
 
     applySessionHardening(ses, wc);
     await maybeClearCookies(ses);
@@ -1455,8 +1482,9 @@ ipcMain.handle(
             if (errorCode !== -3) pushStatus('dead');
         });
 
-        // Apply mobile emulation to this cell if the global toggle is on (§4)
-        applyEmulation(wc, emulationMode);
+        // Force-emulation (mobile/desktop) for this cell, if active. UA applies
+        // immediately; device metrics are deferred until the frame is ready.
+        wireEmulation(wc);
 
         applySessionHardening(ses, wc);
         await maybeClearCookies(ses);
