@@ -1,0 +1,338 @@
+import * as React from 'react'
+import {
+  Dialog,
+  DialogSurface,
+  DialogBody,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  Text,
+  Divider,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components'
+import { Dismiss24Regular } from '@fluentui/react-icons'
+
+export interface HelpDialogProps {
+  open: boolean
+  onClose: () => void
+}
+
+const useStyles = makeStyles({
+  surface: { maxWidth: '760px', width: '90vw' },
+  content: { maxHeight: '70vh', overflowY: 'auto' },
+  lede: {
+    color: tokens.colorNeutralForeground2,
+    lineHeight: tokens.lineHeightBase300,
+  },
+  section: { marginTop: tokens.spacingVerticalXL },
+  sectionTitle: {
+    display: 'block',
+    marginBottom: tokens.spacingVerticalS,
+    paddingBottom: tokens.spacingVerticalXS,
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    color: tokens.colorNeutralForeground3,
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  body: { color: tokens.colorNeutralForeground2, lineHeight: tokens.lineHeightBase300 },
+  list: {
+    margin: `${tokens.spacingVerticalXS} 0`,
+    paddingLeft: tokens.spacingHorizontalXL,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalXXS,
+    color: tokens.colorNeutralForeground2,
+  },
+  row: {
+    display: 'flex',
+    gap: tokens.spacingHorizontalM,
+    marginBottom: tokens.spacingVerticalXS,
+    alignItems: 'baseline',
+  },
+  rowLabel: {
+    minWidth: '152px',
+    flexShrink: 0,
+    color: tokens.colorNeutralForeground1,
+    fontWeight: tokens.fontWeightSemibold,
+    fontSize: tokens.fontSizeBase200,
+  },
+  rowBody: { color: tokens.colorNeutralForeground2, fontSize: tokens.fontSizeBase200 },
+  code: {
+    backgroundColor: tokens.colorNeutralBackground3,
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusSmall,
+    padding: `1px 6px`,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorBrandForeground2,
+  },
+  pre: {
+    backgroundColor: tokens.colorNeutralBackground3,
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusMedium,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
+    margin: `${tokens.spacingVerticalS} 0`,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorBrandForeground2,
+    lineHeight: tokens.lineHeightBase300,
+    overflowX: 'auto',
+  },
+  kbd: {
+    display: 'inline-block',
+    backgroundColor: tokens.colorNeutralBackground3,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderBottomWidth: '2px',
+    borderRadius: tokens.borderRadiusSmall,
+    padding: `0 6px`,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase100,
+    color: tokens.colorNeutralForeground2,
+  },
+  ok: { color: tokens.colorStatusSuccessForeground1, fontWeight: tokens.fontWeightSemibold },
+  warn: { color: tokens.colorStatusWarningForeground1, fontWeight: tokens.fontWeightSemibold },
+  bad: { color: tokens.colorStatusDangerForeground1, fontWeight: tokens.fontWeightSemibold },
+  footer: {
+    marginTop: tokens.spacingVerticalXL,
+    paddingTop: tokens.spacingVerticalM,
+    borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+    color: tokens.colorNeutralForeground4,
+    fontSize: tokens.fontSizeBase200,
+  },
+  strong: { color: tokens.colorNeutralForeground1, fontWeight: tokens.fontWeightSemibold },
+})
+
+type Styles = ReturnType<typeof useStyles>
+
+function Section({
+  styles,
+  title,
+  children,
+}: {
+  styles: Styles
+  title: string
+  children: React.ReactNode
+}): JSX.Element {
+  return (
+    <div className={styles.section}>
+      <Text className={styles.sectionTitle}>{title}</Text>
+      <div className={styles.body}>{children}</div>
+    </div>
+  )
+}
+
+function Row({
+  styles,
+  label,
+  children,
+}: {
+  styles: Styles
+  label: string
+  children: React.ReactNode
+}): JSX.Element {
+  return (
+    <div className={styles.row}>
+      <span className={styles.rowLabel}>{label}</span>
+      <span className={styles.rowBody}>{children}</span>
+    </div>
+  )
+}
+
+/**
+ * In-app user guide. Replaces the previous standalone native help window so the
+ * guide shares the app theme; `App` hides the native cell views while it is open
+ * (the same treatment the Settings dialog gets) so the modal isn't occluded.
+ */
+export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
+  const styles = useStyles()
+  const C = ({ children }: { children: React.ReactNode }): JSX.Element => (
+    <code className={styles.code}>{children}</code>
+  )
+  const K = ({ children }: { children: React.ReactNode }): JSX.Element => (
+    <kbd className={styles.kbd}>{children}</kbd>
+  )
+  const B = ({ children }: { children: React.ReactNode }): JSX.Element => (
+    <span className={styles.strong}>{children}</span>
+  )
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(_e, d) => {
+        if (!d.open) onClose()
+      }}
+    >
+      <DialogSurface className={styles.surface}>
+        <DialogBody>
+          <DialogTitle
+            action={
+              <Button
+                appearance="subtle"
+                aria-label="Close"
+                icon={<Dismiss24Regular />}
+                onClick={onClose}
+              />
+            }
+          >
+            Panoptly — User Guide
+          </DialogTitle>
+
+          <DialogContent className={styles.content}>
+            <Text className={styles.lede}>
+              A multi-browser grid tool that opens many fully isolated browser
+              sessions in one window. Each cell has its own proxy, cookies, and
+              session — completely separate from every other cell. Use it to test
+              websites across many proxy exit IPs simultaneously.
+            </Text>
+
+            <Section styles={styles} title="Quick Start">
+              <ol className={styles.list}>
+                <li>
+                  Set <B>Rows</B> and <B>Cols</B> in the toolbar to define your
+                  grid size.
+                </li>
+                <li>
+                  Type a URL in the <B>Quick Launch</B> field (e.g.{' '}
+                  <C>https://example.com</C>).
+                </li>
+                <li>
+                  Click <B>Quick Launch</B> to open that URL in every empty cell.
+                </li>
+                <li>
+                  Or open the <B>Config</B> panel: import proxies + URLs, then
+                  click <B>Launch / Navigate All</B>.
+                </li>
+              </ol>
+            </Section>
+
+            <Section styles={styles} title="Menu Bar">
+              <Row styles={styles} label="File → Save / Load">
+                Save the grid layout, proxies, and URLs to JSON; Load restores a
+                session (cells return parked). <K>Ctrl+S</K> / <K>Ctrl+O</K>
+              </Row>
+              <Row styles={styles} label="File → Export">
+                Export to CSV, TSV, or JSON, or copy IPs/data to the clipboard.{' '}
+                <K>Ctrl+Shift+I</K> copies IPs.
+              </Row>
+              <Row styles={styles} label="Edit → Settings">
+                Configure the IP Echo URL used for proxy verification.{' '}
+                <K>Ctrl+,</K>
+              </Row>
+              <Row styles={styles} label="Grid → Verify / Reload">
+                Re-verify or reload every live cell. <K>Ctrl+Shift+E</K> /{' '}
+                <K>Ctrl+Shift+R</K>
+              </Row>
+              <Row styles={styles} label="Grid → Presets">
+                Jump to a common layout: 1×1, 2×3, 3×4, 5×6. <K>Ctrl+1–6</K>
+              </Row>
+              <Row styles={styles} label="View toggles">
+                Show proxy labels, toggle the per-cell browser bars, or enter
+                fullscreen.
+              </Row>
+              <Row styles={styles} label="Help → User Guide">
+                Opens this guide. <K>F1</K>
+              </Row>
+            </Section>
+
+            <Section styles={styles} title="Config Panel">
+              Open with the <B>Config</B> toggle. The table always lists every
+              grid slot.
+              <ul className={styles.list}>
+                <li>
+                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 0
+                  → slot 0, and so on. Apply fills the matching column.
+                </li>
+                <li>
+                  <B>Launch / Navigate All</B> — applies every row&apos;s proxy +
+                  URL: valid-proxy rows launch/relaunch, URL-only rows navigate
+                  live cells or launch empty ones direct.
+                </li>
+                <li>
+                  <B>Proxy / URL columns</B> — editable; press <K>Enter</K> to
+                  relaunch (proxy) or navigate (URL) that cell.
+                </li>
+                <li>
+                  <B>Proxy Status</B> — <span className={styles.ok}>Verified</span>
+                  , <span className={styles.bad}>Unreachable</span> (hover for
+                  detail), or <span className={styles.warn}>Checking…</span>
+                </li>
+                <li>
+                  <B>Browser</B> — <span className={styles.ok}>live</span> /{' '}
+                  <span className={styles.warn}>loading</span> /{' '}
+                  <span className={styles.bad}>error</span> / empty.
+                </li>
+              </ul>
+              <B>Hover highlighting:</B> hover a table row to highlight the
+              matching grid cell with a brand border, and vice versa.
+            </Section>
+
+            <Section styles={styles} title="Per-Cell Browser Chrome">
+              Each live cell has a compact strip at the top:
+              <ul className={styles.list}>
+                <li>
+                  <B>← →</B> back / forward · <B>⟳</B> reload (right-click for
+                  hard reload &amp; clear-cookie options).
+                </li>
+                <li>
+                  <B>URL bar</B> — shows the current page; edit and press{' '}
+                  <K>Enter</K> to navigate.
+                </li>
+                <li>
+                  <B>IP badge</B> — verified exit IP + geo; click to copy. An
+                  unreachable proxy is flagged here.
+                </li>
+                <li>
+                  <B>Mute</B> toggles cell audio · <B>✕</B> closes the cell and
+                  destroys its session.
+                </li>
+              </ul>
+            </Section>
+
+            <Section styles={styles} title="Proxy Formats">
+              Paste proxies one per line. Three forms are accepted:
+              <pre className={styles.pre}>
+                {`user:pass@host:port      (@ separator)
+host:port:user:pass      (colon separated)
+host:port                (unauthenticated)`}
+              </pre>
+              Invalid lines are flagged per-row and skipped — they never fail the
+              whole batch.
+            </Section>
+
+            <Section styles={styles} title="Proxy Verification">
+              When a cell launches, Panoptly fetches the <B>IP Echo URL</B>{' '}
+              (default <C>https://ipapi.co/json/</C>) through that cell&apos;s own
+              proxy session to confirm the proxy works and reveal its exit IP and
+              location. Results appear in the cell chrome and the Config table; use{' '}
+              <B>Grid → Verify All</B> to re-run.
+            </Section>
+
+            <Section styles={styles} title="Parked Cells">
+              Shrinking the grid <B>parks</B> excess cells — their session is
+              preserved but suspended. A bar at the bottom of the window reports
+              parked cells; open <B>Manage</B> to <B>Remount</B> one into an empty
+              slot or <B>Destroy</B> it. Growing the grid back auto-remounts parked
+              cells at their original slot.
+            </Section>
+
+            <Divider />
+            <Text className={styles.footer}>
+              Panoptly · Press <K>F1</K> to reopen this guide · Press{' '}
+              <K>Esc</K> or click outside to close.
+            </Text>
+          </DialogContent>
+
+          <DialogActions>
+            <Button appearance="primary" onClick={onClose}>
+              Close
+            </Button>
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  )
+}

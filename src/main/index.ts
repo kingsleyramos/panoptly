@@ -534,179 +534,10 @@ async function loadSession(): Promise<void> {
 
 // ── Window ────────────────────────────────────────────────────────────────
 
-function openHelpWindow(): void {
-    const win = new BrowserWindow({
-        width: 720,
-        height: 820,
-        title: 'Panoptly — User Guide',
-        parent: mainWindow ?? undefined,
-        webPreferences: {contextIsolation: true, nodeIntegration: false},
-        autoHideMenuBar: true,
-    });
-    const html = Buffer.from(HELP_HTML).toString('base64');
-    win.loadURL(`data:text/html;base64,${html}`);
+/** Show the in-app user guide — the renderer opens it as a Fluent dialog. */
+function showHelp(): void {
+    mainWindow?.webContents.send('show-help');
 }
-
-const HELP_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width"/>
-<title>Panoptly — User Guide</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-         background: #141414; color: #d4d4d4; padding: 28px 32px 36px;
-         font-size: 13px; line-height: 1.65; }
-  h1 { font-size: 18px; font-weight: 700; color: #f0f0f0; margin-bottom: 4px; letter-spacing: -0.01em; }
-  .subtitle { font-size: 12px; color: #666; margin-bottom: 28px; }
-  h2 { font-size: 11px; font-weight: 700; color: #888; letter-spacing: 0.06em; text-transform: uppercase;
-       margin: 28px 0 10px; border-bottom: 1px solid #2a2a2a; padding-bottom: 6px; }
-  p { color: #bbb; margin-bottom: 8px; }
-  ul, ol { padding-left: 18px; margin-bottom: 10px; }
-  li { color: #bbb; margin-bottom: 4px; }
-  b, strong { color: #e0e0e0; font-weight: 600; }
-  code { background: #1e1e1e; border: 1px solid #333; padding: 1px 6px; border-radius: 4px;
-         font-size: 11px; color: #9cdcfe; font-family: 'Cascadia Code', 'Consolas', monospace; }
-  pre { background: #1a1a1a; border: 1px solid #2e2e2e; padding: 12px 16px; border-radius: 6px;
-        font-size: 11px; color: #9cdcfe; margin: 8px 0 12px; font-family: 'Cascadia Code', 'Consolas', monospace;
-        line-height: 1.6; }
-  .row { display: flex; gap: 12px; margin-bottom: 6px; align-items: baseline; }
-  .label { color: #c8c8c8; font-weight: 600; min-width: 160px; flex-shrink: 0; font-size: 12px; }
-  kbd { display: inline-block; background: #1e1e1e; border: 1px solid #444; border-bottom-width: 2px;
-        padding: 1px 6px; border-radius: 4px; font-size: 10px; font-family: monospace; color: #ccc; }
-  .green { color: #4ade80; } .amber { color: #fbbf24; } .red { color: #f87171; } .blue { color: #60a5fa; }
-  .tip { background: #1a1f2e; border: 1px solid #2a3448; border-left: 3px solid #3b82f6;
-         padding: 8px 12px; border-radius: 4px; margin: 10px 0; font-size: 12px; color: #94a3b8; }
-  footer { margin-top: 32px; color: #3a3a3a; font-size: 11px; border-top: 1px solid #222; padding-top: 14px; }
-  a { color: #60a5fa; text-decoration: none; }
-</style>
-</head>
-<body>
-<h1><span style="color:#f59e0b">Pan</span>optly</h1>
-<div class="subtitle">User Guide · v0.2</div>
-
-<h2>What is Panoptly?</h2>
-<p>A multi-browser grid tool that opens many fully isolated browser sessions in one window.
-Each cell has its own proxy, cookies, and session — completely separate from every other cell.
-Use it to test websites across many proxy exit IPs simultaneously.</p>
-
-<h2>Quick Start</h2>
-<ol>
-  <li>Set <b>Rows</b> and <b>Cols</b> in the toolbar to define your grid size.</li>
-  <li>Type a URL in the <b>Quick Launch</b> URL field (e.g. <code>https://example.com</code>).</li>
-  <li>Click <b>⚡ Quick Launch</b> to open that URL in every empty cell.</li>
-  <li>Or use the Config panel: import proxies + URLs, then click <b>Launch / Navigate All</b>.</li>
-</ol>
-
-<h2>Menu Bar</h2>
-<div class="row"><span class="label">File → Save Session</span><span>Saves the current grid layout, proxies, and URLs to a JSON file. <kbd>Ctrl+S</kbd></span></div>
-<div class="row"><span class="label">File → Load Session</span><span>Restores a saved session — cells come back as parked/dormant. <kbd>Ctrl+O</kbd></span></div>
-<div class="row"><span class="label">File → Export</span><span>Export results to CSV, TSV, or JSON, or copy IPs/data to clipboard. <kbd>Ctrl+Shift+I</kbd> copies IPs.</span></div>
-<div class="row"><span class="label">Edit → Settings</span><span>Configure the IP Echo URL used for proxy verification. <kbd>Ctrl+,</kbd></span></div>
-<div class="row"><span class="label">Grid → Verify All</span><span>Re-run proxy verification for every live cell. <kbd>Ctrl+Shift+E</kbd></span></div>
-<div class="row"><span class="label">Grid → Reload All</span><span>Reload all live cells (normal or hard reload). <kbd>Ctrl+Shift+R</kbd></span></div>
-<div class="row"><span class="label">Grid → Presets</span><span>Jump to a common grid layout: 1×1, 2×3, 3×4, 5×6. <kbd>Ctrl+1–6</kbd></span></div>
-<div class="row"><span class="label">View → Proxy Labels</span><span>Toggle proxy nickname labels visible in the grid cells.</span></div>
-<div class="row"><span class="label">View → Cell Browser Bars</span><span>Show or hide the per-cell browser chrome strip (back/forward/reload/URL) on every cell.</span></div>
-<div class="row"><span class="label">View → Toggle Fullscreen</span><span>Enter or leave fullscreen.</span></div>
-<div class="row"><span class="label">Help → User Guide</span><span>Opens this window. <kbd>F1</kbd></span></div>
-<p style="margin-top:8px">Click a top-bar menu to open it; while one is open, hovering another menu name switches straight to it.</p>
-
-<h2>Toolbar</h2>
-<div class="row"><span class="label">Rows / Cols</span><span>Grid dimensions. Change and press <kbd>Enter</kbd> to resize. Shrinking parks excess cells; growing remounts them.</span></div>
-<div class="row"><span class="label">Grid preset (⠿)</span><span>Pick a common grid size from the dropdown. Shows rows × cols and description.</span></div>
-<div class="row"><span class="label">Config toggle</span><span>Opens or closes the Config panel. The panel is resizable — drag the amber dot handle.</span></div>
-<div class="row"><span class="label">Proxy field</span><span>Single proxy for Quick Launch. Formats: <code>user:pass@host:port</code> · <code>host:port:user:pass</code> · <code>host:port</code></span></div>
-<div class="row"><span class="label">URL field</span><span>URL to load when Quick Launch is triggered. Press <kbd>Enter</kbd> to launch.</span></div>
-<div class="row"><span class="label">⚡ Quick Launch</span><span>Proxy filled → launch/relaunch every slot. No proxy → navigate live cells, launch empty ones.</span></div>
-
-<h2>Config Panel</h2>
-<p>Drag the amber dot handle below it to resize. The toolbar contains:</p>
-<ul>
-  <li><b>Proxies ▾</b> — Bulk import: paste one proxy per line. Line 0 → slot 0, etc.</li>
-  <li><b>URLs ▾</b> — Same, but for URLs.</li>
-  <li><b>Filter dropdowns</b> — Filter the table by IP/Geo, Proxy Status, URL, or Browser state.</li>
-  <li><b>Mute All / Verify All / Reload All / Close All</b> — Batch operations on all live cells.</li>
-  <li><b>Launch / Navigate All</b> — Apply every configured proxy + URL to its slot.</li>
-</ul>
-<p>The table shows every grid slot:</p>
-<ul>
-  <li><b>#</b> — Slot index (0-based). Click to sort.</li>
-  <li><b>Proxy</b> — Editable inline. Press <kbd>Enter</kbd> to relaunch with the new proxy.</li>
-  <li><b>IP / Geo</b> — Verified exit IP and location. Click to copy the IP.</li>
-  <li><b>Proxy Status</b> — <span class="green">Verified</span> · <span class="red">Unreachable</span> (hover for reason) · <span class="amber">Checking…</span></li>
-  <li><b>URL</b> — Editable. Press <kbd>Enter</kbd> to navigate the live cell immediately.</li>
-  <li><b>Browser</b> — The page load state (see below): <span class="blue">● idle</span> · <span class="amber">● loading</span> · <span class="green">● live</span> · <span class="red">● error</span></li>
-  <li><b>Actions</b> — Back / Forward / <b>Reload</b> (left-click; shows <b>Stop</b> while loading) / Mute / Close. Right-click Reload for hard-reload and relaunch options. Empty slots show a Launch button.</li>
-</ul>
-<p><b>Hover highlight:</b> hover a table row → the matching grid cell gets an amber outline, and vice versa.</p>
-
-<h2>Browser Status</h2>
-<p>The <b>Browser</b> column (and the cell's load state) reflects <b>only the page navigation lifecycle</b> — it is completely independent of the proxy. Proxy health is shown separately in the <b>Proxy Status</b> column and the cell's WiFi/Shield badge.</p>
-<div class="row"><span class="label"><span class="blue">● idle</span></span><span>The browser is open but no page has been loaded yet (e.g. launched without a URL, or a blank cell).</span></div>
-<div class="row"><span class="label"><span class="amber">● loading</span></span><span>A page is currently loading.</span></div>
-<div class="row"><span class="label"><span class="green">● live</span></span><span>The current page finished loading successfully.</span></div>
-<div class="row"><span class="label"><span class="red">● error</span></span><span>Navigation failed (DNS, connection, or proxy-level failure that stopped the page from loading).</span></div>
-
-<h2>Per-Cell Browser Chrome</h2>
-<p>Each live cell has a compact strip at the top (toggle it for all cells via <b>View → Cell Browser Bars</b>):</p>
-<ul>
-  <li><b>← →</b> — Back and Forward navigation.</li>
-  <li><b>↺ Reload</b> — Left-click to reload (it becomes <b>✕ Stop</b> while the page is loading). <b>Right-click</b> for the full menu: Reload · Hard reload (ignore cache) · Hard reload + clear cookies · Clear all &amp; reload · Relaunch (fresh session) · Relaunch (reuse session).</li>
-  <li><b>URL bar</b> — Current URL. Edit and press <kbd>Enter</kbd> to navigate.</li>
-  <li><b>WiFi / ShieldOff icon + IP</b> — Proxy exit IP. <span class="green">WiFi</span> = verified. <span class="red">ShieldOff</span> = failed (hover for reason). Click to copy IP. <span style="color:#666">—</span> = no proxy configured.</li>
-  <li><b>Speaker icon</b> — Mute/unmute this cell. Amber = muted. Audio is suppressed without pausing the page.</li>
-  <li><b>✕ Close</b> — Close the cell and destroy its session.</li>
-</ul>
-<div class="tip"><b>Reload vs Relaunch:</b> Reload re-fetches the page in the same browser session (cookies and storage intact). Relaunch tears down and recreates the cell's browser — "fresh" starts from a clean session, "reuse" keeps the existing cookies/storage.</div>
-
-<h2>Exporting Data</h2>
-<p>Use <b>File → Export</b> from the menu bar. Options:</p>
-<ul>
-  <li>Export CSV / TSV / JSON — all rows or live-only — saved via a native file dialog.</li>
-  <li>Copy IPs to clipboard — tab-separated: IP, Geo, Label/Proxy. <kbd>Ctrl+Shift+I</kbd></li>
-  <li>Copy as TSV — paste directly into Google Sheets or Excel.</li>
-</ul>
-<div class="tip">The Config panel must be open to export (it holds the live session data).</div>
-
-<h2>Audio</h2>
-<p>Each cell plays audio independently. Mute controls:</p>
-<ul>
-  <li><b>Cell chrome</b> — Speaker icon mutes/unmutes that cell.</li>
-  <li><b>Config panel Actions column</b> — Speaker icon per row.</li>
-  <li><b>Mute All / Unmute All</b> — Smart toggle in the Config panel toolbar.</li>
-</ul>
-<p>A muted cell shows the speaker icon in amber in its browser chrome strip.</p>
-
-<h2>Proxy Formats</h2>
-<pre>user:pass@host:port      (recommended)
-host:port:user:pass      (colon-separated)
-host:port                (unauthenticated)</pre>
-
-<h2>Proxy Verification</h2>
-<p>Each cell fetches the <b>IP Echo URL</b> (default: <code>https://ipapi.co/json/</code>) through its proxy to confirm it works and reveal the exit IP. Change the URL via <b>Edit → Settings</b>.</p>
-<p><b>Automatic checking</b> — verification runs on its own; you don't need to trigger it manually:</p>
-<ul>
-  <li>Starts automatically once a proxy value is present (a short debounce after you finish typing/editing the proxy field).</li>
-  <li><span class="red">Unreachable</span> proxies are retried frequently (about every 30 seconds) in case they recover.</li>
-  <li><span class="green">Verified</span> proxies are re-checked occasionally (about every 3 minutes) to catch drops.</li>
-  <li>Empty proxy fields are never checked — the status shows <b>—</b>.</li>
-</ul>
-<p>You can still force an immediate re-check of every live cell with <b>Grid → Verify All</b> (<kbd>Ctrl+Shift+E</kbd>).</p>
-<p>Proxy Status values: <span class="green">Verified</span> (working, IP shown) · <span class="red">Unreachable</span> (failed — hover for the reason) · <span class="amber">Checking…</span> (verification in progress) · <b>—</b> (no proxy configured).</p>
-
-<h2>Parked Cells</h2>
-<p>When the grid shrinks, excess cells are <b>parked</b> — session preserved, browser suspended.
-A tray at the bottom shows parked cells: <b>Remount</b> restores a cell to an open slot; <b>✕</b> removes it permanently.
-Expanding the grid auto-remounts parked cells.</p>
-
-<h2>Save / Load Sessions</h2>
-<p>Sessions are JSON files containing the grid layout, proxies, and URLs. Parked cells are included. Default save location: <code>%APPDATA%\\Panoptly\\sessions\\</code></p>
-
-<footer>Panoptly · Press F1 to reopen this guide · Close window when done.</footer>
-</body>
-</html>`;
 
 let appMenu: Electron.Menu | null = null;
 let cellHoverInterval: ReturnType<typeof setInterval> | null = null;
@@ -1010,7 +841,7 @@ function createWindow(): void {
                 {
                     label: 'User Guide',
                     accelerator: 'F1',
-                    click: () => openHelpWindow(),
+                    click: () => showHelp(),
                 },
             ],
         },
@@ -1045,7 +876,7 @@ ipcMain.handle(IPC.WINDOW_SHOW_MENU, (_e, menuName: string) => {
 // ── IPC ───────────────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PING, () => 'pong from main');
-ipcMain.handle(IPC.OPEN_HELP, () => openHelpWindow());
+ipcMain.handle(IPC.OPEN_HELP, () => showHelp());
 
 // WebContentsViews always composite above the renderer; temporarily remove them
 // so React popovers/dropdowns can be seen, then restore with correct bounds.

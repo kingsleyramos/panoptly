@@ -1,9 +1,8 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
-import {Toaster, toast} from 'sonner';
-import {X as WindowClose} from 'lucide-react';
-import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
 import {TooltipProvider} from '@/components/ui/tooltip';
+import {toast, PanoptlyToaster} from './toast/Toaster';
+import {SettingsDialog} from './surfaces/SettingsDialog';
+import {HelpDialog} from './surfaces/HelpDialog';
 import {computeLayout} from '../../shared/layout';
 import {
     CHROME_HEIGHT,
@@ -75,6 +74,7 @@ export default function App(): JSX.Element {
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [helpOpen, setHelpOpen] = useState(false);
     const [settingsIpEchoUrl, setSettingsIpEchoUrl] =
         useState(DEFAULT_IP_ECHO_URL);
     const overlayPresets = useCellOverlay();
@@ -141,6 +141,23 @@ export default function App(): JSX.Element {
     useEffect(
         () => window.panoptly.on.showSettings(() => { void openSettings(); }),
         [openSettings],
+    );
+
+    // Help opens in-app (was a separate native window). Hide the native cell
+    // views first so the modal isn't occluded — same treatment as Settings.
+    const openHelp = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setHelpOpen(true);
+    }, []);
+
+    const closeHelp = useCallback(() => {
+        setHelpOpen(false);
+        void window.panoptly.showCells();
+    }, []);
+
+    useEffect(
+        () => window.panoptly.on.showHelp(() => { void openHelp(); }),
+        [openHelp],
     );
 
     // Hide native WebContentsViews while any top-bar menu is open.
@@ -530,102 +547,21 @@ export default function App(): JSX.Element {
                     occupiedSlots={occupiedSlots}
                 />
 
-                {/* Toast notifications — bottom-right, dark theme matching the app */}
-                {settingsOpen && (
-                    <div
-                        className='fixed inset-0 z-50 flex items-center justify-center bg-black/45'
-                        onMouseDown={(e) => {
-                            if (e.target === e.currentTarget)
-                                closeSettings();
-                        }}
-                    >
-                        <div
-                            className='w-[440px] max-w-[calc(100vw-32px)] rounded-md border border-border bg-popover text-popover-foreground shadow-xl'
-                            role='dialog'
-                            aria-modal='true'
-                            aria-labelledby='settings-title'
-                        >
-                            <div className='flex h-10 items-center justify-between border-b border-border px-3.5'>
-                                <h2
-                                    id='settings-title'
-                                    className='text-[13px] font-semibold'
-                                >
-                                    Settings
-                                </h2>
-                                <button
-                                    onClick={closeSettings}
-                                    className='flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-white/5 hover:text-foreground'
-                                    title='Close settings'
-                                >
-                                    <WindowClose className='h-4 w-4' />
-                                </button>
-                            </div>
-                            <div className='space-y-3 px-4 py-4'>
-                                <label
-                                    htmlFor='ip-echo-url'
-                                    className='block text-[13px] font-medium text-foreground'
-                                >
-                                    IP Echo URL
-                                </label>
-                                <Input
-                                    id='ip-echo-url'
-                                    value={settingsIpEchoUrl}
-                                    onChange={(e) =>
-                                        setSettingsIpEchoUrl(e.target.value)
-                                    }
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') saveSettings();
-                                        if (e.key === 'Escape')
-                                            closeSettings();
-                                    }}
-                                    className='font-mono'
-                                    autoFocus
-                                />
-                                <p className='text-[12px] leading-relaxed text-muted-foreground'>
-                                    Used through each cell's proxy to verify the
-                                    exit IP. The endpoint must return JSON with
-                                    an ip field.
-                                </p>
-                            </div>
-                            <div className='flex justify-end gap-2 border-t border-border bg-muted/20 px-4 py-3'>
-                                <Button
-                                    variant='outline'
-                                    size='xs'
-                                    onClick={() =>
-                                        setSettingsIpEchoUrl(
-                                            DEFAULT_IP_ECHO_URL,
-                                        )
-                                    }
-                                >
-                                    Reset
-                                </Button>
-                                <Button
-                                    variant='outline'
-                                    size='xs'
-                                    onClick={closeSettings}
-                                >
-                                    Cancel
-                                </Button>
-                                <Button size='xs' onClick={saveSettings}>
-                                    Save
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                <Toaster
-                    position='bottom-right'
-                    theme='dark'
-                    toastOptions={{
-                        style: {
-                            background: 'hsl(0 0% 15%)',
-                            border: '1px solid hsl(0 0% 26%)',
-                            color: 'hsl(0 0% 82%)',
-                            fontSize: '13px',
-                        },
-                    }}
+                {/* ── Settings ─────────────────────────────────────────────── */}
+                <SettingsDialog
+                    open={settingsOpen}
+                    ipEchoUrl={settingsIpEchoUrl}
+                    defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
+                    onIpEchoUrlChange={setSettingsIpEchoUrl}
+                    onSave={saveSettings}
+                    onClose={closeSettings}
                 />
+
+                {/* ── User guide ───────────────────────────────────────────── */}
+                <HelpDialog open={helpOpen} onClose={closeHelp} />
+
+                {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}
+                <PanoptlyToaster />
             </div>
         </TooltipProvider>
     );
