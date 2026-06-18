@@ -1,6 +1,16 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
 
+// jsdom has no ResizeObserver; components that observe element size (e.g. the
+// proxy table measuring its width) need a no-op stub to mount in tests.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  } as unknown as typeof ResizeObserver
+}
+
 // ── Mock window.panoptly (the contextBridge API) ──────────────────────────
 // Components call window.panoptly.* directly; we need a stub for all methods
 // so component render tests don't throw on mount.
