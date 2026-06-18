@@ -23,6 +23,7 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
 } from '../shared/constants';
+import {loadSettings, getSettings, setSettings} from './settingsStore';
 import type {
     CellLaunchArgs,
     CellLaunchResult,
@@ -39,6 +40,7 @@ import type {
     CellInfo,
     PanelHeightArgs,
     SetIpEchoUrlArgs,
+    AppSettingsPatch,
     VerifyCellArgs,
     ParkedCellInfo,
     ParkedTrayPayload,
@@ -72,7 +74,6 @@ let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
-let ipEchoUrl = DEFAULT_IP_ECHO_URL;
 let mobileEmulation = false; // managed in M9
 
 interface ActiveCell {
@@ -128,7 +129,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
 
     try {
         const res = await Promise.race([
-            ses.fetch(ipEchoUrl),
+            ses.fetch(getSettings().ipEchoUrl),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
@@ -1138,8 +1139,10 @@ ipcMain.handle(
 // did-finish-load push (which fires before React effects register listeners).
 ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState());
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
-    ipEchoUrl = a.url || DEFAULT_IP_ECHO_URL;
+    setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });
+ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
+ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => setSettings(patch));
 ipcMain.handle(
     IPC.VERIFY_CELL,
     async (_e, a: VerifyCellArgs): Promise<void> => {
@@ -1368,6 +1371,7 @@ ipcMain.handle(
 );
 
 app.whenReady().then(() => {
+    loadSettings(); // hydrate persisted settings before the first window/launch
     createWindow();
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();

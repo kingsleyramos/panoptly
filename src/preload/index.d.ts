@@ -10,6 +10,8 @@ import type {
   MobileEmulationStatePayload,
   ExportResultsArgs,
   CellsLaunchBatchArgs,
+  AppSettings,
+  AppSettingsPatch,
 } from '../shared/types'
 
 export interface PanoptlyAPI {
@@ -51,6 +53,8 @@ export interface PanoptlyAPI {
     setHeight: (panelHeight: number) => Promise<void>
   }
   settings: {
+    getAll: () => Promise<AppSettings>
+    set: (patch: AppSettingsPatch) => Promise<AppSettings>
     setIpEchoUrl: (url: string) => Promise<void>
     setMobileEmulation: (enabled: boolean) => Promise<void>
   }

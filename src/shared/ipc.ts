@@ -31,6 +31,10 @@ export const IPC = {
   VERIFY_CELL: 'cell:verify',
   SET_IP_ECHO_URL: 'set-ip-echo-url',
 
+  // Persistent app settings (renderer → main, invoke)
+  SETTINGS_GET: 'settings:get',
+  SETTINGS_SET: 'settings:set',
+
   GRID_SET_SIZE: 'grid:set-size',
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
