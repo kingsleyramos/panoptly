@@ -229,7 +229,8 @@ const useStyles = makeStyles({
   gridPopRow: { display: 'flex', alignItems: 'center', gap: '6px' },
   presetCol: { display: 'flex', flexDirection: 'column' },
   presetBtn: { justifyContent: 'space-between', fontWeight: tokens.fontWeightRegular },
-  proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, width: '340px' },
+  proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '340px' },
+  proxyTextarea: { width: '100%', minWidth: '320px', maxWidth: '80vw' },
   popHint: { color: tokens.colorNeutralForeground3, lineHeight: tokens.lineHeightBase200 },
   launchGroup: { display: 'flex', alignItems: 'center', gap: '1px' },
 })
@@ -314,15 +315,26 @@ export function AppShell(props: AppShellProps): JSX.Element {
     const v = d.value ?? parseInt(d.displayValue ?? '', 10)
     if (Number.isFinite(v)) setGridSize(rows, v as number)
   }
-  // "Tabs" is the cell count; changing it snaps to a near-square grid.
-  const onTabs = (_e: unknown, d: SpinButtonOnChangeData): void => {
-    const v = d.value ?? parseInt(d.displayValue ?? '', 10)
-    if (Number.isFinite(v)) {
-      const g = gridForCount(v as number)
-      setGridSize(g.rows, g.cols)
-    }
-  }
   const tabs = rows * cols
+  // "Tabs" is the cell count; changing it snaps to a near-square grid.
+  // gridForCount rounds *up* to the nearest near-square total, so naively
+  // stepping the count down by 1 often maps back to the same grid (e.g. 6→5
+  // is still 2×3 = 6) and looks like the down-arrow does nothing. When the
+  // user steps down, keep shrinking the request until the grid total actually
+  // decreases; stepping up always grows, so it needs no nudge.
+  const onTabs = (_e: unknown, d: SpinButtonOnChangeData): void => {
+    const parsed = d.value ?? parseInt(d.displayValue ?? '', 10)
+    if (!Number.isFinite(parsed)) return
+    let v = Math.max(1, parsed as number)
+    let g = gridForCount(v)
+    if (v < tabs) {
+      while (v > 1 && g.rows * g.cols >= tabs) {
+        v -= 1
+        g = gridForCount(v)
+      }
+    }
+    setGridSize(g.rows, g.cols)
+  }
   const proxyCount = parseLines(proxyText).length
 
   return (
@@ -480,7 +492,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
           value={launchUrl}
           onChange={(_e, d) => onLaunchUrlChange(d.value)}
           onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
-          input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
         />
 
         {/* Tabs count + grid layout popover (rows/cols + presets) */}
@@ -530,11 +541,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <PopoverSurface>
             <div className={styles.proxyPop}>
               <Textarea
+                className={styles.proxyTextarea}
                 value={proxyText}
                 placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
                 onChange={(_e, d) => onProxyTextChange(d.value)}
                 textarea={{ rows: 5, style: { fontFamily: tokens.fontFamilyMonospace } }}
-                resize="vertical"
+                resize="both"
               />
               <Text size={200} className={styles.popHint}>
                 Optional. Paired to cells in order — a single proxy applies to all.

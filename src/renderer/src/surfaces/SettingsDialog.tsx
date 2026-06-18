@@ -16,6 +16,7 @@ import {
   TabList,
   Tab,
   Text,
+  InfoLabel,
   makeStyles,
   tokens,
   type SpinButtonOnChangeData,
@@ -109,7 +110,10 @@ export function SettingsDialog({
 
             {tab === 'general' && (
               <div className={styles.section}>
-                <Field label="Default URL" hint="Pre-fills the launch bar for new sessions.">
+                <Field
+                  label={<InfoLabel info="Pre-fills the URL bar each time you start a new session. Leave blank to start with an empty bar.">Default URL</InfoLabel>}
+                  hint="Pre-fills the launch bar for new sessions."
+                >
                   <Input
                     value={draft.defaultUrl}
                     input={{ className: styles.mono }}
@@ -118,7 +122,10 @@ export function SettingsDialog({
                 </Field>
 
                 <div className={styles.row}>
-                  <Field label="Default rows" className={styles.grow}>
+                  <Field
+                    label={<InfoLabel info="Number of grid rows a new session opens with. You can still resize the grid anytime from the toolbar.">Default rows</InfoLabel>}
+                    className={styles.grow}
+                  >
                     <SpinButton
                       className={styles.spin}
                       min={1}
@@ -128,7 +135,10 @@ export function SettingsDialog({
                       onChange={(_e, data) => { const v = num(data); if (v !== null) set('defaultRows', v) }}
                     />
                   </Field>
-                  <Field label="Default columns" className={styles.grow}>
+                  <Field
+                    label={<InfoLabel info="Number of grid columns a new session opens with. You can still resize the grid anytime from the toolbar.">Default columns</InfoLabel>}
+                    className={styles.grow}
+                  >
                     <SpinButton
                       className={styles.spin}
                       min={1}
@@ -141,7 +151,7 @@ export function SettingsDialog({
                 </div>
 
                 <Field
-                  label="Default session mode"
+                  label={<InfoLabel info="Persistent keeps cookies and logins between launches (each proxy slot reuses its own session). Fresh starts every launch from a clean, cookie-free session — good for testing as a brand-new visitor.">Default session mode</InfoLabel>}
                   hint="Fresh = a clean session each launch; Persistent = keep cookies between launches."
                 >
                   <RadioGroup
@@ -155,7 +165,11 @@ export function SettingsDialog({
                 </Field>
 
                 <div className={styles.row}>
-                  <Field label="Launch concurrency" hint="Max parallel launches per wave." className={styles.grow}>
+                  <Field
+                    label={<InfoLabel info="How many cells begin loading at the same time. Lower this if your proxies or network get overwhelmed when launching many cells at once.">Launch concurrency</InfoLabel>}
+                    hint="Max parallel launches per wave."
+                    className={styles.grow}
+                  >
                     <SpinButton
                       className={styles.spin}
                       min={1}
@@ -165,7 +179,11 @@ export function SettingsDialog({
                       onChange={(_e, data) => { const v = num(data); if (v !== null) set('launchConcurrency', v) }}
                     />
                   </Field>
-                  <Field label="Launch delay (ms)" hint="Pause between waves." className={styles.grow}>
+                  <Field
+                    label={<InfoLabel info="Pause inserted between each wave of launches. Increase it to be gentler on proxies and target sites (avoids rate-limiting).">Launch delay (ms)</InfoLabel>}
+                    hint="Pause between waves."
+                    className={styles.grow}
+                  >
                     <SpinButton
                       className={styles.spin}
                       min={0}
@@ -185,17 +203,17 @@ export function SettingsDialog({
                 <Switch
                   checked={draft.disableWebRtc}
                   onChange={(_e, d) => set('disableWebRtc', d.checked)}
-                  label="Disable WebRTC (prevents real-IP leak around the proxy)"
+                  label={<InfoLabel info="WebRTC can reveal your real IP address even when traffic goes through a proxy. Turning this on blocks that leak so cells only expose the proxy's IP.">Disable WebRTC (prevents real-IP leak around the proxy)</InfoLabel>}
                 />
                 <Switch
                   checked={draft.clearCookiesOnLaunch}
                   onChange={(_e, d) => set('clearCookiesOnLaunch', d.checked)}
-                  label="Clear cookies on every launch"
+                  label={<InfoLabel info="Wipes cookies before each launch so no logged-in state or tracking carries over between runs. Note: persistent session mode still re-creates its store fresh each launch when this is on.">Clear cookies on every launch</InfoLabel>}
                 />
                 <Switch
                   checked={draft.blockImages}
                   onChange={(_e, d) => set('blockImages', d.checked)}
-                  label="Block images & media for speed"
+                  label={<InfoLabel info="Skips downloading images and video so pages load faster and use less memory and bandwidth — useful when running many cells. Takes effect on the next request.">Block images & media for speed</InfoLabel>}
                 />
                 <Text size={200} className={styles.hint}>
                   Applied to each cell at launch. Image/media blocking takes effect on the
@@ -206,7 +224,9 @@ export function SettingsDialog({
 
             {tab === 'verification' && (
               <div className={styles.section}>
-                <Field label="IP Echo URL">
+                <Field
+                  label={<InfoLabel info="Endpoint fetched through each cell's proxy to detect its exit IP and location. It must return JSON containing an 'ip' field (e.g. ipapi.co/json). Shown as the IP/geo badge on each cell.">IP Echo URL</InfoLabel>}
+                >
                   <Input
                     value={draft.ipEchoUrl}
                     input={{ className: styles.mono }}

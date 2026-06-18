@@ -141,6 +141,8 @@ const useStyles = makeStyles({
   },
   proxyCell: { display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '4px', paddingBottom: '4px' },
   mono: { fontFamily: tokens.fontFamilyMonospace },
+  // Fluent Input is inline-flex by default; stretch it to fill the table column.
+  cellInput: { width: '100%' },
   ipBtn: {
     border: 'none',
     background: 'transparent',
@@ -349,6 +351,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                   <div className={styles.proxyCell}>
                     {showProxyLabels && (
                       <Input size="small" appearance="filled-darker" value={label} placeholder="Nickname…"
+                        className={styles.cellInput}
                         title="Optional label for this proxy — shown in the cell grid"
                         onChange={(_e, d) => setLabelValues((prev) => { const n = [...prev]; n[i] = d.value; return n })}
                         input={{ style: { fontSize: '10px', fontStyle: 'italic' } }} />
@@ -358,7 +361,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                       relationship="description" visible={parsedProxy && !proxyValid ? undefined : false}
                     >
                       <Input size="small" appearance="filled-darker" value={rawProxy} placeholder="host:port…"
-                        className={styles.mono}
+                        className={mergeClasses(styles.mono, styles.cellInput)}
                         onChange={(_e, d) => { setProxyValues((prev) => { const n = [...prev]; n[i] = d.value; return n }); scheduleVerify(i) }}
                         onKeyDown={(e) => { if (e.key === 'Enter') commitProxy(i, rawProxy) }}
                         input={{ style: { fontSize: '10px', color: parsedProxy && !proxyValid ? tokens.colorStatusDangerForeground1 : undefined } }} />
@@ -388,7 +391,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
 
                 {isVisible('url') && (
                 <TableCell>
-                  <Input size="small" appearance="filled-darker" className={styles.mono}
+                  <Input size="small" appearance="filled-darker" className={styles.cellInput}
                     value={urlEditing.has(i) ? urlEditing.get(i)! : displayUrl}
                     placeholder="https://…"
                     title={live ? 'Press Enter to navigate' : 'Press Enter to store URL'}
