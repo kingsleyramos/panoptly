@@ -5,9 +5,9 @@
   "author": "Panoptly",
   "main": "out/main/index.js",
   "scripts": {
-    "test":          "vitest",
-    "test:run":      "vitest run",
-    "test:ui":       "vitest --ui",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
@@ -16,6 +16,8 @@
     "preview": "electron-vite preview"
   },
   "dependencies": {
+    "@fluentui/react-components": "^9.74.1",
+    "@fluentui/react-icons": "^2.0.330",
     "@radix-ui/react-dialog": "^1.1.17",
     "@radix-ui/react-dropdown-menu": "^2.1.18",
     "@radix-ui/react-label": "^2.1.10",
