@@ -12,6 +12,7 @@ import {
     Copy,
     Fullscreen,
     X as WindowClose,
+    Plus,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -116,11 +117,31 @@ export default function App(): JSX.Element {
     const [settingsIpEchoUrl, setSettingsIpEchoUrl] =
         useState(DEFAULT_IP_ECHO_URL);
     const overlayPresets = useCellOverlay();
-    const overlayMenuFile = useCellOverlay();
-    const overlayMenuEdit = useCellOverlay();
-    const overlayMenuGrid = useCellOverlay();
-    const overlayMenuView = useCellOverlay();
-    const overlayMenuHelp = useCellOverlay();
+    type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
+    const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
+    // "Engaged" = the user clicked a menu and the menu bar is now in active mode,
+    // where hovering a sibling trigger switches to it. A ref (not state) so it
+    // survives the brief gap while one menu closes and the next opens.
+    const menuEngagedRef = useRef(false)
+    const switchMenu = useCallback((id: MenuId) => {
+        if (menuEngagedRef.current) setOpenMenu(id)
+    }, [])
+    const onMenuOpenChange = useCallback((id: MenuId, open: boolean) => {
+        if (open) {
+            menuEngagedRef.current = true
+            setOpenMenu(id)
+        } else {
+            // Only disengage if THIS menu closed and nothing else took over
+            // (a hover-switch will have already set openMenu to the new id).
+            setOpenMenu((cur) => {
+                if (cur === id) {
+                    menuEngagedRef.current = false
+                    return null
+                }
+                return cur
+            })
+        }
+    }, [])
     const [panelHeightOverride, setPanelHeightOverride] = useState<
         number | null
     >(null);
@@ -146,10 +167,29 @@ export default function App(): JSX.Element {
         [],
     );
 
+    const openSettings = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setSettingsOpen(true);
+    }, []);
+
+    const closeSettings = useCallback(() => {
+        setSettingsOpen(false);
+        void window.panoptly.showCells();
+    }, []);
+
     useEffect(
-        () => window.panoptly.on.showSettings(() => setSettingsOpen(true)),
-        [],
+        () => window.panoptly.on.showSettings(() => { void openSettings(); }),
+        [openSettings],
     );
+
+    // Hide native WebContentsViews while any top-bar menu is open.
+    // Switching between menus keeps anyMenuOpen=true so there's no flicker.
+    const anyMenuOpen = openMenu !== null;
+    useEffect(() => {
+        if (!anyMenuOpen) return;
+        void window.panoptly.hideCells();
+        return () => { void window.panoptly.showCells(); };
+    }, [anyMenuOpen]);
 
     useEffect(
         () =>
@@ -158,14 +198,6 @@ export default function App(): JSX.Element {
             ),
         [],
     );
-
-    useEffect(() => {
-        if (!settingsOpen) return;
-        window.panoptly.hideCells();
-        return () => {
-            window.panoptly.showCells();
-        };
-    }, [settingsOpen]);
 
     useEffect(() => {
         window.panoptly.getGridState().then((d) => {
@@ -389,8 +421,8 @@ export default function App(): JSX.Element {
         const next = settingsIpEchoUrl.trim() || DEFAULT_IP_ECHO_URL;
         setSettingsIpEchoUrl(next);
         window.panoptly.settings.setIpEchoUrl(next);
-        setSettingsOpen(false);
-    }, [settingsIpEchoUrl]);
+        closeSettings();
+    }, [settingsIpEchoUrl, closeSettings]);
 
     const togglePanel = useCallback((): void => {
         const next = !panelOpen;
@@ -485,15 +517,19 @@ export default function App(): JSX.Element {
                                 </span>
                             </div>
                             {/* File menu */}
-                            <DropdownMenu onOpenChange={overlayMenuFile}>
+                            <DropdownMenu modal={false} open={openMenu === 'file'} onOpenChange={(o) => onMenuOpenChange('file', o)}>
                                 <DropdownMenuTrigger asChild>
-                                    <button className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('file')}
+                                    >
                                         File
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     align='start'
                                     className='w-56 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
                                 >
                                     <DropdownMenuItem
                                         onClick={() =>
@@ -573,18 +609,22 @@ export default function App(): JSX.Element {
                             </DropdownMenu>
 
                             {/* Edit menu */}
-                            <DropdownMenu onOpenChange={overlayMenuEdit}>
+                            <DropdownMenu modal={false} open={openMenu === 'edit'} onOpenChange={(o) => onMenuOpenChange('edit', o)}>
                                 <DropdownMenuTrigger asChild>
-                                    <button className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('edit')}
+                                    >
                                         Edit
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     align='start'
                                     className='w-52 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
                                 >
                                     <DropdownMenuItem
-                                        onClick={() => setSettingsOpen(true)}
+                                        onClick={() => { void openSettings(); }}
                                     >
                                         Settings… <Kbd k='Ctrl+,' />
                                     </DropdownMenuItem>
@@ -592,15 +632,19 @@ export default function App(): JSX.Element {
                             </DropdownMenu>
 
                             {/* Grid menu */}
-                            <DropdownMenu onOpenChange={overlayMenuGrid}>
+                            <DropdownMenu modal={false} open={openMenu === 'grid'} onOpenChange={(o) => onMenuOpenChange('grid', o)}>
                                 <DropdownMenuTrigger asChild>
-                                    <button className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('grid')}
+                                    >
                                         Grid
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     align='start'
                                     className='w-60 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
                                 >
                                     <DropdownMenuItem
                                         onClick={() =>
@@ -666,15 +710,19 @@ export default function App(): JSX.Element {
                             </DropdownMenu>
 
                             {/* View menu */}
-                            <DropdownMenu onOpenChange={overlayMenuView}>
+                            <DropdownMenu modal={false} open={openMenu === 'view'} onOpenChange={(o) => onMenuOpenChange('view', o)}>
                                 <DropdownMenuTrigger asChild>
-                                    <button className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('view')}
+                                    >
                                         View
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     align='start'
                                     className='w-52 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
                                 >
                                     <DropdownMenuItem
                                         onClick={() =>
@@ -683,6 +731,18 @@ export default function App(): JSX.Element {
                                     >
                                         {showProxyLabels ? '✓ ' : ''}Proxy
                                         Labels
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            const next = !chromeVisible;
+                                            setChromeVisible(next);
+                                            void window.panoptly.setCellChromeVisible(
+                                                next,
+                                            );
+                                        }}
+                                    >
+                                        {chromeVisible ? '✓ ' : ''}Cell
+                                        Browser Bars
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
@@ -696,15 +756,19 @@ export default function App(): JSX.Element {
                             </DropdownMenu>
 
                             {/* Help menu */}
-                            <DropdownMenu onOpenChange={overlayMenuHelp}>
+                            <DropdownMenu modal={false} open={openMenu === 'help'} onOpenChange={(o) => onMenuOpenChange('help', o)}>
                                 <DropdownMenuTrigger asChild>
-                                    <button className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'>
+                                    <button
+                                        className='px-3 h-full text-[13px] text-muted-foreground hover:text-foreground hover:bg-white/5 outline-none'
+                                        onMouseEnter={() => switchMenu('help')}
+                                    >
                                         Help
                                     </button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                     align='start'
                                     className='w-52 text-[13px]'
+                                    onCloseAutoFocus={(e) => e.preventDefault()}
                                 >
                                     <DropdownMenuItem
                                         onClick={() =>
@@ -1138,66 +1202,46 @@ export default function App(): JSX.Element {
                                         : 'z-[1]',
                                 )}
                             >
-                                {/* Slot number + mute badge + proxy label */}
-                                <div className='absolute top-1 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]'>
-                                    <div className='flex items-center gap-1'>
+                                {/* Muted badge + proxy label — live cells only */}
+                                {isLive && (info?.muted || info?.label) && (
+                                    <div className='absolute top-1.5 right-1.5 flex flex-col items-end gap-0.5 z-10 pointer-events-none select-none max-w-[60%]'>
                                         {info?.muted && (
                                             <VolumeX className='h-2.5 w-2.5 text-amber-400/50' />
                                         )}
-                                        <span className='text-[10px] font-mono text-muted-foreground/40 leading-none'>
-                                            #{i}
-                                        </span>
+                                        {info?.label && (
+                                            <span className='text-[9px] text-amber-400/60 leading-none truncate italic'>
+                                                {info.label}
+                                            </span>
+                                        )}
                                     </div>
-                                    {info?.label && (
-                                        <span className='text-[9px] text-amber-400/60 leading-none truncate italic'>
-                                            {info.label}
-                                        </span>
-                                    )}
-                                </div>
-                                {
-                                    isLive && chromeVisible ? (
-                                        // Live cell with chrome visible — show the 32px browser bar
-                                        <CellChrome
-                                            slotIndex={i}
-                                            navState={navStates.get(i)}
-                                            proxyVerified={proxyVerified.get(i)}
-                                            muted={info?.muted ?? false}
-                                            hasProxy={!!info?.proxy?.raw}
-                                        />
-                                    ) : !isLive ? (
-                                        // Empty slot — show launch "+" button
-                                        <div
-                                            className='flex items-center justify-center bg-card/50 border-b border-border/60 shrink-0'
-                                            style={{height: CELL_CHROME_HEIGHT}}
-                                        >
-                                            <Button
-                                                size='iconXs'
-                                                variant='ghost'
-                                                className='text-muted-foreground/25 hover:text-muted-foreground/70'
-                                                title={`Launch slot ${i}`}
-                                                onClick={() => launchSlot(i)}
-                                            >
-                                                +
-                                            </Button>
-                                        </div>
-                                    ) : null /* live cell but chrome hidden — no chrome strip shown */
-                                }
-                                {/* Empty cell content */}
+                                )}
+
+                                {/* CellChrome bar — live + chrome visible */}
+                                {isLive && chromeVisible && (
+                                    <CellChrome
+                                        slotIndex={i}
+                                        navState={navStates.get(i)}
+                                        proxyVerified={proxyVerified.get(i)}
+                                        muted={info?.muted ?? false}
+                                        hasProxy={!!info?.proxy?.raw}
+                                    />
+                                )}
+
+                                {/* Empty cell — full-height clickable launch area */}
                                 {!isLive && (
-                                    <div className='flex-1 relative bg-dot-grid bg-background opacity-60'>
-                                        {/* Zero-state hint on slot #0 when nothing is running yet */}
-                                        {i === 0 &&
-                                            occupiedSlots.size === 0 && (
-                                                <div className='absolute inset-0 flex flex-col items-center justify-center gap-1.5 opacity-100'>
-                                                    <p className='text-[11px] text-muted-foreground/55 text-center px-2 leading-relaxed'>
-                                                        Paste proxies in the
-                                                        <br />
-                                                        Config panel, then
-                                                        <br />
-                                                        click Apply All to Grid
-                                                    </p>
-                                                </div>
-                                            )}
+                                    <div
+                                        className='flex-1 flex flex-col items-center justify-center gap-3 cursor-pointer select-none'
+                                        onClick={() => launchSlot(i)}
+                                    >
+                                        <div className='w-9 h-9 rounded-lg border border-dashed border-amber-500/30 flex items-center justify-center'>
+                                            <Plus className='h-4 w-4 text-amber-500/50' />
+                                        </div>
+                                        {i === 0 && occupiedSlots.size === 0 && (
+                                            <p className='text-[10px] text-muted-foreground/40 text-center leading-relaxed'>
+                                                Open Config to add proxies,<br />
+                                                or click to quick-launch
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -1218,7 +1262,7 @@ export default function App(): JSX.Element {
                         className='fixed inset-0 z-50 flex items-center justify-center bg-black/45'
                         onMouseDown={(e) => {
                             if (e.target === e.currentTarget)
-                                setSettingsOpen(false);
+                                closeSettings();
                         }}
                     >
                         <div
@@ -1235,7 +1279,7 @@ export default function App(): JSX.Element {
                                     Settings
                                 </h2>
                                 <button
-                                    onClick={() => setSettingsOpen(false)}
+                                    onClick={closeSettings}
                                     className='flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-white/5 hover:text-foreground'
                                     title='Close settings'
                                 >
@@ -1258,7 +1302,7 @@ export default function App(): JSX.Element {
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') saveSettings();
                                         if (e.key === 'Escape')
-                                            setSettingsOpen(false);
+                                            closeSettings();
                                     }}
                                     className='font-mono'
                                     autoFocus
@@ -1284,7 +1328,7 @@ export default function App(): JSX.Element {
                                 <Button
                                     variant='outline'
                                     size='xs'
-                                    onClick={() => setSettingsOpen(false)}
+                                    onClick={closeSettings}
                                 >
                                     Cancel
                                 </Button>

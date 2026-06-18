@@ -58,7 +58,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b transition-colors hover:bg-amber-400/10 data-[state=selected]:bg-amber-400/15",
+      "border-b hover:bg-amber-400/10 data-[state=selected]:bg-amber-400/15",
       className
     )}
     {...props}

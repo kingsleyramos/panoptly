@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import {
   ChevronLeft, ChevronRight, RotateCcw, X,
-  RefreshCw, Wifi, ShieldOff, Volume2, VolumeX,
+  Wifi, ShieldOff, Volume2, VolumeX,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +25,13 @@ interface Props {
 export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false }: Props): JSX.Element {
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
+  const [reloadOpen, setReloadOpen] = useState(false)
   const overlayDropdown = useCellOverlay()
+
+  const handleReloadOpenChange = useCallback((open: boolean) => {
+    setReloadOpen(open)
+    overlayDropdown(open)
+  }, [overlayDropdown])
 
   useEffect(() => {
     if (!focused && navState?.url !== undefined) setUrlInput(navState.url)
@@ -81,19 +87,32 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
         <ChevronRight className="h-3 w-3" />
       </Button>
 
-      {/* Reload / Stop dropdown */}
-      <DropdownMenu onOpenChange={overlayDropdown}>
+      {/* Reload / Stop / Relaunch — left click = default action, right click = all options */}
+      <DropdownMenu open={reloadOpen} onOpenChange={handleReloadOpenChange}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="iconXs" title={navState?.isLoading ? 'Stop' : 'Reload'}>
+          <Button
+            variant="ghost" size="iconXs"
+            title={navState?.isLoading ? 'Stop (right-click for more)' : 'Reload (right-click for more)'}
+            onPointerDown={(e) => { if (e.button === 0) e.preventDefault() }}
+            onClick={() => reload('normal')}
+            onContextMenu={(e) => { e.preventDefault(); handleReloadOpenChange(true) }}
+          >
             {navState?.isLoading ? <X className="h-3 w-3" /> : <RotateCcw className="h-3 w-3" />}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-52">
+        <DropdownMenuContent align="start" className="w-56">
           <DropdownMenuItem onClick={() => reload('normal')}>Reload</DropdownMenuItem>
           <DropdownMenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</DropdownMenuItem>
           <DropdownMenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
+            Relaunch — fresh session
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
+            Relaunch — reuse session
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -146,23 +165,6 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
       >
         {muted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
       </Button>
-
-      {/* Relaunch dropdown */}
-      <DropdownMenu onOpenChange={overlayDropdown}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="iconXs" title="Relaunch options">
-            <RefreshCw className="h-2.5 w-2.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
-            Fresh session (clean)
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
-            Reuse session (keep cookies)
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
 
       {/* Close */}
       <Button

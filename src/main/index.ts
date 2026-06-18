@@ -1031,19 +1031,27 @@ ipcMain.handle(IPC.OPEN_HELP, () => openHelpWindow());
 
 // WebContentsViews always composite above the renderer; temporarily remove them
 // so React popovers/dropdowns can be seen, then restore with correct bounds.
+// Reference-counted: cells stay hidden until every caller has released (depth=0).
+// This prevents race conditions where a closing dropdown's showCells() fires
+// after a settings modal's hideCells(), causing cells to flash back on top.
+let cellHideDepth = 0;
 ipcMain.handle(IPC.CELLS_HIDE, (): void => {
-    if (!mainWindow) return;
-    for (const cell of activeCells.values()) {
-        mainWindow.contentView.removeChildView(cell.view);
+    cellHideDepth++;
+    if (cellHideDepth === 1 && mainWindow) {
+        for (const cell of activeCells.values()) {
+            mainWindow.contentView.removeChildView(cell.view);
+        }
     }
 });
 
 ipcMain.handle(IPC.CELLS_SHOW, (): void => {
-    if (!mainWindow) return;
-    for (const cell of activeCells.values()) {
-        const bounds = getCellViewBounds(cell.slotIndex);
-        if (bounds) cell.view.setBounds(bounds);
-        mainWindow.contentView.addChildView(cell.view);
+    cellHideDepth = Math.max(0, cellHideDepth - 1);
+    if (cellHideDepth === 0 && mainWindow) {
+        for (const cell of activeCells.values()) {
+            const bounds = getCellViewBounds(cell.slotIndex);
+            if (bounds) cell.view.setBounds(bounds);
+            mainWindow.contentView.addChildView(cell.view);
+        }
     }
 });
 

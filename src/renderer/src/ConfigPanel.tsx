@@ -712,6 +712,27 @@ export default function ConfigPanel({
         );
     };
 
+    const handleRelaunchAll = (reuseSession: boolean): void => {
+        const liveRows = allRows.filter((r) => r.live);
+        if (liveRows.length === 0) {
+            toast.error('No live cells to relaunch');
+            return;
+        }
+        window.panoptly.launchBatch({
+            items: liveRows.map((r) => ({
+                slotIndex: r.i,
+                proxyLine: r.rawProxy,
+                url: r.currentUrl || 'about:blank',
+                reuseSession,
+            })),
+            concurrency: 5,
+            delayMs: 300,
+        });
+        toast(
+            `Relaunching ${liveRows.length} cell${liveRows.length !== 1 ? 's' : ''}…`,
+        );
+    };
+
     return (
         <TooltipProvider delayDuration={700}>
             <div className='flex h-full flex-col bg-card border-b border-border/70 overflow-hidden'>
@@ -956,6 +977,15 @@ export default function ConfigPanel({
                                     </DropdownMenuItem>
                                 ))}
                                 <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => handleRelaunchAll(false)}>
+                                    <RotateCcw className='h-3.5 w-3.5' />
+                                    Relaunch All — fresh session
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleRelaunchAll(true)}>
+                                    <RotateCcw className='h-3.5 w-3.5' />
+                                    Relaunch All — reuse session
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                     className={cn(
                                         closeAllConfirm &&
@@ -1077,7 +1107,7 @@ export default function ConfigPanel({
                                     }
                                 >
                                     <RotateCcw className='h-3.5 w-3.5' /> Reload
-                                    All{' '}
+                                    / Relaunch{' '}
                                     <ChevronDown
                                         className={TOOLBAR_CHEVRON_CLASS}
                                     />
@@ -1100,25 +1130,18 @@ export default function ConfigPanel({
                                 ).map(([mode, label]) => (
                                     <DropdownMenuItem
                                         key={mode}
-                                        onClick={() => {
-                                            const n = allRows.filter(
-                                                (r) => r.live,
-                                            ).length;
-                                            if (n === 0) {
-                                                toast.error(
-                                                    'No live cells to reload',
-                                                );
-                                                return;
-                                            }
-                                            window.panoptly.reloadAll(mode);
-                                            toast(
-                                                `Reloading ${n} cell${n !== 1 ? 's' : ''} — ${label.toLowerCase()}`,
-                                            );
-                                        }}
+                                        onClick={() => handleReloadAll(mode, label)}
                                     >
                                         {label}
                                     </DropdownMenuItem>
                                 ))}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => handleRelaunchAll(false)}>
+                                    Relaunch All — fresh session
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleRelaunchAll(true)}>
+                                    Relaunch All — reuse session
+                                </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
@@ -1201,7 +1224,7 @@ export default function ConfigPanel({
                             <col className='w-32' /> {/* Actions */}
                         </colgroup>
                         <TableHeader className='sticky top-0 bg-card z-10 font-semibold tracking-wide uppercase text-[11px] text-muted-foreground'>
-                            <TableRow className='text-[13px] h-8'>
+                            <TableRow className='text-[13px] h-8 hover:bg-transparent'>
                                 <SortableTh
                                     col='#'
                                     sortCol={sortCol}
@@ -1628,32 +1651,12 @@ export default function ConfigPanel({
                                                             >
                                                                 <ChevronRight className='h-3 w-3' />
                                                             </ActionBtn>
-                                                            {status ===
-                                                            'loading' ? (
-                                                                <ActionBtn
-                                                                    title='Stop loading'
-                                                                    onClick={() =>
-                                                                        window.panoptly.cell.reload(
-                                                                            i,
-                                                                            'normal',
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <X className='h-3 w-3' />
-                                                                </ActionBtn>
-                                                            ) : (
-                                                                <ActionBtn
-                                                                    title='Reload'
-                                                                    onClick={() =>
-                                                                        window.panoptly.cell.reload(
-                                                                            i,
-                                                                            'normal',
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <RotateCcw className='h-3 w-3' />
-                                                                </ActionBtn>
-                                                            )}
+                                                            <ReloadAction
+                                                                slotIndex={i}
+                                                                isLoading={status === 'loading'}
+                                                                navUrl={displayUrl}
+                                                                rawProxy={rawProxy}
+                                                            />
                                                             <ActionBtn
                                                                 title={
                                                                     muted
@@ -1826,6 +1829,117 @@ function MultiFilterDropdown({
                         </DropdownMenuItem>
                     </>
                 )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+function ReloadAction({
+    slotIndex,
+    isLoading,
+    navUrl,
+    rawProxy,
+}: {
+    slotIndex: number;
+    isLoading: boolean;
+    navUrl: string;
+    rawProxy: string;
+}): JSX.Element {
+    const [open, setOpen] = useState(false);
+    const overlay = useCellOverlay();
+
+    const handleOpenChange = (o: boolean): void => {
+        setOpen(o);
+        overlay(o);
+    };
+
+    return (
+        <DropdownMenu open={open} onOpenChange={handleOpenChange}>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant='ghost'
+                    size='iconXs'
+                    title={
+                        isLoading
+                            ? 'Stop (right-click for more options)'
+                            : 'Reload (right-click for more options)'
+                    }
+                    onPointerDown={(e) => {
+                        if (e.button === 0) e.preventDefault();
+                    }}
+                    onClick={() =>
+                        window.panoptly.cell.reload(slotIndex, 'normal')
+                    }
+                    onContextMenu={(e) => {
+                        e.preventDefault();
+                        handleOpenChange(true);
+                    }}
+                >
+                    {isLoading ? (
+                        <X className='h-3 w-3' />
+                    ) : (
+                        <RotateCcw className='h-3 w-3' />
+                    )}
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='start' className='w-56'>
+                <DropdownMenuItem
+                    onClick={() =>
+                        window.panoptly.cell.reload(slotIndex, 'normal')
+                    }
+                >
+                    Reload
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onClick={() =>
+                        window.panoptly.cell.reload(slotIndex, 'hard')
+                    }
+                >
+                    Hard reload (ignore cache)
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                    onClick={() =>
+                        window.panoptly.cell.reload(
+                            slotIndex,
+                            'hard-clear-cookies',
+                        )
+                    }
+                >
+                    Hard reload + clear cookies
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onClick={() =>
+                        window.panoptly.cell.reload(slotIndex, 'clear-all')
+                    }
+                >
+                    Clear all &amp; reload
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                    onClick={() =>
+                        window.panoptly.cell.launch(
+                            slotIndex,
+                            rawProxy,
+                            navUrl || 'about:blank',
+                            false,
+                        )
+                    }
+                >
+                    Relaunch — fresh session
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onClick={() =>
+                        window.panoptly.cell.launch(
+                            slotIndex,
+                            rawProxy,
+                            navUrl || 'about:blank',
+                            true,
+                        )
+                    }
+                >
+                    Relaunch — reuse session
+                </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     );
