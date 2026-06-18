@@ -354,6 +354,8 @@ async function remountCell(
 
     if (mobileEmulation) applyMobileEmulation(wc, true);
 
+    applySessionHardening(ses, wc);
+
     if (parked.lastUrl) {
         cell.status = 'loading';
         wc.loadURL(parked.lastUrl).catch(() => {
@@ -1018,6 +1020,39 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
 // This prevents all sessions hitting their proxies simultaneously, which can
 // trigger rate-limiting on shared proxy endpoints or verification APIs.
 
+/**
+ * Per-launch session/webContents hardening driven by settings: stop WebRTC from
+ * leaking the real IP around the proxy, and optionally block image/media for
+ * speed. The block check is live (per request) so the toggle takes effect on the
+ * next request without a relaunch.
+ */
+function applySessionHardening(ses: Session, wc: WebContents): void {
+    if (getSettings().disableWebRtc) {
+        try {
+            wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+        } catch {
+            /* unsupported build — ignore */
+        }
+    }
+    ses.webRequest.onBeforeRequest((details, cb) => {
+        const block =
+            getSettings().blockImages &&
+            (details.resourceType === 'image' || details.resourceType === 'media');
+        cb({cancel: block});
+    });
+}
+
+/** Optionally start a launch cookie-free (privacy default; opt-in). */
+async function maybeClearCookies(ses: Session): Promise<void> {
+    if (getSettings().clearCookiesOnLaunch) {
+        try {
+            await ses.clearStorageData({storages: ['cookies']});
+        } catch {
+            /* best-effort */
+        }
+    }
+}
+
 async function launchOneCell(
     item: BatchLaunchItem,
     event: Electron.IpcMainInvokeEvent,
@@ -1097,6 +1132,9 @@ async function launchOneCell(
     });
 
     if (mobileEmulation) applyMobileEmulation(wc, true);
+
+    applySessionHardening(ses, wc);
+    await maybeClearCookies(ses);
 
     pushStatus('loading');
     wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
@@ -1353,6 +1391,9 @@ ipcMain.handle(
 
         // Apply mobile emulation to this cell if the global toggle is on (§4)
         if (mobileEmulation) applyMobileEmulation(wc, true);
+
+        applySessionHardening(ses, wc);
+        await maybeClearCookies(ses);
 
         pushStatus('loading');
         wc.loadURL(url).catch(() => pushStatus('dead'));

@@ -31,6 +31,12 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ defaultSessionMode: 'fresh' })).toEqual({ defaultSessionMode: 'fresh' })
   })
 
+  it('accepts the privacy/perf booleans', () => {
+    expect(
+      sanitizeSettings({ disableWebRtc: false, clearCookiesOnLaunch: true, blockImages: true }),
+    ).toEqual({ disableWebRtc: false, clearCookiesOnLaunch: true, blockImages: true })
+  })
+
   it('clamps numeric ranges', () => {
     expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
     expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)

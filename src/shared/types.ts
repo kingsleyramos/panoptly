@@ -16,6 +16,12 @@ export interface AppSettings {
   defaultSessionMode: SessionMode
   launchConcurrency: number
   launchDelayMs: number
+  /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
+  disableWebRtc: boolean
+  /** Start every launch with no cookies. */
+  clearCookiesOnLaunch: boolean
+  /** Block image/media requests for speed (matters at 20–30 cells). */
+  blockImages: boolean
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
 }
