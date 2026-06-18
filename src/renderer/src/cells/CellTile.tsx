@@ -169,7 +169,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
           </span>
           {showHint && (
             <Text size={200} className={styles.hint}>
-              Open Config to add proxies, or click to quick-launch
+              Type a URL above and click Launch — or click here to open it
             </Text>
           )}
         </div>

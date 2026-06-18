@@ -79,6 +79,7 @@ export interface AppShellProps {
   // Actions
   handleExport: (format: ExportFormat) => void
   openSettings: () => void
+  onNewSession: () => void
   // Theme
   themeMode: ThemeMode
   onToggleTheme: () => void
@@ -281,6 +282,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onOverlayOpenChange,
     handleExport,
     openSettings,
+    onNewSession,
     themeMode,
     onToggleTheme,
   } = props
@@ -315,6 +317,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
           <MenuBarButton id="file" label="File" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
+              <MenuItem onClick={onNewSession}>New session…</MenuItem>
+              <MenuDivider />
               <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Session</MenuItem>
               <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Load Session</MenuItem>
               <MenuDivider />

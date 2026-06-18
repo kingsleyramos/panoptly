@@ -29,6 +29,7 @@ import {
 import {buildLaunchPlan, gridForCount, parseLines} from './lib/launchPlan';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
+import {StarterDialog} from './surfaces/StarterDialog';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
 import {AppShell} from './shell/AppShell';
@@ -141,9 +142,20 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [starterOpen, setStarterOpen] = useState(false);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
-        void window.panoptly.settings.getAll().then(setAppSettings);
+        void window.panoptly.settings.getAll().then((s) => {
+            setAppSettings(s);
+            // First ever launch: greet with the starter and keep the advanced
+            // config table closed (the simple bar is the entry point).
+            if (!s.onboardingSeen) {
+                setPanelOpen(false);
+                persistPanelOpen(false);
+                window.panoptly.panel.setHeight(0);
+                void window.panoptly.hideCells().then(() => setStarterOpen(true));
+            }
+        });
     }, []);
     const overlayPresets = useCellOverlay();
     type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
@@ -398,6 +410,50 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.showCells();
     }, []);
 
+    // ── First-run starter ───────────────────────────────────────────────────
+
+    const markOnboardingSeen = useCallback((): void => {
+        setAppSettings((s) => ({...s, onboardingSeen: true}));
+        void window.panoptly.settings.set({onboardingSeen: true});
+    }, []);
+
+    const openStarter = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setStarterOpen(true);
+    }, []);
+
+    const dismissStarter = useCallback((): void => {
+        markOnboardingSeen();
+        setStarterOpen(false);
+        void window.panoptly.showCells();
+    }, [markOnboardingSeen]);
+
+    const starterSameUrl = useCallback(
+        (url: string, tabs: number): void => {
+            markOnboardingSeen();
+            setStarterOpen(false);
+            void window.panoptly.showCells();
+            setLaunchUrl(url);
+            handleLaunch(Array(Math.max(1, tabs)).fill(url), []);
+        },
+        [markOnboardingSeen, handleLaunch],
+    );
+
+    const starterUrlList = useCallback((): void => {
+        markOnboardingSeen();
+        setStarterOpen(false);
+        setUrlListOpen(true); // cells already hidden by the starter
+    }, [markOnboardingSeen]);
+
+    const starterAdvanced = useCallback((): void => {
+        markOnboardingSeen();
+        setStarterOpen(false);
+        void window.panoptly.showCells();
+        setPanelOpen(true);
+        persistPanelOpen(true);
+        window.panoptly.panel.setHeight(panelHeightOverride ?? CONFIG_PANEL_HEIGHT);
+    }, [markOnboardingSeen, panelHeightOverride]);
+
     // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
     const handleApply = useCallback(
         (rows: RowEntry[]): void => {
@@ -564,6 +620,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     openSettings={() => {
                         void openSettings();
                     }}
+                    onNewSession={() => void openStarter()}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                 />
@@ -675,6 +732,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     open={urlListOpen}
                     onClose={closeUrlList}
                     onLaunch={launchUrlList}
+                />
+
+                {/* ── First-run starter ────────────────────────────────────── */}
+                <StarterDialog
+                    open={starterOpen}
+                    defaultUrl={appSettings.defaultUrl}
+                    onDismiss={dismissStarter}
+                    onSameUrl={starterSameUrl}
+                    onUrlList={starterUrlList}
+                    onAdvanced={starterAdvanced}
                 />
 
                 {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}
