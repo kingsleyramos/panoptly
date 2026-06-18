@@ -138,6 +138,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // primary workflow entry point; M2 will flip the first-run default).
     const [panelOpen, setPanelOpen] = useState(() => getPanelOpen(true));
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
+    // Per-cell RAM/CPU, keyed by slot index (for the optional table stat columns).
+    const [cellStats, setCellStats] = useState<Map<number, {ramMb: number; cpuPercent: number}>>(new Map());
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
@@ -325,6 +327,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
     useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
+    useEffect(
+        () =>
+            window.panoptly.on.cellStatsUpdate((d) =>
+                setCellStats(
+                    new Map(d.stats.map((s) => [s.slotIndex, {ramMb: s.ramMb, cpuPercent: s.cpuPercent}])),
+                ),
+            ),
+        [],
+    );
 
     // ── Derived state ──────────────────────────────────────────────────────
 
@@ -701,6 +712,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 }
                                 showProxyLabels={showProxyLabels}
                                 soloedSlot={soloedSlot}
+                                cellStats={cellStats}
                                 launchConcurrency={appSettings.launchConcurrency}
                                 launchDelayMs={appSettings.launchDelayMs}
                                 onRegisterExport={registerExport}

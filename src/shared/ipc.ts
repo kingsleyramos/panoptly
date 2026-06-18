@@ -89,6 +89,7 @@ export const IPC = {
 
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',
+  CELL_STATS_UPDATE: 'cell-stats:update',
 
   // Rendering emulation: off / mobile / desktop (renderer -> main, invoke)
   SET_EMULATION_MODE: 'emulation:set',

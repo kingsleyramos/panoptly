@@ -27,6 +27,10 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
 - **Startup splash.** No white flash on launch — window deferred to
   `ready-to-show` over a dark background, with a themed inline splash
   (wordmark + spinner) removed once React mounts.
+- **Table mini-milestone.** Drag-to-reorder columns (# pinned first, Actions
+  last; persisted) and optional per-cell **RAM/CPU** stat columns (sampled in
+  main via `getAppMetrics` + each cell's pid; off by default, toggled in the
+  column menu). Network down/up speed deferred — see backlog.
 
 ## Next up — the "M3 pass" (one bounds-math rewrite, do together)
 
@@ -46,14 +50,13 @@ runtime verification of the current stack.
 ## Backlog
 
 ### Table / observability
-- **Per-cell live stats columns.** Optional table columns showing per-cell
-  metrics — RAM, download speed, upload speed, and other useful signals —
-  rendered as a number or an inline sparkline/line graph. **Off by default**,
-  toggled under **View** (or the table's column menu). Requires per-`WebContents`
-  metrics sampling in main + a stats stream to the renderer. *(Ties into the
-  broader observability milestone.)*
-- **Drag-and-drop column reordering.** Reorder table columns by dragging the
-  header, persisted alongside width/visibility prefs. Extends M7.1.
+- **Per-cell network speed (down/up) columns.** Extend the shipped per-cell
+  stat columns (RAM/CPU) with download/upload throughput. Harder than RAM/CPU:
+  Electron has no per-`WebContents` byte meter, so it needs a CDP `Network`
+  debugger attached per cell to sum `encodedDataLength` over an interval. That
+  **conflicts with the cell's "Open DevTools"** (one debugger client) — needs a
+  detach/reattach dance or an opt-in "stats vs devtools" mode. Optional inline
+  sparkline once values stream.
 - **Reconcile the two proxy-entry surfaces.** The Row-2 "Proxies" popover and
   the Config table's import overlap; decide on one canonical path / clearer split.
 

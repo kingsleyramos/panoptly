@@ -65,8 +65,12 @@ export function setLastGrid(rows: number, cols: number): void {
 export interface TableColumnPrefs {
   /** Column ids the user has hidden. */
   hidden: string[]
-  /** Custom column widths (px) keyed by column id. */
+  /** Custom column widths (relative weights) keyed by column id. */
   widths: Record<string, number>
+  /** Custom order of the reorderable (optional) columns, by id. */
+  order?: string[]
+  /** One-time marker that default-hidden columns (stats) were seeded into `hidden`. */
+  seededStats?: boolean
 }
 export function getTableColumns(): TableColumnPrefs {
   const v = read<unknown>('panoptly.tableColumns', null)
@@ -79,7 +83,10 @@ export function getTableColumns(): TableColumnPrefs {
         if (Number.isFinite(w)) widths[k] = w as number
       }
     }
-    return { hidden, widths }
+    const result: TableColumnPrefs = { hidden, widths }
+    if (Array.isArray(o.order)) result.order = o.order.filter((x): x is string => typeof x === 'string')
+    if (o.seededStats === true) result.seededStats = true
+    return result
   }
   return { hidden: [], widths: {} }
 }

@@ -61,6 +61,16 @@ describe('table columns', () => {
     expect(getTableColumns()).toEqual({ hidden: ['proxy', 'browser'], widths: { url: 320 } })
   })
 
+  it('round-trips custom order and the seededStats marker', () => {
+    setTableColumns({ hidden: [], widths: {}, order: ['url', 'proxy'], seededStats: true })
+    expect(getTableColumns()).toEqual({ hidden: [], widths: {}, order: ['url', 'proxy'], seededStats: true })
+  })
+
+  it('omits order/seededStats when absent', () => {
+    setTableColumns({ hidden: [], widths: {} })
+    expect(getTableColumns()).toEqual({ hidden: [], widths: {} })
+  })
+
   it('ignores malformed stored data', () => {
     localStorage.setItem('panoptly.tableColumns', '"nope"')
     expect(getTableColumns()).toEqual({ hidden: [], widths: {} })

@@ -39,6 +39,7 @@ const props = {
   setUrlEditing: vi.fn(),
   onCloseCell: vi.fn(),
   soloedSlot: null,
+  cellStats: new Map<number, {ramMb: number; cpuPercent: number}>(),
 }
 
 beforeEach(() => localStorage.clear())
@@ -64,5 +65,38 @@ describe('ProxyTable columns', () => {
     render(<ProxyTable {...props} />)
     expect(screen.getByText('#')).toBeTruthy()
     expect(screen.getByText('Actions')).toBeTruthy()
+  })
+
+  it('hides the RAM/CPU stat columns by default', () => {
+    render(<ProxyTable {...props} />)
+    expect(screen.queryByText('RAM')).toBeNull()
+    expect(screen.queryByText('CPU')).toBeNull()
+  })
+
+  it('shows RAM/CPU when not hidden, and renders per-cell values for live cells', () => {
+    setTableColumns({ hidden: [], widths: {}, seededStats: true })
+    const liveRow: ConfigRow = { ...row, live: true }
+    render(
+      <ProxyTable
+        {...props}
+        rows={[liveRow]}
+        cellStats={new Map([[0, { ramMb: 123.7, cpuPercent: 4.25 }]])}
+      />,
+    )
+    expect(screen.getByText('RAM')).toBeTruthy()
+    expect(screen.getByText('CPU')).toBeTruthy()
+    expect(screen.getByText('124 MB')).toBeTruthy()
+    expect(screen.getByText('4.3%')).toBeTruthy()
+  })
+
+  it('renders columns in the persisted custom order (# first, Actions last)', () => {
+    setTableColumns({ hidden: [], widths: {}, order: ['url', 'proxy', 'ipGeo', 'proxyStatus', 'browser'], seededStats: true })
+    render(<ProxyTable {...props} />)
+    const headers = Array.from(document.querySelectorAll('thead th')).map((th) =>
+      (th.textContent ?? '').replace(/[^A-Za-z/#]/g, '').trim(),
+    )
+    expect(headers[0]).toBe('#')
+    expect(headers[headers.length - 1]).toBe('Actions')
+    expect(headers.indexOf('URL')).toBeLessThan(headers.indexOf('Proxy'))
   })
 })
