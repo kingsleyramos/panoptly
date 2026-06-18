@@ -11,6 +11,7 @@ import type {
   StatsPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   SetViewportWidthArgs, ViewportStatePayload,
   SetLocationArgs, LocationStatePayload,
+  ProxyTestResult, ProxiesTestArgs,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -35,6 +36,10 @@ const api = {
 
   // Export results to a file via native save dialog
   exportResults: (args: ExportResultsArgs): Promise<boolean> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
+
+  // Pre-launch proxy health test (M13)
+  testProxies: (lines: string[]): Promise<ProxyTestResult[]> =>
+    ipcRenderer.invoke(IPC.PROXIES_TEST, { lines } as ProxiesTestArgs),
 
   // Staggered batch launch
   launchBatch: (args: CellsLaunchBatchArgs): Promise<void> => ipcRenderer.invoke(IPC.CELLS_LAUNCH_BATCH, args),

@@ -69,6 +69,8 @@ export interface ConfigToolbarProps {
   onVerifyAll: () => void
   onReloadAll: (mode: ReloadMode, label: string) => void
   onRelaunchAll: (reuse: boolean) => void
+  onRelaunchDead: () => void
+  deadCount: number
   onCloseAll: () => void
   closeAllConfirm: boolean
   setCloseAllConfirm: (b: boolean) => void
@@ -249,6 +251,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
     filterGeo, filterProxyStatus, filterUrl, filterBrowserStatus, clearAllFilters, anyFilterActive,
     shownCount, totalSlots, validCount, invalidCount,
     liveCellCount, anyMuted, onMuteAllToggle, onVerifyAll, onReloadAll, onRelaunchAll,
+    onRelaunchDead, deadCount,
     onCloseAll, closeAllConfirm, setCloseAllConfirm, overlayReloadAll, onApplyAll, applyLoading,
   } = props
 
@@ -305,6 +308,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
               <MenuDivider />
               <MenuItem icon={<ArrowClockwise16Regular />} onClick={() => onRelaunchAll(false)}>Relaunch All — fresh session</MenuItem>
               <MenuItem icon={<ArrowClockwise16Regular />} onClick={() => onRelaunchAll(true)}>Relaunch All — reuse session</MenuItem>
+              <MenuItem icon={<Warning16Regular />} disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch dead proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
               <MenuDivider />
               <MenuItem icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />} onClick={onCloseAll}>{closeAllConfirm ? 'Confirm Close' : 'Close All'}</MenuItem>
             </MenuList>
@@ -329,6 +333,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
                 <MenuDivider />
                 <MenuItem onClick={() => onRelaunchAll(false)}>Relaunch All — fresh session</MenuItem>
                 <MenuItem onClick={() => onRelaunchAll(true)}>Relaunch All — reuse session</MenuItem>
+                <MenuItem disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch dead proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
               </MenuList>
             </MenuPopover>
           </Menu>

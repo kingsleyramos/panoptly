@@ -6,6 +6,7 @@ import {
   MenuButton,
   Input,
   Text,
+  Spinner,
   Menu,
   MenuTrigger,
   MenuPopover,
@@ -19,6 +20,7 @@ import {
   ArrowUploadRegular,
   DeleteRegular,
   CollectionsRegular,
+  PulseRegular,
 } from '@fluentui/react-icons'
 import {
   useProxyPools,
@@ -26,6 +28,8 @@ import {
   dedupeProxies,
   poolToText,
 } from '../lib/proxyPools'
+import { summarizeProxyTests, formatProxyTestResult } from '../../../shared/proxyTest'
+import type { ProxyTestResult } from '../../../shared/types'
 
 export interface ProxyPoolBarProps {
   /** Current import-box text (the source for "Save" / "Export"). */
@@ -53,6 +57,21 @@ const useStyles = makeStyles({
   nameInput: { flex: 1, minWidth: 0 },
   poolItemRow: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
   poolMeta: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase100 },
+  results: {
+    width: '100%',
+    marginTop: tokens.spacingVerticalXS,
+    maxHeight: '120px',
+    overflowY: 'auto',
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusMedium,
+    padding: tokens.spacingVerticalXS,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: '11px',
+  },
+  resultRow: { display: 'flex', justifyContent: 'space-between', gap: tokens.spacingHorizontalM },
+  rOk: { color: tokens.colorStatusSuccessForeground1, flexShrink: 0 },
+  rBad: { color: tokens.colorStatusDangerForeground1, flexShrink: 0 },
+  rLine: { color: tokens.colorNeutralForeground3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
 })
 
 /**
@@ -67,9 +86,23 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
   const fileRef = React.useRef<HTMLInputElement>(null)
   const [saving, setSaving] = React.useState(false)
   const [name, setName] = React.useState('')
+  const [testing, setTesting] = React.useState(false)
+  const [results, setResults] = React.useState<ProxyTestResult[] | null>(null)
 
   const currentLines = dedupeProxies(parseProxyFileText(text))
   const canSave = currentLines.length > 0
+
+  const runTest = async (): Promise<void> => {
+    if (currentLines.length === 0) return
+    setTesting(true)
+    setResults(null)
+    try {
+      setResults(await window.panoptly.testProxies(currentLines))
+    } finally {
+      setTesting(false)
+    }
+  }
+  const summary = results ? summarizeProxyTests(results) : null
 
   const load = (proxies: string[]): void => onText(poolToText({ proxies }))
 
@@ -164,6 +197,15 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
       <Button size="small" appearance="subtle" icon={<ArrowDownloadRegular />} disabled={!canSave} onClick={onExportFile}>
         Export file
       </Button>
+      <Button
+        size="small"
+        appearance="subtle"
+        icon={testing ? <Spinner size="tiny" /> : <PulseRegular />}
+        disabled={!canSave || testing}
+        onClick={() => void runTest()}
+      >
+        {testing ? 'Testing…' : 'Test'}
+      </Button>
 
       <input
         ref={fileRef}
@@ -190,6 +232,27 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
           <Button size="small" appearance="primary" disabled={!name.trim()} onClick={confirmSave}>
             Save {currentLines.length}
           </Button>
+        </div>
+      )}
+
+      {summary && (
+        <div className={styles.results}>
+          <div className={styles.resultRow} style={{ marginBottom: 4 }}>
+            <Text size={200} weight="semibold">
+              Tested {summary.total} —{' '}
+              <span className={styles.rOk}>{summary.ok} ok</span>
+              {summary.failed > 0 && <span className={styles.rBad}> · {summary.failed} failed</span>}
+            </Text>
+          </div>
+          {results!.map((r, i) => (
+            <div key={i} className={styles.resultRow}>
+              <span className={styles.rLine}>{r.line}</span>
+              <span className={r.ok ? styles.rOk : styles.rBad}>
+                {r.ok ? '✓ ' : '✗ '}
+                {formatProxyTestResult(r)}
+              </span>
+            </div>
+          ))}
         </div>
       )}
     </div>

@@ -63,6 +63,8 @@ import type {
     ViewportStatePayload,
     SetLocationArgs,
     LocationStatePayload,
+    ProxyTestResult,
+    ProxiesTestArgs,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -196,6 +198,80 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
 
     mainWindow?.webContents.send(IPC.CELL_PROXY_VERIFIED, result);
 }
+
+// ── Pre-launch proxy health test (M13) ──────────────────────────────────────
+// Probe a proxy on a throwaway session before committing a cell to it. Mirrors
+// verifyProxy's fetch/parse but returns a standalone result + latency instead of
+// pushing to a slot, and cleans up its temporary session + credentials.
+async function testProxyLine(line: string): Promise<ProxyTestResult> {
+    const proxy = parseProxyLine(line);
+    if (!proxy.valid) return {line, ok: false, error: 'invalid'};
+
+    const partition = `proxytest-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}`;
+    const ses = electronSession.fromPartition(partition);
+    try {
+        await ses.setProxy({proxyRules: `${proxy.host}:${proxy.port}`});
+        if (proxy.username && proxy.password)
+            sessionCredentials.set(partition, {
+                username: proxy.username,
+                password: proxy.password,
+            });
+
+        const started = Date.now();
+        const res = await Promise.race([
+            ses.fetch(getSettings().ipEchoUrl),
+            new Promise<never>((_, rej) =>
+                setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
+            ),
+        ]);
+        const latencyMs = Date.now() - started;
+
+        if (!res.ok) {
+            const isAuth = res.status === 407 || res.status === 403;
+            return {line, ok: false, error: isAuth ? 'auth' : 'http', latencyMs};
+        }
+        const data = (await res.json()) as Record<string, unknown>;
+        const ip = (data['ip'] ??
+            data['query'] ??
+            data['ipAddress'] ??
+            '') as string;
+        const country = (data['country_name'] ??
+            data['country'] ??
+            data['countryCode'] ??
+            data['country_code'] ??
+            '') as string;
+        const region = (data['region'] ?? data['regionName'] ?? '') as string;
+        const city = (data['city'] ?? '') as string;
+        const geo = [city, region, country].filter(Boolean).join(', ');
+        return {line, ok: true, ip, geo, latencyMs};
+    } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return {line, ok: false, error: msg === '__TIMEOUT__' ? 'timeout' : 'network'};
+    } finally {
+        sessionCredentials.delete(partition);
+        try {
+            await ses.clearStorageData();
+        } catch {
+            /* best-effort cleanup */
+        }
+    }
+}
+
+ipcMain.handle(
+    IPC.PROXIES_TEST,
+    async (_e, args: ProxiesTestArgs): Promise<ProxyTestResult[]> => {
+        const lines = args.lines.map((l) => l.trim()).filter(Boolean);
+        const results: ProxyTestResult[] = [];
+        const CONCURRENCY = 5; // bounded so we don't hammer a shared echo endpoint
+        for (let i = 0; i < lines.length; i += CONCURRENCY) {
+            const wave = lines.slice(i, i + CONCURRENCY);
+            results.push(...(await Promise.all(wave.map(testProxyLine))));
+        }
+        return results;
+    },
+);
 
 // ── Layout ────────────────────────────────────────────────────────────────
 
