@@ -446,6 +446,20 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     const [colMenuOpen, setColMenuOpen] = React.useState(false);
     const colOverlay = useCellOverlay();
     const tableRef = React.useRef<HTMLTableElement>(null);
+    const scrollRef = React.useRef<HTMLDivElement>(null);
+    // Live pixel width of the table. Column widths are computed in *pixels* from
+    // this (not CSS calc) — Chromium ignores `calc()` in `<col>` widths under
+    // `table-layout: fixed` and falls back to equal columns.
+    const [tableW, setTableW] = React.useState(0);
+    React.useLayoutEffect(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        const update = (): void => setTableW(el.clientWidth);
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
     // Resize moves the border between two adjacent columns: `leftId` grows by the
     // drag delta, `rightId` shrinks by the same amount, so the total stays
     // constant and the table always fills its width (like the grid resizers).
@@ -554,7 +568,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     }
 
     return (
-        <div className={styles.scroll}>
+        <div className={styles.scroll} ref={scrollRef}>
             <Table
                 ref={tableRef}
                 className={styles.table}
@@ -563,17 +577,16 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                 aria-label='Proxy slots'
             >
                 <colgroup>
-                    {visibleCols.map((c) => (
-                        <col
-                            key={c.id}
-                            style={{
-                                width:
-                                    c.id === 'num'
-                                        ? `${NUM_WIDTH}px`
-                                        : `calc((100% - ${NUM_WIDTH}px) * ${weightOf(c.id) / flexTotal})`,
-                            }}
-                        />
-                    ))}
+                    {visibleCols.map((c) => {
+                        const flexW = Math.max(0, tableW - NUM_WIDTH);
+                        const width =
+                            c.id === 'num'
+                                ? `${NUM_WIDTH}px`
+                                : tableW > 0
+                                  ? `${(weightOf(c.id) / flexTotal) * flexW}px`
+                                  : `${(weightOf(c.id) / flexTotal) * 100}%`;
+                        return <col key={c.id} style={{ width }} />;
+                    })}
                 </colgroup>
                 <TableHeader className={styles.header}>
                     <TableRow>
