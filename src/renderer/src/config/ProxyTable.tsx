@@ -88,9 +88,12 @@ interface ProxyTableProps {
 
 type ColId = 'num' | 'proxy' | 'ipGeo' | 'proxyStatus' | 'url' | 'browser' | 'actions'
 
+/** The "#" numbering column is pinned to this fixed pixel width (not resizable). */
+const NUM_WIDTH = 44
+
 /** Column order, default width (px), whether it can be hidden, and its sort key. */
 const COLUMNS: { id: ColId; label: string; width: number; optional: boolean; sort?: SortCol }[] = [
-  { id: 'num', label: '#', width: 40, optional: false, sort: '#' },
+  { id: 'num', label: '#', width: NUM_WIDTH, optional: false, sort: '#' },
   { id: 'proxy', label: 'Proxy', width: 240, optional: true },
   { id: 'ipGeo', label: 'IP / Geo', width: 176, optional: true },
   { id: 'proxyStatus', label: 'Proxy Status', width: 120, optional: true, sort: 'proxyStatus' },
@@ -275,7 +278,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
   // drag delta, `rightId` shrinks by the same amount, so the total stays
   // constant and the table always fills its width (like the grid resizers).
   const resizeRef = React.useRef<
-    { leftId: ColId; rightId: ColId; startX: number; leftW: number; rightW: number; tableW: number } | null
+    { leftId: ColId; rightId: ColId; startX: number; leftW: number; rightW: number; basisW: number } | null
   >(null)
 
   // Column "widths" are stored as relative weights; they're rendered as a share
@@ -288,7 +291,8 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     return def ? !def.optional || !prefs.hidden.includes(id) : false
   }
   const visibleCols = COLUMNS.filter((c) => isVisible(c.id))
-  const totalWeight = visibleCols.reduce((sum, c) => sum + weightOf(c.id), 0)
+  // "#" is fixed-pixel; the remaining columns share the rest of the width by weight.
+  const flexTotal = visibleCols.reduce((sum, c) => (c.id === 'num' ? sum : sum + weightOf(c.id)), 0)
 
   const commitPrefs = (next: typeof prefs): void => { setPrefs(next); setTableColumns(next) }
   const resetColumns = (): void => commitPrefs({ hidden: [], widths: {} })
@@ -307,7 +311,8 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
       startX: e.clientX,
       leftW: weightOf(leftId),
       rightW: weightOf(rightId),
-      tableW: tableRef.current?.clientWidth ?? 1,
+      // The flexible (resizable) area excludes the fixed "#" column.
+      basisW: Math.max(1, (tableRef.current?.clientWidth ?? 1) - NUM_WIDTH),
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -315,9 +320,9 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     const r = resizeRef.current
     if (!r) return
     // px delta → weight delta (in the same units as the stored weights)
-    const dW = ((e.clientX - r.startX) / r.tableW) * totalWeight
+    const dW = ((e.clientX - r.startX) / r.basisW) * flexTotal
     const pair = r.leftW + r.rightW
-    const minW = (48 / r.tableW) * totalWeight // ≈ 48px minimum per column
+    const minW = (48 / r.basisW) * flexTotal // ≈ 48px minimum per column
     const left = Math.max(minW, Math.min(pair - minW, r.leftW + dW))
     const right = pair - left
     setPrefs((p) => ({ ...p, widths: { ...p.widths, [r.leftId]: left, [r.rightId]: right } }))
@@ -342,7 +347,15 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
       <Table ref={tableRef} className={styles.table} size="small" sortable aria-label="Proxy slots">
         <colgroup>
           {visibleCols.map((c) => (
-            <col key={c.id} style={{ width: `${(weightOf(c.id) / totalWeight) * 100}%` }} />
+            <col
+              key={c.id}
+              style={{
+                width:
+                  c.id === 'num'
+                    ? `${NUM_WIDTH}px`
+                    : `calc((100% - ${NUM_WIDTH}px) * ${weightOf(c.id) / flexTotal})`,
+              }}
+            />
           ))}
         </colgroup>
         <TableHeader className={styles.header}>
