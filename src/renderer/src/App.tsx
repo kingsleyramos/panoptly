@@ -26,6 +26,9 @@ import {
     setLastGrid,
     pushRecentUrl,
 } from './lib/uiState';
+import {buildLaunchPlan, gridForCount, parseLines} from './lib/launchPlan';
+import {parseProxyLine} from '../../shared/proxyParser';
+import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
 import {AppShell} from './shell/AppShell';
@@ -118,7 +121,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         gap: DEFAULT_GRID_GAP,
         cells: [],
     });
-    const [proxyLine, setProxyLine] = useState('');
+    const [proxyText, setProxyText] = useState('');
+    const [urlListOpen, setUrlListOpen] = useState(false);
     const [launchUrl, setLaunchUrl] = useState('https://example.com');
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
@@ -328,41 +332,71 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     const launchSlot = useCallback(
         (slotIndex: number): void => {
-            window.panoptly.cell.launch(slotIndex, proxyLine, launchUrl);
+            window.panoptly.cell.launch(slotIndex, parseLines(proxyText)[0] ?? '', launchUrl);
         },
-        [proxyLine, launchUrl],
+        [proxyText, launchUrl],
     );
 
-    // Quick Launch — uses staggered batch so all slots don't hit proxies at t=0
-    const quickLaunch = useCallback((): void => {
-        pushRecentUrl(launchUrl);
-        const total = gridState.rows * gridState.cols;
-        const toLaunch: {slotIndex: number; proxyLine: string; url: string}[] =
-            [];
+    // Unified launcher for the URL-first bar: pair URLs + proxies by index,
+    // auto-size the grid to fit, then navigate live cells / launch the rest as
+    // a staggered batch. Resizing first is safe — main processes the grid IPC
+    // before the launch batch, so the new slots exist by launch time.
+    const handleLaunch = useCallback(
+        (urls: string[], proxies: string[]): void => {
+            const items = buildLaunchPlan(urls, proxies);
+            if (items.length === 0) return;
+            urls.forEach((u) => pushRecentUrl(u));
 
-        for (let i = 0; i < total; i++) {
-            if (proxyLine.trim()) {
-                toLaunch.push({slotIndex: i, proxyLine, url: launchUrl});
-            } else {
-                const state = cellMap.get(i)?.state;
-                if (!state || state === 'empty')
-                    toLaunch.push({
-                        slotIndex: i,
-                        proxyLine: '',
-                        url: launchUrl,
-                    });
-                else window.panoptly.cell.loadUrl(i, launchUrl); // navigate-only: no session change needed, no stagger
+            if (items.length > gridState.rows * gridState.cols) {
+                const g = gridForCount(items.length);
+                setGridSize(g.rows, g.cols);
             }
-        }
 
-        if (toLaunch.length > 0) {
-            window.panoptly.launchBatch({
-                items: toLaunch,
-                concurrency: appSettings.launchConcurrency,
-                delayMs: appSettings.launchDelayMs,
-            });
-        }
-    }, [proxyLine, launchUrl, gridState.rows, gridState.cols, cellMap, appSettings]);
+            const batch: typeof items = [];
+            for (const item of items) {
+                const proxied = !!item.proxyLine && parseProxyLine(item.proxyLine).valid;
+                if (proxied) {
+                    batch.push(item);
+                } else {
+                    const state = cellMap.get(item.slotIndex)?.state;
+                    if (!state || state === 'empty') batch.push({...item, proxyLine: ''});
+                    else window.panoptly.cell.loadUrl(item.slotIndex, item.url); // navigate-only
+                }
+            }
+
+            if (batch.length > 0) {
+                window.panoptly.launchBatch({
+                    items: batch,
+                    concurrency: appSettings.launchConcurrency,
+                    delayMs: appSettings.launchDelayMs,
+                });
+            }
+        },
+        [gridState.rows, gridState.cols, cellMap, appSettings, setGridSize],
+    );
+
+    // Launch from the bar: single URL + the optional proxy list.
+    const quickLaunch = useCallback((): void => {
+        handleLaunch([launchUrl], parseLines(proxyText));
+    }, [handleLaunch, launchUrl, proxyText]);
+
+    // Launch a pasted list of URLs (no proxies) — wired to "Open a list of URLs…".
+    const launchUrlList = useCallback(
+        (urls: string[]): void => {
+            handleLaunch(urls, []);
+        },
+        [handleLaunch],
+    );
+
+    const openUrlList = useCallback(async () => {
+        await window.panoptly.hideCells();
+        setUrlListOpen(true);
+    }, []);
+
+    const closeUrlList = useCallback(() => {
+        setUrlListOpen(false);
+        void window.panoptly.showCells();
+    }, []);
 
     // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
     const handleApply = useCallback(
@@ -503,11 +537,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     rows={gridState.rows}
                     cols={gridState.cols}
                     setGridSize={setGridSize}
-                    proxyLine={proxyLine}
+                    proxyText={proxyText}
                     launchUrl={launchUrl}
-                    onProxyLineChange={setProxyLine}
+                    onProxyTextChange={setProxyText}
                     onLaunchUrlChange={setLaunchUrl}
                     quickLaunch={quickLaunch}
+                    onOpenUrlList={() => void openUrlList()}
                     panelOpen={panelOpen}
                     togglePanel={togglePanel}
                     showProxyLabels={showProxyLabels}
@@ -524,7 +559,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     openMenu={openMenu}
                     onMenuOpenChange={onMenuOpenChange}
                     switchMenu={switchMenu}
-                    onPresetsOpenChange={overlayPresets}
+                    onOverlayOpenChange={overlayPresets}
                     handleExport={handleExport}
                     openSettings={() => {
                         void openSettings();
@@ -634,6 +669,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* ── User guide ───────────────────────────────────────────── */}
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
+
+                {/* ── Open a list of URLs ──────────────────────────────────── */}
+                <OpenUrlListDialog
+                    open={urlListOpen}
+                    onClose={closeUrlList}
+                    onLaunch={launchUrlList}
+                />
 
                 {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}
                 <PanoptlyToaster />
