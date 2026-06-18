@@ -7,7 +7,8 @@ import type {
   ReloadMode,
   ParkedTrayPayload,
   StatsPayload,
-  MobileEmulationStatePayload,
+  EmulationMode,
+  EmulationModeStatePayload,
   ExportResultsArgs,
   CellsLaunchBatchArgs,
   AppSettings,
@@ -59,7 +60,7 @@ export interface PanoptlyAPI {
     getAll: () => Promise<AppSettings>
     set: (patch: AppSettingsPatch) => Promise<AppSettings>
     setIpEchoUrl: (url: string) => Promise<void>
-    setMobileEmulation: (enabled: boolean) => Promise<void>
+    setEmulationMode: (mode: EmulationMode) => Promise<void>
   }
   session: {
     save: () => Promise<void>
@@ -76,7 +77,7 @@ export interface PanoptlyAPI {
     gridStateUpdate: (cb: (d: GridStatePayload) => void) => () => void
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
-    mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void) => () => void
+    emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void

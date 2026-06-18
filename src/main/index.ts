@@ -52,8 +52,9 @@ import type {
     SessionFile,
     CellState,
     StatsPayload,
-    SetMobileEmulationArgs,
-    MobileEmulationStatePayload,
+    EmulationMode,
+    SetEmulationModeArgs,
+    EmulationModeStatePayload,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -61,9 +62,11 @@ import type {
     BatchLaunchItem,
 } from '../shared/types';
 
-// Mobile user-agent string used when emulation is enabled (§4)
+// User-agent strings used when emulation is forced.
 const MOBILE_UA =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const DESKTOP_UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
@@ -77,7 +80,7 @@ let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
-let mobileEmulation = false; // managed in M9
+let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 
 interface ActiveCell {
@@ -378,7 +381,7 @@ async function remountCell(
         }
     });
 
-    if (mobileEmulation) applyMobileEmulation(wc, true);
+    applyEmulation(wc, emulationMode);
 
     applySessionHardening(ses, wc);
 
@@ -405,9 +408,10 @@ function destroyAllActive(): void {
 
 // ── Mobile emulation ──────────────────────────────────────────────────────
 
-// §4: mobile emulation — mobile UA + enableDeviceEmulation per cell webContents
-function applyMobileEmulation(wc: WebContents, enabled: boolean): void {
-    if (enabled) {
+// Per-cell rendering emulation: force a mobile/desktop UA (+ device metrics for
+// mobile) or clear overrides for the default behaviour.
+function applyEmulation(wc: WebContents, mode: EmulationMode): void {
+    if (mode === 'mobile') {
         wc.setUserAgent(MOBILE_UA);
         wc.enableDeviceEmulation({
             screenPosition: 'mobile',
@@ -417,15 +421,18 @@ function applyMobileEmulation(wc: WebContents, enabled: boolean): void {
             viewSize: {width: 0, height: 0},
             scale: 1,
         });
+    } else if (mode === 'desktop') {
+        wc.setUserAgent(DESKTOP_UA);
+        wc.disableDeviceEmulation();
     } else {
         wc.setUserAgent('');
         wc.disableDeviceEmulation();
     }
 }
 
-function applyMobileEmulationToAll(enabled: boolean): void {
+function applyEmulationToAll(mode: EmulationMode): void {
     for (const cell of activeCells.values()) {
-        applyMobileEmulation(cell.view.webContents, enabled);
+        applyEmulation(cell.view.webContents, mode);
     }
 }
 
@@ -502,7 +509,7 @@ async function saveSession(): Promise<void> {
     const file: SessionFile = {
         version: 1,
         layout: {columnWeights, rowWeights, gap},
-        mobileEmulation,
+        mobileEmulation: emulationMode === 'mobile',
         cells,
     };
 
@@ -538,7 +545,7 @@ async function loadSession(): Promise<void> {
     gridRows = file.layout.rowWeights.length;
     columnWeights = file.layout.columnWeights;
     rowWeights = file.layout.rowWeights;
-    mobileEmulation = file.mobileEmulation;
+    emulationMode = file.mobileEmulation ? 'mobile' : 'off';
 
     // All saved cells come back as parked / dormant — never auto-navigated (§8)
     for (const c of file.cells) {
@@ -712,9 +719,9 @@ function createWindow(): void {
     mainWindow.webContents.on('did-finish-load', () => {
         pushGridState();
         pushParkedTray();
-        mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, {
-            enabled: mobileEmulation,
-        } as MobileEmulationStatePayload);
+        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+            mode: emulationMode,
+        } as EmulationModeStatePayload);
     });
     startStatsPolling();
 
@@ -1181,7 +1188,7 @@ async function launchOneCell(
         if (errorCode !== -3) pushStatus('dead');
     });
 
-    if (mobileEmulation) applyMobileEmulation(wc, true);
+    applyEmulation(wc, emulationMode);
 
     applySessionHardening(ses, wc);
     await maybeClearCookies(ses);
@@ -1300,13 +1307,13 @@ ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => {
 });
 
 ipcMain.handle(
-    IPC.SET_MOBILE_EMULATION,
-    (_e, args: SetMobileEmulationArgs): void => {
-        mobileEmulation = args.enabled;
-        applyMobileEmulationToAll(mobileEmulation);
-        mainWindow?.webContents.send(IPC.MOBILE_EMULATION_STATE, {
-            enabled: mobileEmulation,
-        } as MobileEmulationStatePayload);
+    IPC.SET_EMULATION_MODE,
+    (_e, args: SetEmulationModeArgs): void => {
+        emulationMode = args.mode;
+        applyEmulationToAll(emulationMode);
+        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+            mode: emulationMode,
+        } as EmulationModeStatePayload);
     },
 );
 
@@ -1449,7 +1456,7 @@ ipcMain.handle(
         });
 
         // Apply mobile emulation to this cell if the global toggle is on (§4)
-        if (mobileEmulation) applyMobileEmulation(wc, true);
+        applyEmulation(wc, emulationMode);
 
         applySessionHardening(ses, wc);
         await maybeClearCookies(ses);

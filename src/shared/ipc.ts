@@ -90,11 +90,11 @@ export const IPC = {
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',
 
-  // Mobile emulation (renderer -> main, invoke)
-  SET_MOBILE_EMULATION: 'mobile:set',
+  // Rendering emulation: off / mobile / desktop (renderer -> main, invoke)
+  SET_EMULATION_MODE: 'emulation:set',
 
-  // Mobile emulation state push (main -> renderer)
-  MOBILE_EMULATION_STATE: 'mobile:state',
+  // Emulation mode state push (main -> renderer)
+  EMULATION_MODE_STATE: 'emulation:state',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

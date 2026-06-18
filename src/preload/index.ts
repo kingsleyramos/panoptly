@@ -8,7 +8,7 @@ import type {
   GridSetSizeArgs, GridStatePayload, ReloadMode,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
-  StatsPayload, SetMobileEmulationArgs, MobileEmulationStatePayload,
+  StatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -90,8 +90,8 @@ const api = {
     set: (patch: AppSettingsPatch): Promise<AppSettings> => ipcRenderer.invoke(IPC.SETTINGS_SET, patch),
     setIpEchoUrl: (url: string): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_IP_ECHO_URL, { url } as SetIpEchoUrlArgs),
-    setMobileEmulation: (enabled: boolean): Promise<void> =>
-      ipcRenderer.invoke(IPC.SET_MOBILE_EMULATION, { enabled } as SetMobileEmulationArgs),
+    setEmulationMode: (mode: EmulationMode): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_EMULATION_MODE, { mode } as SetEmulationModeArgs),
   },
 
   session: {
@@ -131,9 +131,9 @@ const api = {
       const l = (_: IpcRendererEvent, d: StatsPayload): void => cb(d)
       ipcRenderer.on(IPC.STATS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.STATS_UPDATE, l)
     },
-    mobileEmulationState: (cb: (d: MobileEmulationStatePayload) => void): (() => void) => {
-      const l = (_: IpcRendererEvent, d: MobileEmulationStatePayload): void => cb(d)
-      ipcRenderer.on(IPC.MOBILE_EMULATION_STATE, l); return () => ipcRenderer.removeListener(IPC.MOBILE_EMULATION_STATE, l)
+    emulationMode: (cb: (d: EmulationModeStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: EmulationModeStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.EMULATION_MODE_STATE, l); return () => ipcRenderer.removeListener(IPC.EMULATION_MODE_STATE, l)
     },
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)

@@ -43,6 +43,7 @@ import type {
     ParkedCellInfo,
     StatsPayload,
     AppSettings,
+    EmulationMode,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 3;
@@ -141,7 +142,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
-    const [mobileEnabled, setMobileEnabled] = useState(false);
+    const [emulationMode, setEmulationMode] = useState<EmulationMode>('off');
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Per-column / per-row weights for resizable cells (uniform by default).
     const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
@@ -217,8 +218,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     useEffect(
         () =>
-            window.panoptly.on.mobileEmulationState((d) =>
-                setMobileEnabled(d.enabled),
+            window.panoptly.on.emulationMode((d) =>
+                setEmulationMode(d.mode),
             ),
         [],
     );
@@ -661,11 +662,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         void openSettings();
                     }}
                     onNewSession={() => void openStarter()}
-                    mobileEnabled={mobileEnabled}
-                    onToggleMobile={() =>
-                        void window.panoptly.settings.setMobileEmulation(
-                            !mobileEnabled,
-                        )
+                    emulationMode={emulationMode}
+                    onSetEmulationMode={(m) =>
+                        void window.panoptly.settings.setEmulationMode(m)
                     }
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}

@@ -37,6 +37,7 @@ import {
   WeatherMoon16Regular,
   WeatherSunny16Regular,
   Phone20Regular,
+  Desktop20Regular,
   Settings20Regular,
   ArrowSync20Regular,
   CheckmarkCircle20Regular,
@@ -46,6 +47,7 @@ import { GRID_PRESETS } from '../lib/gridPresets'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
+import type { EmulationMode } from '../../../shared/types'
 
 export type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
 
@@ -70,8 +72,8 @@ export interface AppShellProps {
   onToggleProxyLabels: () => void
   chromeVisible: boolean
   onToggleChrome: () => void
-  mobileEnabled: boolean
-  onToggleMobile: () => void
+  emulationMode: EmulationMode
+  onSetEmulationMode: (mode: EmulationMode) => void
   // Window
   isMaximized: boolean
   // Status + stats
@@ -288,8 +290,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onToggleProxyLabels,
     chromeVisible,
     onToggleChrome,
-    mobileEnabled,
-    onToggleMobile,
+    emulationMode,
+    onSetEmulationMode,
     isMaximized,
     stats,
     statusCounts,
@@ -433,8 +435,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Primary actions — always visible */}
         <div className={styles.actions} style={noDrag}>
-          <Tooltip content={mobileEnabled ? 'Mobile emulation: on' : 'Mobile emulation: off'} relationship="label">
-            <ToggleButton size="small" appearance="subtle" checked={mobileEnabled} icon={<Phone20Regular />} onClick={onToggleMobile} aria-label="Toggle mobile emulation" />
+          <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile — click to clear' : 'Force mobile rendering'} relationship="label">
+            <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
+              onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering" />
+          </Tooltip>
+          <Tooltip content={emulationMode === 'desktop' ? 'Forcing desktop — click to clear' : 'Force desktop rendering'} relationship="label">
+            <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'desktop'} icon={<Desktop20Regular />}
+              onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering" />
           </Tooltip>
           <Tooltip content="Verify all proxies" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />

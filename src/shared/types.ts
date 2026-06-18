@@ -152,5 +152,7 @@ export interface StatsPayload {
   ramMb: number
 }
 
-export interface SetMobileEmulationArgs { enabled: boolean }
-export interface MobileEmulationStatePayload { enabled: boolean }
+/** Per-cell rendering emulation: off (default), force mobile, or force desktop. */
+export type EmulationMode = 'off' | 'mobile' | 'desktop'
+export interface SetEmulationModeArgs { mode: EmulationMode }
+export interface EmulationModeStatePayload { mode: EmulationMode }
