@@ -110,8 +110,11 @@ const STATUS_TOKEN: Record<string, string> = {
 }
 
 const useStyles = makeStyles({
-  scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden' },
-  table: { tableLayout: 'fixed', width: '100%' },
+  scroll: { flex: 1, overflowY: 'auto', overflowX: 'auto' },
+  // Width is set inline to the exact sum of the column widths so `table-layout:
+  // fixed` doesn't redistribute slack across all columns (which made resizing
+  // one column shift its neighbours). Each column keeps its absolute width.
+  table: { tableLayout: 'fixed' },
   header: {
     position: 'sticky',
     top: 0,
@@ -276,6 +279,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     return def ? !def.optional || !prefs.hidden.includes(id) : false
   }
   const visibleCols = COLUMNS.filter((c) => isVisible(c.id))
+  const totalWidth = visibleCols.reduce((sum, c) => sum + widthOf(c.id), 0)
 
   const commitPrefs = (next: typeof prefs): void => { setPrefs(next); setTableColumns(next) }
   const resetColumns = (): void => commitPrefs({ hidden: [], widths: {} })
@@ -314,7 +318,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
 
   return (
     <div className={styles.scroll}>
-      <Table className={styles.table} size="small" sortable aria-label="Proxy slots">
+      <Table className={styles.table} style={{ width: `${totalWidth}px` }} size="small" sortable aria-label="Proxy slots">
         <colgroup>
           {visibleCols.map((c) => (
             <col key={c.id} style={{ width: `${widthOf(c.id)}px` }} />
