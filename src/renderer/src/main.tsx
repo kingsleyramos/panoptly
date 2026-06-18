@@ -25,6 +25,19 @@ function Root(): JSX.Element {
     localStorage.setItem(THEME_STORAGE_KEY, mode)
   }, [mode])
 
+  // Dismiss the static launch splash once the app has mounted and painted.
+  useEffect(() => {
+    const splash = document.getElementById('app-splash')
+    if (!splash) return
+    const raf = requestAnimationFrame(() => {
+      splash.classList.add('is-hidden')
+      const done = (): void => splash.remove()
+      splash.addEventListener('transitionend', done, { once: true })
+      window.setTimeout(done, 600) // fallback if transitionend doesn't fire
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
   const toggleTheme = useCallback(() => {
     setMode((m) => (m === 'dark' ? 'light' : 'dark'))
   }, [])

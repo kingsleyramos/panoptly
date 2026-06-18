@@ -666,6 +666,11 @@ function createWindow(): void {
         height: savedWindow.bounds?.height ?? 900,
         title: 'Panoptly',
         frame: false,
+        // Start hidden and paint the dark app background so launch shows no white
+        // flash; the window is revealed on `ready-to-show` (see below), by which
+        // point the renderer has painted its splash.
+        show: false,
+        backgroundColor: '#141414',
         // NOTE: native Mica (`backgroundMaterial: 'mica'`) is intentionally not
         // enabled. It needs Windows 11 22H2+ (no-op on the current Win10 dev
         // target) and a transparent window, which repaints poorly behind the
@@ -684,6 +689,9 @@ function createWindow(): void {
     }
     mainWindow = new BrowserWindow(winOpts);
     if (savedWindow.maximized) mainWindow.maximize();
+    // Reveal only once the first frame is painted — avoids the blank/white flash
+    // while the renderer bundle loads. The renderer shows a splash until React mounts.
+    mainWindow.once('ready-to-show', () => mainWindow?.show());
     if (process.env['ELECTRON_RENDERER_URL'])
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
     else mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
