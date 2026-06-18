@@ -41,24 +41,26 @@ genuinely new ones are tracked under "Differentiators" in the backlog.
 | Sync interaction (advanced): typing + subset/group targeting | ⏳ **M16+** — typing is in M16; **subset/group targeting** is an advanced layer on it |
 | Mirrored navigation (type a URL once, all follow) | ◐ **Partial** — "open URL in all cells" ✅; live per-keystroke mirror = M16 |
 | Device emulation: touch + device-pixel-ratio | ◐ **Partial** — mobile mode enables touch; **DPR + explicit touch toggle** → M15 |
-| Visual diff across windows | ❌ **New** — backlog (pairs with screenshots, on hold) |
-| Console / network error surfacing | ◐ **Partial** — load failures → `dead` ✅; **JS console + failed-request** surfacing → M11 |
-| Fingerprint controls (UA/timezone/locale matched to proxy region) | ◐ **Partial** — UA ✅, locale ✅ (M8); timezone = M8 follow-up; **auto-match to proxy region** = new |
-| WebRTC / DNS leak protection | ✅ **Mostly** — WebRTC block ✅ (M4); **DNS leak** hardening to verify/add |
+| Visual diff across windows | ⏸ **On hold** — depends on screenshots (#11) |
+| Console / network error surfacing | ◐ **Partial → M25** — load failures → `dead` ✅; JS console + failed-request surfacing new |
+| Fingerprint controls (UA/timezone/locale matched to proxy region) | ◐ **Partial → M26** — UA ✅, locale ✅ (M8); timezone via M22; auto-match = M26 |
+| WebRTC / DNS leak protection | ✅ **Mostly** — WebRTC block ✅ (M4); DNS-leak hardening → M18 |
 | One-click clear (cookies/cache per cell or grid) | ✅ **Have** — reload "hard-clear-cookies" / "clear-all", per cell + all |
-| Proxy manager + **pre-launch** health testing | ◐ **Partial** — store/label ✅ (M9); verify is **post-launch** today → pre-launch test = new |
-| Network throttling (slow / 3G per window) | ❌ **New** — backlog (CDP `emulateNetworkConditions`, debugger constraint) |
+| Proxy manager + **pre-launch** health testing | ◐ **Partial → M21** — store/label ✅ (M9); pre-launch test = M21 |
+| Network throttling (slow / 3G per window) | **M23** — CDP `emulateNetworkConditions` via the M22 debugger manager |
 | Templates + export/import config | ⏳ **Planned** — export/import à la carte (backlog) + named workspaces (M19) |
-| Auto-restore on startup | ❌ **New** — backlog (pairs with M19) |
+| Auto-restore on startup | **M27** — pairs with M19 |
 | Multi-monitor | ⏳ **Planned** — M13 |
 | Per-window zoom | ◐ **Partial** — global zoom ✅; **per-cell zoom** → M15 |
 | Audio mute | ✅ **Have** — per-cell + mute all |
 | Resource indicators | ✅ **Have** — global CPU/RAM + per-cell RAM/CPU columns |
 | Persistent profiles (save logins across sessions) | ✅ **Mostly** — persistent `persist:` partitions keep logins (Reuse session); **named** profiles = M10 |
 
-**Reads as:** 5 already done, 6 partial (extend M8/M11/M15/M16), 4 genuinely new
-(visual diff, network throttling, pre-launch proxy testing, auto-restore) — all
-captured under "Differentiators" below.
+**Reads as:** 5 already done, 6 partial (extend M8/M15/M16), and the rest
+sequenced as **M21–M27** under "phase-2 differentiators" (pre-launch proxy
+testing, a shared per-cell debugger manager, network throttling, network stats,
+error surfacing, fingerprint auto-match, auto-restore). Visual diff stays parked
+behind screenshots.
 
 ## Shipped
 
@@ -136,9 +138,12 @@ M17; M15 is the foundation that closes the most "partial" rows at once.
   media, lower frame rate, or park-and-restore on demand when offscreen/idle.
   Surface the RAM/CPU pressure we already sample + a "suspend inactive" toggle.
   _Reviews tank without this at scale._
-- **M18 — Proxy schemes (SOCKS5 / HTTPS).** Support `socks5://` / `https://` /
-  `http://` prefixes in the proxy line and pass the scheme through to
-  `setProxy({ proxyRules })`, with auth. Scheme-aware `proxyParser` + tests.
+- **M18 — Proxy schemes (SOCKS5 / HTTPS) + DNS-leak hardening.** Support
+  `socks5://` / `https://` / `http://` prefixes in the proxy line and pass the
+  scheme through to `setProxy({ proxyRules })`, with auth. Scheme-aware
+  `proxyParser` + tests. Also verify DNS resolution rides the proxy (esp. SOCKS5)
+  and add a guard / indicator if the real resolver could leak — extends the M4
+  WebRTC-leak protection.
 - **M19 — Named workspaces (one-click).** Save the whole arrangement (grid size,
   per-cell proxy/URL/overrides, layout) under a name and reopen it in one click —
   the lightweight, in-app sibling of the file-based Save/Load (M2) and the full
@@ -149,17 +154,42 @@ M17; M15 is the foundation that closes the most "partial" rows at once.
   Generalises the layout from "panel = top strip" to a panel inset on any of three
   edges; shared by the main-process bounds math and the renderer overlay.
 
+## Then — phase-2 differentiators (sequenced)
+
+These build on the v1 gaps above. Key theme: **M22 builds the per-cell CDP
+debugger manager once** (attach/detach a single `webContents.debugger` client per
+cell — it conflicts with "Open DevTools"), and M23, M24, and the M8 timezone
+override all reuse it instead of each re-solving the one-client problem.
+
+- **M21 — Pre-launch proxy health testing.** Vet a proxy list _before_ committing
+  cells: a throwaway `session.fromPartition` per proxy → `setProxy` →
+  `session.fetch` the echo URL → ✓/✗/latency in the **Proxies ▾** pool manager.
+  Builds on M9; no debugger needed, so it can land early.
+- **M22 — Per-cell CDP debugger manager.** Shared infrastructure: attach/detach
+  one `webContents.debugger` client per cell with reference counting, so stats /
+  throttling / timezone share it and cleanly yield to "Open DevTools". Unlocks
+  M23, M24, and the M8 timezone override.
+- **M23 — Network throttling per cell** (slow / 3G / offline). CDP
+  `Network.emulateNetworkConditions` via M22; per-cell + global presets.
+- **M24 — Per-cell network-speed (down/up) columns.** Sum `encodedDataLength` over
+  an interval via M22; optional inline sparkline. _(Promoted from the table
+  backlog.)_
+- **M25 — Console / network error surfacing.** Per-cell badge + drill-in list of
+  JS console errors / failed requests. Cheap first slice via `console-message` +
+  `did-fail-load` (no debugger); richer detail later via M22. Feeds M11.
+- **M26 — Fingerprint auto-match to proxy region.** After a proxy verifies (we
+  already read its exit-IP geo), offer to auto-set that cell's location + locale +
+  timezone to match — so the browser story and the IP story agree. Sits on
+  M8 (+ timezone) and M15.
+- **M27 — Auto-restore on startup.** Reopen the last workspace (grid + per-cell
+  config) on launch; the natural pairing with **M19 named workspaces**.
+
 ## Backlog
 
 ### Table / observability
 
-- **Per-cell network speed (down/up) columns.** Extend the shipped per-cell
-  stat columns (RAM/CPU) with download/upload throughput. Harder than RAM/CPU:
-  Electron has no per-`WebContents` byte meter, so it needs a CDP `Network`
-  debugger attached per cell to sum `encodedDataLength` over an interval. That
-  **conflicts with the cell's "Open DevTools"** (one debugger client) — needs a
-  detach/reattach dance or an opt-in "stats vs devtools" mode. **Pair this with
-  the M8 timezone follow-up**, which has the same one-debugger-client constraint.
+- **Per-cell network speed (down/up) columns** → promoted to **M24** (under
+  "phase-2 differentiators"); reuses the M22 debugger manager.
 - **Reconcile the two proxy-entry surfaces.** The Row-2 "Proxies" popover and
   the Config table's import overlap; decide on one canonical path / clearer split.
 
@@ -181,50 +211,22 @@ M17; M15 is the foundation that closes the most "partial" rows at once.
 - **Screenshot capture (single cell / whole grid).** `webContents.capturePage()`
   per cell → PNG; "capture all" stitches or zips the grid; native save dialog,
   pairs with the export pipeline. **Parked by request — revisit after M15–M19.**
+- **Visual diff across cells.** Capture each cell and highlight rendering
+  differences against a reference cell. **Depends on screenshot capture above, so
+  it stays parked until that resumes.**
 
 ### Cells (deferred from M6)
 
 - Selection + bulk actions, keyboard grid navigation, drag-to-move a cell.
   (Free-form per-cell label → folded into **M15**; mirror input → **M16**.)
 
-### Differentiators (advanced / phase 2)
-
-New items surfaced from the phase-2 wishlist that aren't yet tracked elsewhere:
-
-- **Pre-launch proxy health testing.** Today verification runs _after_ a cell
-  launches (fetches the IP-echo URL through the live session). Add a
-  test-before-launch path: spin a throwaway `session.fromPartition` per proxy,
-  `setProxy`, `session.fetch` the echo URL, report ✓/✗/latency — so the **Proxies
-  ▾** pool manager can vet a list before committing cells. Builds on M9.
-- **Fingerprint auto-match to proxy region.** After a proxy verifies (we already
-  get its exit-IP geo), optionally auto-set that cell's **location + locale +
-  timezone** to match the exit region, so the browser story and the IP story
-  agree without manual picking. Sits on top of M8 + M15.
-- **Network throttling (slow / 3G / offline) per cell.** CDP
-  `Network.emulateNetworkConditions` per cell — shares the one-debugger-client
-  constraint with per-cell network stats + the M8 timezone override, so build the
-  debugger attach/detach manager once and reuse it for all three.
-- **Console / network error surfacing.** Flag JS console errors and failed
-  requests per cell (a small badge + a drill-in list). Part of **M11
-  Observability**; the cheap first slice is `console-message` + `did-fail-load`
-  counts without a full debugger.
-- **Visual diff across cells.** Capture each cell and highlight rendering
-  differences (e.g. against a reference cell). Depends on **screenshot capture**
-  (currently on hold), so it stays parked until that resumes.
-- **Auto-restore on startup.** Reopen the last workspace (grid + per-cell config)
-  on launch — the natural pairing with **M19 named workspaces**.
-- **DNS leak hardening.** Verify DNS resolution rides the proxy (esp. SOCKS5 from
-  M18) and add a guard / indicator if the real resolver could leak. Extends the
-  M4 WebRTC-leak protection.
-
 ### Larger milestones
 
 - **M8 follow-ups** *(global geolocation + locale shipped — see M8 part 1; the
   per-cell override is folded into M15)*.
   - **Timezone override** — make `Date`/`Intl` report the city's zone. Needs
-    `Emulation.setTimezoneOverride` over the cell debugger, which conflicts with
-    the cell's "Open DevTools" — same constraint as per-cell network stats; pair
-    the two efforts.
+    `Emulation.setTimezoneOverride` over the cell debugger; **reuses the M22
+    debugger manager** rather than re-solving the one-client conflict.
   - **Geocode free text** — type a real "city, state, country" and geocode it to
     lat/long instead of choosing from the built-in city list.
 - **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
