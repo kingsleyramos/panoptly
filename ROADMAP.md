@@ -161,10 +161,12 @@ debugger manager once** (attach/detach a single `webContents.debugger` client pe
 cell — it conflicts with "Open DevTools"), and M23, M24, and the M8 timezone
 override all reuse it instead of each re-solving the one-client problem.
 
-- **M21 — Pre-launch proxy health testing.** Vet a proxy list _before_ committing
-  cells: a throwaway `session.fromPartition` per proxy → `setProxy` →
-  `session.fetch` the echo URL → ✓/✗/latency in the **Proxies ▾** pool manager.
-  Builds on M9; no debugger needed, so it can land early.
+- **M21 — Pre-launch proxy health testing + proxy-health view.** Vet a proxy list
+  _before_ committing cells: a throwaway `session.fromPartition` per proxy →
+  `setProxy` → `session.fetch` the echo URL → ✓/✗/latency in the **Proxies ▾**
+  pool manager. Builds on M9; no debugger needed, so it can land early. _(Feature
+  feedback)_ Also add a **dead-proxy quick-filter + "relaunch only the dead ones"**
+  action in the live table — the proxy-health dashboard for a running grid.
 - **M22 — Per-cell CDP debugger manager.** Shared infrastructure: attach/detach
   one `webContents.debugger` client per cell with reference counting, so stats /
   throttling / timezone share it and cleanly yield to "Open DevTools". Unlocks
@@ -183,6 +185,26 @@ override all reuse it instead of each re-solving the one-client problem.
   M8 (+ timezone) and M15.
 - **M27 — Auto-restore on startup.** Reopen the last workspace (grid + per-cell
   config) on launch; the natural pairing with **M19 named workspaces**.
+- **M28 — UX polish pass** _(from UX feedback)_. A bundle of smaller interaction /
+  visual refinements. **Two of these should ride with M15**, since per-cell
+  controls crowd the toolbar further:
+  - **Consolidate the action cluster** — fold Mobile · Desktop · Viewport ·
+    Location into a single **Emulation ▾** popover with the active state
+    summarised on the trigger (the row overflows on narrow windows today). _Do
+    with/before M15._
+  - **Active-override indicator** — a persistent chip near the stats
+    (e.g. `🌍 Tokyo · 1440px`) so a global override set earlier is obvious. _Pairs
+    with M15._
+  - **Location type-ahead** — a filter at the top of the Location menu (24+
+    cities today; grows with geocoding).
+  - **Manage-pools surface** — inline rename/delete for saved proxy pools
+    (completes M9; the data layer already supports rename).
+  - **Discoverability** — a one-time coach-mark or first-run-starter line pointing
+    out Viewport + Location ("make every cell appear in another city").
+  - **Icon-first triggers** — give the Viewport/Location triggers an icon with the
+    value as secondary text, for visual rhythm with the icon-only buttons.
+  - **Regression check** — confirm the splash spinner still animates under
+    `prefers-reduced-motion` after the toolbar changes.
 
 ## Backlog
 
@@ -233,6 +255,9 @@ override all reuse it instead of each re-solving the one-client problem.
   runs, helper automations). Superset of the M19 named-workspace quick win.
 - **M11 — Observability** (richer stats, history, export) — parent of the
   per-cell live-stats columns listed under "Table / observability" above.
+  _(Feature feedback)_ Add a **results-snapshot export** that includes the
+  per-cell RAM/CPU + IP/geo alongside proxy/URL/status, so a whole test run is
+  captured in one file (extends the existing CSV/TSV/JSON export).
 - **M12 follow-ups** *(global viewport shipped; per-cell override folded into
   M15)*. Extend the preset/custom + scale model to **mobile** device metrics
   (replacing the hard-coded 390×844).
