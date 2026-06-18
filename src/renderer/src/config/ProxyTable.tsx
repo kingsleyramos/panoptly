@@ -17,6 +17,7 @@ import {
   MenuPopover,
   MenuList,
   MenuItem,
+  MenuItemCheckbox,
   MenuDivider,
 } from '@fluentui/react-components'
 import {
@@ -27,8 +28,10 @@ import {
   Speaker216Regular,
   SpeakerMute16Regular,
   Add16Regular,
+  Options16Regular,
 } from '@fluentui/react-icons'
 import { useCellOverlay } from '../hooks/useCellOverlay'
+import { getTableColumns, setTableColumns } from '../lib/uiState'
 import { getProxyErrorLabel, getProxyErrorMessage } from '../lib/proxyErrorMessages'
 import type {
   CellStatus,
@@ -79,6 +82,19 @@ interface ProxyTableProps {
   onCloseCell: (i: number) => void
 }
 
+type ColId = 'num' | 'proxy' | 'ipGeo' | 'proxyStatus' | 'url' | 'browser' | 'actions'
+
+/** Column order, default width (px), whether it can be hidden, and its sort key. */
+const COLUMNS: { id: ColId; label: string; width: number; optional: boolean; sort?: SortCol }[] = [
+  { id: 'num', label: '#', width: 40, optional: false, sort: '#' },
+  { id: 'proxy', label: 'Proxy', width: 240, optional: true },
+  { id: 'ipGeo', label: 'IP / Geo', width: 176, optional: true },
+  { id: 'proxyStatus', label: 'Proxy Status', width: 120, optional: true, sort: 'proxyStatus' },
+  { id: 'url', label: 'URL', width: 300, optional: true, sort: 'url' },
+  { id: 'browser', label: 'Browser', width: 88, optional: true, sort: 'browserStatus' },
+  { id: 'actions', label: 'Actions', width: 140, optional: false },
+]
+
 /** Browser-status dot color, mapped to Fluent status tokens. */
 const STATUS_TOKEN: Record<string, string> = {
   live: tokens.colorStatusSuccessForeground1,
@@ -98,7 +114,20 @@ const useStyles = makeStyles({
     zIndex: 1,
     backgroundColor: tokens.colorNeutralBackground1,
   },
-  headerCell: { fontSize: tokens.fontSizeBase200, height: '32px' },
+  headerCell: { fontSize: tokens.fontSizeBase200, height: '32px', position: 'relative' },
+  resizeHandle: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: '7px',
+    cursor: 'col-resize',
+    userSelect: 'none',
+    touchAction: 'none',
+    zIndex: 2,
+    ':hover': { backgroundColor: tokens.colorBrandStroke1 },
+  },
+  actionsHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' },
   row: { cursor: 'default' },
   rowHovered: {
     backgroundColor: tokens.colorBrandBackground2,
@@ -179,6 +208,49 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     urlEditing, setUrlEditing, onCloseCell,
   } = props
 
+  // ── Column show/hide + resize (persisted) ──────────────────────────────
+  const [prefs, setPrefs] = React.useState(() => getTableColumns())
+  const prefsRef = React.useRef(prefs)
+  prefsRef.current = prefs
+  const [colMenuOpen, setColMenuOpen] = React.useState(false)
+  const colOverlay = useCellOverlay()
+  const resizeRef = React.useRef<{ id: ColId; startX: number; startW: number } | null>(null)
+
+  const widthOf = (id: ColId): number => prefs.widths[id] ?? COLUMNS.find((c) => c.id === id)!.width
+  // Non-optional columns (#, Actions) can never be hidden, even by a stale pref.
+  const isVisible = (id: ColId): boolean => {
+    const def = COLUMNS.find((c) => c.id === id)
+    return def ? !def.optional || !prefs.hidden.includes(id) : false
+  }
+  const visibleCols = COLUMNS.filter((c) => isVisible(c.id))
+
+  const commitPrefs = (next: typeof prefs): void => { setPrefs(next); setTableColumns(next) }
+  const resetColumns = (): void => commitPrefs({ hidden: [], widths: {} })
+  const onColumnsChange = (checked: string[]): void => {
+    const hidden = COLUMNS.filter((c) => c.optional && !checked.includes(c.id)).map((c) => c.id)
+    commitPrefs({ ...prefs, hidden })
+  }
+  const handleColMenuOpenChange = (open: boolean): void => { setColMenuOpen(open); colOverlay(open) }
+
+  const startResize = (id: ColId, e: React.PointerEvent): void => {
+    e.preventDefault()
+    e.stopPropagation() // don't trigger column sort
+    resizeRef.current = { id, startX: e.clientX, startW: widthOf(id) }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  const onResizeMove = (e: React.PointerEvent): void => {
+    const r = resizeRef.current
+    if (!r) return
+    const w = Math.max(48, Math.round(r.startW + (e.clientX - r.startX)))
+    setPrefs((p) => ({ ...p, widths: { ...p.widths, [r.id]: w } }))
+  }
+  const endResize = (e: React.PointerEvent): void => {
+    if (!resizeRef.current) return
+    ;(e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId)
+    resizeRef.current = null
+    setTableColumns(prefsRef.current) // persist final widths
+  }
+
   if (totalSlots === 0) {
     return (
       <div className={styles.scroll} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: tokens.colorNeutralForeground4, fontSize: tokens.fontSizeBase200 }}>
@@ -191,23 +263,58 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
     <div className={styles.scroll}>
       <Table className={styles.table} size="small" sortable aria-label="Proxy slots">
         <colgroup>
-          <col style={{ width: '36px' }} />
-          <col style={{ width: '22%' }} />
-          <col style={{ width: '176px' }} />
-          <col style={{ width: '112px' }} />
-          <col style={{ width: '28%' }} />
-          <col style={{ width: '80px' }} />
-          <col style={{ width: '128px' }} />
+          {visibleCols.map((c) => (
+            <col key={c.id} style={{ width: `${widthOf(c.id)}px` }} />
+          ))}
         </colgroup>
         <TableHeader className={styles.header}>
           <TableRow>
-            <TableHeaderCell className={styles.headerCell} sortDirection={sortDirOf(sortCol === '#', sortDir)} onClick={() => onSort('#')}>#</TableHeaderCell>
-            <TableHeaderCell className={styles.headerCell}>Proxy</TableHeaderCell>
-            <TableHeaderCell className={styles.headerCell}>IP / Geo</TableHeaderCell>
-            <TableHeaderCell className={styles.headerCell} sortDirection={sortDirOf(sortCol === 'proxyStatus', sortDir)} onClick={() => onSort('proxyStatus')}>Proxy Status</TableHeaderCell>
-            <TableHeaderCell className={styles.headerCell} sortDirection={sortDirOf(sortCol === 'url', sortDir)} onClick={() => onSort('url')}>URL</TableHeaderCell>
-            <TableHeaderCell className={styles.headerCell} sortDirection={sortDirOf(sortCol === 'browserStatus', sortDir)} onClick={() => onSort('browserStatus')}>Browser</TableHeaderCell>
-            <TableHeaderCell className={styles.headerCell}>Actions</TableHeaderCell>
+            {visibleCols.map((c, idx) => {
+              const isLast = idx === visibleCols.length - 1
+              const sortProps = c.sort
+                ? { sortDirection: sortDirOf(sortCol === c.sort, sortDir), onClick: () => onSort(c.sort as SortCol) }
+                : {}
+              return (
+                <TableHeaderCell key={c.id} className={styles.headerCell} {...sortProps}>
+                  {c.id === 'actions' ? (
+                    <span className={styles.actionsHead}>
+                      <span>{c.label}</span>
+                      <Menu
+                        open={colMenuOpen}
+                        onOpenChange={(_e, d) => handleColMenuOpenChange(d.open)}
+                        checkedValues={{ cols: visibleCols.filter((v) => v.optional).map((v) => v.id) }}
+                        onCheckedValueChange={(_e, d) => onColumnsChange(d.checkedItems)}
+                      >
+                        <MenuTrigger disableButtonEnhancement>
+                          <Button appearance="subtle" size="small" aria-label="Show / hide columns"
+                            icon={<Options16Regular />} onClick={(e) => e.stopPropagation()} />
+                        </MenuTrigger>
+                        <MenuPopover>
+                          <MenuList>
+                            {COLUMNS.filter((col) => col.optional).map((col) => (
+                              <MenuItemCheckbox key={col.id} name="cols" value={col.id}>{col.label}</MenuItemCheckbox>
+                            ))}
+                            <MenuDivider />
+                            <MenuItem onClick={resetColumns}>Reset columns</MenuItem>
+                          </MenuList>
+                        </MenuPopover>
+                      </Menu>
+                    </span>
+                  ) : (
+                    c.label
+                  )}
+                  {!isLast && (
+                    <span
+                      className={styles.resizeHandle}
+                      onPointerDown={(e) => startResize(c.id, e)}
+                      onPointerMove={onResizeMove}
+                      onPointerUp={endResize}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  )}
+                </TableHeaderCell>
+              )
+            })}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -235,8 +342,9 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                 onMouseEnter={() => onHoverSlot(i)}
                 onMouseLeave={() => onHoverSlot(null)}
               >
-                <TableCell className={styles.numCell}>{i}</TableCell>
+                {isVisible('num') && <TableCell className={styles.numCell}>{i}</TableCell>}
 
+                {isVisible('proxy') && (
                 <TableCell>
                   <div className={styles.proxyCell}>
                     {showProxyLabels && (
@@ -257,7 +365,9 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     </Tooltip>
                   </div>
                 </TableCell>
+                )}
 
+                {isVisible('ipGeo') && (
                 <TableCell>
                   <Tooltip content={v && !v.dead ? `IP: ${v.ip} · ${v.geo} — click to copy` : ''} relationship="label" visible={v && !v.dead ? undefined : false}>
                     <button
@@ -266,13 +376,17 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     >{geoDisplay}</button>
                   </Tooltip>
                 </TableCell>
+                )}
 
+                {isVisible('proxyStatus') && (
                 <TableCell>
                   <Tooltip content={failTooltip ?? ''} relationship="label" visible={failTooltip ? undefined : false}>
                     <span className={styles.statusLabel} style={{ color: statusColor }}>{proxyStatusLabel}</span>
                   </Tooltip>
                 </TableCell>
+                )}
 
+                {isVisible('url') && (
                 <TableCell>
                   <Input size="small" appearance="filled-darker" className={styles.mono}
                     value={urlEditing.has(i) ? urlEditing.get(i)! : displayUrl}
@@ -294,14 +408,18 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     }}
                     input={{ style: { fontSize: '10px' } }} />
                 </TableCell>
+                )}
 
+                {isVisible('browser') && (
                 <TableCell>
                   <div className={styles.statusRow}>
                     <div className={mergeClasses(styles.statusDot, rawBrowser === 'loading' && styles.pulse)} style={{ backgroundColor: dotColor }} />
                     <span className={styles.statusLabel} style={{ color: rawBrowser === 'empty' ? tokens.colorNeutralForeground4 : dotColor }}>{browserLabel}</span>
                   </div>
                 </TableCell>
+                )}
 
+                {isVisible('actions') && (
                 <TableCell>
                   <div className={styles.actions}>
                     {live ? (
@@ -330,6 +448,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     )}
                   </div>
                 </TableCell>
+                )}
               </TableRow>
             )
           })}

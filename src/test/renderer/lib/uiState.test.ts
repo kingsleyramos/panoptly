@@ -6,6 +6,8 @@ import {
   getLastGrid,
   setPanelOpen,
   getPanelOpen,
+  getTableColumns,
+  setTableColumns,
 } from '../../../renderer/src/lib/uiState'
 
 beforeEach(() => localStorage.clear())
@@ -46,5 +48,21 @@ describe('panel open', () => {
     expect(getPanelOpen(true)).toBe(true)
     setPanelOpen(false)
     expect(getPanelOpen(true)).toBe(false)
+  })
+})
+
+describe('table columns', () => {
+  it('defaults to nothing hidden and no custom widths', () => {
+    expect(getTableColumns()).toEqual({ hidden: [], widths: {} })
+  })
+
+  it('round-trips hidden columns + widths', () => {
+    setTableColumns({ hidden: ['proxy', 'browser'], widths: { url: 320 } })
+    expect(getTableColumns()).toEqual({ hidden: ['proxy', 'browser'], widths: { url: 320 } })
+  })
+
+  it('ignores malformed stored data', () => {
+    localStorage.setItem('panoptly.tableColumns', '"nope"')
+    expect(getTableColumns()).toEqual({ hidden: [], widths: {} })
   })
 })

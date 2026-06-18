@@ -62,6 +62,31 @@ export function setLastGrid(rows: number, cols: number): void {
   write(KEY.grid, { rows, cols })
 }
 
+export interface TableColumnPrefs {
+  /** Column ids the user has hidden. */
+  hidden: string[]
+  /** Custom column widths (px) keyed by column id. */
+  widths: Record<string, number>
+}
+export function getTableColumns(): TableColumnPrefs {
+  const v = read<unknown>('panoptly.tableColumns', null)
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    const hidden = Array.isArray(o.hidden) ? o.hidden.filter((x): x is string => typeof x === 'string') : []
+    const widths: Record<string, number> = {}
+    if (o.widths && typeof o.widths === 'object') {
+      for (const [k, w] of Object.entries(o.widths as Record<string, unknown>)) {
+        if (Number.isFinite(w)) widths[k] = w as number
+      }
+    }
+    return { hidden, widths }
+  }
+  return { hidden: [], widths: {} }
+}
+export function setTableColumns(p: TableColumnPrefs): void {
+  write('panoptly.tableColumns', p)
+}
+
 export function getRecentUrls(): string[] {
   const v = read<unknown>(KEY.recentUrls, [])
   return Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : []
