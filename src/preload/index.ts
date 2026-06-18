@@ -76,6 +76,8 @@ const api = {
   grid: {
     setSize: (rows: number, cols: number): Promise<void> =>
       ipcRenderer.invoke(IPC.GRID_SET_SIZE, { rows, cols } as GridSetSizeArgs),
+    setWeights: (columnWeights: number[], rowWeights: number[]): Promise<void> =>
+      ipcRenderer.invoke(IPC.GRID_SET_WEIGHTS, { columnWeights, rowWeights }),
   },
 
   panel: {

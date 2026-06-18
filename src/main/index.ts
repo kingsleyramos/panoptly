@@ -38,6 +38,7 @@ import type {
     CellLoadUrlArgs,
     CellCloseArgs,
     GridSetSizeArgs,
+    GridSetWeightsArgs,
     GridStatePayload,
     CellInfo,
     PanelHeightArgs,
@@ -1266,6 +1267,14 @@ ipcMain.handle(
 // Renderer calls this on mount so it gets current state even if it missed the
 // did-finish-load push (which fires before React effects register listeners).
 ipcMain.handle(IPC.GET_GRID_STATE, (): GridStatePayload => buildGridState());
+ipcMain.handle(IPC.GRID_SET_WEIGHTS, (_e, a: GridSetWeightsArgs): void => {
+    // Renderer owns the weights; only apply if they match the current grid.
+    const okCol = a.columnWeights.length === gridCols && a.columnWeights.every((n) => Number.isFinite(n) && n > 0);
+    const okRow = a.rowWeights.length === gridRows && a.rowWeights.every((n) => Number.isFinite(n) && n > 0);
+    if (okCol) columnWeights = a.columnWeights;
+    if (okRow) rowWeights = a.rowWeights;
+    if (okCol || okRow) layoutAllCells();
+});
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });

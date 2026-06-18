@@ -97,6 +97,7 @@ export interface CellProxyVerifiedPayload {
 }
 
 export interface GridSetSizeArgs { rows: number; cols: number }
+export interface GridSetWeightsArgs { columnWeights: number[]; rowWeights: number[] }
 
 export interface CellInfo {
   slotIndex: number

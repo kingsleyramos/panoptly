@@ -42,6 +42,8 @@ export const IPC = {
   SETTINGS_SET: 'settings:set',
 
   GRID_SET_SIZE: 'grid:set-size',
+  // Per-row/column weights for resizable cells (renderer → main, invoke)
+  GRID_SET_WEIGHTS: 'grid:set-weights',
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
   OPEN_HELP: 'app:open-help',

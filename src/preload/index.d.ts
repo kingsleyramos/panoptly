@@ -50,6 +50,7 @@ export interface PanoptlyAPI {
   }
   grid: {
     setSize: (rows: number, cols: number) => Promise<void>
+    setWeights: (columnWeights: number[], rowWeights: number[]) => Promise<void>
   }
   panel: {
     setHeight: (panelHeight: number) => Promise<void>

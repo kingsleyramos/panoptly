@@ -54,6 +54,7 @@ export interface AppShellProps {
   rows: number
   cols: number
   setGridSize: (rows: number, cols: number) => void
+  onResetGridLayout: () => void
   // Launch bar (URL-first; proxies optional, one per line)
   proxyText: string
   launchUrl: string
@@ -274,6 +275,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     rows,
     cols,
     setGridSize,
+    onResetGridLayout,
     proxyText,
     launchUrl,
     onProxyTextChange,
@@ -374,6 +376,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuItem secondaryContent="Ctrl+2" onClick={() => setGridSize(2, 3)}>2×3 Grid (default)</MenuItem>
               <MenuItem secondaryContent="Ctrl+3" onClick={() => setGridSize(3, 4)}>3×4 Grid</MenuItem>
               <MenuItem secondaryContent="Ctrl+6" onClick={() => setGridSize(5, 6)}>5×6 Grid (bulk)</MenuItem>
+              <MenuDivider />
+              <MenuItem onClick={onResetGridLayout}>Reset grid layout</MenuItem>
             </MenuList>
           </MenuBarButton>
 

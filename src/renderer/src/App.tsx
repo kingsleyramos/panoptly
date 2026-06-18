@@ -17,6 +17,7 @@ import {
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
+import {GridResizers} from './cells/GridResizers';
 import {
     getPanelOpen,
     setPanelOpen as persistPanelOpen,
@@ -142,6 +143,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     const [mobileEnabled, setMobileEnabled] = useState(false);
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
+    // Per-column / per-row weights for resizable cells (uniform by default).
+    const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
+    const [rowWeights, setRowWeights] = useState<number[]>(() => Array(DEFAULT_ROWS).fill(1));
+    // Reset weights to uniform whenever the grid dimensions change (main does
+    // the same on resize, so the two layouts stay in sync).
+    useEffect(() => {
+        setColWeights(Array(gridState.cols).fill(1));
+        setRowWeights(Array(gridState.rows).fill(1));
+    }, [gridState.cols, gridState.rows]);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
@@ -596,13 +606,24 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const gridTopOffset =
         (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
-    const slotRects = computeLayout(
-        Array(gridState.cols).fill(1),
-        Array(gridState.rows).fill(1),
-        gridState.gap,
-        width - GRID_OUTER_PAD * 2,
-        cellAreaHeight - gridTopOffset - GRID_OUTER_PAD,
-    );
+    // Guard against a one-frame array-length mismatch right after a resize.
+    const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
+    const rowW = rowWeights.length === gridState.rows ? rowWeights : Array(gridState.rows).fill(1);
+    const gridAreaW = width - GRID_OUTER_PAD * 2;
+    const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
+
+    const slotRects = computeLayout(colW, rowW, gridState.gap, gridAreaW, gridAreaH);
+
+    const sendWeights = (c: number[], r: number[]): void => {
+        void window.panoptly.grid.setWeights(c, r);
+    };
+    const applyColWeights = (c: number[]): void => { setColWeights(c); sendWeights(c, rowW); };
+    const applyRowWeights = (r: number[]): void => { setRowWeights(r); sendWeights(colW, r); };
+    const resetGridLayout = (): void => {
+        const c = Array(gridState.cols).fill(1);
+        const r = Array(gridState.rows).fill(1);
+        setColWeights(c); setRowWeights(r); sendWeights(c, r);
+    };
 
     return (
         <div className={styles.root}>
@@ -611,6 +632,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     rows={gridState.rows}
                     cols={gridState.cols}
                     setGridSize={setGridSize}
+                    onResetGridLayout={resetGridLayout}
                     proxyText={proxyText}
                     launchUrl={launchUrl}
                     onProxyTextChange={setProxyText}
@@ -750,6 +772,22 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             />
                         );
                     })}
+                    {soloedSlot === null && (
+                        <GridResizers
+                            slotRects={slotRects}
+                            cols={gridState.cols}
+                            rows={gridState.rows}
+                            gap={gridState.gap}
+                            outerPad={GRID_OUTER_PAD}
+                            topOffset={gridTopOffset}
+                            totalWidth={gridAreaW}
+                            totalHeight={gridAreaH}
+                            colWeights={colW}
+                            rowWeights={rowW}
+                            onColWeights={applyColWeights}
+                            onRowWeights={applyRowWeights}
+                        />
+                    )}
                 </div>
 
                 {/* ── Parked tray ──────────────────────────────────────────── */}
