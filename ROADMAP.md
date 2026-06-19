@@ -1,10 +1,20 @@
 # Panoptly Roadmap
 
-Living backlog. Milestones ship one branch at a time, branch-chained off the
-previous. This file is the source of truth for what's done, what's next, and
-what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
+Living plan, **ordered by build sequence** — milestone numbers now ascend with the
+order we'd build them. Shipped milestones keep their historical numbers (M1–M12);
+all future work is renumbered **M13–M33** to read top-to-bottom. (Earlier drafts
+used different numbers for the future items; this sequence supersedes them.)
+Pre-release, so back-compat breaks are fine. Status tables are a reference
+appendix at the bottom.
 
-## Shipped
+**Sequencing rationale:** land what's built → quick wins + the per-cell
+foundation → the two critical-flagged builds (sync interaction, resource
+throttling) → the shared-debugger infra and its consumers → polish → the
+large/low-value items last. A "window" in the product list = one **cell** here, so
+the grid already _is_ the multi-instance view — which is why true multi-OS-window
+(M32) sits near the bottom.
+
+## Shipped (M1–M12, historical numbers)
 
 - **M1 — Persistence & settings.** Settings store (`settings.json`), window-state
   store, settings schema/validation, tabbed Settings dialog.
@@ -14,124 +24,175 @@ what's parked. (The app is pre-release, so back-compat breaks are acceptable.)
   image/media blocking (all opt-in, per-cell at launch).
 - **M5 — Toolbar IA.** Two-row chrome, action cluster, menus, status/stats.
 - **M6 — Cell interaction.** Per-cell overflow menu, Open DevTools, solo/expand.
-- **M7.1 — Table columns.** Configurable (show/hide) + resizable columns,
-  persisted prefs.
+- **M7.1 — Table columns.** Show/hide + resizable columns, persisted prefs.
 - **M7.2 — Grid resize.** Resizable grid rows/cols (weight model) + reset.
 - **Emulation modes.** Force mobile / desktop / off (UA + device metrics).
-- **QA pass 1.** Launch crash fix (device-emulation on fresh WebContents),
-  launch-affordance hardening, tabs-spinner down-step, field sizing, settings
-  tooltips.
-- **QA pass 2.** "Open URL in all cells" launch option, larger table field text,
-  per-row actions menu, full-width table with grid-style adjacent-border column
-  resizing (measured-px widths), pinned "#" column.
-- **Startup splash.** No white flash on launch — window deferred to
-  `ready-to-show` over a dark background, with a themed inline splash
-  (wordmark + spinner) removed once React mounts.
-- **Table mini-milestone.** Drag-to-reorder columns (# pinned first, Actions
-  last; persisted) and optional per-cell **RAM/CPU** stat columns (sampled in
-  main via `getAppMetrics` + each cell's pid; off by default). Column show/hide
-  lives in **View ▸ Table columns** (moved out of the table header) with a
-  **Reset table columns** (width · order · visibility). Column prefs lifted to
-  App so the menu and table share one state. Network down/up speed deferred.
-- **M9 — Saved proxy pool + file import.** Reusable named proxy sets in the
-  **Proxies ▾** popover: load a pool into the import box, **Save as…** (overwrites
-  a same-named pool), **Import file…** / **Export file** a `.txt`/`.csv`
-  (`#`/`//` comments). De-duplicated, persisted in localStorage. Pure helpers
-  (`lib/proxyPools.ts`) unit-tested.
-- **M12 — Viewport emulation & scaling.** A toolbar **Viewport** picker
-  (Auto / presets / custom) renders each cell at a target width and scales the
-  page to fit (`scale = cellWidth ÷ targetWidth`, capped at 1), recomputed on
-  cell resize. Unified with the existing mobile/desktop emulation through one
-  bounds-aware `syncCellEmulation` in main; scale math is pure + unit-tested
-  (`shared/emulation.ts`). Global default, persisted. _Per-cell override and a
-  quick visual spot-check remain._
+- **QA pass 1.** Launch crash fix, launch-affordance hardening, tabs-spinner
+  down-step, field sizing, tooltips.
+- **QA pass 2.** "Open URL in all cells", larger table text, per-row actions menu,
+  full-width grid-style adjacent-border column resize (measured-px), pinned "#".
+- **Startup splash.** No white flash — window deferred to `ready-to-show`, themed
+  inline splash removed once React mounts.
+- **Table mini-milestone.** Drag-to-reorder columns + optional per-cell **RAM/CPU**
+  columns (off by default). Show/hide in **View ▸ Table columns** + reset.
+- **M9 — Saved proxy pool + file import.** Named proxy sets in **Proxies ▾**
+  (load / Save as… / Import / Export `.txt`·`.csv`), de-duped, persisted.
+- **M12 — Viewport emulation & scaling.** Toolbar **Viewport** picker renders a
+  cell at a target width, scaled to fit; one bounds-aware `syncCellEmulation`.
+  Global, persisted. _(Per-cell → M14; quick visual spot-check owed.)_
+- **M8 (part 1) — Location override.** Toolbar **Location** picker spoofs browser
+  geolocation + locale (`Accept-Language`) to a city. Global, persisted.
+  _(Timezone → M23, per-cell → M14, geocode → M28 remain.)_
 
-## Next up — the "M3 pass"
+> _Retired numbers:_ the old M3/M10/M11/M13/M14 reservations are folded into the
+> renumbered sequence below (e.g. multi-window is now **M32**).
 
-The original M3 pass bundled three native-view-bounds changes. Two of them turned
-out to be large, hard-to-verify rewrites that put the working single-window app at
-risk, so they were **promoted to their own dedicated milestones** (M13, M14 below)
-and the contained, verifiable piece — docking the panel — kept its M3.x slot.
+---
 
-- **M3.x — Dock the config panel left/right** (ultra-wide monitors; was M7.3).
-  Generalises the layout from "panel = top strip" to a panel inset on any of three
-  edges; shared by the main-process bounds math and the renderer overlay.
+# Build order
 
-## Backlog
+## Phase 0 — Land what's built _(housekeeping, do first)_
 
-### Table / observability
+- **Merge the open chain.** M9 → M12 → M8-part-1 (+ roadmap commits) are on
+  `feat-m8-geolocation`, **unmerged**. Push + open PRs to `main`.
+- **Live-verify** M12 scale-to-fit and M8 geo spoof (CDP or a 2-min manual pass).
+- **Tidy:** fix the stale "Staggered batch launch" README line (concurrency/delay
+  _are_ configurable now); prune dead local branches.
 
-- **Per-cell network speed (down/up) columns.** Extend the shipped per-cell
-  stat columns (RAM/CPU) with download/upload throughput. Harder than RAM/CPU:
-  Electron has no per-`WebContents` byte meter, so it needs a CDP `Network`
-  debugger attached per cell to sum `encodedDataLength` over an interval. That
-  **conflicts with the cell's "Open DevTools"** (one debugger client) — needs a
-  detach/reattach dance or an opt-in "stats vs devtools" mode. Optional inline
-  sparkline once values stream.
-- **Reconcile the two proxy-entry surfaces.** The Row-2 "Proxies" popover and
-  the Config table's import overlap; decide on one canonical path / clearer split.
+## Phase 1 — Foundation & quick wins
 
-### Import / export
+- **M13 — Pre-launch proxy health testing + proxy-health view.** _(Start here:
+  quick, no debugger, immediate QA value.)_ Throwaway `session.fromPartition` per
+  proxy → `setProxy` → `session.fetch` the echo URL → ✓/✗/latency, so **Proxies ▾**
+  vets a list before launching. Plus a **dead-proxy filter + "relaunch only the
+  dead ones"** action on the live grid. Builds on M9.
+- **M14 — Per-cell overrides.** _(The foundation — closes the most gaps.)_ A
+  per-cell layer over the global defaults for **location, viewport, label, zoom,
+  touch/DPR** (per-cell proxy already exists), from each cell's overflow menu /
+  table row. Closes core #4 (per-cell location), #9 (per-cell viewport + tablet
+  preset), #10 (free-form label). Per-slot state + persisted. **Land the M26
+  toolbar consolidation with this** — per-cell controls crowd the action cluster.
+- **M15 — Resource throttling of inactive cells.** _(Non-negotiable at scale.)_
+  Beyond park-on-shrink: opt-in throttle of unfocused/offscreen cells —
+  `setBackgroundThrottling(true)`, pause media, lower frame rate, or
+  park-and-restore on demand. Surface the RAM/CPU pressure we already sample + a
+  "suspend inactive" toggle.
+- **M16 — Proxy schemes (SOCKS5 / HTTPS) + DNS-leak hardening.** Support
+  `socks5://` / `https://` / `http://` prefixes → `setProxy({ proxyRules })` with
+  auth; scheme-aware `proxyParser` + tests. Verify DNS rides the proxy (esp.
+  SOCKS5) with a leak guard/indicator (extends M4).
 
-- **Export & import layout + config (à la carte).** A file-based export/import
-  with a dialog to choose _what_ to include:
-    - **Config** — app settings, the proxy list, and the URL list (per-cell or
-      bulk). Exporting just proxies+URLs is a first-class option.
-    - **Layout** — visible/ordered/resized table columns, grid rows×cols, the
-      row/column/cell weights (resized dividers), panel state, and any other
-      layout settings.
-    - Either bundle (layout, config, or both) writes to a single file; import
-      reads it back and applies the chosen parts. Should round-trip cleanly and
-      tolerate partial files (e.g. a proxies-only export). Pairs with the saved
-      proxy pool (M9) and profiles (M10).
+## Phase 2 — Differentiators
 
-### Cells (deferred from M6)
+- **M17 — Synchronized interaction _(the hero)_.** Broadcast one "leader" cell's
+  scroll/click/focus/typing to the others (`sendInputEvent` / DOM mirroring), with
+  a clear on/off + leader model; off by default. **Advanced layer:** typing sync,
+  **subset/group targeting**, and **mirrored navigation** (type a URL once, all
+  follow). _"Why people switch."_
+- **M18 — Named workspaces (one-click).** Save the whole arrangement (grid,
+  per-cell proxy/URL/overrides, layout) under a name; reopen in one click. The
+  lightweight, in-app sibling of file Save/Load (M2) and full profiles (M29).
+- **M19 — Auto-restore on startup.** Reopen the last workspace on launch — build
+  right after M18, same machinery.
 
-- Selection + bulk actions, keyboard grid navigation, drag-to-move a cell,
-  free-form per-cell label.
-- **Mirror input to all cells.** A toggle that broadcasts one cell's
-  interactions to every cell — scroll, clicks, focus, and typing are replicated
-  with the same target/coordinates/keystrokes across the grid (intended for when
-  all cells show the same page). Needs an input-capture + replay channel per
-  `WebContents` (e.g. `sendInputEvent` / DOM event mirroring) and a clear
-  on/off + "leader cell" model. Off by default.
+## Phase 3 — Per-cell debugger infra + consumers
 
-### Larger milestones
+- **M20 — Per-cell CDP debugger manager.** _(Infra — build once.)_ Attach/detach
+  one `webContents.debugger` client per cell with ref-counting, yielding cleanly
+  to "Open DevTools". Unlocks M21, M22, and M23.
+- **M21 — Network throttling per cell** (slow / 3G / offline) via
+  `Network.emulateNetworkConditions` (uses M20).
+- **M22 — Per-cell network-speed (down/up) columns** — sum `encodedDataLength`
+  over an interval (uses M20); optional sparkline.
+- **M23 — Timezone override** — `Emulation.setTimezoneOverride` so `Date`/`Intl`
+  report the city's zone (uses M20). Completes the "appear elsewhere" trio
+  (geo + locale + timezone) on top of M8.
+- **M24 — Console / network error surfacing.** Per-cell badge + drill-in list of
+  JS errors / failed requests. Cheap first slice via `console-message` +
+  `did-fail-load` (no debugger); richer detail later via M20. Feeds M30.
+- **M25 — Fingerprint auto-match to proxy region.** After a proxy verifies, offer
+  to auto-set that cell's location + locale + timezone to its exit-IP region
+  (needs M14 + the M23 timezone override).
 
-- **M8 — Locale + timezone + geolocation** overrides per cell ("appear to be
-  somewhere else"). Includes a **per-cell geolocation mock**: type a place
-  (city / state / country), geocode it to lat/long, and override the browser's
-  Geolocation API for that cell (`Emulation.setGeolocationOverride` via the cell
-  debugger, or `session`/permission hooks), ideally auto-pairing the matching
-  timezone + locale. Note: this spoofs the _browser_ location signal — IP-based
-  geolocation still follows the proxy's exit IP. Per-cell override on a global
-  default, persisted. _(Captured here so the idea isn't lost.)_
-- **M10 — Profiles + scheduling + helpers** (saved launch profiles, scheduled
-  runs, helper automations).
-- **M11 — Observability** (richer stats, history, export) — parent of the
-  per-cell live-stats columns listed under "Table / observability" above.
-- **M12 follow-ups** *(M12 global viewport shipped)*. Add a **per-cell viewport
-  override** on top of the global default, and extend the same preset/custom +
-  scale model to **mobile** device metrics (replacing the hard-coded 390×844).
-- **M13 — Multi-window foundation** _(promoted out of the M3 pass)_. Per-window
-  refactor of the single-window main process (module globals → a per-window
-  context resolved from `event.sender`); New Window + Duplicate Window;
-  window-namespaced partitions so `persist:cell-0` in window A can't collide with
-  window B; per-window cell-hover + stats pollers; native-menu actions targeting
-  the focused window. _Why its own milestone:_ it touches every IPC handler and
-  the payoff (cells across multiple monitors) only proves out under live
-  multi-window interaction — it deserves a dedicated branch + E2E verification
-  rather than riding along with smaller UI work.
-- **M14 — Free-form cell layout** _(promoted out of the M3 pass; the "resize
-  individual cell borders" item)_. Drag the border _between two specific cells_,
-  not just whole rows/columns. Requires replacing the separable
-  `columnWeights[] × rowWeights[]` model with a true per-cell layout (offsets or
-  a split tree), which `computeLayout`, the main bounds math, the renderer
-  overlay, and persistence all share — so it's a layout-engine change, not a
-  handler tweak. Default = whole row/col; hold **Shift** = single border. Plus a
-  keyboard shortcut to reset the grid.
+## Phase 4 — Polish & small
 
-### Docs ()
+- **M26 — UX polish pass** _(from UX feedback; the first two items ride with
+  M14)_: consolidate Mobile/Desktop/Viewport/Location into one **Emulation ▾**
+  popover; **active-override indicator** chip (`🌍 Tokyo · 1440px`); Location
+  **type-ahead**; **manage-pools** surface (inline rename/delete — completes M9);
+  **discoverability** coach-mark for Viewport/Location; **icon-first triggers**;
+  **reduced-motion splash** regression check.
+- **M27 — Layout presets 2×2 / 3×3** _(small)_ — add the two square presets.
+- **M28 — Geocode free text** — type a real "city, state, country" instead of the
+  built-in list (extends M8).
+- **Docs** _(no number)_ — deep settings explanations in the User Guide.
+- **Reconcile the two proxy-entry surfaces** _(no number)_ — Row-2 popover vs the
+  Config import; pick one canonical path.
 
-- Deep settings explanations in the User Guide / HelpDialog (tooltips are the
-  concise version; manual is the in-depth version).
+## Phase 5 — Larger / lower priority
+
+- **M29 — Profiles + scheduling + helpers** — saved launch profiles, scheduled
+  runs, helper automations. Superset of the M18 quick win.
+- **M30 — Observability** — richer stats, history, export; includes a
+  **results-snapshot export** (RAM/CPU + IP/geo per cell). Parent of M22/M24,
+  which land earlier.
+- **M31 — Dock the config panel left/right** — ultrawide ergonomics; generalise
+  the layout to a panel inset on any edge (not a core gap).
+- **M32 — Multi-window foundation** — per-window context refactor; New/Duplicate
+  Window; namespaced partitions. **Lowest priority:** the grid already delivers
+  the multi-instance view, so this is a power-user extra and the riskiest rewrite.
+- **M33 — Free-form cell layout** — drag the border between two specific cells;
+  replaces the separable row/col weight model with a per-cell layout engine.
+
+## On hold _(parked by request)_
+
+- **M6 cell deferrals** — selection + bulk actions, keyboard grid navigation,
+  drag-to-move a cell.
+- **Screenshot capture** (single cell / whole grid) — `capturePage()` → PNG.
+- **Visual diff across cells** — depends on screenshot capture above.
+
+---
+
+# Reference — feature-set status
+
+## Core feature set (v1 product bar)
+
+A product "window" = one **cell** in our grid, so most "per-window" items are
+**per-cell** features (→ M14).
+
+| #   | Feature | Status |
+| --- | ------- | ------ |
+| 1 | Grid multi-instance view | ✅ Have |
+| 2 | Layout presets (2×2, 3×3, auto-arrange) | ✅ Mostly (literal 2×2/3×3 → M27) |
+| 3 | Session isolation (per window) | ✅ Have |
+| 4 | Per-window proxy/location + HTTP/HTTPS/SOCKS5 + auth | ◐ proxy+auth ✅; location global ✅; SOCKS5 → M16; per-cell loc → M14 |
+| 5 | Bulk import (URLs + proxies) | ✅ Have |
+| 6 | Navigate / reload all | ✅ Have |
+| 7 | Synchronized interaction _(hero)_ | ⏳ M17 |
+| 8 | Saved workspaces (named, 1-click) | ◐ file Save/Load ✅; named → M18 |
+| 9 | Per-window viewport (mobile/tablet/desktop) | ◐ global ✅ (M12); per-cell → M14 |
+| 10 | Per-window labels | ◐ proxy nickname ✅; free-form → M14 |
+| 11 | Screenshot capture | ⏸ On hold |
+| 12 | Resource management (throttle inactive) _(non-negotiable)_ | ◐ park ✅; throttle → M15 |
+
+## Advanced / phase-2 feature set
+
+| Feature | Status |
+| ------- | ------ |
+| Sync interaction (typing + subset/group targeting) | M17 |
+| Mirrored navigation | ◐ "open in all" ✅; live mirror → M17 |
+| Device emulation (touch + DPR) | ◐ mobile touch ✅; DPR/touch toggle → M14 |
+| Visual diff | ⏸ On hold (behind screenshots) |
+| Console / network error surfacing | M24 |
+| Fingerprint (UA/timezone/locale matched to proxy) | ◐ UA+locale ✅; timezone → M23; auto-match → M25 |
+| WebRTC / DNS leak protection | ✅ WebRTC; DNS → M16 |
+| One-click clear (cookies/cache) | ✅ Have |
+| Proxy manager + pre-launch health test | ◐ store/label ✅; pre-launch → M13 |
+| Network throttling (slow/3G) | M21 |
+| Templates + export/import config | ⏳ export/import backlog + M18 |
+| Auto-restore on startup | M19 |
+| Multi-monitor | M32 |
+| Per-window zoom | ◐ global ✅; per-cell → M14 |
+| Audio mute | ✅ Have |
+| Resource indicators | ✅ Have |
+| Persistent profiles (logins) | ✅ persistent sessions; named → M29 |

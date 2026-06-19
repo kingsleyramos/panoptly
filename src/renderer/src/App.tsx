@@ -30,6 +30,8 @@ import {
     setTableColumns as persistTableColumns,
     getViewportWidth,
     setViewportWidth as persistViewportWidth,
+    getLocationId,
+    setLocationId as persistLocationId,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
@@ -187,6 +189,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Global viewport-emulation width (M12). 0 = auto. Main is the source of
     // truth at runtime; we persist locally and re-push the saved value on mount.
     const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
+    // Global location override (M8). null = off. Main is runtime source of truth.
+    const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Per-column / per-row weights for resizable cells (uniform by default).
     const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
@@ -284,6 +288,23 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, []);
     const onSetViewportWidth = useCallback((w: number): void => {
         void window.panoptly.settings.setViewportWidth(w);
+    }, []);
+
+    // Location: sync with main's pushes + persist; re-apply persisted on mount.
+    useEffect(
+        () =>
+            window.panoptly.on.locationState((d) => {
+                setLocationId(d.locationId);
+                persistLocationId(d.locationId);
+            }),
+        [],
+    );
+    useEffect(() => {
+        const id = getLocationId();
+        if (id) void window.panoptly.settings.setLocation(id);
+    }, []);
+    const onSetLocation = useCallback((id: string | null): void => {
+        void window.panoptly.settings.setLocation(id);
     }, []);
 
     useEffect(
@@ -750,6 +771,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     }
                     viewportWidth={viewportWidth}
                     onSetViewportWidth={onSetViewportWidth}
+                    locationId={locationId}
+                    onSetLocation={onSetLocation}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                 />

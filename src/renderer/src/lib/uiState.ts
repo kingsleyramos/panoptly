@@ -10,6 +10,7 @@ const KEY = {
   grid: 'panoptly.grid',
   recentUrls: 'panoptly.recentUrls',
   viewportWidth: 'panoptly.viewportWidth',
+  locationId: 'panoptly.locationId',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -102,6 +103,15 @@ export function getViewportWidth(): number {
 }
 export function setViewportWidth(width: number): void {
   write(KEY.viewportWidth, width)
+}
+
+/** Global location-override id (M8). null = off. Persists across restarts. */
+export function getLocationId(): string | null {
+  const v = read<unknown>(KEY.locationId, null)
+  return typeof v === 'string' && v.length > 0 ? v : null
+}
+export function setLocationId(id: string | null): void {
+  write(KEY.locationId, id)
 }
 
 export function getRecentUrls(): string[] {

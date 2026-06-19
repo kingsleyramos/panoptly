@@ -312,6 +312,12 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   desktop layout previews inside a small tile. <C>Auto</C> uses the
                   cell&apos;s own width. The choice persists across restarts.
                 </li>
+                <li>
+                  <B>Location</B> (globe) — spoof every cell&apos;s browser
+                  geolocation + locale (<C>Accept-Language</C>) to a chosen city.
+                  Note: this is the <B>browser</B> signal only — IP-based geo still
+                  follows the proxy exit IP.
+                </li>
               </ul>
             </Section>
 
