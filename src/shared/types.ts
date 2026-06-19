@@ -223,6 +223,15 @@ export interface MirrorStatePayload {
 export interface MirrorSetModeArgs { enabled: boolean }
 export interface MirrorSetLeaderArgs { slotIndex: number }
 
+/**
+ * Per-cell role pushed to that cell's injected agent (M17.2). Main computes
+ * `isLeader` so the agent never needs to know its own slot index.
+ */
+export interface MirrorAgentState {
+  enabled: boolean
+  isLeader: boolean
+}
+
 /** A nav action performed in mirror mode, broadcast to every live cell. */
 export interface MirrorNavArgs {
   action: 'back' | 'forward' | 'reload' | 'load-url'

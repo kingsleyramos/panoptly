@@ -137,6 +137,8 @@ export const IPC = {
   MIRROR_AGENT_STATE: 'mirror:agent-state',
   // A cell agent reports its cell was clicked in mirror mode -> promote to leader
   MIRROR_AGENT_PROMOTE: 'mirror:agent-promote',
+  // A freshly (re)injected cell agent asks main to resend its current role
+  MIRROR_AGENT_READY: 'mirror:agent-ready',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

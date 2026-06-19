@@ -71,6 +71,7 @@ import type {
     SetThrottleArgs,
     ThrottleStatePayload,
     MirrorStatePayload,
+    MirrorAgentState,
     MirrorSetModeArgs,
     MirrorSetLeaderArgs,
     MirrorNavArgs,
@@ -159,6 +160,9 @@ function sessionsDir(): string {
 function lastSessionPath(): string {
     return join(app.getPath('userData'), 'last-session.json');
 }
+
+// The per-cell mirror agent (Phase M) injected into every cell's web view.
+const CELL_AGENT_PRELOAD = join(__dirname, '../preload/cellAgent.js');
 
 // ── Proxy auth ────────────────────────────────────────────────────────────
 
@@ -458,6 +462,7 @@ async function remountCell(
             session: ses,
             contextIsolation: true,
             nodeIntegration: false,
+            preload: CELL_AGENT_PRELOAD, // Phase M mirror agent
         },
     });
     const bounds = getCellViewBounds(targetSlotIndex);
@@ -619,6 +624,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
         applyThrottling(); // apply the cell's frame-rate cap once it's live
+        if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent (Phase M)
     });
 }
 
@@ -678,6 +684,20 @@ function defaultLeaderSlot(): number | null {
     return slots.length ? slots[0] : null;
 }
 
+/** The role payload for one cell's agent (main owns the leader truth). */
+function agentStateFor(slotIndex: number): MirrorAgentState {
+    return {
+        enabled: mirrorMode,
+        isLeader: mirrorMode && slotIndex === mirrorLeaderSlot,
+    };
+}
+
+/** Push the current role to one cell's agent (used on dom-ready / READY ping). */
+function sendAgentStateTo(wc: WebContents, slotIndex: number): void {
+    if (wc.isDestroyed()) return;
+    wc.send(IPC.MIRROR_AGENT_STATE, agentStateFor(slotIndex));
+}
+
 /** Push mode + leader to the renderer (UI) and to every cell agent (role). */
 function pushMirrorState(): void {
     mainWindow?.webContents.send(IPC.MIRROR_STATE, {
@@ -685,12 +705,7 @@ function pushMirrorState(): void {
         leaderSlot: mirrorLeaderSlot,
     } as MirrorStatePayload);
     for (const cell of activeCells.values()) {
-        const wc = cell.view.webContents;
-        if (wc.isDestroyed()) continue;
-        wc.send(IPC.MIRROR_AGENT_STATE, {
-            enabled: mirrorMode,
-            leaderSlot: mirrorLeaderSlot,
-        } as MirrorStatePayload);
+        sendAgentStateTo(cell.view.webContents, cell.slotIndex);
     }
 }
 
@@ -1579,6 +1594,7 @@ async function launchOneCell(
             session: ses,
             contextIsolation: true,
             nodeIntegration: false,
+            preload: CELL_AGENT_PRELOAD, // Phase M mirror agent
         },
     });
     const bounds = getCellViewBounds(slotIndex);
@@ -1794,6 +1810,11 @@ ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {
     const slot = slotForWebContents(e.sender);
     if (slot !== null) setMirrorLeader(slot);
 });
+// A freshly (re)injected agent asks for its current role (after a navigation).
+ipcMain.on(IPC.MIRROR_AGENT_READY, (e) => {
+    const slot = slotForWebContents(e.sender);
+    if (slot !== null) sendAgentStateTo(e.sender, slot);
+});
 
 ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
     const cur = cellOverrides.get(a.slotIndex) ?? {};
@@ -1926,6 +1947,7 @@ ipcMain.handle(
                 session: ses,
                 contextIsolation: true,
                 nodeIntegration: false,
+                preload: CELL_AGENT_PRELOAD, // Phase M mirror agent
             },
         });
         const bounds = getCellViewBounds(slotIndex);

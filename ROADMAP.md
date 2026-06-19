@@ -136,16 +136,26 @@ enter/exit, one leader (highlighted), followers input-locked + badged, an entry
 helper to "sync all cells to the leader's page," and clear messaging that it
 mirrors **actions, not state** (each cell keeps its own session/proxy/login).
 
-- **Spike (pre-M17.1)** — a throwaway 2–4-cell prototype proving cursor streaming
-  + interpolation feels glassy. De-risks the entire "is it janky?" question before
-  committing the phase.
-- **M17.1 — Mirror-mode shell + cell-bar/nav mirroring.** The mode (toggle,
-  banner, leader highlight, follower input-lock, throttle-pause, "sync to leader's
-  page" helper) and the easy channel: URL / back / forward / reload mirror to all,
-  with a ghost cursor over the chrome strip (our own React — no agent needed).
-- **M17.2 — Cell agent + live cursor streaming.** _The headline._ Add the cell
-  preload agent + the mirror IPC bus; stream the leader cursor and render an
-  interpolated ghost cursor in every cell's web view (element-anchored).
+- **Spike** — folded into M17.1: the smoothness engine (`shared/mirror.ts`,
+  `CursorSmoother`) was built + unit-tested first as the de-risk core, then driven
+  live. The "is it glassy?" judgment is the **feel-test gate after M17.2** (below).
+- **M17.1 — Mirror-mode shell + nav mirroring. ✅ Shipped.** Transient global mode:
+  Mirror toggle in the toolbar (disabled < 2 live cells), one leader + followers,
+  per-cell leader ring / "LEADER" pill / follower dashed ring + "Lead" promote
+  button, throttle-pause (followers stay at full frame rate), and nav broadcast
+  (back / forward / reload to every live cell). Main owns the leader truth and
+  reconciles it as cells come/go. Pure engine: frame-rate-independent exponential
+  cursor smoothing + lerp + normalize (15 unit tests).
+- **M17.2 — Cell agent + live cursor streaming. ✅ Shipped (awaiting feel-test).**
+  A self-contained, sandbox-safe preload agent (`preload/cellAgent.ts`) injected
+  into every cell. Role pushed from main (leader vs follower; agent never needs its
+  own slot). **Leader** captures the real cursor (rAF-coalesced, normalized) →
+  main relays → **followers** render a gliding ghost cursor via the shared
+  `CursorSmoother` + their own rAF loop (GPU layer, `translate3d`, snap-settle).
+  Followers are input-locked (capture-phase `preventDefault`); a click on a
+  follower promotes it to leader. Re-armed on each navigation via an agent READY
+  ping + dom-ready re-push. _Element-anchoring of the cursor is deferred to
+  M17.4 (click), where it actually matters; cursor glide is viewport-normalized._
 - **M17.3 — Scroll mirroring** — streamed + interpolated (same pattern as cursor).
 - **M17.4 — Click mirroring** — element-locator → cursor snap → trusted
   `sendInputEvent` at the follower-resolved point.
@@ -241,7 +251,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | 4 | Per-window proxy/location + HTTP/HTTPS/SOCKS5 + auth | ◐ proxy+auth ✅; location global ✅; SOCKS5 → M16; per-cell loc → M14 |
 | 5 | Bulk import (URLs + proxies) | ✅ Have |
 | 6 | Navigate / reload all | ✅ Have |
-| 7 | Synchronized interaction _(hero)_ | ⏳ **Phase M** (Mirror / Co-pilot mode, M17.1–M17.6) |
+| 7 | Synchronized interaction _(hero)_ | ◐ **Phase M**: mode + nav + live cursor mirror ✅ (M17.1–M17.2); scroll/click/type → M17.3–M17.6 |
 | 8 | Saved workspaces (named, 1-click) | ◐ file Save/Load ✅; named → M18 |
 | 9 | Per-window viewport (mobile/tablet/desktop) | ◐ global ✅ (M12); per-cell → M14 |
 | 10 | Per-window labels | ◐ proxy nickname ✅; free-form → M14 |
@@ -253,7 +263,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | Feature | Status |
 | ------- | ------ |
 | Sync interaction (typing + subset/group targeting) | Phase M (M17.5 / M17.6) |
-| Mirrored navigation | ◐ "open in all" ✅; live mirror → M17.1 |
+| Mirrored navigation | ✅ live back/forward/reload broadcast (M17.1) |
 | Device emulation (touch + DPR) | ◐ mobile touch ✅; DPR/touch toggle → M14 |
 | Visual diff | ⏸ On hold (behind screenshots) |
 | Console / network error surfacing | M24 |

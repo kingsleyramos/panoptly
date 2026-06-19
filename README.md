@@ -193,6 +193,29 @@ Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A
 
 ---
 
+## Mirror / Co-pilot mode
+
+Toggle the **cursor button** in the toolbar (needs ≥ 2 live cells) to enter Mirror
+mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
+
+- **One leader, the rest follow.** The leader cell gets a solid ring + **LEADER**
+  pill; followers get a dashed ring. Click **Lead** on any follower (or click into
+  it) to hand it the wheel.
+- **Live cursor mirroring.** Move your mouse over the leader and a **ghost cursor
+  glides** across every follower in real time — smoothed per-cell so it never
+  stutters, mapped to each cell's own size so different viewports still line up.
+- **Nav broadcast.** Back / Forward (toolbar) and Reload All apply to every cell at
+  once.
+- **Followers are input-locked.** While mirroring, clicks/scroll/keys on a follower
+  don't touch its page — a click just promotes it to leader. Resource throttling
+  pauses so followers stay perfectly smooth.
+
+It mirrors **actions, not logins** — each cell keeps its own session, proxy, and
+identity, so the same gesture runs through every proxy at once. Scroll, click, and
+typing mirroring land in later milestones (M17.3–M17.5).
+
+---
+
 ## Exporting results
 
 **Export ▾** in the Config panel toolbar:
