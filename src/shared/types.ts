@@ -258,3 +258,29 @@ export interface MirrorScrollSample {
   x: number
   y: number
 }
+
+export type MirrorMouseButton = 'left' | 'right' | 'middle'
+
+/**
+ * A click on the leader (M17.4), captured by element so each follower can
+ * re-resolve it in its own layout: a CSS-path `locator` + where inside that
+ * element's box the click landed (`relX`/`relY`, 0..1) + button & clickCount.
+ */
+export interface MirrorClickSample {
+  locator: string
+  relX: number
+  relY: number
+  button: MirrorMouseButton
+  clickCount: number
+}
+
+/**
+ * A follower's resolved click, sent to main to deliver as a *trusted* input
+ * event (`sendInputEvent`) at the follower's own pixel point.
+ */
+export interface MirrorClickDeliver {
+  x: number
+  y: number
+  button: MirrorMouseButton
+  clickCount: number
+}

@@ -14,12 +14,20 @@
 
 import {ipcRenderer} from 'electron';
 import {CursorSmoother, clamp01} from '../shared/mirror';
+import {cssPath, relativePoint, absolutePoint} from '../shared/locator';
 import type {IpcChannel} from '../shared/ipc';
 import type {
     MirrorAgentState,
     MirrorCursorSample,
     MirrorScrollSample,
+    MirrorClickSample,
+    MirrorClickDeliver,
+    MirrorMouseButton,
 } from '../shared/types';
+
+function mapButton(b: number): MirrorMouseButton {
+    return b === 2 ? 'right' : b === 1 ? 'middle' : 'left';
+}
 
 // Channel strings are inlined (not imported from shared/ipc) so this preload
 // stays a single self-contained file: cells are sandboxed by default, and a
@@ -31,6 +39,9 @@ const CH = {
     CURSOR_OUT: 'mirror:cursor-out',
     SCROLL_IN: 'mirror:scroll-in',
     SCROLL_OUT: 'mirror:scroll-out',
+    CLICK_IN: 'mirror:click-in',
+    CLICK_OUT: 'mirror:click-out',
+    CLICK_DELIVER: 'mirror:click-deliver',
     AGENT_STATE: 'mirror:agent-state',
     AGENT_PROMOTE: 'mirror:agent-promote',
     AGENT_READY: 'mirror:agent-ready',
@@ -96,6 +107,26 @@ function onLeaderScroll(): void {
     scheduleFlush();
 }
 
+// Capture the leader's click by *element* (a CSS path) + where inside the element
+// it landed, so each follower re-resolves it in its own layout. Observed in the
+// capture phase without preventDefault — the leader's real click still proceeds.
+function onLeaderClick(e: MouseEvent): void {
+    const target = e.target as Element | null;
+    if (!target || target.nodeType !== 1) return;
+    const locator = cssPath(target);
+    if (!locator) return;
+    const rect = target.getBoundingClientRect();
+    const {relX, relY} = relativePoint(rect, e.clientX, e.clientY);
+    const sample: MirrorClickSample = {
+        locator,
+        relX,
+        relY,
+        button: mapButton(e.button),
+        clickCount: e.detail || 1,
+    };
+    ipcRenderer.send(CH.CLICK_IN, sample);
+}
+
 function bindLeader(): void {
     window.addEventListener('pointermove', onLeaderMove, {
         capture: true,
@@ -106,6 +137,10 @@ function bindLeader(): void {
         passive: true,
     });
     window.addEventListener('scroll', onLeaderScroll, {
+        capture: true,
+        passive: true,
+    });
+    window.addEventListener('click', onLeaderClick, {
         capture: true,
         passive: true,
     });
@@ -121,6 +156,9 @@ function unbindLeader(): void {
         capture: true,
     } as EventListenerOptions);
     window.removeEventListener('scroll', onLeaderScroll, {
+        capture: true,
+    } as EventListenerOptions);
+    window.removeEventListener('click', onLeaderClick, {
         capture: true,
     } as EventListenerOptions);
     pendingCursor = null;
@@ -139,6 +177,9 @@ let scrollSmoother: CursorSmoother | null = null;
 let scrollActive = false;
 let rafId = 0;
 let lastT = 0;
+// While > now, the input-lock lets events through — this is the brief window in
+// which main injects a mirrored (trusted) click so it actually reaches the page.
+let injectingUntil = 0;
 
 const GHOST_SVG =
     '<svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">' +
@@ -215,6 +256,32 @@ function onScrollOut(_e: unknown, sample: MirrorScrollSample): void {
     }
 }
 
+// A mirrored click arrived: re-resolve the leader's element in *our* DOM, snap
+// the ghost onto it, and ask main to deliver a trusted click at our own point.
+function onClickOut(_e: unknown, sample: MirrorClickSample): void {
+    const el = sample.locator
+        ? document.querySelector(sample.locator)
+        : null;
+    if (!el) return; // element not present in this cell — degrade gracefully
+    const rect = el.getBoundingClientRect();
+    const {x, y} = absolutePoint(rect, sample.relX, sample.relY);
+    if (smoother) {
+        smoother.snap({
+            x: clamp01(x / Math.max(1, window.innerWidth)),
+            y: clamp01(y / Math.max(1, window.innerHeight)),
+        });
+    }
+    // Open the input-lock briefly so the injected (trusted) events act on the page.
+    injectingUntil = performance.now() + 250;
+    const deliver: MirrorClickDeliver = {
+        x,
+        y,
+        button: sample.button,
+        clickCount: sample.clickCount,
+    };
+    ipcRenderer.send(CH.CLICK_DELIVER, deliver);
+}
+
 function startFollower(): void {
     smoother = new CursorSmoother({tauMs: 20});
     scrollSmoother = new CursorSmoother({tauMs: 20, start: {x: 0, y: 0}});
@@ -222,6 +289,7 @@ function startFollower(): void {
     ensureGhost();
     ipcRenderer.on(CH.CURSOR_OUT, onCursorOut);
     ipcRenderer.on(CH.SCROLL_OUT, onScrollOut);
+    ipcRenderer.on(CH.CLICK_OUT, onClickOut);
     lastT = performance.now();
     rafId = requestAnimationFrame(followerFrame);
     bindInputLock();
@@ -229,6 +297,7 @@ function startFollower(): void {
 function stopFollower(): void {
     ipcRenderer.removeListener(CH.CURSOR_OUT, onCursorOut);
     ipcRenderer.removeListener(CH.SCROLL_OUT, onScrollOut);
+    ipcRenderer.removeListener(CH.CLICK_OUT, onClickOut);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
     if (ghost) ghost.remove();
@@ -252,6 +321,9 @@ const LOCK_EVENTS = [
 ] as const;
 
 function onLockedInput(e: Event): void {
+    // Let main's injected (mirrored) click through during its brief window so it
+    // actually acts on the page, rather than being swallowed by the lock.
+    if (performance.now() < injectingUntil) return;
     // A deliberate press on a follower means "I want to drive" → promote.
     if (e.type === 'pointerdown' || e.type === 'mousedown') {
         ipcRenderer.send(CH.AGENT_PROMOTE);

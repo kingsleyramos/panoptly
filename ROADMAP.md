@@ -163,8 +163,14 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
   height / viewport track the same relative position and glide rather than jump.
   First sample snaps; the leader re-broadcasts its position on mode-start /
   leader-switch. Followers' native wheel stays input-locked, so there's no fight.
-- **M17.4 — Click mirroring** — element-locator → cursor snap → trusted
-  `sendInputEvent` at the follower-resolved point.
+- **M17.4 — Click mirroring. ✅ Shipped.** The leader's click is captured **by
+  element** — a stable CSS-path locator (`shared/locator.ts`, jsdom-tested) + where
+  inside the element's box it landed (relX/relY). Each follower **re-resolves that
+  locator in its own DOM**, snaps the ghost onto the element, and asks main to
+  deliver a **trusted** `sendInputEvent` (mouseDown+Up) at its own pixel point — so
+  sites that ignore synthetic `.click()` still react, and different per-cell layouts
+  map correctly. The follower's input-lock opens a brief window for the injected
+  click (echo-safe); a missing locator degrades gracefully (skip).
 - **M17.5 — Typing mirroring** — focus by locator → trusted keystrokes + a focus
   indicator. (IME / composition deferred.)
 - **M17.6 — Robustness + perf pass** — graceful degrade on divergent content

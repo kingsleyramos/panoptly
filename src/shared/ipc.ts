@@ -136,6 +136,11 @@ export const IPC = {
   // Scroll stream leader -> main -> followers (M17.3)
   MIRROR_SCROLL_IN: 'mirror:scroll-in',
   MIRROR_SCROLL_OUT: 'mirror:scroll-out',
+  // Click: leader -> main -> followers (element locator) (M17.4)
+  MIRROR_CLICK_IN: 'mirror:click-in',
+  MIRROR_CLICK_OUT: 'mirror:click-out',
+  // A follower's resolved click point -> main delivers a trusted sendInputEvent
+  MIRROR_CLICK_DELIVER: 'mirror:click-deliver',
   // Mode/leader pushed to a cell agent so it knows to capture or to follow
   MIRROR_AGENT_STATE: 'mirror:agent-state',
   // A cell agent reports its cell was clicked in mirror mode -> promote to leader

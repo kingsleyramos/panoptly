@@ -77,6 +77,8 @@ import type {
     MirrorNavArgs,
     MirrorCursorSample,
     MirrorScrollSample,
+    MirrorClickSample,
+    MirrorClickDeliver,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -775,6 +777,28 @@ function relayLeaderStream(
         const wc = cell.view.webContents;
         if (wc.isDestroyed()) continue;
         wc.send(channel, sample);
+    }
+}
+
+/**
+ * Deliver a *trusted* click into a follower at its own resolved pixel point
+ * (M17.4). sendInputEvent is a main-only, coordinate-based API whose events
+ * carry `isTrusted: true`, so sites that ignore synthetic `.click()` still react.
+ * Only followers receive injected clicks; the leader clicks for real.
+ */
+function deliverTrustedClick(wc: WebContents, d: MirrorClickDeliver): void {
+    if (wc.isDestroyed()) return;
+    const base = {
+        x: Math.round(d.x),
+        y: Math.round(d.y),
+        button: d.button,
+        clickCount: d.clickCount || 1,
+    } as const;
+    try {
+        wc.sendInputEvent({type: 'mouseDown', ...base});
+        wc.sendInputEvent({type: 'mouseUp', ...base});
+    } catch {
+        /* view torn down mid-deliver — skip */
     }
 }
 
@@ -1817,6 +1841,16 @@ ipcMain.on(IPC.MIRROR_CURSOR_IN, (e, sample: MirrorCursorSample) => {
 });
 ipcMain.on(IPC.MIRROR_SCROLL_IN, (e, sample: MirrorScrollSample) => {
     relayLeaderStream(e.sender, IPC.MIRROR_SCROLL_OUT, sample);
+});
+ipcMain.on(IPC.MIRROR_CLICK_IN, (e, sample: MirrorClickSample) => {
+    relayLeaderStream(e.sender, IPC.MIRROR_CLICK_OUT, sample);
+});
+// A follower resolved the click in its own DOM → deliver the trusted event.
+ipcMain.on(IPC.MIRROR_CLICK_DELIVER, (e, d: MirrorClickDeliver) => {
+    if (!mirrorMode) return;
+    const slot = slotForWebContents(e.sender);
+    if (slot === null || slot === mirrorLeaderSlot) return; // followers only
+    deliverTrustedClick(e.sender, d);
 });
 // A follower agent reports its cell was clicked → promote it to leader.
 ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {

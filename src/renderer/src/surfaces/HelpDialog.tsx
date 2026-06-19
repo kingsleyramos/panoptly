@@ -356,6 +356,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   sync, eased per-cell so different content heights still track.
                 </li>
                 <li>
+                  <B>Click mirroring</B> — clicking the leader clicks the{' '}
+                  <B>same element</B> in every follower (matched by selector, not
+                  pixel), delivered as a trusted event so sites still respond.
+                </li>
+                <li>
                   <B>Nav broadcast</B> — Back / Forward (toolbar) and Reload All hit
                   every cell at once.
                 </li>
