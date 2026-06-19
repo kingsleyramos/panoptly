@@ -991,22 +991,19 @@ function persistLastSession(): void {
     }
 }
 
-let didStartupRestore = false;
-
-// On the first renderer load, if the setting is on and a snapshot exists, bring
-// the last arrangement back (parked, never auto-navigated — same contract as
-// Load Session). Runs once; subsequent reloads keep the live state.
-function maybeRestoreLastSession(): void {
-    if (didStartupRestore) return;
-    didStartupRestore = true;
-    if (!getSettings().restoreOnStartup) return;
+// Read the on-disk last-session snapshot (auto-saved on close), or null when the
+// setting is off / there's nothing to restore. The renderer pulls this on mount
+// and relaunches the cells *live* into the grid — so an accidental close brings
+// the working grid (proxies + URLs) back, not a parked tray. (Manual Load Session
+// still restores parked via restoreSessionFile.)
+function readLastSession(): SessionFile | null {
+    if (!getSettings().restoreOnStartup) return null;
     const p = lastSessionPath();
-    if (!existsSync(p)) return;
+    if (!existsSync(p)) return null;
     try {
-        const file = JSON.parse(readFileSync(p, 'utf-8')) as SessionFile;
-        restoreSessionFile(file);
+        return JSON.parse(readFileSync(p, 'utf-8')) as SessionFile;
     } catch {
-        // corrupt/old snapshot — start clean rather than crash
+        return null; // corrupt/old snapshot — start clean rather than crash
     }
 }
 
@@ -1214,7 +1211,6 @@ function createWindow(): void {
         }
     });
     mainWindow.webContents.on('did-finish-load', () => {
-        maybeRestoreLastSession(); // one-shot: rehydrate last arrangement (M19)
         pushGridState();
         pushParkedTray();
         mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
@@ -1829,6 +1825,8 @@ ipcMain.handle(
     IPC.WORKSPACE_RESTORE,
     (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
 );
+// M19: the renderer pulls the auto-saved last session on mount to relaunch it live.
+ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
 ipcMain.handle(
     IPC.SET_EMULATION_MODE,

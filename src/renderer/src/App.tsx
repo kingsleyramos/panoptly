@@ -514,6 +514,39 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Auto-restore (M19): pull the auto-saved last session (main returns null when
+    // the setting is off) and relaunch its cells LIVE into the grid — so an
+    // accidental close brings the working grid (proxies + URLs) back, not a parked
+    // tray. Renderer-driven via the normal launch path so it reliably hits the UI.
+    // Guarded by sessionStorage so a dev HMR reload doesn't relaunch everything.
+    useEffect(() => {
+        if (sessionStorage.getItem('panoptly.autorestored')) return;
+        sessionStorage.setItem('panoptly.autorestored', '1');
+        void (async () => {
+            const file = await window.panoptly.session.getLast();
+            const cells = file?.cells.filter((c) => c.proxy?.raw || c.url) ?? [];
+            if (!file || cells.length === 0) return;
+            setGridSize(file.layout.rowWeights.length, file.layout.columnWeights.length);
+            setColWeights(file.layout.columnWeights);
+            setRowWeights(file.layout.rowWeights);
+            void window.panoptly.grid.setWeights(
+                file.layout.columnWeights,
+                file.layout.rowWeights,
+            );
+            void window.panoptly.launchBatch({
+                items: cells.map((c) => ({
+                    slotIndex: c.slotIndex,
+                    proxyLine: c.proxy?.raw ?? '',
+                    url: c.url ?? 'about:blank',
+                    reuseSession: true,
+                })),
+                concurrency: appSettings.launchConcurrency,
+                delayMs: appSettings.launchDelayMs,
+            });
+        })();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const launchSlot = useCallback(
         (slotIndex: number): void => {
             window.panoptly.cell.launch(slotIndex, parseLines(proxyText)[0] ?? '', launchUrl);

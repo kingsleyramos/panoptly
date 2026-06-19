@@ -129,6 +129,8 @@ const api = {
     snapshot: (): Promise<SessionFile> => ipcRenderer.invoke(IPC.WORKSPACE_SNAPSHOT),
     restore: (file: SessionFile): Promise<boolean> =>
       ipcRenderer.invoke(IPC.WORKSPACE_RESTORE, { file } as WorkspaceRestoreArgs),
+    // Auto-restore (M19): the last auto-saved session, or null
+    getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
   },
 
   parked: {
