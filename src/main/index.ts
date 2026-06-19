@@ -441,11 +441,15 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
         // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
         if (errorCode === -3 || isMainFrame === false) return;
+        // An empty cell (no URL typed yet) is a blank page, not a failure — never
+        // surface an error for about:blank / empty / ERR_INVALID_URL (-300).
+        const failedUrl = String(url || '');
+        if (!failedUrl || failedUrl === 'about:blank' || errorCode === -300) return;
         const description = String(errorDescription || '');
         cell.loadError = {code: errorCode, description};
         cell.status = 'dead'; // shows as "error" in the UI
         pushGridState();
-        showCellErrorPage(wc, String(url || ''), errorCode, description);
+        showCellErrorPage(wc, failedUrl, errorCode, description);
     });
 }
 
@@ -2154,7 +2158,8 @@ ipcMain.handle(
         await maybeClearCookies(ses);
 
         pushStatus('loading');
-        wc.loadURL(url).catch(() => pushStatus('dead'));
+        // No URL yet → blank page (an empty cell, not an error).
+        wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
         return {cellId};
     },
