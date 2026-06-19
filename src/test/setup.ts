@@ -27,6 +27,8 @@ const mockPanoptly = {
   muteAll:      vi.fn().mockResolvedValue(undefined),
   unmuteAll:    vi.fn().mockResolvedValue(undefined),
   exportResults: vi.fn().mockResolvedValue(true),
+  launchBatch:  vi.fn().mockResolvedValue(undefined),
+  testProxies:  vi.fn().mockResolvedValue([]),
 
   cell: {
     launch:         vi.fn().mockResolvedValue({ cellId: 'cell-0' }),

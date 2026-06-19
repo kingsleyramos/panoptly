@@ -637,6 +637,30 @@ export default function ConfigPanel({
         );
     };
 
+    // M13: relaunch only the cells whose proxy is currently unreachable.
+    const deadRows = allRows.filter(
+        (r) => r.live && r.proxyStatusKey === 'unreachable',
+    );
+    const handleRelaunchDead = (): void => {
+        if (deadRows.length === 0) {
+            toast('No dead proxies to relaunch');
+            return;
+        }
+        window.panoptly.launchBatch({
+            items: deadRows.map((r) => ({
+                slotIndex: r.i,
+                proxyLine: r.rawProxy,
+                url: r.currentUrl || 'about:blank',
+                reuseSession: false,
+            })),
+            concurrency: launchConcurrency,
+            delayMs: launchDelayMs,
+        });
+        toast(
+            `Relaunching ${deadRows.length} dead cell${deadRows.length !== 1 ? 's' : ''}…`,
+        );
+    };
+
     return (
         <div
             style={{
@@ -681,6 +705,8 @@ export default function ConfigPanel({
                     onVerifyAll={handleVerifyAll}
                     onReloadAll={handleReloadAll}
                     onRelaunchAll={handleRelaunchAll}
+                    onRelaunchDead={handleRelaunchDead}
+                    deadCount={deadRows.length}
                     onCloseAll={handleCloseAll}
                     closeAllConfirm={closeAllConfirm}
                     setCloseAllConfirm={setCloseAllConfirm}

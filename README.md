@@ -75,6 +75,10 @@ Open the **Proxies ▾** popover in the Config panel to manage reusable, named s
 | **Save as…** | Name the current import box and store it as a pool (re-using a name overwrites it) |
 | **Import file…** | Read proxies from a `.txt` / `.csv` file (one per line; `#` and `//` lines are treated as comments) |
 | **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` |
+| **Test** | Probe each proxy **before launching** — spins a throwaway session per proxy and reports ✓ exit-IP · latency or ✗ reason (auth / timeout / unreachable) |
+
+When cells are already running, **Reload / Relaunch ▾ → Relaunch dead proxies**
+re-launches only the cells whose proxy is currently unreachable.
 
 Pools are de-duplicated on save and persist locally between sessions, so a vetted set (e.g. *US Residential*, *Client A Datacenter*) is one click away the next time you launch a grid.
 

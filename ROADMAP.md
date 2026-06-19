@@ -61,11 +61,11 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
 
 ## Phase 1 — Foundation & quick wins
 
-- **M13 — Pre-launch proxy health testing + proxy-health view.** _(Start here:
-  quick, no debugger, immediate QA value.)_ Throwaway `session.fromPartition` per
-  proxy → `setProxy` → `session.fetch` the echo URL → ✓/✗/latency, so **Proxies ▾**
-  vets a list before launching. Plus a **dead-proxy filter + "relaunch only the
-  dead ones"** action on the live grid. Builds on M9.
+- **M13 — Pre-launch proxy health testing + proxy-health view. ✅ Shipped.**
+  Throwaway `session.fromPartition` per proxy → `setProxy` → `session.fetch` the
+  echo URL → ✓ exit-IP·latency / ✗ reason, via **Proxies ▾ → Test** (bounded
+  concurrency). Plus **Reload/Relaunch ▾ → Relaunch dead proxies** (relaunch only
+  unreachable cells). Pure summary/format helpers unit-tested (`shared/proxyTest`).
 - **M14 — Per-cell overrides.** _(The foundation — closes the most gaps.)_ A
   per-cell layer over the global defaults for **location, viewport, label, zoom,
   touch/DPR** (per-cell proxy already exists), from each cell's overflow menu /

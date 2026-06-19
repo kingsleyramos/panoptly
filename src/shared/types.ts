@@ -174,3 +174,15 @@ export interface ViewportStatePayload { width: number }
 /** Location override (M8): spoof browser geolocation + locale to a city. */
 export interface SetLocationArgs { locationId: string | null } // null = off
 export interface LocationStatePayload { locationId: string | null }
+
+/** Pre-launch proxy health test (M13): probe a proxy before committing a cell. */
+export interface ProxyTestResult {
+  line: string
+  ok: boolean
+  ip?: string
+  geo?: string
+  latencyMs?: number
+  /** 'invalid' | 'auth' | 'http' | 'timeout' | 'network' */
+  error?: string
+}
+export interface ProxiesTestArgs { lines: string[] }

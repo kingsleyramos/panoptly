@@ -12,6 +12,7 @@ import type {
   EmulationModeStatePayload,
   ViewportStatePayload,
   LocationStatePayload,
+  ProxyTestResult,
   ExportResultsArgs,
   CellsLaunchBatchArgs,
   AppSettings,
@@ -25,6 +26,7 @@ export interface PanoptlyAPI {
   hideCells: () => Promise<void>
   showCells: () => Promise<void>
   exportResults: (args: ExportResultsArgs) => Promise<boolean>
+  testProxies: (lines: string[]) => Promise<ProxyTestResult[]>
   setCellChromeVisible: (visible: boolean) => Promise<void>
   launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>
   muteAll: () => Promise<void>

@@ -106,6 +106,9 @@ export const IPC = {
   SET_LOCATION: 'location:set',
   // Location state push (main -> renderer): { locationId } (null = off)
   LOCATION_STATE: 'location:state',
+
+  // Pre-launch proxy health test (renderer -> main, invoke): returns results[]
+  PROXIES_TEST: 'proxies:test',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]
