@@ -438,14 +438,53 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     };
     wc.on('did-start-loading', clear);
     wc.on('did-finish-load', clear);
-    wc.on('did-fail-load', (_e, errorCode, errorDescription, _url, isMainFrame) => {
+    wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
         // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
         if (errorCode === -3 || isMainFrame === false) return;
-        cell.loadError = {
-            code: errorCode,
-            description: String(errorDescription || ''),
-        };
+        const description = String(errorDescription || '');
+        cell.loadError = {code: errorCode, description};
+        cell.status = 'dead'; // shows as "error" in the UI
         pushGridState();
+        showCellErrorPage(wc, String(url || ''), errorCode, description);
+    });
+}
+
+// Render an in-cell "can't be reached" page so a failed load shows immediate,
+// readable feedback instead of a blank white view (Chromium's own error page is
+// often blank for proxy failures inside an embedded view). Injected as an overlay
+// so it doesn't navigate — the URL stays, and a reload simply retries it.
+function showCellErrorPage(
+    wc: WebContents,
+    url: string,
+    code: number,
+    description: string,
+): void {
+    if (wc.isDestroyed()) return;
+    const overlay = {url, code, description};
+    const js = `(function(o){try{
+      var id='__panoptly_error__';
+      var ex=document.getElementById(id); if(ex) ex.remove();
+      var host=document.body||document.documentElement; if(!host) return;
+      var el=document.createElement('div'); el.id=id;
+      el.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;'+
+        'flex-direction:column;align-items:center;justify-content:center;gap:14px;'+
+        'padding:24px;box-sizing:border-box;text-align:center;font-family:Segoe UI,'+
+        'system-ui,sans-serif;background:#1b1b1b;color:#e6e6e6;';
+      el.innerHTML='<svg width="52" height="52" viewBox="0 0 24 24" fill="none" '+
+        'stroke="#9a9a9a" stroke-width="1.5"><path d="M7 3h7l5 5v13H7z"/>'+
+        '<path d="M14 3v5h5"/><line x1="9.5" y1="12.5" x2="14.5" y2="17.5"/>'+
+        '<line x1="14.5" y1="12.5" x2="9.5" y2="17.5"/></svg>'+
+        '<div style="font-size:17px;font-weight:600;">This site can\\u2019t be reached</div>'+
+        '<div style="font-size:13px;color:#a8a8a8;max-width:420px;word-break:break-all;">'+
+        (o.url||'')+'</div>'+
+        '<div style="font-size:12px;color:#7a7a7a;">Often a bad or unreachable proxy. '+
+        'Check the proxy status, then reload to retry.</div>'+
+        '<code style="font-size:12px;color:#e88;background:#2a2020;padding:3px 8px;'+
+        'border-radius:6px;">'+(o.description||('Error '+o.code))+'</code>';
+      host.appendChild(el);
+    }catch(e){}})(${JSON.stringify(overlay)});`;
+    wc.executeJavaScript(js, true).catch(() => {
+        /* no committed document to inject into — best effort */
     });
 }
 

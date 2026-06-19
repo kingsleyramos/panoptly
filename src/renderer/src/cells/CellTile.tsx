@@ -2,27 +2,8 @@ import * as React from 'react'
 import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-components'
 import { Add24Regular, Rocket20Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
+import { friendlyLoadError } from '../lib/loadErrors'
 import type { CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'
-
-/** Friendly label for a Chromium load failure (errorCode + description). */
-function friendlyLoadError(d: { code: number; description: string }): string {
-  const map: Record<string, string> = {
-    ERR_TOO_MANY_RETRIES: 'Proxy auth failed',
-    ERR_PROXY_CONNECTION_FAILED: 'Proxy connection failed',
-    ERR_TUNNEL_CONNECTION_FAILED: 'Proxy tunnel failed',
-    ERR_PROXY_AUTH_REQUESTED: 'Proxy auth required',
-    ERR_NAME_NOT_RESOLVED: 'DNS lookup failed',
-    ERR_CONNECTION_TIMED_OUT: 'Connection timed out',
-    ERR_TIMED_OUT: 'Timed out',
-    ERR_CONNECTION_REFUSED: 'Connection refused',
-    ERR_CONNECTION_RESET: 'Connection reset',
-    ERR_CONNECTION_CLOSED: 'Connection closed',
-    ERR_INTERNET_DISCONNECTED: 'No internet',
-    ERR_CERT_AUTHORITY_INVALID: 'Certificate error',
-    ERR_SSL_PROTOCOL_ERROR: 'SSL error',
-  }
-  return map[d.description] ?? d.description ?? `Load failed (${d.code})`
-}
 
 export interface CellTileProps {
   index: number
