@@ -66,17 +66,18 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   echo URL → ✓ exit-IP·latency / ✗ reason, via **Proxies ▾ → Test** (bounded
   concurrency). Plus **Reload/Relaunch ▾ → Relaunch dead proxies** (relaunch only
   unreachable cells). Pure summary/format helpers unit-tested (`shared/proxyTest`).
-- **M14 — Per-cell overrides.** _(The foundation — closes the most gaps.)_ A
-  per-cell layer over the global defaults for **location, viewport, label, zoom,
-  touch/DPR** (per-cell proxy already exists), from each cell's overflow menu /
-  table row. Closes core #4 (per-cell location), #9 (per-cell viewport + tablet
-  preset), #10 (free-form label). Per-slot state + persisted. **Land the M26
-  toolbar consolidation with this** — per-cell controls crowd the action cluster.
-- **M15 — Resource throttling of inactive cells.** _(Non-negotiable at scale.)_
-  Beyond park-on-shrink: opt-in throttle of unfocused/offscreen cells —
-  `setBackgroundThrottling(true)`, pause media, lower frame rate, or
-  park-and-restore on demand. Surface the RAM/CPU pressure we already sample + a
-  "suspend inactive" toggle.
+- **M14 (part 1) — Per-cell viewport + zoom overrides. ✅ Shipped.** Each cell's
+  ⋯ menu has **Cell viewport…** (Inherit / Auto / preset) and **Cell zoom…**
+  (50–200%), overriding the global defaults per slot via a `cellOverrides` map in
+  main; the bounds-aware `syncCellEmulation` resolves per-cell ?? global. Closes
+  core #9 (per-cell viewport). _Follow-ups:_ per-cell **location/locale**,
+  **free-form label**, **touch/DPR**, and **persistence** across restart (overrides
+  are session-scoped for now). **Land the M26 toolbar consolidation with these.**
+- **M15 — Resource throttling of inactive cells. ✅ Shipped.** **View → Throttle
+  inactive cells** (off by default, persisted) caps the frame rate (`setFrameRate`
+  8 fps) and `setBackgroundThrottling(true)` on every cell except the active
+  (hovered/soloed) one, which stays 60 fps — re-applied on hover/solo/launch.
+  _Follow-up:_ full suspend (park-and-restore) of long-idle cells.
 - **M16 — Proxy schemes (SOCKS5 / HTTPS) + DNS-leak hardening.** Support
   `socks5://` / `https://` / `http://` prefixes → `setProxy({ proxyRules })` with
   auth; scheme-aware `proxyParser` + tests. Verify DNS rides the proxy (esp.

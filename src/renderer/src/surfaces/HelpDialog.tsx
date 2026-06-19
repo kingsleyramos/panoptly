@@ -230,8 +230,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 Jump to a common layout: 1×1, 2×3, 3×4, 5×6. <K>Ctrl+1–6</K>
               </Row>
               <Row styles={styles} label="View toggles">
-                Show proxy labels, toggle the per-cell browser bars, or enter
-                fullscreen.
+                Show proxy labels, toggle the per-cell browser bars, choose table
+                columns, <B>Throttle inactive cells</B> (caps frame rate on
+                non-active cells to save CPU/GPU), or enter fullscreen.
               </Row>
               <Row styles={styles} label="Help → User Guide">
                 Opens this guide. <K>F1</K>
@@ -319,6 +320,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   geolocation + locale (<C>Accept-Language</C>) to a chosen city.
                   Note: this is the <B>browser</B> signal only — IP-based geo still
                   follows the proxy exit IP.
+                </li>
+                <li>
+                  <B>Per-cell override</B> — a cell&apos;s <B>⋯</B> menu has{' '}
+                  <B>Cell viewport…</B> and <B>Cell zoom…</B> to override the global
+                  viewport / zoom for just that cell.
                 </li>
               </ul>
             </Section>

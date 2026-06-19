@@ -186,3 +186,18 @@ export interface ProxyTestResult {
   error?: string
 }
 export interface ProxiesTestArgs { lines: string[] }
+
+/**
+ * Per-cell override patch (M14). Overrides the global emulation defaults for one
+ * cell. `viewportWidth`: null = inherit global, 0 = force auto, >0 = fixed width.
+ * `zoomFactor`: page zoom (1 = reset). Omitted keys are left unchanged.
+ */
+export interface CellOverridePatch {
+  slotIndex: number
+  viewportWidth?: number | null
+  zoomFactor?: number
+}
+
+/** Resource throttling of inactive cells (M15). */
+export interface SetThrottleArgs { enabled: boolean }
+export interface ThrottleStatePayload { enabled: boolean }

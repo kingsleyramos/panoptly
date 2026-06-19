@@ -11,6 +11,7 @@ const KEY = {
   recentUrls: 'panoptly.recentUrls',
   viewportWidth: 'panoptly.viewportWidth',
   locationId: 'panoptly.locationId',
+  throttleInactive: 'panoptly.throttleInactive',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -112,6 +113,15 @@ export function getLocationId(): string | null {
 }
 export function setLocationId(id: string | null): void {
   write(KEY.locationId, id)
+}
+
+/** Throttle-inactive-cells toggle (M15). Persists across restarts. */
+export function getThrottleInactive(): boolean {
+  const v = read<unknown>(KEY.throttleInactive, false)
+  return v === true
+}
+export function setThrottleInactive(v: boolean): void {
+  write(KEY.throttleInactive, v)
 }
 
 export function getRecentUrls(): string[] {

@@ -65,6 +65,9 @@ import type {
     LocationStatePayload,
     ProxyTestResult,
     ProxiesTestArgs,
+    CellOverridePatch,
+    SetThrottleArgs,
+    ThrottleStatePayload,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -93,6 +96,10 @@ let cellChromeVisible = true; // when false, WebContentsViews fill the full cell
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
 let locationId: string | null = null; // M8: spoof geolocation + locale to a built-in city; null = off
+// M14: per-cell overrides on top of the global emulation defaults, keyed by slot.
+// viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
+const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number}>();
+let throttleInactive = false; // M15: when true, cap frame rate on non-active cells
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 
 interface ActiveCell {
@@ -338,8 +345,8 @@ function layoutAllCells(): void {
             const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
             if (b) {
                 cell.view.setBounds(b);
-                // Re-sync device metrics: viewport scale depends on cell size.
-                syncCellEmulation(cell.view.webContents, b);
+                // Re-sync device metrics + zoom: viewport scale depends on cell size.
+                syncCellEmulation(cell.view.webContents, b, cell.slotIndex);
             }
         }
     }
@@ -550,9 +557,23 @@ function emulationParams(
 // No-op until the frame is ready — enable/disableDeviceEmulation crash on a WC
 // with no committed render frame. Re-applied from `dom-ready` (wireEmulation)
 // and on every relayout (layoutAllCells), so the scale tracks cell resizes.
-function syncCellEmulation(wc: WebContents, b: Electron.Rectangle | null): void {
-    if (wc.isDestroyed() || !frameReady.has(wc)) return;
-    const p = emulationParams(emulationMode, viewportWidth, b);
+function syncCellEmulation(
+    wc: WebContents,
+    b: Electron.Rectangle | null,
+    slotIndex: number,
+): void {
+    if (wc.isDestroyed()) return;
+    const ov = cellOverrides.get(slotIndex);
+    // Page zoom (M14) — safe regardless of frame state.
+    try {
+        wc.setZoomFactor(ov?.zoomFactor ?? 1);
+    } catch {
+        /* zoom unsupported in this state — ignore */
+    }
+    if (!frameReady.has(wc)) return;
+    // Per-cell viewport overrides the global default (undefined = inherit).
+    const vw = ov?.viewportWidth ?? viewportWidth;
+    const p = emulationParams(emulationMode, vw, b);
     if (p) {
         wc.enableDeviceEmulation(p);
         deviceEmulated.add(wc);
@@ -568,8 +589,9 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
     wc.setUserAgent(emulationUserAgent(emulationMode));
     wc.on('dom-ready', () => {
         frameReady.add(wc);
-        syncCellEmulation(wc, getCellViewBounds(slotIndex));
+        syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
+        applyThrottling(); // apply the cell's frame-rate cap once it's live
     });
 }
 
@@ -581,6 +603,28 @@ function applyEmulationToAll(): void {
             cell.view.webContents.setUserAgent(emulationUserAgent(emulationMode));
     }
     layoutAllCells();
+}
+
+// ── Resource throttling (M15) ───────────────────────────────────────────────
+// When enabled, cap the frame rate of every cell except the active (hovered or
+// soloed) one and enable background throttling, to cut GPU/CPU load when many
+// cells are live. Off by default; the active cell always runs full-rate.
+const ACTIVE_FPS = 60;
+const IDLE_FPS = 8;
+
+function applyThrottling(): void {
+    const active = soloedSlot !== null ? soloedSlot : lastCellHover;
+    for (const cell of activeCells.values()) {
+        const wc = cell.view.webContents;
+        if (wc.isDestroyed()) continue;
+        const isActive = !throttleInactive || cell.slotIndex === active;
+        try {
+            wc.setFrameRate(isActive ? ACTIVE_FPS : IDLE_FPS);
+            wc.setBackgroundThrottling(throttleInactive);
+        } catch {
+            /* unsupported in current state — ignore */
+        }
+    }
 }
 
 // ── Location override (M8) ──────────────────────────────────────────────────
@@ -803,6 +847,7 @@ function startCellHoverPolling(): void {
         if (found !== lastCellHover) {
             lastCellHover = found;
             mainWindow.webContents.send(IPC.CELL_HOVER, {slotIndex: found});
+            if (throttleInactive) applyThrottling(); // shift full-rate to the hovered cell
         }
     }, 50);
 }
@@ -924,6 +969,9 @@ function createWindow(): void {
         mainWindow?.webContents.send(IPC.LOCATION_STATE, {
             locationId,
         } as LocationStatePayload);
+        mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
+            enabled: throttleInactive,
+        } as ThrottleStatePayload);
     });
     startStatsPolling();
 
@@ -1208,6 +1256,7 @@ ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
     soloedSlot =
         a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null;
     layoutAllCells();
+    applyThrottling(); // soloed cell becomes the active (full-rate) one
     pushSoloState();
 });
 
@@ -1541,6 +1590,37 @@ ipcMain.handle(
         } as ViewportStatePayload);
     },
 );
+
+ipcMain.handle(IPC.SET_THROTTLE_INACTIVE, (_e, a: SetThrottleArgs): void => {
+    throttleInactive = !!a.enabled;
+    applyThrottling();
+    mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
+        enabled: throttleInactive,
+    } as ThrottleStatePayload);
+});
+
+ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
+    const cur = cellOverrides.get(a.slotIndex) ?? {};
+    if ('viewportWidth' in a) {
+        if (a.viewportWidth === null) delete cur.viewportWidth;
+        else if (a.viewportWidth !== undefined)
+            cur.viewportWidth = clampViewportWidth(a.viewportWidth); // 0 stays 0 (force auto)
+    }
+    if (a.zoomFactor !== undefined) {
+        if (a.zoomFactor === 1) delete cur.zoomFactor; // 1 = reset to default
+        else cur.zoomFactor = Math.max(0.25, Math.min(a.zoomFactor, 5));
+    }
+    if (cur.viewportWidth === undefined && cur.zoomFactor === undefined)
+        cellOverrides.delete(a.slotIndex);
+    else cellOverrides.set(a.slotIndex, cur);
+
+    const cell = activeCells.get(a.slotIndex);
+    if (cell && !cell.view.webContents.isDestroyed()) {
+        const b =
+            soloedSlot === a.slotIndex ? getSoloViewBounds() : getCellViewBounds(a.slotIndex);
+        syncCellEmulation(cell.view.webContents, b, a.slotIndex);
+    }
+});
 
 ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     // Only accept ids we know; anything else clears the override.

@@ -1,6 +1,16 @@
 import * as React from 'react'
-import { MenuItem, MenuDivider } from '@fluentui/react-components'
+import {
+  MenuItem,
+  MenuDivider,
+  Menu,
+  MenuTrigger,
+  MenuPopover,
+  MenuList,
+} from '@fluentui/react-components'
 import type { CellProxyVerifiedPayload } from '../../../shared/types'
+import { VIEWPORT_PRESETS } from '../../../shared/emulation'
+
+const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
 
 export interface CellActionItemsProps {
   slotIndex: number
@@ -52,6 +62,41 @@ export function CellActionItems({
       <MenuItem onClick={() => window.panoptly.cell.solo(soloed ? null : slotIndex)}>
         {soloed ? 'Exit expanded view' : 'Expand to fill (solo)'}
       </MenuItem>
+      <MenuDivider />
+      <Menu>
+        <MenuTrigger disableButtonEnhancement>
+          <MenuItem>Cell viewport…</MenuItem>
+        </MenuTrigger>
+        <MenuPopover>
+          <MenuList>
+            <MenuItem onClick={() => window.panoptly.cell.setOverride({ slotIndex, viewportWidth: null })}>
+              Inherit global
+            </MenuItem>
+            <MenuItem onClick={() => window.panoptly.cell.setOverride({ slotIndex, viewportWidth: 0 })}>
+              Auto (fit cell)
+            </MenuItem>
+            {VIEWPORT_PRESETS.map((w) => (
+              <MenuItem key={w} onClick={() => window.panoptly.cell.setOverride({ slotIndex, viewportWidth: w })}>
+                {w}px
+              </MenuItem>
+            ))}
+          </MenuList>
+        </MenuPopover>
+      </Menu>
+      <Menu>
+        <MenuTrigger disableButtonEnhancement>
+          <MenuItem>Cell zoom…</MenuItem>
+        </MenuTrigger>
+        <MenuPopover>
+          <MenuList>
+            {ZOOM_STEPS.map((z) => (
+              <MenuItem key={z} onClick={() => window.panoptly.cell.setOverride({ slotIndex, zoomFactor: z })}>
+                {Math.round(z * 100)}%{z === 1 ? ' (reset)' : ''}
+              </MenuItem>
+            ))}
+          </MenuList>
+        </MenuPopover>
+      </Menu>
       <MenuDivider />
       <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, proxyRaw ?? '', relaunchUrl, false)}>
         Relaunch — fresh session

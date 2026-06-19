@@ -32,6 +32,8 @@ import {
     setViewportWidth as persistViewportWidth,
     getLocationId,
     setLocationId as persistLocationId,
+    getThrottleInactive,
+    setThrottleInactive as persistThrottleInactive,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
@@ -191,6 +193,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
     // Global location override (M8). null = off. Main is runtime source of truth.
     const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
+    // Throttle inactive cells (M15). Main is runtime source of truth; persisted.
+    const [throttleInactive, setThrottleInactive] = useState<boolean>(() => getThrottleInactive());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Per-column / per-row weights for resizable cells (uniform by default).
     const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
@@ -306,6 +310,22 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const onSetLocation = useCallback((id: string | null): void => {
         void window.panoptly.settings.setLocation(id);
     }, []);
+
+    // Throttle inactive cells: sync with main + persist; re-apply on mount.
+    useEffect(
+        () =>
+            window.panoptly.on.throttleState((d) => {
+                setThrottleInactive(d.enabled);
+                persistThrottleInactive(d.enabled);
+            }),
+        [],
+    );
+    useEffect(() => {
+        if (getThrottleInactive()) void window.panoptly.settings.setThrottleInactive(true);
+    }, []);
+    const onToggleThrottle = useCallback((): void => {
+        void window.panoptly.settings.setThrottleInactive(!throttleInactive);
+    }, [throttleInactive]);
 
     useEffect(
         () =>
@@ -753,6 +773,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     columnToggles={columnToggles}
                     onToggleColumn={toggleTableColumn}
                     onResetTableColumns={resetTableColumns}
+                    throttleInactive={throttleInactive}
+                    onToggleThrottle={onToggleThrottle}
                     isMaximized={isMaximized}
                     stats={stats}
                     statusCounts={statusCounts}

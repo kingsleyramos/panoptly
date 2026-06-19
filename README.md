@@ -244,6 +244,18 @@ Muted cells continue playing internally — the audio is suppressed at the Chrom
 
 ---
 
+## Resource management
+
+Running 20–30 live cells at once is heavy. **View → Throttle inactive cells**
+(off by default, persists) caps the frame rate of every cell *except* the one
+you're hovering (or the soloed cell) to a low rate and enables background
+throttling, while the active cell stays full-rate. This sharply cuts GPU/CPU use
+when you're observing a large grid rather than interacting with all of it. The
+toolbar always shows live **CPU · RAM**, and the optional per-cell **RAM/CPU**
+table columns break it down per slot.
+
+---
+
 ## Rendering emulation
 
 The toolbar action cluster has three rendering controls that apply to every live
@@ -267,7 +279,11 @@ pixel size — like the DevTools device toolbar:
   widths across many proxies at once.
 
 The scale is recomputed automatically as cells resize. The chosen width is a
-global default and persists across restarts. (Per-cell overrides are planned.)
+global default and persists across restarts.
+
+**Per-cell override:** each cell's **⋯ overflow menu** has **Cell viewport…**
+(Inherit / Auto / preset width) and **Cell zoom…** (50–200%), so one cell can run
+a different viewport or zoom from the rest. (Per-cell location is planned.)
 
 ---
 
