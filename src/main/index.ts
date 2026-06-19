@@ -76,6 +76,7 @@ import type {
     MirrorSetLeaderArgs,
     MirrorNavArgs,
     MirrorCursorSample,
+    MirrorScrollSample,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -757,15 +758,23 @@ function mirrorBroadcastNav(args: MirrorNavArgs): void {
     }
 }
 
-/** Relay a cursor sample from the leader agent to every follower agent. */
-function relayCursor(sender: WebContents, sample: MirrorCursorSample): void {
+/**
+ * Relay an interaction sample from the leader agent to every follower agent on
+ * the given channel. Shared by cursor (M17.2) and scroll (M17.3) — same plumbing,
+ * different payload: verify the sender is the leader, then fan out to followers.
+ */
+function relayLeaderStream(
+    sender: WebContents,
+    channel: string,
+    sample: unknown,
+): void {
     if (!mirrorMode || mirrorLeaderSlot === null) return;
     if (slotForWebContents(sender) !== mirrorLeaderSlot) return; // ignore non-leader
     for (const cell of activeCells.values()) {
         if (cell.slotIndex === mirrorLeaderSlot) continue; // don't echo to the leader
         const wc = cell.view.webContents;
         if (wc.isDestroyed()) continue;
-        wc.send(IPC.MIRROR_CURSOR_OUT, sample);
+        wc.send(channel, sample);
     }
 }
 
@@ -1801,9 +1810,13 @@ ipcMain.handle(IPC.MIRROR_SET_LEADER, (_e, a: MirrorSetLeaderArgs): void => {
 ipcMain.handle(IPC.MIRROR_NAV, (_e, a: MirrorNavArgs): void => {
     if (mirrorMode) mirrorBroadcastNav(a);
 });
-// Cursor stream from a cell agent — relayed leader → followers (no renderer hop).
+// Cursor + scroll streams from a cell agent — relayed leader → followers
+// (no renderer hop).
 ipcMain.on(IPC.MIRROR_CURSOR_IN, (e, sample: MirrorCursorSample) => {
-    relayCursor(e.sender, sample);
+    relayLeaderStream(e.sender, IPC.MIRROR_CURSOR_OUT, sample);
+});
+ipcMain.on(IPC.MIRROR_SCROLL_IN, (e, sample: MirrorScrollSample) => {
+    relayLeaderStream(e.sender, IPC.MIRROR_SCROLL_OUT, sample);
 });
 // A follower agent reports its cell was clicked → promote it to leader.
 ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {

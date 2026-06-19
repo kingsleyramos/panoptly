@@ -248,3 +248,13 @@ export interface MirrorCursorSample {
   y: number
   visible: boolean
 }
+
+/**
+ * One scroll sample from the leader (M17.3). Sent as a fraction (0..1) of each
+ * axis's scrollable range, so followers with different content height / viewport
+ * land at the same *relative* position rather than the same pixel offset.
+ */
+export interface MirrorScrollSample {
+  x: number
+  y: number
+}

@@ -156,7 +156,13 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
   follower promotes it to leader. Re-armed on each navigation via an agent READY
   ping + dom-ready re-push. _Element-anchoring of the cursor is deferred to
   M17.4 (click), where it actually matters; cursor glide is viewport-normalized._
-- **M17.3 — Scroll mirroring** — streamed + interpolated (same pattern as cursor).
+- **M17.3 — Scroll mirroring. ✅ Shipped.** The leader's scroll is streamed as a
+  **fraction** (0..1) of each axis's scrollable range (rAF-coalesced alongside the
+  cursor); each follower eases that fraction with its own `CursorSmoother` and
+  denormalizes against **its own** scroll range — so cells with different content
+  height / viewport track the same relative position and glide rather than jump.
+  First sample snaps; the leader re-broadcasts its position on mode-start /
+  leader-switch. Followers' native wheel stays input-locked, so there's no fight.
 - **M17.4 — Click mirroring** — element-locator → cursor snap → trusted
   `sendInputEvent` at the follower-resolved point.
 - **M17.5 — Typing mirroring** — focus by locator → trusted keystrokes + a focus

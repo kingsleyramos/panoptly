@@ -352,6 +352,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   and mapped to each cell&apos;s own size.
                 </li>
                 <li>
+                  <B>Live scroll</B> — scrolling the leader scrolls every follower in
+                  sync, eased per-cell so different content heights still track.
+                </li>
+                <li>
                   <B>Nav broadcast</B> — Back / Forward (toolbar) and Reload All hit
                   every cell at once.
                 </li>

@@ -133,6 +133,9 @@ export const IPC = {
   MIRROR_CURSOR_IN: 'mirror:cursor-in',
   // Cursor stream relayed main -> every follower cell agent
   MIRROR_CURSOR_OUT: 'mirror:cursor-out',
+  // Scroll stream leader -> main -> followers (M17.3)
+  MIRROR_SCROLL_IN: 'mirror:scroll-in',
+  MIRROR_SCROLL_OUT: 'mirror:scroll-out',
   // Mode/leader pushed to a cell agent so it knows to capture or to follow
   MIRROR_AGENT_STATE: 'mirror:agent-state',
   // A cell agent reports its cell was clicked in mirror mode -> promote to leader

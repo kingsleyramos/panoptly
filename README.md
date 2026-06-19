@@ -204,6 +204,9 @@ mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
 - **Live cursor mirroring.** Move your mouse over the leader and a **ghost cursor
   glides** across every follower in real time — smoothed per-cell so it never
   stutters, mapped to each cell's own size so different viewports still line up.
+- **Live scroll mirroring.** Scroll the leader and every follower scrolls in sync —
+  streamed as a fraction of the scrollable range and eased per-cell, so different
+  content heights still track the same relative position smoothly.
 - **Nav broadcast.** Back / Forward (toolbar) and Reload All apply to every cell at
   once.
 - **Followers are input-locked.** While mirroring, clicks/scroll/keys on a follower
@@ -211,8 +214,8 @@ mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
   pauses so followers stay perfectly smooth.
 
 It mirrors **actions, not logins** — each cell keeps its own session, proxy, and
-identity, so the same gesture runs through every proxy at once. Scroll, click, and
-typing mirroring land in later milestones (M17.3–M17.5).
+identity, so the same gesture runs through every proxy at once. Click and typing
+mirroring land in later milestones (M17.4–M17.5).
 
 ---
 
