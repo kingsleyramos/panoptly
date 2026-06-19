@@ -99,8 +99,13 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   Save/Load and reused via IPC `WORKSPACE_SNAPSHOT`/`WORKSPACE_RESTORE`; the named
   list persists in localStorage (`lib/workspaces.ts`, unit-tested). Restored cells
   come back parked, matching Load Session. _Closes core #8._
-- **M19 — Auto-restore on startup.** Reopen the last workspace on launch — build
-  right after M18, same machinery.
+- **M19 — Auto-restore on startup. ✅ Shipped.** **Settings → General → Restore
+  last session on startup** (off by default, persisted). Main snapshots the live
+  arrangement to `last-session.json` on the window `close` event (synchronous, via
+  the same `buildSessionFile`), and rehydrates it once on the first renderer load
+  (`maybeRestoreLastSession` in `did-finish-load`) through `restoreSessionFile` —
+  so cells come back **parked**, identical to Load Session. Boolean added to
+  `AppSettings` + schema (unit-tested).
 
 ## Phase M — Mirror / Co-pilot mode _(flagship; "why people switch")_
 
@@ -258,7 +263,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | Proxy manager + pre-launch health test | ◐ store/label ✅; pre-launch → M13 |
 | Network throttling (slow/3G) | M21 |
 | Templates + export/import config | ⏳ export/import backlog + M18 |
-| Auto-restore on startup | M19 |
+| Auto-restore on startup | ✅ M19 |
 | Multi-monitor | M32 |
 | Per-window zoom | ◐ global ✅; per-cell → M14 |
 | Audio mute | ✅ Have |

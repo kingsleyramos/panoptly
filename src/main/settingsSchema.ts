@@ -30,6 +30,7 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (typeof o.disableWebRtc === 'boolean') out.disableWebRtc = o.disableWebRtc
   if (typeof o.clearCookiesOnLaunch === 'boolean') out.clearCookiesOnLaunch = o.clearCookiesOnLaunch
   if (typeof o.blockImages === 'boolean') out.blockImages = o.blockImages
+  if (typeof o.restoreOnStartup === 'boolean') out.restoreOnStartup = o.restoreOnStartup
   if (typeof o.onboardingSeen === 'boolean') out.onboardingSeen = o.onboardingSeen
   return out
 }
