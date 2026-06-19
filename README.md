@@ -65,6 +65,21 @@ Malformed lines are flagged per-row and skipped — they never fail the whole ba
 
 ---
 
+## Saved proxy pools
+
+Open the **Proxies ▾** popover in the Config panel to manage reusable, named sets of proxies:
+
+| Control | Action |
+|---------|--------|
+| **Load (N)** | Pick a saved pool to drop its proxies into the import box |
+| **Save as…** | Name the current import box and store it as a pool (re-using a name overwrites it) |
+| **Import file…** | Read proxies from a `.txt` / `.csv` file (one per line; `#` and `//` lines are treated as comments) |
+| **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` |
+
+Pools are de-duplicated on save and persist locally between sessions, so a vetted set (e.g. *US Residential*, *Client A Datacenter*) is one click away the next time you launch a grid.
+
+---
+
 ## Config panel (☰ / Ctrl+`)
 
 Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge.
@@ -275,9 +290,9 @@ If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 | Shell | Electron 36 |
 | Renderer | React 18 + TypeScript (strict) |
 | Build | electron-vite + Vite 6 |
-| UI components | shadcn/ui + Tailwind CSS v3 |
-| Icons | lucide-react |
-| Toasts | sonner |
+| UI components | Fluent UI v9 (`@fluentui/react-components`) + Griffel |
+| Icons | `@fluentui/react-icons` |
+| Toasts | Fluent `Toaster` |
 | Packaging | electron-builder — portable Windows `.exe` |
 
 Architecture constraints (enforced throughout):
