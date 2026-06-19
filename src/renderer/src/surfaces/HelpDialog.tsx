@@ -361,6 +361,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   pixel), delivered as a trusted event so sites still respond.
                 </li>
                 <li>
+                  <B>Typing mirroring</B> — typing into a field on the leader types
+                  the same text into the matching field in every follower.
+                </li>
+                <li>
                   <B>Nav broadcast</B> — Back / Forward (toolbar) and Reload All hit
                   every cell at once.
                 </li>

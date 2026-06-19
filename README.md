@@ -211,6 +211,8 @@ mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
   element** — captured by a CSS-path locator (not pixels), re-resolved in each
   cell's own layout, and delivered as a *trusted* input event so even sites that
   ignore synthetic clicks respond.
+- **Typing mirroring.** Type into a field on the leader and the same text is typed
+  into the matching field in every follower, replayed as trusted keystrokes.
 - **Nav broadcast.** Back / Forward (toolbar) and Reload All apply to every cell at
   once.
 - **Followers are input-locked.** While mirroring, clicks/scroll/keys on a follower
@@ -218,8 +220,7 @@ mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
   pauses so followers stay perfectly smooth.
 
 It mirrors **actions, not logins** — each cell keeps its own session, proxy, and
-identity, so the same gesture runs through every proxy at once. Typing mirroring
-lands next (M17.5).
+identity, so the same gesture runs through every proxy at once.
 
 ---
 

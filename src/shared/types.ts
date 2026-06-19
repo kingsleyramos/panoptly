@@ -284,3 +284,25 @@ export interface MirrorClickDeliver {
   button: MirrorMouseButton
   clickCount: number
 }
+
+/** sendInputEvent modifier names we forward (subset). */
+export type MirrorKeyModifier = 'shift' | 'control' | 'alt' | 'meta'
+
+/**
+ * A keystroke on the leader into an editable element (M17.5). The follower
+ * focuses the same element (by locator) and replays the key as trusted input.
+ * IME / composition is out of scope for v1.
+ */
+export interface MirrorKeySample {
+  locator: string
+  key: string
+  code: string
+  modifiers: MirrorKeyModifier[]
+}
+
+/** A follower's keystroke to deliver via main's trusted `sendInputEvent`. */
+export interface MirrorKeyDeliver {
+  key: string
+  code: string
+  modifiers: MirrorKeyModifier[]
+}

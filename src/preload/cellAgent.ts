@@ -23,11 +23,36 @@ import type {
     MirrorClickSample,
     MirrorClickDeliver,
     MirrorMouseButton,
+    MirrorKeySample,
+    MirrorKeyDeliver,
+    MirrorKeyModifier,
 } from '../shared/types';
 
 function mapButton(b: number): MirrorMouseButton {
     return b === 2 ? 'right' : b === 1 ? 'middle' : 'left';
 }
+
+function keyModifiers(e: KeyboardEvent): MirrorKeyModifier[] {
+    const m: MirrorKeyModifier[] = [];
+    if (e.shiftKey) m.push('shift');
+    if (e.ctrlKey) m.push('control');
+    if (e.altKey) m.push('alt');
+    if (e.metaKey) m.push('meta');
+    return m;
+}
+
+// Only mirror typing aimed at an editable element, and ignore bare modifier keys
+// (their effect rides along on the actual key's `modifiers`).
+function isEditable(el: Element | null): boolean {
+    if (!el) return false;
+    const tag = el.tagName;
+    return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        (el as HTMLElement).isContentEditable === true
+    );
+}
+const BARE_MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 
 // Channel strings are inlined (not imported from shared/ipc) so this preload
 // stays a single self-contained file: cells are sandboxed by default, and a
@@ -42,6 +67,9 @@ const CH = {
     CLICK_IN: 'mirror:click-in',
     CLICK_OUT: 'mirror:click-out',
     CLICK_DELIVER: 'mirror:click-deliver',
+    KEY_IN: 'mirror:key-in',
+    KEY_OUT: 'mirror:key-out',
+    KEY_DELIVER: 'mirror:key-deliver',
     AGENT_STATE: 'mirror:agent-state',
     AGENT_PROMOTE: 'mirror:agent-promote',
     AGENT_READY: 'mirror:agent-ready',
@@ -127,6 +155,23 @@ function onLeaderClick(e: MouseEvent): void {
     ipcRenderer.send(CH.CLICK_IN, sample);
 }
 
+// Capture the leader's keystrokes into an editable field by the field's locator,
+// so each follower focuses its own copy and replays the key as trusted input.
+function onLeaderKeyDown(e: KeyboardEvent): void {
+    if (BARE_MODIFIER_KEYS.has(e.key)) return;
+    const el = document.activeElement;
+    if (!isEditable(el)) return;
+    const locator = cssPath(el);
+    if (!locator) return;
+    const sample: MirrorKeySample = {
+        locator,
+        key: e.key,
+        code: e.code,
+        modifiers: keyModifiers(e),
+    };
+    ipcRenderer.send(CH.KEY_IN, sample);
+}
+
 function bindLeader(): void {
     window.addEventListener('pointermove', onLeaderMove, {
         capture: true,
@@ -141,6 +186,10 @@ function bindLeader(): void {
         passive: true,
     });
     window.addEventListener('click', onLeaderClick, {
+        capture: true,
+        passive: true,
+    });
+    window.addEventListener('keydown', onLeaderKeyDown, {
         capture: true,
         passive: true,
     });
@@ -159,6 +208,9 @@ function unbindLeader(): void {
         capture: true,
     } as EventListenerOptions);
     window.removeEventListener('click', onLeaderClick, {
+        capture: true,
+    } as EventListenerOptions);
+    window.removeEventListener('keydown', onLeaderKeyDown, {
         capture: true,
     } as EventListenerOptions);
     pendingCursor = null;
@@ -282,6 +334,23 @@ function onClickOut(_e: unknown, sample: MirrorClickSample): void {
     ipcRenderer.send(CH.CLICK_DELIVER, deliver);
 }
 
+// A mirrored keystroke arrived: focus our copy of the leader's editable element,
+// then ask main to replay the key as trusted input into it.
+function onKeyOut(_e: unknown, sample: MirrorKeySample): void {
+    const el = sample.locator
+        ? document.querySelector(sample.locator)
+        : null;
+    if (!el) return; // field not present in this cell — degrade gracefully
+    (el as HTMLElement).focus?.();
+    injectingUntil = performance.now() + 250;
+    const deliver: MirrorKeyDeliver = {
+        key: sample.key,
+        code: sample.code,
+        modifiers: sample.modifiers,
+    };
+    ipcRenderer.send(CH.KEY_DELIVER, deliver);
+}
+
 function startFollower(): void {
     smoother = new CursorSmoother({tauMs: 20});
     scrollSmoother = new CursorSmoother({tauMs: 20, start: {x: 0, y: 0}});
@@ -290,6 +359,7 @@ function startFollower(): void {
     ipcRenderer.on(CH.CURSOR_OUT, onCursorOut);
     ipcRenderer.on(CH.SCROLL_OUT, onScrollOut);
     ipcRenderer.on(CH.CLICK_OUT, onClickOut);
+    ipcRenderer.on(CH.KEY_OUT, onKeyOut);
     lastT = performance.now();
     rafId = requestAnimationFrame(followerFrame);
     bindInputLock();
@@ -298,6 +368,7 @@ function stopFollower(): void {
     ipcRenderer.removeListener(CH.CURSOR_OUT, onCursorOut);
     ipcRenderer.removeListener(CH.SCROLL_OUT, onScrollOut);
     ipcRenderer.removeListener(CH.CLICK_OUT, onClickOut);
+    ipcRenderer.removeListener(CH.KEY_OUT, onKeyOut);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
     if (ghost) ghost.remove();

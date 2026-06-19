@@ -79,6 +79,8 @@ import type {
     MirrorScrollSample,
     MirrorClickSample,
     MirrorClickDeliver,
+    MirrorKeySample,
+    MirrorKeyDeliver,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -797,6 +799,25 @@ function deliverTrustedClick(wc: WebContents, d: MirrorClickDeliver): void {
     try {
         wc.sendInputEvent({type: 'mouseDown', ...base});
         wc.sendInputEvent({type: 'mouseUp', ...base});
+    } catch {
+        /* view torn down mid-deliver — skip */
+    }
+}
+
+/**
+ * Deliver a *trusted* keystroke into a follower (M17.5) — keyDown, a `char` for
+ * printable keys (so text actually enters the field), then keyUp. `keyCode`
+ * takes the DOM key value ('a', 'Enter', 'Backspace', ' ', …).
+ */
+function deliverTrustedKey(wc: WebContents, d: MirrorKeyDeliver): void {
+    if (wc.isDestroyed()) return;
+    const mods = d.modifiers;
+    try {
+        wc.sendInputEvent({type: 'keyDown', keyCode: d.key, modifiers: mods});
+        if (d.key.length === 1) {
+            wc.sendInputEvent({type: 'char', keyCode: d.key, modifiers: mods});
+        }
+        wc.sendInputEvent({type: 'keyUp', keyCode: d.key, modifiers: mods});
     } catch {
         /* view torn down mid-deliver — skip */
     }
@@ -1851,6 +1872,15 @@ ipcMain.on(IPC.MIRROR_CLICK_DELIVER, (e, d: MirrorClickDeliver) => {
     const slot = slotForWebContents(e.sender);
     if (slot === null || slot === mirrorLeaderSlot) return; // followers only
     deliverTrustedClick(e.sender, d);
+});
+ipcMain.on(IPC.MIRROR_KEY_IN, (e, sample: MirrorKeySample) => {
+    relayLeaderStream(e.sender, IPC.MIRROR_KEY_OUT, sample);
+});
+ipcMain.on(IPC.MIRROR_KEY_DELIVER, (e, d: MirrorKeyDeliver) => {
+    if (!mirrorMode) return;
+    const slot = slotForWebContents(e.sender);
+    if (slot === null || slot === mirrorLeaderSlot) return; // followers only
+    deliverTrustedKey(e.sender, d);
 });
 // A follower agent reports its cell was clicked → promote it to leader.
 ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {

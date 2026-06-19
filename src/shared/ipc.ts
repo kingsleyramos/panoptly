@@ -141,6 +141,11 @@ export const IPC = {
   MIRROR_CLICK_OUT: 'mirror:click-out',
   // A follower's resolved click point -> main delivers a trusted sendInputEvent
   MIRROR_CLICK_DELIVER: 'mirror:click-deliver',
+  // Keystroke: leader -> main -> followers (focus by locator) (M17.5)
+  MIRROR_KEY_IN: 'mirror:key-in',
+  MIRROR_KEY_OUT: 'mirror:key-out',
+  // A follower's keystroke -> main delivers a trusted sendInputEvent
+  MIRROR_KEY_DELIVER: 'mirror:key-deliver',
   // Mode/leader pushed to a cell agent so it knows to capture or to follow
   MIRROR_AGENT_STATE: 'mirror:agent-state',
   // A cell agent reports its cell was clicked in mirror mode -> promote to leader

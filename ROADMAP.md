@@ -171,8 +171,12 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
   sites that ignore synthetic `.click()` still react, and different per-cell layouts
   map correctly. The follower's input-lock opens a brief window for the injected
   click (echo-safe); a missing locator degrades gracefully (skip).
-- **M17.5 — Typing mirroring** — focus by locator → trusted keystrokes + a focus
-  indicator. (IME / composition deferred.)
+- **M17.5 — Typing mirroring. ✅ Shipped.** Keystrokes into an editable element on
+  the leader (input / textarea / contenteditable) are captured by the field's
+  locator + key + modifiers; each follower focuses its own copy of that field and
+  main replays the key as **trusted** input (`sendInputEvent` keyDown → `char` for
+  printables → keyUp). Bare modifier keys are skipped; the input-lock opens for the
+  injected keystroke. _IME / composition + paste deferred to M17.6._
 - **M17.6 — Robustness + perf pass** — graceful degrade on divergent content
   (skip-if-not-found), iframes/canvas/shadow-DOM, subset/group targeting, and
   **performance at 20–30 cells** (likely a "full glide up to ~N cells, lighter
