@@ -1,23 +1,32 @@
-import type { ProxyConfig } from './types'
+import type { ProxyConfig, ProxyScheme } from './types'
 
-// Parse a single proxy line. Two formats are accepted:
-//   user:pass@host:port   (@ separator — detected by presence of @)
-//   host:port:user:pass   (colon-separated; username/password optional)
-//
-// A malformed line returns valid:false so it can be flagged per-row without
-// failing the whole batch (see §4).
+// Parse a single proxy line. An optional scheme prefix is accepted, then one of
+// two credential formats:
+//   [scheme://]user:pass@host:port   (@ separator — detected by presence of @)
+//   [scheme://]host:port:user:pass   (colon-separated; username/password optional)
+// scheme ∈ http|https|socks5|socks4 (default http). A malformed line returns
+// valid:false so it can be flagged per-row without failing the whole batch (§4).
+const SCHEME_RE = /^(socks5|socks4|https|http):\/\//i
+
 export function parseProxyLine(line: string): ProxyConfig {
-  const raw = line.trim()
-
-  if (!raw) {
-    return { host: '', port: 0, raw, valid: false }
+  const original = line.trim()
+  if (!original) {
+    return { host: '', port: 0, raw: original, valid: false }
   }
 
-  if (raw.includes('@')) {
-    return parseAtFormat(raw)
+  let body = original
+  let scheme: ProxyScheme = 'http'
+  const m = original.match(SCHEME_RE)
+  if (m) {
+    scheme = m[1].toLowerCase() as ProxyScheme
+    body = original.slice(m[0].length)
   }
 
-  return parseColonFormat(raw)
+  const result = body.includes('@') ? parseAtFormat(body) : parseColonFormat(body)
+  result.raw = original // keep the full original line (with any scheme prefix)
+  // Only record a non-default scheme, so plain HTTP proxies keep their old shape.
+  if (result.valid && scheme !== 'http') result.scheme = scheme
+  return result
 }
 
 function parseAtFormat(raw: string): ProxyConfig {

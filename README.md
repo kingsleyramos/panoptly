@@ -59,6 +59,15 @@ host:port:user:pass        # colon-separated
 host:port                  # unauthenticated / direct connection
 ```
 
+An optional **scheme prefix** selects the proxy protocol (default is HTTP):
+
+```
+socks5://user:pass@host:1080   # SOCKS5 (resolves DNS remotely — no DNS leak)
+socks4://host:1080
+https://host:8443
+http://host:8080               # explicit HTTP (same as no prefix)
+```
+
 Each row can also have an optional **label / nickname** (e.g. `US West - Residential`) shown on the grid cell and in the table for easy identification.
 
 Malformed lines are flagged per-row and skipped — they never fail the whole batch.

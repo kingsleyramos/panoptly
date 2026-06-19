@@ -32,6 +32,9 @@ export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error'
 export type CellState = 'empty' | 'live' | 'parked'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
 
+/** Proxy connection scheme. Absent = plain HTTP (the historical default). */
+export type ProxyScheme = 'http' | 'https' | 'socks5' | 'socks4'
+
 export interface ProxyConfig {
   host: string
   port: number
@@ -40,6 +43,8 @@ export interface ProxyConfig {
   raw: string
   valid: boolean
   label?: string    // user-defined nickname e.g. "US West - Residential"
+  /** Set only for a non-default scheme (socks5/socks4/https) parsed from a prefix. */
+  scheme?: ProxyScheme
 }
 
 export interface Cell {
