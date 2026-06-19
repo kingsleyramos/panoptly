@@ -154,6 +154,20 @@ const sessionCredentials = new Map<
     {username: string; password: string}
 >();
 
+// Proxy auth keyed by `host:port`. Unlike sessionCredentials (keyed by session
+// partition), this lets the `login` handler answer an auth challenge from
+// `session.fetch` too — those challenges arrive with a null `webContents`, so we
+// can't recover the session, but `authInfo` always gives us the proxy host:port.
+const proxyAuth = new Map<string, {username: string; password: string}>();
+
+/** Register a cell/test proxy's credentials for both lookup paths. */
+function rememberProxyCreds(partition: string, proxy?: ProxyConfig): void {
+    if (!proxy?.username || !proxy?.password) return;
+    const creds = {username: proxy.username, password: proxy.password};
+    sessionCredentials.set(partition, creds);
+    proxyAuth.set(`${proxy.host}:${proxy.port}`, creds);
+}
+
 // ── Sessions directory ────────────────────────────────────────────────────
 
 function sessionsDir(): string {
@@ -171,15 +185,16 @@ const CELL_AGENT_PRELOAD = join(__dirname, '../preload/cellAgent.js');
 
 // ── Proxy auth ────────────────────────────────────────────────────────────
 
-app.on('login', (event, webContents, _details, authInfo, callback) => {
+app.on('login', (event, _webContents, _details, authInfo, callback) => {
     if (!authInfo.isProxy) return;
-    const ses = webContents.session;
-    for (const [partition, creds] of sessionCredentials) {
-        if (electronSession.fromPartition(partition) === ses) {
-            event.preventDefault();
-            callback(creds.username, creds.password);
-            return;
-        }
+    // Key off the proxy host:port from authInfo — works for both webContents
+    // navigations and webContents-less session.fetch (proxy verification). Using
+    // webContents.session used to throw on the fetch path, so verification of an
+    // auth proxy was wrongly reported as "auth failed" while browsing worked.
+    const creds = proxyAuth.get(`${authInfo.host}:${authInfo.port}`);
+    if (creds) {
+        event.preventDefault();
+        callback(creds.username, creds.password);
     }
 });
 
@@ -255,11 +270,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
     const ses = electronSession.fromPartition(partition);
     try {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
-        if (proxy.username && proxy.password)
-            sessionCredentials.set(partition, {
-                username: proxy.username,
-                password: proxy.password,
-            });
+        rememberProxyCreds(partition, proxy);
 
         const started = Date.now();
         const res = await Promise.race([
@@ -955,12 +966,7 @@ function restoreSessionFile(file: SessionFile): boolean {
             lastUrl: c.url,
             proxy: c.proxy,
         });
-        if (c.proxy?.username && c.proxy?.password) {
-            sessionCredentials.set(c.partition, {
-                username: c.proxy.username,
-                password: c.proxy.password,
-            });
-        }
+        rememberProxyCreds(c.partition, c.proxy);
     }
 
     pushGridState();
@@ -1649,11 +1655,7 @@ async function launchOneCell(
     const ses = electronSession.fromPartition(partition);
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
-        if (proxy.username && proxy.password)
-            sessionCredentials.set(partition, {
-                username: proxy.username,
-                password: proxy.password,
-            });
+        rememberProxyCreds(partition, proxy);
     }
 
     const view = new WebContentsView({
@@ -2025,11 +2027,7 @@ ipcMain.handle(
         const ses = electronSession.fromPartition(partition);
         if (proxy.valid) {
             await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
-            if (proxy.username && proxy.password)
-                sessionCredentials.set(partition, {
-                    username: proxy.username,
-                    password: proxy.password,
-                });
+            rememberProxyCreds(partition, proxy);
         }
 
         const view = new WebContentsView({

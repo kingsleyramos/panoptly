@@ -100,7 +100,8 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   list persists in localStorage (`lib/workspaces.ts`, unit-tested). Restored cells
   come back parked, matching Load Session. _Closes core #8._
 - **M19 — Auto-restore on startup. ✅ Shipped.** **Settings → General → Restore
-  last session on startup** (off by default, persisted). Main snapshots the live
+  last session on startup** (on by default; the launch bar's URL + proxies are
+  remembered too). Main snapshots the live
   arrangement to `last-session.json` on the window `close` event (synchronous, via
   the same `buildSessionFile`), and rehydrates it once on the first renderer load
   (`maybeRestoreLastSession` in `did-finish-load`) through `restoreSessionFile` —

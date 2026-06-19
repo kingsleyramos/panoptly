@@ -382,8 +382,9 @@ arrangement back automatically the next time Panoptly launches. On every exit th
 app snapshots the current grid (the same data as Save Session) to
 `%APPDATA%\Panoptly\last-session.json`; with the setting on, that snapshot is
 restored at startup. As with Load Session, cells come back **parked / dormant** —
-nothing auto-navigates or spends proxy bandwidth until you relaunch them. Off by
-default.
+nothing auto-navigates or spends proxy bandwidth until you relaunch them. **On by
+default** so an accidental close is recoverable; turn it off in Settings. The
+launch bar's current URL + proxies are also remembered and restored.
 
 ---
 

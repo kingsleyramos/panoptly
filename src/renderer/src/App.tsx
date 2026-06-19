@@ -34,6 +34,10 @@ import {
     setLocationId as persistLocationId,
     getThrottleInactive,
     setThrottleInactive as persistThrottleInactive,
+    getSavedLaunchUrl,
+    persistLaunchUrl,
+    getSavedProxyText,
+    persistProxyText,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
@@ -139,9 +143,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         gap: DEFAULT_GRID_GAP,
         cells: [],
     });
-    const [proxyText, setProxyText] = useState('');
+    // Launch-bar state is persisted (uiState) so an accidental close keeps the
+    // current proxies + URL — they come back on next launch (see effects below).
+    const [proxyText, setProxyText] = useState(() => getSavedProxyText());
     const [urlListOpen, setUrlListOpen] = useState(false);
-    const [launchUrl, setLaunchUrl] = useState('https://example.com');
+    const [launchUrl, setLaunchUrl] = useState(() =>
+        getSavedLaunchUrl('https://example.com'),
+    );
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
     >(new Map());
@@ -332,6 +340,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const onToggleThrottle = useCallback((): void => {
         void window.panoptly.settings.setThrottleInactive(!throttleInactive);
     }, [throttleInactive]);
+
+    // Persist the launch bar so the current proxies + URL survive an accidental
+    // close and come back on next launch (alongside the M19 grid auto-restore).
+    useEffect(() => persistLaunchUrl(launchUrl), [launchUrl]);
+    useEffect(() => persistProxyText(proxyText), [proxyText]);
 
     // Mirror / Co-pilot mode (Phase M): main owns the truth; we reflect it.
     useEffect(
