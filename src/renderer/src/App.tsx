@@ -962,6 +962,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 navState={navStates.get(i)}
                                 proxyVerified={proxyVerified.get(i)}
                                 showHint={i === 0 && occupiedSlots.size === 0}
+                                loadError={info?.loadError}
                                 mirrorEnabled={mirror.enabled}
                                 isLeader={mirror.leaderSlot === i}
                                 onMakeLeader={() => onMakeLeader(i)}

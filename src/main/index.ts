@@ -136,6 +136,9 @@ interface ActiveCell {
     status: CellStatusUpdatePayload['status'];
     proxy?: ProxyConfig;
     muted: boolean; // current audio mute state — persisted per cell
+    // Last main-frame navigation failure (did-fail-load), cleared on the next
+    // successful load. Surfaced per-cell so the user sees *why* a page didn't load.
+    loadError?: {code: number; description: string};
 }
 
 interface ParkedCell {
@@ -410,6 +413,7 @@ function buildGridState(): GridStatePayload {
             label: a?.proxy?.label,
             proxy: a?.proxy,
             muted: a?.muted ?? false,
+            loadError: a?.loadError,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
@@ -418,6 +422,31 @@ function buildGridState(): GridStatePayload {
 function pushGridState(): void {
     mainWindow?.webContents.send(IPC.GRID_STATE_UPDATE, buildGridState());
     reconcileMirrorLeader(); // keep the mirror leader valid as cells change (Phase M)
+}
+
+// Capture per-cell page-load failures so the UI can show *why* a page didn't load
+// (e.g. a proxy that fails auth → ERR_TOO_MANY_RETRIES). Remembers the Chromium
+// errorCode + description on a real main-frame failure, and clears it on the next
+// load attempt / success. Added as extra listeners so it composes with each launch
+// path's existing status wiring.
+function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
+    const clear = (): void => {
+        if (cell.loadError) {
+            cell.loadError = undefined;
+            pushGridState();
+        }
+    };
+    wc.on('did-start-loading', clear);
+    wc.on('did-finish-load', clear);
+    wc.on('did-fail-load', (_e, errorCode, errorDescription, _url, isMainFrame) => {
+        // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
+        if (errorCode === -3 || isMainFrame === false) return;
+        cell.loadError = {
+            code: errorCode,
+            description: String(errorDescription || ''),
+        };
+        pushGridState();
+    });
 }
 
 function pushParkedTray(): void {
@@ -525,6 +554,7 @@ async function remountCell(
             pushGridState();
         }
     });
+    wireLoadErrorCapture(wc, cell);
 
     wireEmulation(wc, targetSlotIndex);
 
@@ -1700,6 +1730,7 @@ async function launchOneCell(
     wc.on('did-fail-load', (_e, errorCode) => {
         if (errorCode !== -3) pushStatus('dead');
     });
+    wireLoadErrorCapture(wc, cell);
 
     wireEmulation(wc, slotIndex);
 
@@ -2074,6 +2105,7 @@ ipcMain.handle(
         wc.on('did-fail-load', (_e, errorCode) => {
             if (errorCode !== -3) pushStatus('dead');
         });
+        wireLoadErrorCapture(wc, cell);
 
         // Force-emulation (mobile/desktop) for this cell, if active. UA applies
         // immediately; device metrics are deferred until the frame is ready.
