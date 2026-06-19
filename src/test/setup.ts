@@ -44,6 +44,12 @@ const mockPanoptly = {
     setOverride:    vi.fn().mockResolvedValue(undefined),
   },
 
+  mirror: {
+    setMode:   vi.fn().mockResolvedValue(undefined),
+    setLeader: vi.fn().mockResolvedValue(undefined),
+    nav:       vi.fn().mockResolvedValue(undefined),
+  },
+
   grid: {
     setSize: vi.fn().mockResolvedValue(undefined),
   },
@@ -80,6 +86,7 @@ const mockPanoptly = {
     emulationMode:       vi.fn().mockReturnValue(vi.fn()),
     showHelp:            vi.fn().mockReturnValue(vi.fn()),
     cellSoloState:       vi.fn().mockReturnValue(vi.fn()),
+    mirrorState:         vi.fn().mockReturnValue(vi.fn()),
   },
 }
 

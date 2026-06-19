@@ -22,6 +22,12 @@ export interface CellTileProps {
   proxyVerified?: CellProxyVerifiedPayload
   /** Show the onboarding hint (first empty slot, nothing running yet). */
   showHint: boolean
+  /** Mirror / Co-pilot mode (Phase M) is active. */
+  mirrorEnabled?: boolean
+  /** This live cell is the mirror leader (drives the others). */
+  isLeader?: boolean
+  /** Promote this cell to leader (followers only). */
+  onMakeLeader?: () => void
   onHoverEnter: () => void
   onHoverLeave: () => void
   onLaunch: () => void
@@ -50,6 +56,49 @@ const useStyles = makeStyles({
     outlineOffset: '-2px',
     boxShadow: tokens.shadow8,
     zIndex: 2,
+  },
+  // Mirror mode (Phase M): leader gets a solid brand ring; followers a subtler
+  // dashed ring so the "who's driving" relationship reads at a glance.
+  mirrorLeader: {
+    outline: `2px solid ${tokens.colorBrandStroke1}`,
+    outlineOffset: '-2px',
+    boxShadow: tokens.shadow16,
+    zIndex: 3,
+  },
+  mirrorFollower: {
+    outline: `2px dashed ${tokens.colorNeutralStroke1}`,
+    outlineOffset: '-2px',
+  },
+  mirrorBadge: {
+    position: 'absolute',
+    top: '6px',
+    left: '6px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    zIndex: 11,
+    userSelect: 'none',
+  },
+  leaderPill: {
+    fontSize: '9px',
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.04em',
+    color: tokens.colorNeutralForegroundOnBrand,
+    backgroundColor: tokens.colorBrandBackground,
+    padding: '1px 6px',
+    borderRadius: tokens.borderRadiusCircular,
+  },
+  leadButton: {
+    fontSize: '9px',
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.04em',
+    color: tokens.colorNeutralForeground2,
+    backgroundColor: tokens.colorNeutralBackground3,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    padding: '1px 6px',
+    borderRadius: tokens.borderRadiusCircular,
+    cursor: 'pointer',
+    ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
   },
   emptyInner: {
     flex: 1,
@@ -139,8 +188,11 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const styles = useStyles()
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
-    navState, proxyVerified, showHint, index, onHoverEnter, onHoverLeave, onLaunch,
+    navState, proxyVerified, showHint, index, mirrorEnabled, isLeader, onMakeLeader,
+    onHoverEnter, onHoverLeave, onLaunch,
   } = props
+
+  const mirroring = !!mirrorEnabled && isLive
 
   return (
     <div
@@ -151,10 +203,27 @@ export function CellTile(props: CellTileProps): JSX.Element {
         styles.tile,
         isLive ? styles.live : styles.empty,
         isHovered && styles.selected,
+        mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
       )}
     >
       {isLive ? (
         <>
+          {mirroring && (
+            <div className={styles.mirrorBadge}>
+              {isLeader ? (
+                <span className={styles.leaderPill}>LEADER</span>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.leadButton}
+                  onClick={onMakeLeader}
+                  aria-label={`Make cell ${index + 1} the mirror leader`}
+                >
+                  Lead
+                </button>
+              )}
+            </div>
+          )}
           {(muted || label) && (
             <div className={styles.badges}>
               {muted && <SpeakerMute16Filled className={styles.mutedIcon} />}

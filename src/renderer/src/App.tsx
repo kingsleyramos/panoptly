@@ -58,6 +58,7 @@ import type {
     StatsPayload,
     AppSettings,
     EmulationMode,
+    MirrorStatePayload,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 3;
@@ -196,6 +197,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Throttle inactive cells (M15). Main is runtime source of truth; persisted.
     const [throttleInactive, setThrottleInactive] = useState<boolean>(() => getThrottleInactive());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
+    // Mirror / Co-pilot mode (Phase M) — transient mode state mirrored from main.
+    const [mirror, setMirror] = useState<MirrorStatePayload>({
+        enabled: false,
+        leaderSlot: null,
+    });
     // Per-column / per-row weights for resizable cells (uniform by default).
     const [colWeights, setColWeights] = useState<number[]>(() => Array(DEFAULT_COLS).fill(1));
     const [rowWeights, setRowWeights] = useState<number[]>(() => Array(DEFAULT_ROWS).fill(1));
@@ -326,6 +332,18 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const onToggleThrottle = useCallback((): void => {
         void window.panoptly.settings.setThrottleInactive(!throttleInactive);
     }, [throttleInactive]);
+
+    // Mirror / Co-pilot mode (Phase M): main owns the truth; we reflect it.
+    useEffect(
+        () => window.panoptly.on.mirrorState((d) => setMirror(d)),
+        [],
+    );
+    const onToggleMirror = useCallback((): void => {
+        void window.panoptly.mirror.setMode(!mirror.enabled);
+    }, [mirror.enabled]);
+    const onMakeLeader = useCallback((slot: number): void => {
+        void window.panoptly.mirror.setLeader(slot);
+    }, []);
 
     useEffect(
         () =>
@@ -775,6 +793,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onResetTableColumns={resetTableColumns}
                     throttleInactive={throttleInactive}
                     onToggleThrottle={onToggleThrottle}
+                    mirrorEnabled={mirror.enabled}
+                    mirrorLeaderSlot={mirror.leaderSlot}
+                    liveCount={liveCells.length}
+                    onToggleMirror={onToggleMirror}
+                    onMirrorNav={(action) => void window.panoptly.mirror.nav({action})}
                     isMaximized={isMaximized}
                     stats={stats}
                     statusCounts={statusCounts}
@@ -898,6 +921,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 navState={navStates.get(i)}
                                 proxyVerified={proxyVerified.get(i)}
                                 showHint={i === 0 && occupiedSlots.size === 0}
+                                mirrorEnabled={mirror.enabled}
+                                isLeader={mirror.leaderSlot === i}
+                                onMakeLeader={() => onMakeLeader(i)}
                                 onHoverEnter={() => setHoveredSlot(i)}
                                 onHoverLeave={() => setHoveredSlot(null)}
                                 onLaunch={() => launchSlot(i)}

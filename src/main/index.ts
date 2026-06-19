@@ -70,6 +70,11 @@ import type {
     CellOverridePatch,
     SetThrottleArgs,
     ThrottleStatePayload,
+    MirrorStatePayload,
+    MirrorSetModeArgs,
+    MirrorSetLeaderArgs,
+    MirrorNavArgs,
+    MirrorCursorSample,
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
@@ -113,6 +118,9 @@ let locationId: string | null = null; // M8: spoof geolocation + locale to a bui
 const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number}>();
 let throttleInactive = false; // M15: when true, cap frame rate on non-active cells
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
+// Phase M — Mirror / Co-pilot mode. Transient (never persisted across restart).
+let mirrorMode = false;
+let mirrorLeaderSlot: number | null = null; // the cell whose input drives the rest
 
 interface ActiveCell {
     view: WebContentsView;
@@ -389,6 +397,7 @@ function buildGridState(): GridStatePayload {
 
 function pushGridState(): void {
     mainWindow?.webContents.send(IPC.GRID_STATE_UPDATE, buildGridState());
+    reconcileMirrorLeader(); // keep the mirror leader valid as cells change (Phase M)
 }
 
 function pushParkedTray(): void {
@@ -631,17 +640,117 @@ const ACTIVE_FPS = 60;
 const IDLE_FPS = 8;
 
 function applyThrottling(): void {
+    // Mirror mode (Phase M) overrides throttling: every follower must stay at
+    // full frame rate or its gliding ghost cursor would stutter. Pause the cap.
+    const throttle = throttleInactive && !mirrorMode;
     const active = soloedSlot !== null ? soloedSlot : lastCellHover;
     for (const cell of activeCells.values()) {
         const wc = cell.view.webContents;
         if (wc.isDestroyed()) continue;
-        const isActive = !throttleInactive || cell.slotIndex === active;
+        const isActive = !throttle || cell.slotIndex === active;
         try {
             wc.setFrameRate(isActive ? ACTIVE_FPS : IDLE_FPS);
-            wc.setBackgroundThrottling(throttleInactive);
+            wc.setBackgroundThrottling(throttle);
         } catch {
             /* unsupported in current state — ignore */
         }
+    }
+}
+
+// ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
+// One leader cell drives the others. The renderer paints the leader highlight /
+// follower badges / mode banner; nav actions broadcast to every live cell; and
+// (M17.2) the cell agents stream the leader's cursor for a gliding ghost on each
+// follower. Throttling pauses while mirroring so followers stay glassy.
+
+/** Reverse-lookup the slot index for a cell's webContents (agent IPC sender). */
+function slotForWebContents(wc: WebContents): number | null {
+    for (const cell of activeCells.values()) {
+        if (cell.view.webContents === wc) return cell.slotIndex;
+    }
+    return null;
+}
+
+/** Pick a sensible leader: the hovered live cell, else the lowest live slot. */
+function defaultLeaderSlot(): number | null {
+    if (lastCellHover !== null && activeCells.has(lastCellHover)) return lastCellHover;
+    const slots = Array.from(activeCells.keys()).sort((a, b) => a - b);
+    return slots.length ? slots[0] : null;
+}
+
+/** Push mode + leader to the renderer (UI) and to every cell agent (role). */
+function pushMirrorState(): void {
+    mainWindow?.webContents.send(IPC.MIRROR_STATE, {
+        enabled: mirrorMode,
+        leaderSlot: mirrorLeaderSlot,
+    } as MirrorStatePayload);
+    for (const cell of activeCells.values()) {
+        const wc = cell.view.webContents;
+        if (wc.isDestroyed()) continue;
+        wc.send(IPC.MIRROR_AGENT_STATE, {
+            enabled: mirrorMode,
+            leaderSlot: mirrorLeaderSlot,
+        } as MirrorStatePayload);
+    }
+}
+
+/** Keep the leader valid as cells come and go; exit cleanly if none remain. */
+function reconcileMirrorLeader(): void {
+    if (!mirrorMode) return;
+    if (mirrorLeaderSlot === null || !activeCells.has(mirrorLeaderSlot)) {
+        mirrorLeaderSlot = defaultLeaderSlot();
+        pushMirrorState();
+    }
+}
+
+function setMirrorMode(enabled: boolean): void {
+    mirrorMode = enabled;
+    mirrorLeaderSlot = enabled ? defaultLeaderSlot() : null;
+    applyThrottling(); // pause/resume the M15 cap for followers
+    pushMirrorState();
+}
+
+function setMirrorLeader(slotIndex: number): void {
+    if (!mirrorMode || !activeCells.has(slotIndex)) return;
+    mirrorLeaderSlot = slotIndex;
+    pushMirrorState();
+}
+
+/** Apply a nav action to every live cell (mirror-mode broadcast). */
+function mirrorBroadcastNav(args: MirrorNavArgs): void {
+    for (const cell of activeCells.values()) {
+        const wc = cell.view.webContents;
+        if (wc.isDestroyed()) continue;
+        try {
+            switch (args.action) {
+                case 'back':
+                    if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+                    break;
+                case 'forward':
+                    if (wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+                    break;
+                case 'reload':
+                    wc.reload();
+                    break;
+                case 'load-url':
+                    if (args.url) wc.loadURL(args.url).catch(() => {});
+                    break;
+            }
+        } catch {
+            /* a cell mid-teardown can throw — skip it */
+        }
+    }
+}
+
+/** Relay a cursor sample from the leader agent to every follower agent. */
+function relayCursor(sender: WebContents, sample: MirrorCursorSample): void {
+    if (!mirrorMode || mirrorLeaderSlot === null) return;
+    if (slotForWebContents(sender) !== mirrorLeaderSlot) return; // ignore non-leader
+    for (const cell of activeCells.values()) {
+        if (cell.slotIndex === mirrorLeaderSlot) continue; // don't echo to the leader
+        const wc = cell.view.webContents;
+        if (wc.isDestroyed()) continue;
+        wc.send(IPC.MIRROR_CURSOR_OUT, sample);
     }
 }
 
@@ -1664,6 +1773,26 @@ ipcMain.handle(IPC.SET_THROTTLE_INACTIVE, (_e, a: SetThrottleArgs): void => {
     mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
         enabled: throttleInactive,
     } as ThrottleStatePayload);
+});
+
+// ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
+ipcMain.handle(IPC.MIRROR_SET_MODE, (_e, a: MirrorSetModeArgs): void => {
+    setMirrorMode(!!a.enabled);
+});
+ipcMain.handle(IPC.MIRROR_SET_LEADER, (_e, a: MirrorSetLeaderArgs): void => {
+    setMirrorLeader(a.slotIndex);
+});
+ipcMain.handle(IPC.MIRROR_NAV, (_e, a: MirrorNavArgs): void => {
+    if (mirrorMode) mirrorBroadcastNav(a);
+});
+// Cursor stream from a cell agent — relayed leader → followers (no renderer hop).
+ipcMain.on(IPC.MIRROR_CURSOR_IN, (e, sample: MirrorCursorSample) => {
+    relayCursor(e.sender, sample);
+});
+// A follower agent reports its cell was clicked → promote it to leader.
+ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {
+    const slot = slotForWebContents(e.sender);
+    if (slot !== null) setMirrorLeader(slot);
 });
 
 ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {

@@ -13,6 +13,7 @@ import type {
   SetLocationArgs, LocationStatePayload,
   ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
   SetThrottleArgs, ThrottleStatePayload,
+  MirrorStatePayload, MirrorSetModeArgs, MirrorSetLeaderArgs, MirrorNavArgs,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs,
@@ -111,6 +112,16 @@ const api = {
       ipcRenderer.invoke(IPC.SET_THROTTLE_INACTIVE, { enabled } as SetThrottleArgs),
   },
 
+  // Mirror / Co-pilot mode (Phase M)
+  mirror: {
+    setMode: (enabled: boolean): Promise<void> =>
+      ipcRenderer.invoke(IPC.MIRROR_SET_MODE, { enabled } as MirrorSetModeArgs),
+    setLeader: (slotIndex: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.MIRROR_SET_LEADER, { slotIndex } as MirrorSetLeaderArgs),
+    nav: (args: MirrorNavArgs): Promise<void> =>
+      ipcRenderer.invoke(IPC.MIRROR_NAV, args),
+  },
+
   session: {
     save: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_SAVE),
     load: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_LOAD),
@@ -171,6 +182,10 @@ const api = {
     throttleState: (cb: (d: ThrottleStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: ThrottleStatePayload): void => cb(d)
       ipcRenderer.on(IPC.THROTTLE_STATE, l); return () => ipcRenderer.removeListener(IPC.THROTTLE_STATE, l)
+    },
+    mirrorState: (cb: (d: MirrorStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: MirrorStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.MIRROR_STATE, l); return () => ipcRenderer.removeListener(IPC.MIRROR_STATE, l)
     },
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)

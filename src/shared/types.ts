@@ -211,3 +211,31 @@ export interface CellOverridePatch {
 /** Resource throttling of inactive cells (M15). */
 export interface SetThrottleArgs { enabled: boolean }
 export interface ThrottleStatePayload { enabled: boolean }
+
+// ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
+
+/** Mirror mode state, pushed to the renderer and to each cell agent. */
+export interface MirrorStatePayload {
+  enabled: boolean
+  /** The cell whose interactions drive the others; null when no live leader. */
+  leaderSlot: number | null
+}
+export interface MirrorSetModeArgs { enabled: boolean }
+export interface MirrorSetLeaderArgs { slotIndex: number }
+
+/** A nav action performed in mirror mode, broadcast to every live cell. */
+export interface MirrorNavArgs {
+  action: 'back' | 'forward' | 'reload' | 'load-url'
+  url?: string
+}
+
+/**
+ * One cursor sample from the leader cell's agent (M17.2). Coordinates are
+ * normalized (0..1) to the leader's own viewport so each follower can map them
+ * onto its own size; `visible` false means the pointer left the page.
+ */
+export interface MirrorCursorSample {
+  x: number
+  y: number
+  visible: boolean
+}
