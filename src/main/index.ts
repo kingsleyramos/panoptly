@@ -714,9 +714,15 @@ function pushMirrorState(): void {
     }
 }
 
-/** Keep the leader valid as cells come and go; exit cleanly if none remain. */
+/** Keep the leader valid as cells come and go; exit cleanly if too few remain. */
 function reconcileMirrorLeader(): void {
     if (!mirrorMode) return;
+    // Mirroring needs a leader + at least one follower — drop below two live
+    // cells and we exit the mode rather than sit in a useless state.
+    if (activeCells.size < 2) {
+        setMirrorMode(false);
+        return;
+    }
     if (mirrorLeaderSlot === null || !activeCells.has(mirrorLeaderSlot)) {
         mirrorLeaderSlot = defaultLeaderSlot();
         pushMirrorState();

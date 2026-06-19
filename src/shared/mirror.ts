@@ -91,6 +91,15 @@ export class CursorSmoother {
     return this.visible
   }
 
+  /**
+   * True when the cursor has reached its target (no motion left to animate).
+   * Lets a follower suspend its rAF loop while idle — the key perf lever at
+   * 20–30 cells, where N always-on animation loops would otherwise add up.
+   */
+  isSettled(): boolean {
+    return this.cur.x === this.target.x && this.cur.y === this.target.y
+  }
+
   /** Advance one frame; returns the smoothed position to render. */
   tick(dtMs: number): Point {
     const alpha = smoothingAlpha(dtMs, this.tauMs)

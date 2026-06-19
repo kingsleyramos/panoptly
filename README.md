@@ -220,7 +220,14 @@ mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
   pauses so followers stay perfectly smooth.
 
 It mirrors **actions, not logins** — each cell keeps its own session, proxy, and
-identity, so the same gesture runs through every proxy at once.
+identity, so the same gesture runs through every proxy at once. Followers pause
+their animation loop when idle, so it stays light even across many cells, and
+mirror mode exits automatically if fewer than two cells remain.
+
+**Current limits:** interactions inside **shadow DOM / iframes** and **IME /
+paste** aren't mirrored yet, and there's no subset targeting (all followers
+mirror). A click/keystroke that doesn't map to an element in a given cell is
+simply skipped there.
 
 ---
 

@@ -228,6 +228,7 @@ let smoother: CursorSmoother | null = null;
 let scrollSmoother: CursorSmoother | null = null;
 let scrollActive = false;
 let rafId = 0;
+let looping = false;
 let lastT = 0;
 // While > now, the input-lock lets events through — this is the brief window in
 // which main injects a mirrored (trusted) click so it actually reaches the page.
@@ -286,6 +287,24 @@ function followerFrame(t: number): void {
         const maxY = Math.max(0, (de.scrollHeight || 0) - window.innerHeight);
         window.scrollTo(s.x * maxX, s.y * maxY);
     }
+    // Idle-suspend: once both the cursor and scroll have settled there's nothing
+    // left to animate, so stop the loop (a new sample wakes it). This is the perf
+    // lever at 20–30 cells — N always-on rAF loops would otherwise pile up.
+    const cursorBusy = !!smoother && smoother.isVisible() && !smoother.isSettled();
+    const scrollBusy = scrollActive && !!scrollSmoother && !scrollSmoother.isSettled();
+    if (cursorBusy || scrollBusy) {
+        rafId = requestAnimationFrame(followerFrame);
+    } else {
+        looping = false;
+        rafId = 0;
+    }
+}
+
+// Wake the follower render loop (no-op if already running).
+function ensureLoop(): void {
+    if (looping) return;
+    looping = true;
+    lastT = performance.now();
     rafId = requestAnimationFrame(followerFrame);
 }
 
@@ -294,6 +313,7 @@ function onCursorOut(_e: unknown, sample: MirrorCursorSample): void {
     if (sample.visible)
         smoother.setTarget({x: clamp01(sample.x), y: clamp01(sample.y)});
     else smoother.hide();
+    ensureLoop();
 }
 
 function onScrollOut(_e: unknown, sample: MirrorScrollSample): void {
@@ -306,6 +326,7 @@ function onScrollOut(_e: unknown, sample: MirrorScrollSample): void {
     } else {
         scrollSmoother.setTarget(p);
     }
+    ensureLoop();
 }
 
 // A mirrored click arrived: re-resolve the leader's element in *our* DOM, snap
@@ -322,6 +343,7 @@ function onClickOut(_e: unknown, sample: MirrorClickSample): void {
             x: clamp01(x / Math.max(1, window.innerWidth)),
             y: clamp01(y / Math.max(1, window.innerHeight)),
         });
+        ensureLoop(); // paint the snapped position
     }
     // Open the input-lock briefly so the injected (trusted) events act on the page.
     injectingUntil = performance.now() + 250;
@@ -360,9 +382,8 @@ function startFollower(): void {
     ipcRenderer.on(CH.SCROLL_OUT, onScrollOut);
     ipcRenderer.on(CH.CLICK_OUT, onClickOut);
     ipcRenderer.on(CH.KEY_OUT, onKeyOut);
-    lastT = performance.now();
-    rafId = requestAnimationFrame(followerFrame);
     bindInputLock();
+    // The loop starts on the first sample (ensureLoop) and suspends when idle.
 }
 function stopFollower(): void {
     ipcRenderer.removeListener(CH.CURSOR_OUT, onCursorOut);
@@ -371,6 +392,7 @@ function stopFollower(): void {
     ipcRenderer.removeListener(CH.KEY_OUT, onKeyOut);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    looping = false;
     if (ghost) ghost.remove();
     ghost = null;
     smoother = null;

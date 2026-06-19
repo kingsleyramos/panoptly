@@ -96,6 +96,17 @@ describe('CursorSmoother', () => {
     s.setTarget({ x: 0.9, y: 0.9 })
     expect(s.tick(0)).toEqual({ x: 0.1, y: 0.1 })
   })
+
+  it('isSettled tracks whether motion remains (drives idle rAF suspension)', () => {
+    const s = new CursorSmoother({ tauMs: 90, start: { x: 0, y: 0 } })
+    expect(s.isSettled()).toBe(true) // starts at rest
+    s.setTarget({ x: 1, y: 1 })
+    expect(s.isSettled()).toBe(false) // motion pending
+    for (let i = 0; i < 200; i++) s.tick(16)
+    expect(s.isSettled()).toBe(true) // arrived
+    s.snap({ x: 0.2, y: 0.2 })
+    expect(s.isSettled()).toBe(true) // snap lands immediately
+  })
 })
 
 describe('normalize / denormalize / clamp01', () => {

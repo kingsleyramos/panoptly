@@ -177,10 +177,21 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
   main replays the key as **trusted** input (`sendInputEvent` keyDown → `char` for
   printables → keyUp). Bare modifier keys are skipped; the input-lock opens for the
   injected keystroke. _IME / composition + paste deferred to M17.6._
-- **M17.6 — Robustness + perf pass** — graceful degrade on divergent content
-  (skip-if-not-found), iframes/canvas/shadow-DOM, subset/group targeting, and
-  **performance at 20–30 cells** (likely a "full glide up to ~N cells, lighter
-  snap-cursor beyond" cap, since smooth cursors conflict with M15 throttling).
+- **M17.6 — Robustness + perf pass. ✅ Shipped (core).**
+  - **Perf:** followers **idle-suspend their rAF loop** once the cursor + scroll
+    have settled (`CursorSmoother.isSettled()`), and wake on the next sample — so
+    N cells don't run N always-on animation loops. The leader stream is already
+    rAF-coalesced. This is the main lever for 20–30 cells.
+  - **Safety:** mirror mode **auto-exits** if live cells drop below two (no leader
+    + follower pair to mirror between).
+  - **Graceful degrade:** a click/keystroke whose locator doesn't resolve in a
+    given cell is **skipped**, not errored — divergent per-proxy content just
+    no-ops on the cells that differ.
+  - **Known limits (documented, not yet handled):** locators don't cross
+    **shadow DOM / iframes** (those interactions skip on followers); **IME /
+    composition** and **paste** aren't mirrored; **subset/group targeting** (mirror
+    to a chosen subset) and an explicit per-cell **"lighter snap-cursor beyond ~N
+    cells"** cap are deferred as follow-ups. Feed into the Phase 2.9 QA pass.
 
 ### Mirror mode requirements (UX contract)
 
@@ -267,7 +278,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | 4 | Per-window proxy/location + HTTP/HTTPS/SOCKS5 + auth | ◐ proxy+auth ✅; location global ✅; SOCKS5 → M16; per-cell loc → M14 |
 | 5 | Bulk import (URLs + proxies) | ✅ Have |
 | 6 | Navigate / reload all | ✅ Have |
-| 7 | Synchronized interaction _(hero)_ | ◐ **Phase M**: mode + nav + live cursor mirror ✅ (M17.1–M17.2); scroll/click/type → M17.3–M17.6 |
+| 7 | Synchronized interaction _(hero)_ | ✅ **Phase M shipped** (M17.1–M17.6): mode + nav + live cursor/scroll/click/typing mirror; shadow-DOM/IME/subset deferred |
 | 8 | Saved workspaces (named, 1-click) | ◐ file Save/Load ✅; named → M18 |
 | 9 | Per-window viewport (mobile/tablet/desktop) | ◐ global ✅ (M12); per-cell → M14 |
 | 10 | Per-window labels | ◐ proxy nickname ✅; free-form → M14 |
@@ -278,7 +289,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 
 | Feature | Status |
 | ------- | ------ |
-| Sync interaction (typing + subset/group targeting) | Phase M (M17.5 / M17.6) |
+| Sync interaction (typing + subset/group targeting) | ✅ typing (M17.5); subset/group targeting deferred |
 | Mirrored navigation | ✅ live back/forward/reload broadcast (M17.1) |
 | Device emulation (touch + DPR) | ◐ mobile touch ✅; DPR/touch toggle → M14 |
 | Visual diff | ⏸ On hold (behind screenshots) |
