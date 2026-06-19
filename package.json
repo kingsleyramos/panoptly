@@ -11,6 +11,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:run": "playwright test",
+    "test:ux-screens": "npm run build && playwright test ux-screens",
+    "test:ux-screens:run": "playwright test ux-screens",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",

@@ -1,0 +1,327 @@
+[
+  {
+    "state": "First-run StarterDialog",
+    "file": "onboarding-01-starter-dialog.png",
+    "group": "onboarding",
+    "clickPath": "Launch app (genuine first run)",
+    "clicks": 0,
+    "reachedBy": "Auto-opens on first launch (no affordance to trigger); re-summonable later via File ▸ New session…",
+    "note": "Three on-ramps (Same URL × tabs / A list of URLs / Advanced). The per-cell Advanced table is intentionally collapsed behind this."
+  },
+  {
+    "state": "StarterDialog — on-ramp cards (close-up)",
+    "file": "onboarding-01b-starter-cards-closeup.png",
+    "group": "close-up",
+    "clickPath": "Launch app (genuine first run)",
+    "clicks": 0,
+    "reachedBy": "Auto-opens on first launch."
+  },
+  {
+    "state": "Default state after onboarding (advanced panel gated OFF)",
+    "file": "onboarding-02-default-collapsed.png",
+    "group": "onboarding",
+    "clickPath": "First run → StarterDialog → click \"Start blank\"",
+    "clicks": 1,
+    "reachedBy": "Visible button (\"Start blank\"). New users land on the simple URL-first launch bar; the per-cell \"Advanced\" table stays collapsed.",
+    "note": "Contrast with happy-path config-panel-open: the \"Advanced\" toggle (right of the launch bar) reveals the gated table."
+  },
+  {
+    "state": "Config (Advanced) panel open — empty grid",
+    "file": "happy-01-config-panel-open.png",
+    "group": "happy-path",
+    "clickPath": "Launch app (seeded) — the Advanced panel is open by default for returning users",
+    "clicks": 0,
+    "reachedBy": "Default-open for a returning user; toggled by the \"Advanced\" button right of the launch bar."
+  },
+  {
+    "state": "Config toolbar — imports / filters / batch actions (close-up)",
+    "file": "happy-01b-config-toolbar-closeup.png",
+    "group": "close-up",
+    "clickPath": "Launch app (seeded)",
+    "clicks": 0,
+    "reachedBy": "Top strip of the Advanced panel."
+  },
+  {
+    "state": "Empty grid (advanced collapsed)",
+    "file": "happy-02-empty-grid.png",
+    "group": "happy-path",
+    "clickPath": "Launch app (seeded) → click \"Advanced\" to collapse the panel",
+    "clicks": 1,
+    "reachedBy": "Visible toggle (\"Advanced\"). The first empty slot shows an onboarding hint + a per-cell Launch (+) affordance."
+  },
+  {
+    "state": "Empty cell tile — launch (+) affordance & hint (close-up)",
+    "file": "happy-02b-empty-cell-closeup.png",
+    "group": "close-up",
+    "clickPath": "Launch app (seeded) → collapse Advanced",
+    "clicks": 1,
+    "reachedBy": "First empty slot."
+  },
+  {
+    "state": "Proxies popover (launch bar)",
+    "file": "happy-03-proxies-popover.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click \"Proxies\" in the launch bar",
+    "clicks": 1,
+    "reachedBy": "Visible button (\"Proxies\", row 2) → popover with a one-proxy-per-line textarea."
+  },
+  {
+    "state": "Grid layout & presets popover",
+    "file": "happy-04-grid-popover.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click the \"R×C\" grid button in the launch bar",
+    "clicks": 1,
+    "reachedBy": "Visible icon+label button (shows current rows×cols) → popover with rows/cols spinners + named presets."
+  },
+  {
+    "state": "Settings dialog (General tab)",
+    "file": "happy-05-settings-general.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click \"Edit\" menu → click \"Settings…\"",
+    "clicks": 2,
+    "reachedBy": "Menu bar ▸ Edit ▸ Settings… (also a gear button in the toolbar actions, and Ctrl+,)."
+  },
+  {
+    "state": "Settings dialog (Privacy & perf tab)",
+    "file": "happy-06-settings-privacy.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → Edit ▸ Settings… → click \"Privacy & perf\" tab",
+    "clicks": 3,
+    "reachedBy": "Tab inside the Settings dialog."
+  },
+  {
+    "state": "File menu open",
+    "file": "happy-07-file-menu.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click \"File\" menu",
+    "clicks": 1,
+    "reachedBy": "Menu bar ▸ File (New session, Save/Load Session, Workspaces submenu, Export submenu, Quit)."
+  },
+  {
+    "state": "View menu open",
+    "file": "happy-08-view-menu.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click \"View\" menu",
+    "clicks": 1,
+    "reachedBy": "Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Throttle, Table columns submenu, theme toggle, Fullscreen)."
+  },
+  {
+    "state": "Live 3×4 grid (12 cells, verified proxies)",
+    "file": "happy-09-live-grid-3x4.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → set grid 3×4 (Grid menu / popover) → enter URL + proxies → Launch",
+    "clicks": 3,
+    "reachedBy": "Primary \"Launch\" button (or per-cell +). Each cell shows its chrome strip + verified IP badge (203.0.113.7 · San Francisco).",
+    "note": "Cell BODIES are blank: native WebContentsView content is not captured by a renderer screenshot. Chrome strips, status dots and IP badges are renderer DOM and render faithfully."
+  },
+  {
+    "state": "Per-cell chrome strip — verified proxy (close-up)",
+    "file": "happy-09b-cell-chrome-verified-closeup.png",
+    "group": "close-up",
+    "clickPath": "Live 3×4 grid",
+    "clicks": 3,
+    "reachedBy": "Top strip of a live cell (back/fwd/reload · status dot · URL · IP badge · mute · ⋯ · close)."
+  },
+  {
+    "state": "Cell chrome — reload / relaunch menu open",
+    "file": "happy-10-cell-reload-menu.png",
+    "group": "happy-path",
+    "clickPath": "Live grid → right-click the reload button in a cell's chrome (left-click just reloads)",
+    "clicks": 1,
+    "reachedBy": "Split control: right-click (or the menu trigger) on the reload button. Holds BOTH reload modes (normal/hard/clear) and relaunch (fresh/reuse session)."
+  },
+  {
+    "state": "Reload / relaunch menu (close-up)",
+    "file": "happy-10b-cell-reload-menu-closeup.png",
+    "group": "close-up",
+    "clickPath": "Live grid → right-click reload button",
+    "clicks": 1,
+    "reachedBy": "Split control / right-click."
+  },
+  {
+    "state": "Cell chrome — overflow (\"More actions\") menu open",
+    "file": "happy-11-cell-overflow-menu.png",
+    "group": "happy-path",
+    "clickPath": "Live grid → click the \"More actions\" (⋯) button in a cell's chrome (or right-click the chrome strip)",
+    "clicks": 1,
+    "reachedBy": "Overflow (⋯) button — also opened by right-clicking the chrome strip. Copy proxy/IP, DevTools, expand/solo, per-cell viewport & zoom, relaunch, close."
+  },
+  {
+    "state": "Overflow menu (close-up)",
+    "file": "happy-11b-cell-overflow-menu-closeup.png",
+    "group": "close-up",
+    "clickPath": "Live grid → ⋯ overflow",
+    "clicks": 1,
+    "reachedBy": "Overflow (⋯) button."
+  },
+  {
+    "state": "Mirror / Co-pilot mode — leader + followers",
+    "file": "happy-12-mirror-mode.png",
+    "group": "happy-path",
+    "clickPath": "Live grid (≥2 cells) → click the Mirror toggle (cursor icon) in the toolbar; click \"Lead\" on a follower to switch leader",
+    "clicks": 1,
+    "reachedBy": "Toolbar toggle (cursor icon), disabled below 2 live cells. Leader = solid brand ring + \"LEADER\" pill; followers = dashed ring + \"Lead\" button. Back/Forward broadcast buttons appear beside the toggle."
+  },
+  {
+    "state": "Mirror leader + follower rings/badges (close-up)",
+    "file": "happy-12b-mirror-rings-closeup.png",
+    "group": "close-up",
+    "clickPath": "Mirror mode on",
+    "clicks": 1,
+    "reachedBy": "Toolbar mirror toggle."
+  },
+  {
+    "state": "Failure — auth-failed (cell 1) & timed-out (cell 2) proxy status in the grid",
+    "file": "fail-01-proxy-status-grid.png",
+    "group": "failure-edge",
+    "clickPath": "Live grid → a proxy fails verification (here: deterministic auth=407 on cell 1, timeout on cell 2)",
+    "clicks": 0,
+    "reachedBy": "No affordance — status is pushed by the verifier. Failed cells get a red chrome strip + a shield-prohibited badge; the IP/geo text is replaced by the error label.",
+    "note": "Auth/timeout verifications are injected via the production cell:proxy-verified IPC for determinism (no 12s timeout wait / no non-loopback dependency)."
+  },
+  {
+    "state": "Auth-failed cell chrome (close-up)",
+    "file": "fail-01b-auth-chrome-closeup.png",
+    "group": "close-up",
+    "clickPath": "Failed proxy on cell 1",
+    "clicks": 0,
+    "reachedBy": "Verifier push."
+  },
+  {
+    "state": "Timed-out cell chrome (close-up)",
+    "file": "fail-01c-timeout-chrome-closeup.png",
+    "group": "close-up",
+    "clickPath": "Failed proxy on cell 2",
+    "clicks": 0,
+    "reachedBy": "Verifier push."
+  },
+  {
+    "state": "IP badge hover — full proxy error detail tooltip",
+    "file": "fail-02-ip-badge-error-tooltip.png",
+    "group": "hover-focus",
+    "clickPath": "Failed proxy → hover the cell's IP/geo badge in its chrome strip",
+    "clicks": 0,
+    "reachedBy": "Hover-only (tooltip). The compact \"Auth failed\" in the strip expands to a 3-line actionable message (cause + fix)."
+  },
+  {
+    "state": "Failure — proxy status column in the config table",
+    "file": "fail-03-proxy-status-table.png",
+    "group": "failure-edge",
+    "clickPath": "Open Advanced panel → proxy status column reflects the same auth/timeout failures",
+    "clicks": 1,
+    "reachedBy": "Advanced table \"Proxy\" column shows \"Auth failed\" / \"Timed out\" (red); hover gives the detail. Mirrors the grid chrome exactly."
+  },
+  {
+    "state": "Close All — two-click confirmation (armed)",
+    "file": "fail-04-close-all-confirm.png",
+    "group": "failure-edge",
+    "clickPath": "Open Advanced panel → click \"Close All\" once (arms it) — a second click actually closes",
+    "clicks": 1,
+    "reachedBy": "Advanced toolbar button. The first click flips it to a primary \"Confirm Close\" (warning icon); blurring or a 2nd click resolves it."
+  },
+  {
+    "state": "Close All confirm button (close-up)",
+    "file": "fail-04b-close-all-confirm-closeup.png",
+    "group": "close-up",
+    "clickPath": "Advanced ▸ Close All (1st click)",
+    "clicks": 1,
+    "reachedBy": "Advanced toolbar button."
+  },
+  {
+    "state": "Empty / no-results — filtered table with zero matches",
+    "file": "edge-05-table-no-results.png",
+    "group": "failure-edge",
+    "clickPath": "Advanced ▸ filter \"Proxy Status\" → verified, then filter \"Browser\" → empty (disjoint sets)",
+    "clicks": 4,
+    "reachedBy": "Two filter dropdowns in the Advanced toolbar. Header shows \"N of M slots\" (brand colour) with a \"clear\" affordance; table body empty."
+  },
+  {
+    "state": "Hover — table row → cell highlight sync (glow)",
+    "file": "hover-06-row-to-cell-glow.png",
+    "group": "hover-focus",
+    "clickPath": "Open Advanced panel → hover a table row",
+    "clicks": 0,
+    "reachedBy": "Hover-only. The hovered row gets a brand background + outline; the matching grid cell simultaneously gets a brand ring + shadow (IPC hover sync)."
+  },
+  {
+    "state": "Malformed proxy lines flagged in the import box (Test results)",
+    "file": "fail-07-import-malformed-test.png",
+    "group": "failure-edge",
+    "clickPath": "Advanced ▸ \"Proxies\" import → paste malformed lines → click \"Test\"",
+    "clicks": 2,
+    "reachedBy": "Behind the Advanced ▸ Proxies import popover. Each line gets ✓/✗ with a reason; malformed lines flag as ✗ in the results panel."
+  },
+  {
+    "state": "Malformed proxy lines flagged inline in the table",
+    "file": "fail-07b-table-invalid-proxies.png",
+    "group": "failure-edge",
+    "clickPath": "Advanced ▸ Proxies import → \"Apply to Table\"",
+    "clicks": 1,
+    "reachedBy": "Invalid proxy inputs turn red with an \"Invalid proxy format\" tooltip; the toolbar shows a ✓/✗ valid/invalid count."
+  },
+  {
+    "state": "Parked tray dock (cells parked by shrinking the grid)",
+    "file": "happy-13-parked-dock.png",
+    "group": "happy-path",
+    "clickPath": "Live grid → shrink the grid (Grid menu/popover or Tabs spinner) so live cells exceed the slots",
+    "clicks": 1,
+    "reachedBy": "Auto-appears as a bottom dock (MessageBar) when cells are parked (sessions preserved/dormant). \"Manage\" opens the drawer."
+  },
+  {
+    "state": "Parked cells management drawer",
+    "file": "happy-14-parked-drawer.png",
+    "group": "happy-path",
+    "clickPath": "Parked dock → click \"Manage\"",
+    "clicks": 1,
+    "reachedBy": "Visible \"Manage\" button on the dock. Drawer lists slot / partition / last URL / session badge with Remount + Destroy per row."
+  },
+  {
+    "state": "Slot table at 5×6 (30 slots, bulk)",
+    "file": "happy-15-slot-table-5x6.png",
+    "group": "happy-path",
+    "clickPath": "Set grid to 5×6 (Grid ▸ \"5×6 Grid (bulk)\" / Ctrl+6) → open Advanced panel → drag the panel taller",
+    "clicks": 2,
+    "reachedBy": "Grid preset + Advanced toggle; the panel height is drag-resizable. Sticky header, sortable / filterable / reorderable columns."
+  },
+  {
+    "state": "Slot table — header + rows (close-up)",
+    "file": "happy-15b-slot-table-closeup.png",
+    "group": "close-up",
+    "clickPath": "Slot table at 5×6",
+    "clicks": 2,
+    "reachedBy": "Advanced panel."
+  },
+  {
+    "state": "Config panel open — light theme",
+    "file": "theme-01-config-panel-light.png",
+    "group": "theme",
+    "clickPath": "Launch app → View ▸ \"Switch to light theme\"",
+    "clicks": 2,
+    "reachedBy": "Menu bar ▸ View ▸ theme toggle (persisted in localStorage; default theme is dark)."
+  },
+  {
+    "state": "Empty grid — light theme",
+    "file": "theme-02-empty-grid-light.png",
+    "group": "theme",
+    "clickPath": "Launch app → View ▸ Switch to light theme → collapse Advanced",
+    "clicks": 3,
+    "reachedBy": "Theme toggle + \"Advanced\" toggle."
+  },
+  {
+    "state": "Live grid — light theme",
+    "file": "theme-03-live-grid-light.png",
+    "group": "theme",
+    "clickPath": "Light theme → set 2×3 → Launch",
+    "clicks": 4,
+    "reachedBy": "Launch button.",
+    "note": "Cell bodies blank (native views not captured) — see manifest header."
+  },
+  {
+    "state": "Settings dialog — light theme",
+    "file": "theme-04-settings-light.png",
+    "group": "theme",
+    "clickPath": "Light theme → Edit ▸ Settings…",
+    "clicks": 4,
+    "reachedBy": "Menu bar ▸ Edit ▸ Settings…"
+  }
+]
