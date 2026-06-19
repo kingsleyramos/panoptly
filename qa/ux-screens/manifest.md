@@ -35,6 +35,7 @@ clicks from a cold start; keyboard shortcuts are noted where they exist.
 | Settings dialog (Privacy & perf tab) | `happy-06-settings-privacy.png` | 3 | Launch app → Edit ▸ Settings… → click "Privacy & perf" tab | Tab inside the Settings dialog. |
 | File menu open | `happy-07-file-menu.png` | 1 | Launch app → click "File" menu | Menu bar ▸ File (New session, Save/Load Session, Workspaces submenu, Export submenu, Quit). |
 | View menu open | `happy-08-view-menu.png` | 1 | Launch app → click "View" menu | Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Throttle, Table columns submenu, theme toggle, Fullscreen). |
+| Grid at 1×1 (single full-window cell) | `happy-16-grid-1x1.png` | 2 | Launch app → set grid 1×1 (Grid ▸ "1×1 Grid" / Ctrl+1) → enter a URL + proxy → Launch | Grid preset (Ctrl+1) or the grid popover spinners. One cell fills the entire grid area with its chrome strip + verified IP badge. |
 | Live 3×4 grid (12 cells, verified proxies) | `happy-09-live-grid-3x4.png` | 3 | Launch app → set grid 3×4 (Grid menu / popover) → enter URL + proxies → Launch | Primary "Launch" button (or per-cell +). Each cell shows its chrome strip + verified IP badge (203.0.113.7 · San Francisco). |
 | Cell chrome — reload / relaunch menu open | `happy-10-cell-reload-menu.png` | 1 | Live grid → right-click the reload button in a cell's chrome (left-click just reloads) | Split control: right-click (or the menu trigger) on the reload button. Holds BOTH reload modes (normal/hard/clear) and relaunch (fresh/reuse session). |
 | Cell chrome — overflow ("More actions") menu open | `happy-11-cell-overflow-menu.png` | 1 | Live grid → click the "More actions" (⋯) button in a cell's chrome (or right-click the chrome strip) | Overflow (⋯) button — also opened by right-clicking the chrome strip. Copy proxy/IP, DevTools, expand/solo, per-cell viewport & zoom, relaunch, close. |
@@ -43,6 +44,7 @@ clicks from a cold start; keyboard shortcuts are noted where they exist.
 | Parked cells management drawer | `happy-14-parked-drawer.png` | 1 | Parked dock → click "Manage" | Visible "Manage" button on the dock. Drawer lists slot / partition / last URL / session badge with Remount + Destroy per row. |
 | Slot table at 5×6 (30 slots, bulk) | `happy-15-slot-table-5x6.png` | 2 | Set grid to 5×6 (Grid ▸ "5×6 Grid (bulk)" / Ctrl+6) → open Advanced panel → drag the panel taller | Grid preset + Advanced toggle; the panel height is drag-resizable. Sticky header, sortable / filterable / reorderable columns. |
 
+- _happy-16-grid-1x1.png_: Cell body blank (native view not captured) — see manifest header.
 - _happy-09-live-grid-3x4.png_: Cell BODIES are blank: native WebContentsView content is not captured by a renderer screenshot. Chrome strips, status dots and IP badges are renderer DOM and render faithfully.
 
 ## Failure / edge states

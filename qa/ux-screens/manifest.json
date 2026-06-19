@@ -106,6 +106,15 @@
     "reachedBy": "Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Throttle, Table columns submenu, theme toggle, Fullscreen)."
   },
   {
+    "state": "Grid at 1×1 (single full-window cell)",
+    "file": "happy-16-grid-1x1.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → set grid 1×1 (Grid ▸ \"1×1 Grid\" / Ctrl+1) → enter a URL + proxy → Launch",
+    "clicks": 2,
+    "reachedBy": "Grid preset (Ctrl+1) or the grid popover spinners. One cell fills the entire grid area with its chrome strip + verified IP badge.",
+    "note": "Cell body blank (native view not captured) — see manifest header."
+  },
+  {
     "state": "Live 3×4 grid (12 cells, verified proxies)",
     "file": "happy-09-live-grid-3x4.png",
     "group": "happy-path",

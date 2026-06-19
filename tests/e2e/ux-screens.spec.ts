@@ -207,11 +207,13 @@ async function setAdvanced(w: Page, open: boolean): Promise<void> {
   await w.waitForTimeout(200)
 }
 
-/** Park the synthetic pointer in a neutral spot so a stray hover tooltip / cell
- *  selection ring from a prior step doesn't leak into a full-window shot. */
+/** Park the synthetic pointer in a neutral spot AND blur the active element so a
+ *  stray hover- or focus-driven tooltip / selection ring from a prior step
+ *  doesn't leak into a full-window shot. */
 const neutralize = async (w: Page): Promise<void> => {
+  await w.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await w.mouse.move(900, 8)
-  await w.waitForTimeout(150)
+  await w.waitForTimeout(200)
 }
 
 async function launchLive(h: Harness, proxy: TaggingProxy, slots: number[], paths: string[]): Promise<void> {
@@ -396,6 +398,25 @@ test('happy-path, failure and hover states (dark)', async () => {
       reachedBy: 'Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Throttle, Table columns submenu, theme toggle, Fullscreen).',
     })
     await win.keyboard.press('Escape')
+
+    // -- grid at 1×1 (single full-window cell) --
+    // Captured before the multi-cell launch: with 0 cells live, shrinking to 1×1
+    // parks nothing, so the single cell is shown clean (no parked-tray dock).
+    await setGrid(win, 1, 1)
+    await win.waitForTimeout(400)
+    await launchLive(h, ok, [0], ['solo'])
+    await expect.poll(() => verifiedCount(win), { timeout: 20000 }).toBeGreaterThanOrEqual(1)
+    await win.waitForTimeout(600)
+    await neutralize(win)
+    await shot(win, {
+      state: 'Grid at 1×1 (single full-window cell)',
+      file: 'happy-16-grid-1x1.png',
+      group: 'happy-path',
+      clickPath: 'Launch app → set grid 1×1 (Grid ▸ "1×1 Grid" / Ctrl+1) → enter a URL + proxy → Launch',
+      clicks: 2,
+      reachedBy: 'Grid preset (Ctrl+1) or the grid popover spinners. One cell fills the entire grid area with its chrome strip + verified IP badge.',
+      note: 'Cell body blank (native view not captured) — see manifest header.',
+    })
 
     // -- live 3×4 grid --
     await setGrid(win, 3, 4)
