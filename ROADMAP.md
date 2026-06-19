@@ -205,6 +205,13 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
 - **Auto-handled:** per-navigation re-injection (preload), per-cell coordinate
   resolution, echo suppression, no DevTools conflict.
 
+## Phase 2.9 — QA + feedback gate _(before Phase 3)_
+
+A full manual test pass over everything shipped in **Phase 0 / 1 / 2 / M**, then a
+feedback round to fix anything that feels off before starting the per-cell debugger
+infra. Plan + checklist: [`QA_PLAN.md`](QA_PLAN.md). Feedback fixes land here; once
+clear, proceed to Phase 3.
+
 ## Phase 3 — Per-cell debugger infra + consumers
 
 - **M20 — Per-cell CDP debugger manager.** _(Infra — build once.)_ Attach/detach
