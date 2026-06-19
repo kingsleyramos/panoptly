@@ -17,6 +17,7 @@ import {
   MenuList,
   MenuItem,
   MenuItemCheckbox,
+  MenuItemRadio,
   MenuDivider,
   Popover,
   PopoverTrigger,
@@ -44,6 +45,7 @@ import {
   CheckmarkCircle20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
+import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { GRID_PRESETS } from '../lib/gridPresets'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
@@ -80,6 +82,8 @@ export interface AppShellProps {
   onResetTableColumns: () => void
   emulationMode: EmulationMode
   onSetEmulationMode: (mode: EmulationMode) => void
+  viewportWidth: number
+  onSetViewportWidth: (width: number) => void
   // Window
   isMaximized: boolean
   // Status + stats
@@ -278,6 +282,68 @@ function MenuBarButton({
   )
 }
 
+/**
+ * Viewport-width picker (M12). Renders cells at a target width and scales the
+ * page to fit — Auto, a few desktop presets, or a custom width. A primary-tinted
+ * trigger shows the active width so a non-default viewport is obvious.
+ */
+function ViewportPicker({
+  viewportWidth,
+  onChange,
+}: {
+  viewportWidth: number
+  onChange: (width: number) => void
+}): JSX.Element {
+  const [custom, setCustom] = React.useState('')
+  const active = viewportWidth > 0
+  const applyCustom = (): void => {
+    const w = clampViewportWidth(Number(custom))
+    if (w > 0) onChange(w)
+    setCustom('')
+  }
+  return (
+    <Menu
+      checkedValues={{ vp: [String(viewportWidth)] }}
+      onCheckedValueChange={(_e, d) => onChange(Number(d.checkedItems[0] ?? 0))}
+    >
+      <MenuTrigger disableButtonEnhancement>
+        <Tooltip
+          content="Viewport — render cells at a target width, scaled to fit (Auto = cell width)"
+          relationship="label"
+        >
+          <Button size="small" appearance={active ? 'primary' : 'subtle'} style={{ minWidth: '52px' }}>
+            {active ? `${viewportWidth}px` : 'Auto'}
+          </Button>
+        </Tooltip>
+      </MenuTrigger>
+      <MenuPopover>
+        <MenuList>
+          <MenuItemRadio name="vp" value="0">Auto — fit cell</MenuItemRadio>
+          {VIEWPORT_PRESETS.map((w) => (
+            <MenuItemRadio key={w} name="vp" value={String(w)}>{w}px desktop</MenuItemRadio>
+          ))}
+          <MenuDivider />
+          <div
+            style={{ display: 'flex', gap: '6px', padding: '4px 10px', alignItems: 'center' }}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <Input
+              size="small"
+              type="number"
+              placeholder="Custom"
+              value={custom}
+              onChange={(_e, d) => setCustom(d.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') applyCustom() }}
+              style={{ width: '92px' }}
+            />
+            <Button size="small" appearance="subtle" disabled={!custom.trim()} onClick={applyCustom}>Set</Button>
+          </div>
+        </MenuList>
+      </MenuPopover>
+    </Menu>
+  )
+}
+
 export function AppShell(props: AppShellProps): JSX.Element {
   const styles = useStyles()
   const {
@@ -303,6 +369,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onResetTableColumns,
     emulationMode,
     onSetEmulationMode,
+    viewportWidth,
+    onSetViewportWidth,
     isMaximized,
     stats,
     statusCounts,
@@ -487,6 +555,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'desktop'} icon={<Desktop20Regular />}
               onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering" />
           </Tooltip>
+          <ViewportPicker viewportWidth={viewportWidth} onChange={onSetViewportWidth} />
           <Tooltip content="Verify all proxies" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>

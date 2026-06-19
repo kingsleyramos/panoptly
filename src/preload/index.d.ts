@@ -10,6 +10,7 @@ import type {
   CellStatsPayload,
   EmulationMode,
   EmulationModeStatePayload,
+  ViewportStatePayload,
   ExportResultsArgs,
   CellsLaunchBatchArgs,
   AppSettings,
@@ -62,6 +63,7 @@ export interface PanoptlyAPI {
     set: (patch: AppSettingsPatch) => Promise<AppSettings>
     setIpEchoUrl: (url: string) => Promise<void>
     setEmulationMode: (mode: EmulationMode) => Promise<void>
+    setViewportWidth: (width: number) => Promise<void>
   }
   session: {
     save: () => Promise<void>
@@ -80,6 +82,7 @@ export interface PanoptlyAPI {
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
+    viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void

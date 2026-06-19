@@ -166,3 +166,7 @@ export interface CellStatsPayload {
 export type EmulationMode = 'off' | 'mobile' | 'desktop'
 export interface SetEmulationModeArgs { mode: EmulationMode }
 export interface EmulationModeStatePayload { mode: EmulationMode }
+
+/** Viewport emulation (M12): render cells at a target width, scaled to fit. */
+export interface SetViewportWidthArgs { width: number } // 0 = auto (off)
+export interface ViewportStatePayload { width: number }

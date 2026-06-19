@@ -96,6 +96,11 @@ export const IPC = {
 
   // Emulation mode state push (main -> renderer)
   EMULATION_MODE_STATE: 'emulation:state',
+
+  // Viewport emulation: target render width, scaled to fit (renderer -> main)
+  SET_VIEWPORT_WIDTH: 'viewport:set',
+  // Viewport state push (main -> renderer): { width } (0 = auto)
+  VIEWPORT_STATE: 'viewport:state',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

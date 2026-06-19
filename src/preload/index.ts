@@ -9,6 +9,7 @@ import type {
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
+  SetViewportWidthArgs, ViewportStatePayload,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
 } from '../shared/types'
@@ -92,6 +93,8 @@ const api = {
       ipcRenderer.invoke(IPC.SET_IP_ECHO_URL, { url } as SetIpEchoUrlArgs),
     setEmulationMode: (mode: EmulationMode): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_EMULATION_MODE, { mode } as SetEmulationModeArgs),
+    setViewportWidth: (width: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_VIEWPORT_WIDTH, { width } as SetViewportWidthArgs),
   },
 
   session: {
@@ -138,6 +141,10 @@ const api = {
     emulationMode: (cb: (d: EmulationModeStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: EmulationModeStatePayload): void => cb(d)
       ipcRenderer.on(IPC.EMULATION_MODE_STATE, l); return () => ipcRenderer.removeListener(IPC.EMULATION_MODE_STATE, l)
+    },
+    viewportState: (cb: (d: ViewportStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: ViewportStatePayload): void => cb(d)
+      ipcRenderer.on(IPC.VIEWPORT_STATE, l); return () => ipcRenderer.removeListener(IPC.VIEWPORT_STATE, l)
     },
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { slotIndex: number | null }): void => cb(d)

@@ -9,6 +9,7 @@ const KEY = {
   panelHeight: 'panoptly.panelHeight',
   grid: 'panoptly.grid',
   recentUrls: 'panoptly.recentUrls',
+  viewportWidth: 'panoptly.viewportWidth',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -92,6 +93,15 @@ export function getTableColumns(): TableColumnPrefs {
 }
 export function setTableColumns(p: TableColumnPrefs): void {
   write('panoptly.tableColumns', p)
+}
+
+/** Global viewport-emulation width (M12). 0 = auto. Persists across restarts. */
+export function getViewportWidth(): number {
+  const v = read<unknown>(KEY.viewportWidth, 0)
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
+}
+export function setViewportWidth(width: number): void {
+  write(KEY.viewportWidth, width)
 }
 
 export function getRecentUrls(): string[] {
