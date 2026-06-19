@@ -20,8 +20,24 @@
  * overrode the live browser state.
  */
 
+import { tokens } from '@fluentui/react-components'
+
 /** Keys used for status coloring: browser-ish states plus the empty-slot case. */
 export type StatusColorKey = 'live' | 'loading' | 'error' | 'idle' | 'empty'
+
+/**
+ * Fluent-token color per browser status, shared by the config table's Browser
+ * column AND the per-cell chrome dot so the two can never show different colors.
+ * `dead` aliases `error` (a failed nav is displayed as "error").
+ */
+export const STATUS_TOKEN: Record<string, string> = {
+  live: tokens.colorStatusSuccessForeground1,
+  loading: tokens.colorStatusWarningForeground1,
+  error: tokens.colorStatusDangerForeground1,
+  dead: tokens.colorStatusDangerForeground1,
+  idle: tokens.colorBrandForeground1,
+  empty: tokens.colorNeutralForeground4,
+}
 
 /** CSS color value for each status shown in the UI. */
 export const STATUS_COLOR: Record<StatusColorKey, string> = {

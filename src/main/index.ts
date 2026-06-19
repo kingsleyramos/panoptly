@@ -431,6 +431,11 @@ function pushGridState(): void {
 // path's existing status wiring.
 function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     const clear = (): void => {
+        // Tear down the in-cell error overlay the moment a load (re)starts or
+        // succeeds, so it can never linger out of sync with the table (which
+        // reads cell.loadError). A flaky proxy that fails-then-recovers must end
+        // up consistent: page shown, no error, status live.
+        removeCellErrorPage(wc);
         if (cell.loadError) {
             cell.loadError = undefined;
             pushGridState();
@@ -490,6 +495,15 @@ function showCellErrorPage(
     wc.executeJavaScript(js, true).catch(() => {
         /* no committed document to inject into — best effort */
     });
+}
+
+/** Remove the in-cell error overlay (if present) — paired with showCellErrorPage. */
+function removeCellErrorPage(wc: WebContents): void {
+    if (wc.isDestroyed()) return;
+    wc.executeJavaScript(
+        `(function(){var e=document.getElementById('__panoptly_error__');if(e)e.remove();})();`,
+        true,
+    ).catch(() => {});
 }
 
 function pushParkedTray(): void {
