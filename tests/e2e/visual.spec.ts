@@ -1,0 +1,176 @@
+/**
+ * Visual-regression BASELINE (Playwright toHaveScreenshot). Captures deterministic
+ * snapshots of Panoptly's key states in both themes at a fixed 1600×1000 viewport,
+ * reusing the capture-state list + offline mock data (IP-echo stub, content server).
+ * This is a BASELINE, not a findings pass — its value is catching unintended visual
+ * changes on later edits.
+ *
+ * Live-cell BODY regions are native WebContentsViews (blank under a renderer
+ * screenshot); they're MASKED in full-page live states so they never cause noise,
+ * and per-cell chrome is captured separately via a clipped chrome-strip shot with a
+ * deterministically-injected "verified" badge.
+ *
+ * Generate / update baselines intentionally:  npm run test:visual:update
+ * Verify against baselines:                    npm run test:visual
+ * (See CLAUDE.md › Visual regression.)
+ */
+import { test, expect } from '@playwright/test'
+import { launchA11y, type Harness, type Theme } from './a11y-helpers'
+
+const THEMES: Theme[] = ['dark', 'light']
+
+// ── drivers ──────────────────────────────────────────────────────────────────
+const setGrid = (h: Harness, r: number, c: number): Promise<void> =>
+  h.win.evaluate(([rr, cc]) => window.panoptly.grid.setSize(rr, cc), [r, c] as const)
+
+async function setAdvanced(h: Harness, open: boolean): Promise<void> {
+  const table = h.win.locator('[aria-label="Proxy slots"]')
+  const isOpen = await table.isVisible().catch(() => false)
+  if (isOpen !== open) {
+    await h.win.getByTestId('toolbar').locator('button:has-text("Advanced")').click().catch(() => {})
+    if (open) await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    else await table.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+  }
+  await h.win.waitForTimeout(150)
+}
+
+// Park the synthetic pointer over the app title (2,2) — non-interactive, so no
+// hover ring / tooltip leaks in. Does NOT blur (blurring an open popover/dialog
+// would stop Escape from closing it), so use this for overlay states.
+async function parkMouse(h: Harness): Promise<void> {
+  await h.win.mouse.move(2, 2)
+  await h.win.waitForTimeout(150)
+}
+
+async function neutralize(h: Harness): Promise<void> {
+  await h.win.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await parkMouse(h)
+}
+
+// The toolbar shows live "CPU x% · RAM yMB" (a 2s push) — non-deterministic. Mark
+// the leaf element and display:none it; React keeps updating its (hidden) text but
+// leaves our data-attr + the style rule intact, so the toolbar layout is stable.
+async function hideStats(h: Harness): Promise<void> {
+  await h.win.evaluate(() => {
+    const el = Array.from(document.querySelectorAll('*')).find(
+      (e) => e.children.length === 0 && /CPU [\d.]+% · RAM \d+MB/.test((e.textContent || '').trim()),
+    )
+    if (el) el.setAttribute('data-novisual', '')
+  })
+  await h.win.addStyleTag({ content: '[data-novisual]{display:none!important}' })
+}
+
+async function launchCells(h: Harness, n: number): Promise<void> {
+  const items = Array.from({ length: n }, (_, i) => ({ slotIndex: i, proxyLine: '', url: `${h.content.url}cell${i}` }))
+  await h.win.evaluate((its) => window.panoptly.launchBatch({ items: its, concurrency: 6, delayMs: 0 }), items)
+  await h.win
+    .waitForFunction(async (want) => (await window.panoptly.getGridState()).cells.filter((c) => c.state === 'live').length >= want, n, { timeout: 30000 })
+    .catch(() => {})
+  await h.win.waitForTimeout(600)
+}
+
+// Inject a deterministic "verified" badge (fixed IP/geo) — the exact IPC the
+// production verifier emits — so the chrome strip reads identically run-to-run.
+const pushVerified = (h: Harness, slot: number): Promise<void> =>
+  h.app.evaluate(({ BrowserWindow }, s) => {
+    BrowserWindow.getAllWindows()[0].webContents.send('cell:proxy-verified', { slotIndex: s, ip: '203.0.113.7', geo: 'San Francisco', dead: false })
+  }, slot)
+
+// ── onboarding (unseeded, both themes) ───────────────────────────────────────
+test('visual: onboarding', async () => {
+  test.setTimeout(120_000)
+  for (const theme of THEMES) {
+    const h = await launchA11y({ seedOnboarding: false, theme })
+    try {
+      await h.win.getByRole('dialog').waitFor({ state: 'visible', timeout: 10000 })
+      await h.win.getByText('Welcome to Panoptly').waitFor({ timeout: 5000 }).catch(() => {})
+      await hideStats(h)
+      await neutralize(h)
+      await expect(h.win).toHaveScreenshot(`onboarding-${theme}.png`)
+    } finally {
+      await h.close()
+    }
+  }
+})
+
+// ── seeded states (per theme) ────────────────────────────────────────────────
+for (const theme of THEMES) {
+  test(`visual: seeded states (${theme})`, async () => {
+    test.setTimeout(240_000)
+    const h = await launchA11y({ seedOnboarding: true, theme })
+    const win = h.win
+    const liveTiles = win.locator('[data-testid="cell-tile"][data-live="true"]')
+    try {
+      await hideStats(h)
+
+      // empty grid (advanced collapsed)
+      await setAdvanced(h, false)
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`empty-grid-${theme}.png`)
+
+      // config / advanced panel open (empty)
+      await setAdvanced(h, true)
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`config-panel-${theme}.png`)
+
+      // Proxies popover (launch bar)
+      await setAdvanced(h, false)
+      await win.getByTestId('toolbar').locator('button:has-text("Proxies")').first().click()
+      await win.locator('.fui-PopoverSurface textarea').first().waitFor({ state: 'visible', timeout: 5000 })
+      await win.waitForTimeout(250)
+      await parkMouse(h)
+      await expect(win).toHaveScreenshot(`proxies-popover-${theme}.png`)
+      await win.keyboard.press('Escape')
+      await win.locator('.fui-PopoverSurface').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+      await win.waitForTimeout(150)
+
+      // Settings dialog (General)
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Edit', exact: true }).click()
+      await win.getByRole('menuitem', { name: /Settings/ }).click()
+      await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
+      await win.waitForTimeout(300)
+      await parkMouse(h)
+      await expect(win).toHaveScreenshot(`settings-dialog-${theme}.png`)
+      await win.keyboard.press('Escape')
+      await win.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+      await win.waitForTimeout(150)
+
+      // Slot table at 5×6 (empty, dense)
+      await setGrid(h, 5, 6)
+      await win.waitForTimeout(300)
+      await setAdvanced(h, true)
+      await win.locator('[aria-label="Proxy slots"]').waitFor({ state: 'visible', timeout: 5000 })
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`table-5x6-${theme}.png`)
+
+      // Live grid 3×4 (cell bodies masked)
+      await setAdvanced(h, false)
+      await setGrid(h, 3, 4)
+      await win.waitForTimeout(300)
+      await launchCells(h, 12)
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`live-grid-${theme}.png`, { mask: [liveTiles] })
+
+      // Cell chrome strip (verified badge), clipped to exclude the native body
+      await pushVerified(h, 0)
+      await win.waitForTimeout(300)
+      await neutralize(h)
+      const bb = await win.locator('[data-testid="cell-tile"][data-slot="0"]').boundingBox()
+      if (bb) {
+        await expect(win).toHaveScreenshot(`cell-chrome-${theme}.png`, {
+          clip: { x: Math.max(0, Math.round(bb.x)), y: Math.max(0, Math.round(bb.y)), width: Math.round(bb.width), height: 46 },
+          // The URL input carries the content server's random port — mask it.
+          mask: [win.locator('[data-testid="cell-tile"][data-slot="0"] input')],
+        })
+      }
+
+      // Parked tray (shrink so live cells park → dock appears; live tiles masked)
+      await setGrid(h, 1, 2)
+      await win.getByText(/parked cell/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {})
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`parked-tray-${theme}.png`, { mask: [liveTiles] })
+    } finally {
+      await h.close()
+    }
+  })
+}

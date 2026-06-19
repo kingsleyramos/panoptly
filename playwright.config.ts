@@ -12,5 +12,11 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   timeout: 60_000,
-  expect: { timeout: 15_000 },
+  expect: {
+    timeout: 15_000,
+    // Visual-regression defaults (visual.spec.ts). Animations are already frozen
+    // by the harness; a small per-pixel ratio absorbs sub-pixel antialiasing
+    // without hiding real UI changes. Baselines are platform-specific (committed).
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled', caret: 'hide', scale: 'css' },
+  },
 })
