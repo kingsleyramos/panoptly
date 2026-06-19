@@ -19,6 +19,7 @@ import type {
   CellsLaunchBatchArgs,
   AppSettings,
   AppSettingsPatch,
+  SessionFile,
 } from '../shared/types'
 
 export interface PanoptlyAPI {
@@ -76,6 +77,8 @@ export interface PanoptlyAPI {
   session: {
     save: () => Promise<void>
     load: () => Promise<void>
+    snapshot: () => Promise<SessionFile>
+    restore: (file: SessionFile) => Promise<boolean>
   }
   parked: {
     remount: (partition: string, targetSlotIndex: number) => Promise<void>

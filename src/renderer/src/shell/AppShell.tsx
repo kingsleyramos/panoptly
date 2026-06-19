@@ -47,6 +47,7 @@ import {
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
+import { WorkspacesMenu } from './WorkspacesMenu'
 import { GRID_PRESETS } from '../lib/gridPresets'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
@@ -487,6 +488,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuDivider />
               <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Session</MenuItem>
               <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Load Session</MenuItem>
+              <WorkspacesMenu />
               <MenuDivider />
               <Menu>
                 <MenuTrigger disableButtonEnhancement>

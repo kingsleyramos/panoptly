@@ -87,16 +87,81 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
 
 ## Phase 2 — Differentiators
 
-- **M17 — Synchronized interaction _(the hero)_.** Broadcast one "leader" cell's
-  scroll/click/focus/typing to the others (`sendInputEvent` / DOM mirroring), with
-  a clear on/off + leader model; off by default. **Advanced layer:** typing sync,
-  **subset/group targeting**, and **mirrored navigation** (type a URL once, all
-  follow). _"Why people switch."_
-- **M18 — Named workspaces (one-click).** Save the whole arrangement (grid,
-  per-cell proxy/URL/overrides, layout) under a name; reopen in one click. The
-  lightweight, in-app sibling of file Save/Load (M2) and full profiles (M29).
+- **M17 — Synchronized interaction _(the hero)_** → **promoted to its own phase,
+  "Mirror / Co-pilot mode" (M17.1–M17.6, below).** The bar isn't "broadcast a
+  click" — it's "**feel like I have a live cursor on every cell**, gliding,
+  scrolling, and clicking in sync, smoothly." That's a real-time streaming +
+  animation subsystem, not a single milestone, so it gets a dedicated phase + a
+  smoothness spike first.
+- **M18 — Named workspaces (one-click). ✅ Shipped.** **File → Workspaces** saves
+  the current arrangement under a name and reopens it in one click (no file
+  dialog). Main `buildSessionFile`/`restoreSessionFile` were extracted from
+  Save/Load and reused via IPC `WORKSPACE_SNAPSHOT`/`WORKSPACE_RESTORE`; the named
+  list persists in localStorage (`lib/workspaces.ts`, unit-tested). Restored cells
+  come back parked, matching Load Session. _Closes core #8._
 - **M19 — Auto-restore on startup.** Reopen the last workspace on launch — build
   right after M18, same machinery.
+
+## Phase M — Mirror / Co-pilot mode _(flagship; "why people switch")_
+
+Make it feel like **one cursor on every cell at once** — gliding, scrolling,
+clicking, and typing in sync, smoothly, including over the per-cell chrome bar.
+This is a real-time **streaming + animation** subsystem, not just event broadcast,
+so it's its own phase with smoothness designed in from milestone one.
+
+**Architecture (decided):** an injected **cell preload agent** captures the
+leader's interactions and reports them by **element** (a stable locator), not by
+pixel; each follower **re-resolves the element in its own layout** and acts there
+— so different cell size / zoom (M14) / viewport (M12) / scroll / content all map
+correctly per-cell. _(Pixel/coordinate replay was rejected: a multi-proxy tool
+shows different content per cell by design, which breaks pixel-identical
+assumptions.)_ Trusted input is delivered via `webContents.sendInputEvent` at the
+follower-resolved point (so it passes `isTrusted` checks **and** lands exactly),
+not synthetic `.click()`. No CDP, so it never fights "Open DevTools".
+
+**Smoothness playbook (anti-jank):** sample the leader cursor at one-per-frame
+(rAF) and coalesce; **interpolate (lerp) on each follower** between samples so the
+ghost cursor glides instead of teleporting; render the cursor on its own GPU layer
+(`translate3d`, `pointer-events:none`); **snap exactly onto the element at the
+click** even if the glide drifts; suspend M15 throttling for followers in this
+mode.
+
+**It's a mode, with rules** (see "Mirror mode requirements" note below): explicit
+enter/exit, one leader (highlighted), followers input-locked + badged, an entry
+helper to "sync all cells to the leader's page," and clear messaging that it
+mirrors **actions, not state** (each cell keeps its own session/proxy/login).
+
+- **Spike (pre-M17.1)** — a throwaway 2–4-cell prototype proving cursor streaming
+  + interpolation feels glassy. De-risks the entire "is it janky?" question before
+  committing the phase.
+- **M17.1 — Mirror-mode shell + cell-bar/nav mirroring.** The mode (toggle,
+  banner, leader highlight, follower input-lock, throttle-pause, "sync to leader's
+  page" helper) and the easy channel: URL / back / forward / reload mirror to all,
+  with a ghost cursor over the chrome strip (our own React — no agent needed).
+- **M17.2 — Cell agent + live cursor streaming.** _The headline._ Add the cell
+  preload agent + the mirror IPC bus; stream the leader cursor and render an
+  interpolated ghost cursor in every cell's web view (element-anchored).
+- **M17.3 — Scroll mirroring** — streamed + interpolated (same pattern as cursor).
+- **M17.4 — Click mirroring** — element-locator → cursor snap → trusted
+  `sendInputEvent` at the follower-resolved point.
+- **M17.5 — Typing mirroring** — focus by locator → trusted keystrokes + a focus
+  indicator. (IME / composition deferred.)
+- **M17.6 — Robustness + perf pass** — graceful degrade on divergent content
+  (skip-if-not-found), iframes/canvas/shadow-DOM, subset/group targeting, and
+  **performance at 20–30 cells** (likely a "full glide up to ~N cells, lighter
+  snap-cursor beyond" cap, since smooth cursors conflict with M15 throttling).
+
+### Mirror mode requirements (UX contract)
+
+- **Hard-locked in the mode:** one leader (capture only on the leader); followers
+  are input-locked (clicking a follower promotes it to leader, never sends stray
+  input); throttling (M15) pauses for followers.
+- **Communicated / assisted (not forced):** cells should be on the same page (offer
+  a one-click "sync all to leader"); very different viewports can change which
+  elements exist (responsive DOM), so some actions degrade gracefully; mirroring
+  replicates **actions, not logins** — each cell stays its own identity.
+- **Auto-handled:** per-navigation re-injection (preload), per-cell coordinate
+  resolution, echo suppression, no DevTools conflict.
 
 ## Phase 3 — Per-cell debugger infra + consumers
 
@@ -171,7 +236,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | 4 | Per-window proxy/location + HTTP/HTTPS/SOCKS5 + auth | ◐ proxy+auth ✅; location global ✅; SOCKS5 → M16; per-cell loc → M14 |
 | 5 | Bulk import (URLs + proxies) | ✅ Have |
 | 6 | Navigate / reload all | ✅ Have |
-| 7 | Synchronized interaction _(hero)_ | ⏳ M17 |
+| 7 | Synchronized interaction _(hero)_ | ⏳ **Phase M** (Mirror / Co-pilot mode, M17.1–M17.6) |
 | 8 | Saved workspaces (named, 1-click) | ◐ file Save/Load ✅; named → M18 |
 | 9 | Per-window viewport (mobile/tablet/desktop) | ◐ global ✅ (M12); per-cell → M14 |
 | 10 | Per-window labels | ◐ proxy nickname ✅; free-form → M14 |
@@ -182,8 +247,8 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 
 | Feature | Status |
 | ------- | ------ |
-| Sync interaction (typing + subset/group targeting) | M17 |
-| Mirrored navigation | ◐ "open in all" ✅; live mirror → M17 |
+| Sync interaction (typing + subset/group targeting) | Phase M (M17.5 / M17.6) |
+| Mirrored navigation | ◐ "open in all" ✅; live mirror → M17.1 |
 | Device emulation (touch + DPR) | ◐ mobile touch ✅; DPR/touch toggle → M14 |
 | Visual diff | ⏸ On hold (behind screenshots) |
 | Console / network error surfacing | M24 |
