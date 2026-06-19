@@ -546,14 +546,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [gridState.rows, gridState.cols, cellMap, appSettings, setGridSize],
     );
 
-    // Launch from the bar: single URL + the optional proxy list.
+    // Launch from the bar: the URL goes into EVERY cell of the current grid by
+    // default (proxies paired by index where given; a single proxy applies to
+    // all). More proxies than cells auto-grows the grid via handleLaunch.
     const quickLaunch = useCallback((): void => {
-        handleLaunch([launchUrl], parseLines(proxyText));
-    }, [handleLaunch, launchUrl, proxyText]);
-
-    // Open the same URL in every cell of the current grid (proxies paired by
-    // index where given; a single proxy applies to all).
-    const quickLaunchAll = useCallback((): void => {
         const count = Math.max(1, gridState.rows * gridState.cols);
         handleLaunch(Array(count).fill(launchUrl), parseLines(proxyText));
     }, [handleLaunch, launchUrl, proxyText, gridState.rows, gridState.cols]);
@@ -776,7 +772,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onProxyTextChange={setProxyText}
                     onLaunchUrlChange={setLaunchUrl}
                     quickLaunch={quickLaunch}
-                    quickLaunchAll={quickLaunchAll}
                     onOpenUrlList={() => void openUrlList()}
                     panelOpen={panelOpen}
                     togglePanel={togglePanel}

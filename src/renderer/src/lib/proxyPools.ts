@@ -31,7 +31,13 @@ export function parseProxyFileText(text: string): string[] {
   return text
     .split(/\r\n|\r|\n/)
     .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#') && !l.startsWith('//'))
+    .filter(
+      (l) =>
+        l.length > 0 &&
+        !l.startsWith('#') &&
+        !l.startsWith('//') &&
+        l.toLowerCase() !== 'proxy', // skip the .csv header we export
+    )
 }
 
 /** Drop duplicate lines, preserving first-seen order. */

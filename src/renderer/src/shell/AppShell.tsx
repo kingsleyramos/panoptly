@@ -71,7 +71,6 @@ export interface AppShellProps {
   onProxyTextChange: (v: string) => void
   onLaunchUrlChange: (v: string) => void
   quickLaunch: () => void
-  quickLaunchAll: () => void
   onOpenUrlList: () => void
   // Config panel (the "Advanced" per-cell table)
   panelOpen: boolean
@@ -419,7 +418,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onProxyTextChange,
     onLaunchUrlChange,
     quickLaunch,
-    quickLaunchAll,
     onOpenUrlList,
     panelOpen,
     togglePanel,
@@ -763,7 +761,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Launch (primary) + overflow for "open a list of URLs" */}
         <div className={styles.launchGroup}>
-          <Tooltip content="Launch / navigate cells from the URL (and any proxies)" relationship="label">
+          <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
             <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch}>
               Launch
             </Button>
@@ -776,9 +774,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
             </MenuTrigger>
             <MenuPopover>
               <MenuList>
-                <MenuItem onClick={quickLaunchAll}>
-                  Open URL in all {tabs} cells
-                </MenuItem>
                 <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
               </MenuList>
             </MenuPopover>

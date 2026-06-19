@@ -624,6 +624,13 @@ function syncCellEmulation(
 // defers device metrics until the first frame commits.
 function wireEmulation(wc: WebContents, slotIndex: number): void {
     wc.setUserAgent(emulationUserAgent(emulationMode));
+    // Keep popups inside the cell: a target=_blank / window.open (e.g. a search
+    // result) navigates this same cell instead of spawning a stray native
+    // window. Everything stays proxied and inside the grid.
+    wc.setWindowOpenHandler(({url}) => {
+        if (url && /^https?:\/\//i.test(url)) wc.loadURL(url).catch(() => {});
+        return {action: 'deny'};
+    });
     wc.on('dom-ready', () => {
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
