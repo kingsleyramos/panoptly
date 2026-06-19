@@ -224,6 +224,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
   return (
     <div
       style={style}
+      data-testid="cell-tile"
+      data-slot={index}
+      data-live={isLive ? 'true' : 'false'}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
       className={mergeClasses(

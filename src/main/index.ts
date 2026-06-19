@@ -2230,6 +2230,12 @@ ipcMain.handle(
 );
 
 app.whenReady().then(() => {
+    // Test-only isolation hook: a no-op in any normal launch (only the E2E
+    // harness sets PANOPTLY_USER_DATA). Redirects the per-user data dir so E2E
+    // runs never read/write a developer's real settings, sessions, or cookies.
+    // Set before loadSettings() since the settings path derives from userData.
+    const testUserData = process.env['PANOPTLY_USER_DATA'];
+    if (testUserData) app.setPath('userData', testUserData);
     loadSettings(); // hydrate persisted settings before the first window/launch
     createWindow();
     app.on('activate', () => {
