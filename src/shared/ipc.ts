@@ -92,6 +92,15 @@ export const IPC = {
   WORKSPACE_RESTORE: 'workspace:restore',
   // Export the current workspace to a shareable file with a content preset (A)
   WORKSPACE_EXPORT: 'workspace:export',
+  // Named-workspace store (A): userData/workspaces.json, main-owned
+  WORKSPACE_LIST: 'workspace:list',
+  WORKSPACE_SAVE: 'workspace:save',
+  WORKSPACE_DELETE: 'workspace:delete',
+  // Proxy-pool store (A): userData/proxy-pools.json, main-owned + keychain-redacted
+  POOL_LIST: 'pool:list',
+  POOL_SAVE: 'pool:save',
+  POOL_RENAME: 'pool:rename',
+  POOL_DELETE: 'pool:delete',
   // Auto-restore (M19): renderer pulls the auto-saved last session on startup
   SESSION_GET_LAST: 'session:get-last',
 

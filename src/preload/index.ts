@@ -17,8 +17,12 @@ import type {
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
+  WorkspaceSaveArgs, WorkspaceDeleteArgs,
+  PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
 } from '../shared/types'
 import type { ExportPreset } from '../shared/workspaceExport'
+import type { Workspace } from '../shared/workspaces'
+import type { ProxyPool } from '../shared/proxyPools'
 
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
@@ -135,6 +139,26 @@ const api = {
       ipcRenderer.invoke(IPC.WORKSPACE_EXPORT, { preset } as WorkspaceExportArgs),
     // Auto-restore (M19): the last auto-saved session, or null
     getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
+  },
+
+  // Named-workspace store (A): main-owned userData/workspaces.json
+  workspace: {
+    list: (): Promise<Workspace[]> => ipcRenderer.invoke(IPC.WORKSPACE_LIST),
+    save: (name: string, data: SessionFile): Promise<Workspace[]> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_SAVE, { name, data } as WorkspaceSaveArgs),
+    delete: (id: string): Promise<Workspace[]> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_DELETE, { id } as WorkspaceDeleteArgs),
+  },
+
+  // Proxy-pool store (A): main-owned userData/proxy-pools.json (keychain-redacted)
+  proxyPool: {
+    list: (): Promise<ProxyPool[]> => ipcRenderer.invoke(IPC.POOL_LIST),
+    save: (name: string, proxies: string[]): Promise<ProxyPool[]> =>
+      ipcRenderer.invoke(IPC.POOL_SAVE, { name, proxies } as PoolSaveArgs),
+    rename: (id: string, name: string): Promise<ProxyPool[]> =>
+      ipcRenderer.invoke(IPC.POOL_RENAME, { id, name } as PoolRenameArgs),
+    delete: (id: string): Promise<ProxyPool[]> =>
+      ipcRenderer.invoke(IPC.POOL_DELETE, { id } as PoolDeleteArgs),
   },
 
   parked: {

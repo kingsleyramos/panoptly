@@ -22,6 +22,10 @@ import {buildRendererCSP} from '../shared/csp';
 import {redactProxy} from '../shared/proxyCreds';
 import {resolveProxyCreds} from './credStore';
 import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
+import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
+import type {Workspace} from '../shared/workspaces';
+import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore';
+import type {ProxyPool} from '../shared/proxyPools';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -76,6 +80,11 @@ import type {
     SetThrottleArgs,
     ThrottleStatePayload,
     WorkspaceExportArgs,
+    WorkspaceSaveArgs,
+    WorkspaceDeleteArgs,
+    PoolSaveArgs,
+    PoolRenameArgs,
+    PoolDeleteArgs,
     MirrorStatePayload,
     MirrorAgentState,
     MirrorSetModeArgs,
@@ -2128,6 +2137,21 @@ ipcMain.handle(
     IPC.WORKSPACE_EXPORT,
     async (_e, a: WorkspaceExportArgs): Promise<void> => exportWorkspace(a.preset),
 );
+// A: main-owned named-workspace store (userData/workspaces.json).
+ipcMain.handle(IPC.WORKSPACE_LIST, (): Workspace[] => listWorkspaces());
+ipcMain.handle(
+    IPC.WORKSPACE_SAVE,
+    (_e, a: WorkspaceSaveArgs): Workspace[] => saveWorkspace(a.name, a.data),
+);
+ipcMain.handle(
+    IPC.WORKSPACE_DELETE,
+    (_e, a: WorkspaceDeleteArgs): Workspace[] => removeWorkspace(a.id),
+);
+// A: main-owned proxy-pool store (userData/proxy-pools.json, keychain-redacted).
+ipcMain.handle(IPC.POOL_LIST, (): ProxyPool[] => listPools());
+ipcMain.handle(IPC.POOL_SAVE, (_e, a: PoolSaveArgs): ProxyPool[] => savePool(a.name, a.proxies));
+ipcMain.handle(IPC.POOL_RENAME, (_e, a: PoolRenameArgs): ProxyPool[] => renamePoolById(a.id, a.name));
+ipcMain.handle(IPC.POOL_DELETE, (_e, a: PoolDeleteArgs): ProxyPool[] => removePool(a.id));
 // M19: the renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 

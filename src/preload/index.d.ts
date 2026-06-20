@@ -89,6 +89,17 @@ export interface PanoptlyAPI {
     exportWorkspace: (preset: import('../shared/workspaceExport').ExportPreset) => Promise<void>
     getLast: () => Promise<SessionFile | null>
   }
+  workspace: {
+    list: () => Promise<import('../shared/workspaces').Workspace[]>
+    save: (name: string, data: SessionFile) => Promise<import('../shared/workspaces').Workspace[]>
+    delete: (id: string) => Promise<import('../shared/workspaces').Workspace[]>
+  }
+  proxyPool: {
+    list: () => Promise<import('../shared/proxyPools').ProxyPool[]>
+    save: (name: string, proxies: string[]) => Promise<import('../shared/proxyPools').ProxyPool[]>
+    rename: (id: string, name: string) => Promise<import('../shared/proxyPools').ProxyPool[]>
+    delete: (id: string) => Promise<import('../shared/proxyPools').ProxyPool[]>
+  }
   parked: {
     remount: (partition: string, targetSlotIndex: number) => Promise<void>
     destroy: (partition: string) => Promise<void>

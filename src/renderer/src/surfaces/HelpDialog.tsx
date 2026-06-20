@@ -269,9 +269,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   list as a named pool and reload it later, or{' '}
                   <B>Import file…</B> / <B>Export file</B> a <C>.txt</C>/
                   <C>.csv</C> of proxies (<C>#</C> and <C>//</C> lines are
-                  comments). Pools are de-duplicated and persist between sessions.
-                  <B>Test</B> probes each proxy before launch (exit-IP · latency,
-                  or a failure reason).
+                  comments). Pools are de-duplicated and persist between sessions;
+                  a saved pool keeps the <B>endpoint</B> only — the password is
+                  kept in your OS keychain and re-attached on launch. <B>Test</B>
+                  probes each proxy before launch (exit-IP · latency, or a
+                  failure reason).
                 </li>
                 <li>
                   <B>Launch / Navigate All</B> — applies every row&apos;s proxy +
