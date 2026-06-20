@@ -521,11 +521,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Auto-restore (M19): pull the auto-saved last session (main returns null when
-    // the setting is off) and relaunch its cells LIVE into the grid — so an
-    // accidental close brings the working grid (proxies + URLs) back, not a parked
-    // tray. Renderer-driven via the normal launch path so it reliably hits the UI.
-    // Guarded by sessionStorage so a dev HMR reload doesn't relaunch everything.
+    // Auto-restore (M19 / #13): pull the auto-saved last session (main returns
+    // null when the setting is off) and bring its cells back **parked / dormant**
+    // — nothing auto-navigates or spends proxy bandwidth on startup. This matches
+    // manual Load Session and the documented promise; the user remounts the cells
+    // they want from the parked tray. Routed through restoreSessionFile in main
+    // (session.restore), which sets the grid + parks every cell.
+    // Guarded by sessionStorage so a dev HMR reload doesn't re-restore.
     useEffect(() => {
         if (sessionStorage.getItem('panoptly.autorestored')) return;
         sessionStorage.setItem('panoptly.autorestored', '1');
@@ -540,16 +542,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 file.layout.columnWeights,
                 file.layout.rowWeights,
             );
-            void window.panoptly.launchBatch({
-                items: cells.map((c) => ({
-                    slotIndex: c.slotIndex,
-                    proxyLine: c.proxy?.raw ?? '',
-                    url: c.url ?? 'about:blank',
-                    reuseSession: true,
-                })),
-                concurrency: appSettings.launchConcurrency,
-                delayMs: appSettings.launchDelayMs,
-            });
+            await window.panoptly.session.restore(file);
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
