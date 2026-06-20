@@ -30,7 +30,7 @@ export interface AppSettings {
 
 export type AppSettingsPatch = Partial<AppSettings>
 
-export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error'
+export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
 export type CellState = 'empty' | 'live' | 'parked'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
 

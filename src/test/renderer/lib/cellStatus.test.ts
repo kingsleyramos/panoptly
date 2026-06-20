@@ -14,7 +14,7 @@ describe('cellStatus palette', () => {
   })
 
   it('STATUS_TOKEN covers every browser status used by the dot and table', () => {
-    for (const key of ['live', 'loading', 'error', 'dead', 'idle', 'empty']) {
+    for (const key of ['live', 'loading', 'error', 'dead', 'crashed', 'idle', 'empty']) {
       expect(STATUS_TOKEN[key]).toBeTruthy()
     }
   })
@@ -27,8 +27,9 @@ describe('STATUS_ICON (#16 — distinct shape per status, not color-only)', () =
     expect(STATUS_ICON.error).not.toBe(STATUS_ICON.idle)
   })
 
-  it('aliases dead to the error glyph', () => {
+  it('aliases dead + crashed to the error glyph', () => {
     expect(STATUS_ICON.dead).toBe(STATUS_ICON.error)
+    expect(STATUS_ICON.crashed).toBe(STATUS_ICON.error)
   })
 })
 

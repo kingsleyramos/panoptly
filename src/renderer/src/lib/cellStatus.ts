@@ -39,6 +39,7 @@ export const STATUS_TOKEN: Record<string, string> = {
   loading: tokens.colorStatusWarningForeground1,
   error: tokens.colorStatusDangerForeground1,
   dead: tokens.colorStatusDangerForeground1,
+  crashed: tokens.colorStatusDangerForeground1,
   idle: tokens.colorBrandForeground1,
   empty: tokens.colorNeutralForeground4,
 }
@@ -53,6 +54,7 @@ export const STATUS_ICON: Record<string, FluentIcon> = {
   loading: Circle12Filled,
   error: DismissCircle12Filled,
   dead: DismissCircle12Filled,
+  crashed: DismissCircle12Filled,
   idle: Circle12Regular,
   empty: Circle12Regular,
 }

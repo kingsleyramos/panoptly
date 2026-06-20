@@ -244,6 +244,23 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         </span>
       </Tooltip>
 
+      {/* #5 — a crashed renderer can't reload; offer an inline Relaunch (fresh wc) */}
+      {browserStatus === 'crashed' && (
+        <Tooltip content="This cell crashed — relaunch it" relationship="label">
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<ArrowClockwise16Regular />}
+            aria-label="Relaunch crashed cell"
+            onClick={() =>
+              window.panoptly.cell.launch(slotIndex, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
+            }
+          >
+            Relaunch
+          </Button>
+        </Tooltip>
+      )}
+
       {/* URL bar */}
       <Input
         className={styles.urlInput}

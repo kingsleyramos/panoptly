@@ -141,6 +141,16 @@ describe('CellChrome', () => {
     })
   })
 
+  // #5 — a crashed renderer reports a 'crashed' status and offers inline Relaunch.
+  describe('crashed cell', () => {
+    it('offers an inline Relaunch (fresh session) when the renderer crashed', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} browserStatus="crashed" hasProxy proxyRaw="1.2.3.4:8080" />)
+      const relaunch = screen.getByRole('button', { name: /relaunch crashed cell/i })
+      fireEvent.click(relaunch)
+      expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '1.2.3.4:8080', 'https://example.com', false)
+    })
+  })
+
   describe('mute button', () => {
     it('calls setMuted(true) when unmuted and button clicked', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} muted={false} />)
