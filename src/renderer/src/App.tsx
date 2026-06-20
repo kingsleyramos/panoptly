@@ -50,6 +50,8 @@ import {countProxyDead} from './lib/cellStatus';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import {StarterDialog} from './surfaces/StarterDialog';
+import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
+import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
 import {AppShell} from './shell/AppShell';
@@ -223,6 +225,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
+    const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
@@ -469,6 +472,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     new Map(d.stats.map((s) => [s.slotIndex, {ramMb: s.ramMb, cpuPercent: s.cpuPercent}])),
                 ),
             ),
+        [],
+    );
+    // A — after any restore (Open Workspace / Ctrl+O / reopen named / auto-restore),
+    // main reports proxies whose password isn't on this machine (a shared file);
+    // prompt to re-enter them.
+    useEffect(
+        () => window.panoptly.on.proxyMissingCreds((needs) => setCredNeeds(needs)),
         [],
     );
 
@@ -1067,6 +1077,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* ── User guide ───────────────────────────────────────────── */}
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
+
+                {/* ── Re-enter proxy passwords after a shared-workspace open (A) ── */}
+                <MissingCredsDialog needs={credNeeds} onClose={() => setCredNeeds([])} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
                 <OpenUrlListDialog

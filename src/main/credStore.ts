@@ -60,6 +60,12 @@ export function lookupCred(proxy: ProxyConfig): string | undefined {
   return load()[credKey(proxy.host, proxy.port, proxy.username)]
 }
 
+/** Store a password the user re-entered for a known endpoint (A — shared import). */
+export function setProxyCred(host: string, port: number, username: string, password: string): void {
+  if (!username || !password) return
+  rememberCred({ host, port, username, password, valid: true, raw: '' })
+}
+
 /**
  * Make `proxy` carry its secret for the in-memory runtime (login handler), and
  * keep the keychain in sync — without ever putting the secret on disk/IPC:

@@ -19,6 +19,7 @@ import type {
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
   PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
+  ProxyCredNeed, ProxySetCredArgs,
 } from '../shared/types'
 import type { ExportPreset } from '../shared/workspaceExport'
 import type { Workspace } from '../shared/workspaces'
@@ -161,6 +162,13 @@ const api = {
       ipcRenderer.invoke(IPC.POOL_DELETE, { id } as PoolDeleteArgs),
   },
 
+  // Import-with-missing-creds (A): re-enter passwords after a shared-workspace open
+  proxy: {
+    missingCreds: (): Promise<ProxyCredNeed[]> => ipcRenderer.invoke(IPC.PROXY_MISSING_CREDS),
+    setCred: (host: string, port: number, username: string, password: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.PROXY_SET_CRED, { host, port, username, password } as ProxySetCredArgs),
+  },
+
   parked: {
     remount: (partition: string, targetSlotIndex: number): Promise<void> =>
       ipcRenderer.invoke(IPC.PARKED_REMOUNT, { partition, targetSlotIndex } as ParkedRemountArgs),
@@ -196,6 +204,10 @@ const api = {
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: CellStatsPayload): void => cb(d)
       ipcRenderer.on(IPC.CELL_STATS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.CELL_STATS_UPDATE, l)
+    },
+    proxyMissingCreds: (cb: (d: ProxyCredNeed[]) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: ProxyCredNeed[]): void => cb(d)
+      ipcRenderer.on(IPC.PROXY_MISSING_CREDS_PUSH, l); return () => ipcRenderer.removeListener(IPC.PROXY_MISSING_CREDS_PUSH, l)
     },
     emulationMode: (cb: (d: EmulationModeStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: EmulationModeStatePayload): void => cb(d)

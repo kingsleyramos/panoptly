@@ -845,6 +845,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     appearance='filled-darker'
                                                     value={label}
                                                     placeholder='Nickname…'
+                                                    aria-label={`Cell ${i + 1} proxy label`}
                                                     className={styles.cellInput}
                                                     title='Optional label for this proxy — shown in the cell grid'
                                                     onChange={(_e, d) =>
@@ -884,6 +885,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     appearance='filled-darker'
                                                     value={rawProxy}
                                                     placeholder='host:port…'
+                                                    aria-label={`Cell ${i + 1} proxy`}
                                                     className={mergeClasses(
                                                         styles.mono,
                                                         styles.cellInput,
@@ -984,6 +986,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             size='small'
                                             appearance='filled-darker'
                                             className={styles.cellInput}
+                                            aria-label={`Cell ${i + 1} URL`}
                                             value={
                                                 urlEditing.has(i)
                                                     ? urlEditing.get(i)!

@@ -57,6 +57,7 @@ import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { WorkspacesMenu } from './WorkspacesMenu'
 import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
 import { EXPORT_PRESETS } from '../../../shared/workspaceExport'
+import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
@@ -772,6 +773,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           className={styles.urlInput}
           size="small"
           placeholder="URL — e.g. example.com"
+          aria-label="Launch URL (broadcast to every cell)"
           value={launchUrl}
           onChange={(_e, d) => onLaunchUrlChange(d.value)}
           onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
@@ -824,10 +826,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </PopoverSurface>
         </Popover>
 
-        {/* Proxies — optional, one per line */}
+        {/* Quick proxies — optional, one per line. #5/#18 — the same pool
+            Save/Load/Import/Export/Test controls as the Advanced table now live
+            here too, so the quick path can save + pre-test a vetted set without
+            opening Advanced. */}
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
-            <Tooltip content="Add proxies (optional)" relationship="label">
+            <Tooltip content="Quick proxies — paste, save/load a pool, or test (optional)" relationship="label">
               <Button size="small" appearance="subtle" icon={<PlugConnected20Regular />}>
                 {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
               </Button>
@@ -835,9 +840,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </PopoverTrigger>
           <PopoverSurface>
             <div className={styles.proxyPop}>
+              <Text className={styles.label}>Quick proxies</Text>
               <Textarea
                 className={styles.proxyTextarea}
                 value={proxyText}
+                aria-label="Quick proxy list (one per line)"
                 placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
                 onChange={(_e, d) => onProxyTextChange(d.value)}
                 textarea={{ rows: 5, style: { fontFamily: tokens.fontFamilyMonospace } }}
@@ -846,6 +853,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <Text size={200} className={styles.popHint}>
                 Optional. Paired to cells in order — a single proxy applies to all.
               </Text>
+              <ProxyPoolBar text={proxyText} onText={onProxyTextChange} />
             </div>
           </PopoverSurface>
         </Popover>

@@ -191,6 +191,33 @@ describe('CellChrome', () => {
     })
   })
 
+  // #16 — the mirror leader/lead indicator renders INSIDE the chrome strip (a
+  // flex child), not a floating overlay, so it can't sit on top of the nav
+  // buttons. It's the FIRST control, before Back.
+  describe('mirror indicator in the chrome flow (#16)', () => {
+    it('shows a "Lead" button (follower) as the first chrome control and promotes on click', () => {
+      const onMakeLeader = vi.fn()
+      render(<CellChrome slotIndex={3} navState={defaultNav} mirroring isLeader={false} onMakeLeader={onMakeLeader} />)
+      const lead = screen.getByRole('button', { name: /make cell 4 the mirror leader/i })
+      // it precedes the Back button in the DOM (so it's leftmost in the flex row)
+      const buttons = Array.from(document.querySelectorAll('button'))
+      expect(buttons.indexOf(lead)).toBe(0)
+      fireEvent.click(lead)
+      expect(onMakeLeader).toHaveBeenCalled()
+    })
+
+    it('shows a "LEADER" label (non-overlay) when this cell is the leader', () => {
+      render(<CellChrome slotIndex={0} navState={defaultNav} mirroring isLeader />)
+      expect(screen.getByText('LEADER')).toBeTruthy()
+    })
+
+    it('renders no mirror indicator when not mirroring', () => {
+      render(<CellChrome slotIndex={0} navState={defaultNav} mirroring={false} />)
+      expect(screen.queryByText('LEADER')).toBeNull()
+      expect(screen.queryByRole('button', { name: /mirror leader/i })).toBeNull()
+    })
+  })
+
   describe('mute button', () => {
     it('calls setMuted(true) when unmuted and button clicked', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} muted={false} />)

@@ -84,6 +84,10 @@ export interface PoolSaveArgs { name: string; proxies: string[] }
 export interface PoolRenameArgs { id: string; name: string }
 export interface PoolDeleteArgs { id: string }
 
+/** A proxy whose password isn't in the keychain (e.g. a shared workspace). */
+export interface ProxyCredNeed { host: string; port: number; username: string }
+export interface ProxySetCredArgs { host: string; port: number; username: string; password: string }
+
 // ── IPC payload types ──────────────────────────────────────────────────────
 
 export interface CellLaunchArgs { slotIndex: number; proxyLine: string; url: string; reuseSession?: boolean }

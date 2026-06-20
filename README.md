@@ -76,7 +76,7 @@ Malformed lines are flagged per-row and skipped — they never fail the whole ba
 
 ## Saved proxy pools
 
-Open the **Proxies ▾** popover in the Config panel to manage reusable, named sets of proxies:
+Open the **Proxies ▾** popover — in the **launch bar** (quick path) or the **Config panel** (Advanced); both now carry the same pool controls — to manage reusable, named sets of proxies:
 
 | Control | Action |
 |---------|--------|
