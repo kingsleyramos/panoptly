@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-components'
-import { Add24Regular, Rocket20Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
+import { Add24Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
@@ -295,7 +295,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
               <Add24Regular />
             </div>
             <span className={styles.launchRow}>
-              <Rocket20Regular />
               <Text size={200}>Launch</Text>
             </span>
           </button>
