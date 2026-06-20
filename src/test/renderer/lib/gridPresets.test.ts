@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { GRID_PRESETS } from '../../../renderer/src/lib/gridPresets'
+import { GRID_PRESETS, gridShortcut } from '../../../renderer/src/lib/gridPresets'
 
 describe('GRID_PRESETS', () => {
   it('is non-empty', () => {
@@ -42,6 +42,20 @@ describe('GRID_PRESETS', () => {
     const def = GRID_PRESETS.find(p => p.tag === 'default')!
     expect(def.rows).toBe(2)
     expect(def.cols).toBe(3)
+  })
+
+  // #25 — surface the Grid-menu accelerators (Ctrl+1/2/3/6) on the popover
+  // presets. The mapping must match the main-process menu accelerators.
+  it('maps the accelerated grid sizes to their Ctrl+N shortcut', () => {
+    expect(gridShortcut(1, 1)).toBe('Ctrl+1')
+    expect(gridShortcut(2, 3)).toBe('Ctrl+2')
+    expect(gridShortcut(3, 4)).toBe('Ctrl+3')
+    expect(gridShortcut(5, 6)).toBe('Ctrl+6')
+  })
+
+  it('returns undefined for grid sizes without an accelerator', () => {
+    expect(gridShortcut(1, 2)).toBeUndefined()
+    expect(gridShortcut(4, 5)).toBeUndefined()
   })
 
   it('all rows and cols are positive integers', () => {

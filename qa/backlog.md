@@ -53,7 +53,7 @@ isolation, outbound/privacy, and Electron runtime-isolation passes were **clean*
 | 8 | **Dark-theme danger text fails WCAG AA** — `colorStatusDangerForeground1` `#dc626d` on row `#292929` = **4.16:1** (< 4.5). Hits red table statuses + invalid-proxy text; success/warning pass. | ui 4/5 (C1/C2/C3/C4) | Color / contrast | Major | S | H | Higher-contrast danger fg on dark (e.g. tint40 ≈5.2:1) or render danger as a filled tinted badge. **See Flag A (axe disagreement).** |
 | 9 | **Failed Save fails silently** — `saveSession()` awaits `writeFile` with no try/catch / `showErrorBox`; on disk-full/read-only the invoke rejects and the user sees nothing. In-memory grid not mutated (no data loss). | resilience (med) | Resilience / data-trust | Major | S | H | Wrap the write in try/catch + surface an error dialog. |
 | 10 | **Per-cell status DOT is a bare `<div aria-label>` with no role** — `aria-prohibited-attr` serious, 54 occ (status dots multiply across the table). | a11y (serious) | A11y | Major | S | H | Give the dot `role="img"` (or visually-hidden text). Same element as #16 — fix once with shape+text. |
-| 11 | **Focusable Fluent `<i>` icons inside an `aria-hidden` container** — `aria-hidden-focus` serious, 8 occ (config panel / dense table). | a11y (serious) | A11y | Major | S | H | `tabindex="-1"` or remove the icons from the DOM. |
+| 11 | **Focusable Fluent `<i>` icons inside an `aria-hidden` container** — `aria-hidden-focus` serious, 8 occ (config panel / dense table). | a11y (serious) | A11y | Major | S | H | **ROOT CAUSE (located): these are Tabster focus-management dummy inputs** (`<i tabindex="0" role="none" aria-hidden="true">`) injected by Fluent v9's focus zones in menus/popovers/dialogs — NOT our icons. Confirmed on the latest Fluent (`@fluentui/react-components@9.74.1` / `tabster@8.8.0`). They are `aria-hidden` (never announced) and Tabster intercepts focus on them (never reachable by Tab), so practical a11y impact is nil. The backlog's `tabindex="-1"` "fix" would **break keyboard focus trapping** — do NOT apply. **Deferred** as a known third-party (Tabster) axe false-positive; real fix belongs to a future Fluent/Tabster release. The genuinely-fixable a11y findings from the same run (`label` on grid spinbuttons; `aria-prohibited-attr` on status indicators) were fixed in `fix/a11y-hidden-focus`. |
 | 12 | **Slot numbering inconsistent** — table `#`/import are 0-based ("slot 0") but cell aria-names + mirror tooltip are 1-based ("cell 1"); cross-referencing maps to the wrong cell. | ux #11 (1/5) | Consistency / SR | Major | S | M | Pick one convention end-to-end (table, import, aria-names, mirror tooltip). Lone but code-certain. |
 | 13 | **Auto-restore relaunches cells LIVE, but docs/help promise "parked/dormant — nothing auto-loads or burns proxy bandwidth."** Copy disclaims the exact harm that occurs. | coverage-map 2.2.2; ux #12 (1/5) | Behavior / docs | Major | S (copy) / M (code) | H | Product decision on live-vs-parked; at minimum fix the InfoLabel copy. **See Flag C — do NOT "fix" the `test.fail()`.** |
 | 14 | **Status conflates browser-load with proxy-health** — green "live" dot persists on a red dead-proxy cell; top counts read "12 ok" while rows are failed/format-valid. | ux #3 (3/5); ui (C2/C4) | Status system | Major | M | H | Mute/neutralize the browser dot when `isDead`; keep browser-live vs proxy-verified separate; rename counts; add a proxy-health summary. |
@@ -137,5 +137,22 @@ isolation, outbound/privacy, and Electron runtime-isolation passes were **clean*
   failure chrome, open pickers, scaled-width shots, hover/focus/active close-ups) are **QA-process gaps**,
   not app defects — capture them before the next visual pass. Not ranked here.
 - **Blank live-cell page bodies**: a `WebContentsView` screenshot limitation, excluded by every pass.
-</content>
-</invoke>
+
+## Fix coverage (final verification)
+
+Every numbered finding (1–54) is addressed or consciously deferred — no silent drops.
+
+| Disposition | Items |
+|-------------|-------|
+| **Fixed — cluster B** `fix/cell-health` | #6, #15, #14, #16, #5, #21 |
+| **Fixed — cluster C** `fix/ia-consistency` | #12, #7, #41 |
+| **Fixed — cluster D** `fix/onboarding-discoverability` · `fix/a11y-keyboard` · `feat/bulk-throttle` | #24, #27, #25, #31, #17, #19, #28, #30, #40, #45, #23 |
+| **Fixed — cluster E** `fix/visual-polish-2` | #32, #35, #42, #43, #39, #48, #51, #53 |
+| **Fixed — cluster F** `fix/contrast-8` · `fix/a11y-hidden-focus` · `fix/csp` | #8, #44; plus the a11y-findings `label` (grid spin controls) + `aria-prohibited-attr` (status indicators role="img") |
+| **Fixed earlier (already on `main`)** | #2, #9, #4, #33, #37, #38 |
+| **Fixed — sibling PR `fix/a11y`** | #1, #10 |
+| **Fixed — sibling PR `fix/ux-polish-pass`** | #26, #29, #34, #36, #47, #49, #50, #52, #54 |
+| **Persistence redesign A (signed off — phased build)** | #3, #20 (creds at rest / over IPC), #22, #18 (unify + share) |
+| **Deferred — needs product decision** | #13 (auto-restore live-vs-parked; the `test.fail` is left intact by design) |
+| **Deferred — manual QA only** | #46 (narrow/scaled-width reflow; no observed break) |
+| **Deferred — third-party false-positive** | #11 (axe `aria-hidden-focus` = Tabster focus sentinels; `tabindex=-1` would break focus trapping — see the #11 row) |

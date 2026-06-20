@@ -45,7 +45,8 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {buildLaunchPlan, gridForCount, parseLines} from './lib/launchPlan';
+import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy} from './lib/launchPlan';
+import {countProxyDead} from './lib/cellStatus';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import {StarterDialog} from './surfaces/StarterDialog';
@@ -243,6 +244,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // where hovering a sibling trigger switches to it. A ref (not state) so it
     // survives the brief gap while one menu closes and the next opens.
     const menuEngagedRef = useRef(false)
+    // #19 — show the "launched without a proxy" warning at most once per session.
+    const noProxyWarnedRef = useRef(false)
     const switchMenu = useCallback((id: MenuId) => {
         if (menuEngagedRef.current) setOpenMenu(id)
     }, [])
@@ -494,7 +497,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         loading: liveCells.filter((c) => c.status === 'loading').length,
         dead: liveCells.filter((c) => c.status === 'dead' || c.status === 'error')
             .length,
+        // #14 — proxy-health is its own signal, not folded into browser-load.
+        proxyDead: countProxyDead(liveCells, proxyVerified),
     };
+    // #23 — drives the always-visible bulk Mute toggle in the toolbar.
+    const anyMuted = liveCells.some((c) => c.muted);
 
     // ── Actions ────────────────────────────────────────────────────────────
 
@@ -514,11 +521,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Auto-restore (M19): pull the auto-saved last session (main returns null when
-    // the setting is off) and relaunch its cells LIVE into the grid — so an
-    // accidental close brings the working grid (proxies + URLs) back, not a parked
-    // tray. Renderer-driven via the normal launch path so it reliably hits the UI.
-    // Guarded by sessionStorage so a dev HMR reload doesn't relaunch everything.
+    // Auto-restore (M19 / #13): pull the auto-saved last session (main returns
+    // null when the setting is off) and bring its cells back **parked / dormant**
+    // — nothing auto-navigates or spends proxy bandwidth on startup. This matches
+    // manual Load Session and the documented promise; the user remounts the cells
+    // they want from the parked tray. Routed through restoreSessionFile in main
+    // (session.restore), which sets the grid + parks every cell.
+    // Guarded by sessionStorage so a dev HMR reload doesn't re-restore.
     useEffect(() => {
         if (sessionStorage.getItem('panoptly.autorestored')) return;
         sessionStorage.setItem('panoptly.autorestored', '1');
@@ -533,16 +542,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 file.layout.columnWeights,
                 file.layout.rowWeights,
             );
-            void window.panoptly.launchBatch({
-                items: cells.map((c) => ({
-                    slotIndex: c.slotIndex,
-                    proxyLine: c.proxy?.raw ?? '',
-                    url: c.url ?? 'about:blank',
-                    reuseSession: true,
-                })),
-                concurrency: appSettings.launchConcurrency,
-                delayMs: appSettings.launchDelayMs,
-            });
+            await window.panoptly.session.restore(file);
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -597,7 +597,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // all). More proxies than cells auto-grows the grid via handleLaunch.
     const quickLaunch = useCallback((): void => {
         const count = Math.max(1, gridState.rows * gridState.cols);
-        handleLaunch(Array(count).fill(launchUrl), parseLines(proxyText));
+        const proxies = parseLines(proxyText);
+        handleLaunch(Array(count).fill(launchUrl), proxies);
+        // #19 — non-proxied launch is a click away; passively warn (once per
+        // session, dismissible — never a blocking confirm) that every cell will
+        // use the real IP. Suppressed once any proxy is configured.
+        if (!hasUsableProxy(proxies) && !noProxyWarnedRef.current) {
+            noProxyWarnedRef.current = true;
+            toast.warning('Launched without a proxy', {
+                description: 'Every cell uses your real IP. Add proxies in the Proxies popover to route them.',
+            });
+        }
     }, [handleLaunch, launchUrl, proxyText, gridState.rows, gridState.cols]);
 
     // Launch a pasted list of URLs (no proxies) — wired to "Open a list of URLs…".
@@ -777,6 +787,34 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [panelHeightOverride, height],
     );
 
+    // #40 — keyboard resize for the panel separator. Mirrors the drag clamp;
+    // Arrow = fine step, PageUp/Down = coarse, Home/End = min/max.
+    const clampPanelHeight = useCallback(
+        (h: number): number => Math.max(80, Math.min(h, height - CHROME_HEIGHT - 100)),
+        [height],
+    );
+    const nudgePanel = useCallback(
+        (e: React.KeyboardEvent): void => {
+            const FINE = 24;
+            const COARSE = 96;
+            const cur = panelHeightOverride ?? CONFIG_PANEL_HEIGHT;
+            let next: number | null = null;
+            if (e.key === 'ArrowUp') next = cur - FINE;
+            else if (e.key === 'ArrowDown') next = cur + FINE;
+            else if (e.key === 'PageUp') next = cur - COARSE;
+            else if (e.key === 'PageDown') next = cur + COARSE;
+            else if (e.key === 'Home') next = 80;
+            else if (e.key === 'End') next = height - CHROME_HEIGHT - 100;
+            if (next === null) return;
+            e.preventDefault();
+            const clamped = clampPanelHeight(next);
+            setPanelHeightOverride(clamped);
+            window.panoptly.panel.setHeight(clamped);
+            persistPanelHeight(clamped);
+        },
+        [panelHeightOverride, height, clampPanelHeight],
+    );
+
     // ── Layout ─────────────────────────────────────────────────────────────
 
     const currentPanelHeight = panelOpen
@@ -834,6 +872,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onResetTableColumns={resetTableColumns}
                     throttleInactive={throttleInactive}
                     onToggleThrottle={onToggleThrottle}
+                    anyMuted={anyMuted}
+                    onToggleMuteAll={() => {
+                        if (anyMuted) {
+                            void window.panoptly.unmuteAll();
+                            toast('All cells unmuted');
+                        } else {
+                            void window.panoptly.muteAll();
+                            toast('All cells muted');
+                        }
+                    }}
                     mirrorEnabled={mirror.enabled}
                     mirrorLeaderSlot={mirror.leaderSlot}
                     liveCount={liveCells.length}
@@ -895,9 +943,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             />
                         </div>
 
-                        {/* Drag handle — always visible, spans gap between panel and grid */}
+                        {/* Drag handle — always visible, spans gap between panel and grid.
+                            #40 — a real separator: focusable, labelled, and resizable
+                            with the arrow keys (PageUp/Down coarse, Home/End min/max). */}
                         <div
                             onMouseDown={startDrag}
+                            onKeyDown={nudgePanel}
+                            role="separator"
+                            aria-orientation="horizontal"
+                            aria-label="Resize config panel (arrow keys)"
+                            aria-valuenow={Math.round(currentPanelHeight)}
+                            aria-valuemin={80}
+                            aria-valuemax={Math.round(height - CHROME_HEIGHT - 100)}
+                            tabIndex={0}
                             className={styles.dragHandle}
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,

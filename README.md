@@ -89,17 +89,22 @@ Open the **Proxies ▾** popover in the Config panel to manage reusable, named s
 When cells are already running, **Reload / Relaunch ▾ → Relaunch dead proxies**
 re-launches only the cells whose proxy is currently unreachable.
 
-Pools are de-duplicated on save and persist locally between sessions, so a vetted set (e.g. *US Residential*, *Client A Datacenter*) is one click away the next time you launch a grid.
+Pools are de-duplicated on save and persist between sessions in a main-owned
+store (`%APPDATA%\Panoptly\proxy-pools.json`), so a vetted set (e.g. *US
+Residential*, *Client A Datacenter*) is one click away the next time you launch a
+grid. A saved pool stores the proxy **endpoint** only — any password is moved
+into the OS keychain and re-attached on launch, so the pool file never holds a
+credential. (Pools from an older build are migrated into this store on first run.)
 
 ---
 
 ## Config panel (☰ / Ctrl+`)
 
-Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge.
+Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge, or focus it and use the **arrow keys** (PageUp/Down for larger steps, Home/End for min/max). Column widths resize the same way — focus a column-border handle and press ←/→.
 
 | Control | Action |
 |---------|--------|
-| **Proxies ▾** | Import a numbered list of proxies (one per line; line 0 → slot 0) |
+| **Proxies ▾** | Import a numbered list of proxies (one per line; line 1 → cell 1) |
 | **URLs ▾** | Import a numbered list of URLs |
 | **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
 | **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
@@ -165,7 +170,7 @@ If verification fails, the error is categorised:
 | **HTTP error** | Proxy connected but returned a non-OK status |
 | **Unreachable** | Connection refused or DNS failure — check host:port |
 
-Re-verify a single cell with ✓ in the chrome, or **Verify All** `Ctrl+Shift+E` for all cells at once. Change the IP Echo URL in the **⚙ Settings** popover.
+Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the IP Echo URL in the **⚙ Settings** popover.
 
 ---
 
@@ -269,7 +274,7 @@ empty ──launch──▶ live ──shrink grid──▶ parked
 When the grid shrinks, excess cells are parked (session preserved). A tray at the bottom of the window lists them:
 
 - **↩ Remount** — restore into the original slot (or first available empty slot)
-- **✕ Destroy** — permanently close the session
+- **🗑 Destroy** — permanently close the session. Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
 - Growing the grid back auto-remounts parked cells at their original slots
 
 ---
@@ -294,12 +299,18 @@ Muted cells continue playing internally — the audio is suppressed at the Chrom
 ## Resource management
 
 Running 20–30 live cells at once is heavy. **View → Throttle inactive cells**
-(off by default, persists) caps the frame rate of every cell *except* the one
-you're hovering (or the soloed cell) to a low rate and enables background
-throttling, while the active cell stays full-rate. This sharply cuts GPU/CPU use
-when you're observing a large grid rather than interacting with all of it. The
+(off by default, persists) slows every cell *except* the one you're hovering (or
+the soloed cell), while the active cell stays full-rate. It applies a CPU
+multiplier to the idle renderers (the lever that actually works on visible cells,
+unlike a frame-rate cap, which Chromium only honours for offscreen rendering).
+This sharply cuts CPU/GPU use when you're observing a large grid rather than
+interacting with all of it. The
 toolbar always shows live **CPU · RAM**, and the optional per-cell **RAM/CPU**
 table columns break it down per slot.
+
+For the big-grid workflow, **Mute all** and **Throttle** are also surfaced as a
+compact, always-visible cluster next to **CPU · RAM** whenever cells are live —
+no need to open the Advanced table or the View menu.
 
 ---
 
@@ -355,25 +366,57 @@ The choice is a global default and persists across restarts.
 
 ---
 
-## Save / load sessions
+## Workspaces (save · load · share)
 
-**💾 Save** (`Ctrl+S`) writes a `.json` file containing:
+A **Workspace** is the one saved-arrangement concept — it replaces the old
+separate "Session", "Proxy pool", and "Workspace" ideas. Save it locally, reopen
+it in one click, or export it to a shareable `*.panoptly-workspace.json` file.
+
+**File → Export / Share Workspace** writes a shareable file with a content preset:
+
+| Preset | Contents |
+|--------|----------|
+| **Share-safe (layout + URLs)** *(default for sharing)* | Grid + URLs, **no proxies** — nothing about your provider leaves |
+| **Whole setup** | Layout, URLs, and proxy **endpoints** (`host:port`) |
+| **Proxies only** | Just the proxy endpoints — a reusable set (the old "pool") |
+
+Proxy **passwords are never included in any preset** (they live in the OS
+keychain — see below), so every export is safe to share.
+
+**💾 Save Workspace** (`Ctrl+S`) writes a `.json` file containing:
 - Grid layout (rows, cols, gap)
-- Per-slot: proxy, proxy label, URL, session partition
+- Per-slot: proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, session partition
 - Mobile emulation state
+
+> **Proxy passwords are never written to the session/workspace file.** They are
+> stored in the OS keychain (Electron `safeStorage`) and re-attached by
+> `host:port:user` when the cell relaunches. A saved/shared file therefore
+> carries the proxy endpoint but not the secret; opening it on the same machine
+> re-hydrates the password automatically, on another machine you'll be prompted
+> to re-enter it. (Older files that still embed a password are migrated into the
+> keychain on first load.)
 
 If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 
-**📂 Load** (`Ctrl+O`) restores a session — all cells come back as **parked / dormant** in the tray for you to remount manually. Parked cells are never auto-navigated.
+**📂 Open Workspace** (`Ctrl+O`) restores a workspace (a saved `.json` or a
+shared `.panoptly-workspace.json`) — all cells come back as **parked / dormant**
+in the tray for you to remount manually. Parked cells are never auto-navigated.
 
 **Default location:** `%APPDATA%\Panoptly\sessions\`
+
+If a save fails (disk full, read-only path) or a session file is corrupt or
+invalid, Panoptly shows an error dialog instead of failing silently — and a
+malformed file is rejected **before** the current grid is touched, so loading a
+bad file never wipes your working session.
 
 ### Named workspaces (one-click)
 
 **File → Workspaces** saves the current arrangement under a name and reopens it in
-one click — no file dialog. It captures the same data as Save Session (grid,
-per-cell proxies/URLs, layout) and persists locally; restored cells come back
-**parked**, just like Load Session. Re-using a name overwrites that workspace.
+one click — no file dialog. It captures the same data as a saved Workspace (grid,
+per-cell proxy endpoints/URLs, layout) in a main-owned store
+(`%APPDATA%\Panoptly\workspaces.json`); restored cells come back **parked**, just
+like Open Workspace. Re-using a name overwrites that workspace. (Named workspaces
+from an older build are migrated into this store on first run.)
 
 ### Restore last session on startup
 
@@ -422,7 +465,9 @@ Architecture constraints (enforced throughout):
 - Main process owns every `WebContentsView` and `Session` — renderer sends intents over IPC only
 - One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
 - Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
+- Proxy passwords stay in the **main** process: encrypted at rest in the OS keychain (`safeStorage`), never written to session/workspace files and never sent across IPC to the renderer (the renderer sees `host:port` + label only)
 - All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
+- A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
 
 ---
 

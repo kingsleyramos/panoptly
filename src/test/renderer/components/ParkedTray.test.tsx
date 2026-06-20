@@ -1,8 +1,22 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ParkedTray from '../../../renderer/src/ParkedTray'
 import { mockPanoptly } from '../../setup'
+import { toast } from '../../../renderer/src/toast/Toaster'
 import type { ParkedCellInfo } from '../../../shared/types'
+
+// #28 — Destroy is deferred behind an undo window; mock the toast so we can
+// reach the "Undo" action it offers without mounting the Fluent toaster.
+vi.mock('../../../renderer/src/toast/Toaster', () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+    info: vi.fn(),
+    loading: vi.fn(),
+    dismiss: vi.fn(),
+  }),
+}))
 
 const cell1: ParkedCellInfo = {
   partition: 'persist:cell-3',
@@ -47,10 +61,19 @@ describe('ParkedTray', () => {
     expect(mockPanoptly.hideCells).toHaveBeenCalled()
   })
 
-  it('shows originalSlotIndex in the table', () => {
+  // #12 — the slot column is 1-based (slot index 3 reads as "4").
+  it('shows the 1-based slot number in the table', () => {
     render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
     openManage()
-    expect(screen.getByText('3')).toBeTruthy()
+    expect(screen.getByText('4')).toBeTruthy()
+  })
+
+  // #28 — partition ids are shown compact (no persist: prefix, short timestamp).
+  it('shows a shortened partition id', () => {
+    render(<ParkedTray cells={[cell2]} totalSlots={6} occupiedSlots={new Set()} />)
+    openManage()
+    expect(screen.getByText('cell-5·7890')).toBeTruthy()
+    expect(screen.queryByText('cell-5-1234567890')).toBeNull()
   })
 
   it('shows the last URL in the table', () => {
@@ -72,10 +95,42 @@ describe('ParkedTray', () => {
     expect(mockPanoptly.parked.remount).toHaveBeenCalledWith('persist:cell-3', 3)
   })
 
-  it('calls parked.destroy with the partition on destroy click', () => {
-    render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
-    openManage()
-    fireEvent.click(screen.getByRole('button', { name: 'Destroy parked cell' }))
-    expect(mockPanoptly.parked.destroy).toHaveBeenCalledWith('persist:cell-3')
+  // #28 — destructive Destroy now defers behind an undo window.
+  describe('deferred destroy with undo (#28)', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    const clickDestroy = (): void => {
+      openManage()
+      fireEvent.click(screen.getByRole('button', { name: 'Destroy parked cell' }))
+    }
+
+    it('does not destroy immediately, but fires after the undo window elapses', () => {
+      render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
+      clickDestroy()
+      expect(mockPanoptly.parked.destroy).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(6000)
+      expect(mockPanoptly.parked.destroy).toHaveBeenCalledWith('persist:cell-3')
+    })
+
+    it('offers an Undo that cancels the pending destroy', () => {
+      render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
+      clickDestroy()
+      const opts = (toast.warning as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1]
+      expect(opts?.action?.label).toBe('Undo')
+      opts.action.onClick() // user clicks Undo
+      vi.advanceTimersByTime(6000)
+      expect(mockPanoptly.parked.destroy).not.toHaveBeenCalled()
+    })
+
+    it('ignores a second Destroy click while one is already pending', () => {
+      render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
+      openManage()
+      const btn = screen.getByRole('button', { name: 'Destroy parked cell' })
+      fireEvent.click(btn)
+      fireEvent.click(btn)
+      vi.advanceTimersByTime(6000)
+      expect(mockPanoptly.parked.destroy).toHaveBeenCalledTimes(1)
+    })
   })
 })

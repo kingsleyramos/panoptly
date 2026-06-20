@@ -55,6 +55,13 @@ export function CellActionItems({
       >
         Copy IP
       </MenuItem>
+      {/* #27 — re-run the IP-echo check for just this cell, no relaunch. */}
+      <MenuItem
+        disabled={!proxyRaw}
+        onClick={() => { if (proxyRaw) window.panoptly.cell.verify(slotIndex) }}
+      >
+        Re-verify proxy
+      </MenuItem>
       <MenuDivider />
       <MenuItem onClick={() => window.panoptly.cell.openDevTools(slotIndex)}>
         Open DevTools

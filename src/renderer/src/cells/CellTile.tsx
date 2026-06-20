@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-components'
-import { Add24Regular, Rocket20Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
+import { Add24Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
@@ -57,7 +57,9 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground2,
   },
   selected: {
-    outline: `2px solid ${tokens.colorBrandStroke1}`,
+    // #42 — transient hover/selection is low-emphasis NEUTRAL, so it can't be
+    // mistaken for the brand mirror-leader ring (especially while mirroring).
+    outline: `2px solid ${tokens.colorNeutralStrokeAccessible}`,
     outlineOffset: '-2px',
     boxShadow: tokens.shadow8,
     zIndex: 2,
@@ -74,18 +76,25 @@ const useStyles = makeStyles({
     outline: `2px dashed ${tokens.colorNeutralStroke1}`,
     outlineOffset: '-2px',
   },
+  // #43 — three overlays share the top edge; give each an explicit, non-
+  // overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
+  // click-through so it never blocks the strip; only the Lead button opts back in.
   mirrorBadge: {
     position: 'absolute',
     top: '6px',
     left: '6px',
+    maxWidth: '30%',
     display: 'flex',
     alignItems: 'center',
     gap: '4px',
     zIndex: 11,
     userSelect: 'none',
+    // #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
+    // to the nav row. The interactive "Lead" button re-enables pointer events.
+    pointerEvents: 'none',
   },
   leaderPill: {
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
     color: tokens.colorNeutralForegroundOnBrand,
@@ -94,7 +103,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusCircular,
   },
   leadButton: {
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
     color: tokens.colorNeutralForeground2,
@@ -103,6 +112,7 @@ const useStyles = makeStyles({
     padding: '1px 6px',
     borderRadius: tokens.borderRadiusCircular,
     cursor: 'pointer',
+    pointerEvents: 'auto', // re-enable clicks (parent badge is pointer-events:none)
     ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
   },
   emptyInner: {
@@ -170,11 +180,11 @@ const useStyles = makeStyles({
     zIndex: 10,
     pointerEvents: 'none',
     userSelect: 'none',
-    maxWidth: '60%',
+    maxWidth: '30%', // #43 — right zone
   },
   mutedIcon: { color: tokens.colorBrandForeground2, fontSize: '12px' },
   labelText: {
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontStyle: 'italic',
     color: tokens.colorNeutralForeground3,
     overflow: 'hidden',
@@ -193,10 +203,11 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: '3px',
     zIndex: 12,
-    maxWidth: '90%',
+    maxWidth: '40%', // #43 — center zone (left/center/right no longer collide)
+    pointerEvents: 'none',
     padding: '1px 7px',
     borderRadius: tokens.borderRadiusCircular,
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontWeight: tokens.fontWeightSemibold,
     color: tokens.colorNeutralForegroundOnBrand,
     backgroundColor: tokens.colorStatusDangerBackground3,
@@ -295,7 +306,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
               <Add24Regular />
             </div>
             <span className={styles.launchRow}>
-              <Rocket20Regular />
               <Text size={200}>Launch</Text>
             </span>
           </button>

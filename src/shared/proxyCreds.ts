@@ -1,0 +1,43 @@
+/**
+ * Proxy-credential helpers (A0 — credential keychain, #3 / #20).
+ *
+ * Passwords must never be written to disk (session/workspace files, localStorage)
+ * or cross the IPC boundary into the renderer. Main keeps them in an OS-encrypted
+ * keychain (safeStorage) keyed by `host:port:user`, and redacts the password from
+ * every ProxyConfig that leaves the trust boundary. A redacted line is still a
+ * valid proxy line (`[scheme://][user@]host:port`), so the renderer can round-trip
+ * it on relaunch and main re-hydrates the password from the keychain by key.
+ */
+
+import type { ProxyConfig } from './types'
+
+/** Keychain key for a proxy's secret. Username is part of the identity, not the secret. */
+export function credKey(host: string, port: number, username?: string): string {
+  return `${host}:${port}:${username ?? ''}`
+}
+
+/** Rebuild a proxy line from its structured fields WITHOUT the password. */
+export function redactRaw(proxy: Pick<ProxyConfig, 'host' | 'port' | 'username' | 'scheme'>): string {
+  const scheme = proxy.scheme ? `${proxy.scheme}://` : ''
+  const user = proxy.username ? `${proxy.username}@` : ''
+  return `${scheme}${user}${proxy.host}:${proxy.port}`
+}
+
+/**
+ * A copy of the proxy safe to persist / send to the renderer: no `password`, and
+ * `raw` rebuilt without the secret. Plain (credential-less) proxies are returned
+ * unchanged in shape (raw stays `host:port`).
+ */
+export function redactProxy(proxy: ProxyConfig | undefined): ProxyConfig | undefined {
+  if (!proxy) return proxy
+  // Drop the password KEY entirely (not just set it undefined) so it never
+  // appears on the serialized object.
+  const { password: _drop, ...rest } = proxy
+  void _drop
+  return { ...rest, raw: redactRaw(proxy) }
+}
+
+/** True if this proxy carries a secret that must be moved into the keychain. */
+export function proxyHasSecret(proxy: ProxyConfig | undefined): proxy is ProxyConfig {
+  return !!proxy?.valid && !!proxy.username && !!proxy.password
+}

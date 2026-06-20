@@ -210,13 +210,23 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             </Section>
 
             <Section styles={styles} title="Menu Bar">
-              <Row styles={styles} label="File → Save / Load">
-                Save the grid layout, proxies, and URLs to JSON; Load restores a
-                session (cells return parked). <K>Ctrl+S</K> / <K>Ctrl+O</K>
+              <Row styles={styles} label="File → Save / Open / Share Workspace">
+                A <B>Workspace</B> is the one saved-arrangement concept (it
+                replaces separate Session / Pool / Workspace). <B>Save Workspace</B>
+                (<K>Ctrl+S</K>) / <B>Open Workspace</B> (<K>Ctrl+O</K>) work
+                locally (cells return parked); <B>Export / Share Workspace</B>
+                writes a shareable file with a preset — <B>Share-safe</B>
+                (layout + URLs, no proxies), <B>Whole setup</B>, or
+                <B>Proxies only</B>. Proxy <B>passwords are never written to any
+                file</B> — they're kept in your OS keychain and re-attached on
+                relaunch. A failed save / bad file shows an error and never wipes
+                your current grid.
               </Row>
               <Row styles={styles} label="File → Workspaces">
                 Save the current arrangement under a name and reopen it in one
-                click (no file dialog); restored cells return parked.
+                click (no file dialog); restored cells return parked. The list is
+                stored by the app (no proxy passwords — those stay in your OS
+                keychain) and is migrated from older builds automatically.
               </Row>
               <Row styles={styles} label="Restore last session">
                 Reopens your last arrangement on startup (cells return parked) and
@@ -240,8 +250,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </Row>
               <Row styles={styles} label="View toggles">
                 Show proxy labels, toggle the per-cell browser bars, choose table
-                columns, <B>Throttle inactive cells</B> (caps frame rate on
-                non-active cells to save CPU/GPU), or enter fullscreen.
+                columns, <B>Throttle inactive cells</B> (slows non-active cells
+                via a CPU multiplier to save CPU/GPU), or enter fullscreen.
               </Row>
               <Row styles={styles} label="Help → User Guide">
                 Opens this guide. <K>F1</K>
@@ -253,17 +263,19 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               grid slot.
               <ul className={styles.list}>
                 <li>
-                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 0
-                  → slot 0, and so on. Apply fills the matching column.
+                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 1
+                  → cell 1, and so on. Apply fills the matching column.
                 </li>
                 <li>
                   <B>Proxy pools</B> — inside <B>Proxies ▾</B>, save the current
                   list as a named pool and reload it later, or{' '}
                   <B>Import file…</B> / <B>Export file</B> a <C>.txt</C>/
                   <C>.csv</C> of proxies (<C>#</C> and <C>//</C> lines are
-                  comments). Pools are de-duplicated and persist between sessions.
-                  <B>Test</B> probes each proxy before launch (exit-IP · latency,
-                  or a failure reason).
+                  comments). Pools are de-duplicated and persist between sessions;
+                  a saved pool keeps the <B>endpoint</B> only — the password is
+                  kept in your OS keychain and re-attached on launch. <B>Test</B>
+                  probes each proxy before launch (exit-IP · latency, or a
+                  failure reason).
                 </li>
                 <li>
                   <B>Launch / Navigate All</B> — applies every row&apos;s proxy +
@@ -293,8 +305,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               Each live cell has a compact strip at the top:
               <ul className={styles.list}>
                 <li>
-                  <B>← →</B> back / forward · <B>⟳</B> reload (right-click for
-                  hard reload &amp; clear-cookie options).
+                  <B>← →</B> back / forward · <B>⟳</B> reload — click the chevron
+                  (or right-click) for hard reload, clear-cookies &amp; relaunch.
                 </li>
                 <li>
                   <B>URL bar</B> — shows the current page; edit and press{' '}
@@ -302,7 +314,12 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 </li>
                 <li>
                   <B>IP badge</B> — verified exit IP + geo; click to copy. An
-                  unreachable proxy is flagged here.
+                  unreachable proxy is flagged here, with its failure reason.
+                </li>
+                <li>
+                  <B>Shield ✓</B> — re-verify this cell&apos;s proxy without
+                  relaunching (also under the <B>⋯</B> menu as{' '}
+                  <B>Re-verify proxy</B>).
                 </li>
                 <li>
                   <B>Mute</B> toggles cell audio · <B>✕</B> closes the cell and

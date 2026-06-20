@@ -41,17 +41,22 @@ import {
   Phone20Regular,
   Desktop20Regular,
   Settings20Regular,
-  ArrowSync20Regular,
+  ArrowClockwise20Regular,
+  PlugConnected20Regular,
   CheckmarkCircle20Regular,
   Cursor20Regular,
   ArrowLeft20Regular,
   ArrowRight20Regular,
+  Speaker220Regular,
+  SpeakerMute20Regular,
+  Gauge20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { WorkspacesMenu } from './WorkspacesMenu'
-import { GRID_PRESETS } from '../lib/gridPresets'
+import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
+import { EXPORT_PRESETS } from '../../../shared/workspaceExport'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
@@ -86,6 +91,9 @@ export interface AppShellProps {
   onResetTableColumns: () => void
   throttleInactive: boolean
   onToggleThrottle: () => void
+  // Bulk cluster (#23) — always-visible Mute-all + Throttle for the big-grid workflow
+  anyMuted: boolean
+  onToggleMuteAll: () => void
   // Mirror / Co-pilot mode (Phase M)
   mirrorEnabled: boolean
   mirrorLeaderSlot: number | null
@@ -102,7 +110,7 @@ export interface AppShellProps {
   isMaximized: boolean
   // Status + stats
   stats: { cpuPercent: number; ramMb: number }
-  statusCounts: { live: number; loading: number; dead: number }
+  statusCounts: { live: number; loading: number; dead: number; proxyDead: number }
   // Menu bar (controlled — App keeps state so it can hide native cells)
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -150,7 +158,7 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalS,
     fontWeight: tokens.fontWeightBold,
-    fontSize: '13px',
+    fontSize: tokens.fontSizeBase300, // #53 — Fluent ramp (14px), not an orphan 13px
     letterSpacing: '-0.01em',
     userSelect: 'none',
   },
@@ -231,7 +239,10 @@ const useStyles = makeStyles({
     },
   },
   captionClose: {
-    ':hover': { backgroundColor: '#c42b1c', color: '#ffffff' },
+    ':hover': {
+      backgroundColor: tokens.colorStatusDangerBackground3,
+      color: tokens.colorNeutralForegroundOnBrand,
+    },
   },
   label: {
     color: tokens.colorNeutralForeground3,
@@ -252,7 +263,9 @@ const useStyles = makeStyles({
   gridPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '240px' },
   gridPopRow: { display: 'flex', alignItems: 'center', gap: '6px' },
   presetCol: { display: 'flex', flexDirection: 'column' },
-  presetBtn: { justifyContent: 'space-between', fontWeight: tokens.fontWeightRegular },
+  // #47 — gap enforces a minimum space so the description never collides with
+  // the size tag on the longest preset rows (space-between can collapse to 0).
+  presetBtn: { justifyContent: 'space-between', gap: tokens.spacingHorizontalM, fontWeight: tokens.fontWeightRegular },
   proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '340px' },
   proxyTextarea: { width: '100%', minWidth: '320px', maxWidth: '80vw' },
   popHint: { color: tokens.colorNeutralForeground3, lineHeight: tokens.lineHeightBase200 },
@@ -430,6 +443,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onResetTableColumns,
     throttleInactive,
     onToggleThrottle,
+    anyMuted,
+    onToggleMuteAll,
     mirrorEnabled,
     mirrorLeaderSlot,
     liveCount,
@@ -498,8 +513,27 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <MenuList>
               <MenuItem onClick={onNewSession}>New session…</MenuItem>
               <MenuDivider />
-              <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Session</MenuItem>
-              <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Load Session</MenuItem>
+              {/* A — Session / Pools / Workspaces are one "Workspace" concept now. */}
+              <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Workspace</MenuItem>
+              <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Open Workspace…</MenuItem>
+              <Menu>
+                <MenuTrigger disableButtonEnhancement>
+                  <MenuItem>Export / Share Workspace</MenuItem>
+                </MenuTrigger>
+                <MenuPopover>
+                  <MenuList>
+                    {EXPORT_PRESETS.map((p) => (
+                      <MenuItem
+                        key={p.id}
+                        secondaryContent={p.description}
+                        onClick={() => window.panoptly.session.exportWorkspace(p.id)}
+                      >
+                        {p.label}
+                      </MenuItem>
+                    ))}
+                  </MenuList>
+                </MenuPopover>
+              </Menu>
               <WorkspacesMenu />
               <MenuDivider />
               <Menu>
@@ -546,9 +580,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
           <MenuBarButton id="view" label="View" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem icon={showProxyLabels ? <Checkmark16Regular /> : undefined} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
-              <MenuItem icon={chromeVisible ? <Checkmark16Regular /> : undefined} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
-              <MenuItem icon={throttleInactive ? <Checkmark16Regular /> : undefined} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
+              {/* #48 — reserve the check gutter on every toggle (opacity, not a
+                  conditional icon) so checked + unchecked labels stay aligned. */}
+              <MenuItem icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
+              <MenuItem icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              <MenuItem icon={<Checkmark16Regular style={{ opacity: throttleInactive ? 1 : 0 }} />} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
@@ -591,7 +627,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={styles.spacer} />
 
-        {statusCounts.live + statusCounts.loading + statusCounts.dead > 0 && (
+        {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.proxyDead > 0 && (
           <div className={styles.statusRow} style={noDrag}>
             {statusCounts.live > 0 && (
               <Tooltip content={`${statusCounts.live} cell(s) fully loaded and running`} relationship="label">
@@ -608,6 +644,44 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 <Badge appearance="tint" color="danger" size="small">{statusCounts.dead} dead</Badge>
               </Tooltip>
             )}
+            {/* #14 — proxy-health is its own headline signal, separate from browser-load. */}
+            {statusCounts.proxyDead > 0 && (
+              <Tooltip content={`${statusCounts.proxyDead} cell(s) running through a dead/unreachable proxy`} relationship="label">
+                <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy-dead</Badge>
+              </Tooltip>
+            )}
+          </div>
+        )}
+
+        {/* #23 — compact, always-visible bulk cluster for the 20–30-cell
+            workflow: Mute-all and Throttle, surfaced next to CPU/RAM instead of
+            buried in the Advanced table / View menu. Shown once cells are live. */}
+        {liveCount > 0 && (
+          <div className={styles.actions} style={noDrag}>
+            <Tooltip content={anyMuted ? 'Unmute all cells' : 'Mute all cells'} relationship="label">
+              <ToggleButton
+                size="small"
+                appearance="subtle"
+                checked={anyMuted}
+                icon={anyMuted ? <SpeakerMute20Regular /> : <Speaker220Regular />}
+                onClick={onToggleMuteAll}
+                aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+              />
+            </Tooltip>
+            <Tooltip
+              content={throttleInactive ? 'Throttling inactive cells — click to stop' : 'Throttle inactive cells (save CPU/GPU)'}
+              relationship="label"
+            >
+              <ToggleButton
+                size="small"
+                appearance="subtle"
+                checked={throttleInactive}
+                icon={<Gauge20Regular />}
+                onClick={onToggleThrottle}
+                aria-label="Throttle inactive cells"
+              />
+            </Tooltip>
+            <div className={styles.divider} />
           </div>
         )}
 
@@ -617,7 +691,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Text>
         </Tooltip>
 
-        {/* Primary actions — always visible */}
+        {/* Primary actions — always visible. #39 — grouped with dividers
+            (mirror ∣ emulation ∣ batch ∣ settings) so the same-weight glyphs
+            read as distinct clusters rather than one undifferentiated run. */}
         <div className={styles.actions} style={noDrag}>
           <Tooltip
             content={
@@ -649,6 +725,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               </Tooltip>
             </>
           )}
+          <div className={styles.divider} />
           <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile — click to clear' : 'Force mobile rendering'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
               onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering" />
@@ -659,12 +736,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Tooltip>
           <ViewportPicker viewportWidth={viewportWidth} onChange={onSetViewportWidth} />
           <LocationPicker locationId={locationId} onChange={onSetLocation} />
-          <Tooltip content="Verify all proxies" relationship="label">
+          <div className={styles.divider} />
+          <Tooltip content="Verify all proxies (Ctrl+Shift+E)" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>
           <Tooltip content="Reload all cells" relationship="label">
-            <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
+            <Button size="small" appearance="subtle" icon={<ArrowClockwise20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
           </Tooltip>
+          <div className={styles.divider} />
           <Tooltip content="Settings (Ctrl+,)" relationship="label">
             <Button size="small" appearance="subtle" icon={<Settings20Regular />} onClick={openSettings} aria-label="Settings" />
           </Tooltip>
@@ -698,36 +777,48 @@ export function AppShell(props: AppShellProps): JSX.Element {
           onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
         />
 
-        {/* Tabs count + grid layout popover (rows/cols + presets) */}
-        <Text className={styles.label}>Tabs</Text>
-        <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} aria-label="Tabs — total number of cells" />
+        {/* #41 — single grid source of truth. The cell-count ("Tabs") spinner
+            and the R×C controls were two parallel models in the toolbar with no
+            visible link; fold them into one popover so "Tabs N = R×C" is always
+            explicit, and the toolbar shows just the R×C button. */}
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
-            <Tooltip content="Grid layout & presets" relationship="label">
+            <Tooltip content="Grid layout — cell count, rows × cols, and presets" relationship="label">
               <Button size="small" appearance="subtle" icon={<Grid20Regular />}>{rows}×{cols}</Button>
             </Tooltip>
           </PopoverTrigger>
           <PopoverSurface>
             <div className={styles.gridPop}>
               <div className={styles.gridPopRow}>
+                <Text className={styles.label}>Tabs</Text>
+                <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} aria-label="Total cells (tabs)" />
+                <Text className={styles.label}>= {rows}×{cols} grid</Text>
+              </div>
+              <div className={styles.gridPopRow}>
                 <Text className={styles.label}>Rows</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} aria-label="Rows" />
+                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} aria-label="Grid rows" />
                 <Text className={styles.label}>Cols</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} aria-label="Columns" />
+                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} aria-label="Grid columns" />
               </div>
               <div className={styles.presetCol}>
-                {GRID_PRESETS.map((p) => (
-                  <Button
-                    key={p.label}
-                    className={styles.presetBtn}
-                    size="small"
-                    appearance="subtle"
-                    onClick={() => setGridSize(p.rows, p.cols)}
-                  >
-                    {p.label} — {p.description}
-                    <Text className={styles.label}>{p.tag ?? `${p.rows}×${p.cols}`}</Text>
-                  </Button>
-                ))}
+                {GRID_PRESETS.map((p) => {
+                  // #25 — mirror the Grid-menu accelerator onto the preset so the
+                  // shortcut is discoverable from the popover, not just the menu.
+                  const sc = gridShortcut(p.rows, p.cols)
+                  const right = [p.tag, sc].filter(Boolean).join(' · ') || `${p.rows}×${p.cols}`
+                  return (
+                    <Button
+                      key={p.label}
+                      className={styles.presetBtn}
+                      size="small"
+                      appearance="subtle"
+                      onClick={() => setGridSize(p.rows, p.cols)}
+                    >
+                      {p.label} — {p.description}
+                      <Text className={styles.label}>{right}</Text>
+                    </Button>
+                  )
+                })}
               </div>
             </div>
           </PopoverSurface>
@@ -737,7 +828,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
             <Tooltip content="Add proxies (optional)" relationship="label">
-              <Button size="small" appearance="subtle" icon={<Globe20Regular />}>
+              <Button size="small" appearance="subtle" icon={<PlugConnected20Regular />}>
                 {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
               </Button>
             </Tooltip>
@@ -759,26 +850,32 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </PopoverSurface>
         </Popover>
 
-        {/* Launch (primary) + overflow for "open a list of URLs" */}
-        <div className={styles.launchGroup}>
-          <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
-            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button">
-              Launch
-            </Button>
-          </Tooltip>
-          <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
-            <MenuTrigger disableButtonEnhancement>
-              <Tooltip content="More launch options" relationship="label">
-                <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
-              </Tooltip>
-            </MenuTrigger>
-            <MenuPopover>
-              <MenuList>
-                <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
-              </MenuList>
-            </MenuPopover>
-          </Menu>
-        </div>
+        {/* Launch (primary) + overflow for "open a list of URLs".
+            #7 — only one primary "launch everything" control at a time: while
+            the Advanced table is open, its "Launch / Navigate All" owns the
+            action, so the toolbar Launch is hidden to avoid two blue buttons
+            with near-identical names (and the wrong-click data-source trap). */}
+        {!panelOpen && (
+          <div className={styles.launchGroup}>
+            <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
+              <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button" aria-label="Launch all cells from the URL bar">
+                Launch
+              </Button>
+            </Tooltip>
+            <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
+              <MenuTrigger disableButtonEnhancement>
+                <Tooltip content="More launch options" relationship="label">
+                  <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
+                </Tooltip>
+              </MenuTrigger>
+              <MenuPopover>
+                <MenuList>
+                  <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
+                </MenuList>
+              </MenuPopover>
+            </Menu>
+          </div>
+        )}
 
         <div className={styles.divider} />
 
