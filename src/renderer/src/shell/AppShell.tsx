@@ -41,7 +41,8 @@ import {
   Phone20Regular,
   Desktop20Regular,
   Settings20Regular,
-  ArrowSync20Regular,
+  ArrowClockwise20Regular,
+  PlugConnected20Regular,
   CheckmarkCircle20Regular,
   Cursor20Regular,
   ArrowLeft20Regular,
@@ -263,7 +264,9 @@ const useStyles = makeStyles({
   gridPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '240px' },
   gridPopRow: { display: 'flex', alignItems: 'center', gap: '6px' },
   presetCol: { display: 'flex', flexDirection: 'column' },
-  presetBtn: { justifyContent: 'space-between', fontWeight: tokens.fontWeightRegular },
+  // #47 — gap enforces a minimum space so the description never collides with
+  // the size tag on the longest preset rows (space-between can collapse to 0).
+  presetBtn: { justifyContent: 'space-between', gap: tokens.spacingHorizontalM, fontWeight: tokens.fontWeightRegular },
   proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '340px' },
   proxyTextarea: { width: '100%', minWidth: '320px', maxWidth: '80vw' },
   popHint: { color: tokens.colorNeutralForeground3, lineHeight: tokens.lineHeightBase200 },
@@ -738,8 +741,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Tooltip content="Verify all proxies (Ctrl+Shift+E)" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>
-          <Tooltip content="Reload all cells (Ctrl+Shift+R)" relationship="label">
-            <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
+          <Tooltip content="Reload all cells" relationship="label">
+            <Button size="small" appearance="subtle" icon={<ArrowClockwise20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
           </Tooltip>
           <div className={styles.divider} />
           <Tooltip content="Settings (Ctrl+,)" relationship="label">
@@ -830,7 +833,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
             <Tooltip content="Quick proxies — paste, save/load a pool, or test (optional)" relationship="label">
-              <Button size="small" appearance="subtle" icon={<Globe20Regular />}>
+              <Button size="small" appearance="subtle" icon={<PlugConnected20Regular />}>
                 {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
               </Button>
             </Tooltip>

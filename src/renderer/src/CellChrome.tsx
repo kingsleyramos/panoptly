@@ -75,7 +75,9 @@ const useStyles = makeStyles({
   },
   urlInput: { flex: 1, minWidth: 0 },
   none: {
-    color: tokens.colorNeutralForeground4,
+    // #34 — Foreground3 (matches other secondary strip text); Foreground4 made
+    // the "no proxy configured" signal nearly invisible.
+    color: tokens.colorNeutralForeground3,
     paddingLeft: '4px',
     paddingRight: '4px',
     flexShrink: 0,

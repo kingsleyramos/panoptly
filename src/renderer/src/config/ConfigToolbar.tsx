@@ -148,6 +148,16 @@ const useStyles = makeStyles({
   ok: { color: tokens.colorStatusSuccessForeground1 },
   bad: { color: tokens.colorStatusDangerForeground1 },
   clearBtn: { flexShrink: 0 },
+  // #26 — the armed "Confirm Close" is destructive; show it in danger tokens,
+  // not brand-primary blue (which reads like a normal primary action).
+  closeArmed: {
+    backgroundColor: tokens.colorStatusDangerBackground3,
+    color: tokens.colorNeutralForegroundOnBrand,
+    ':hover': {
+      backgroundColor: tokens.colorStatusDangerBackground3,
+      color: tokens.colorNeutralForegroundOnBrand,
+    },
+  },
 })
 
 function NumberedTextarea({ value, onChange, placeholder, styles }: {
@@ -202,13 +212,24 @@ function ImportPopover({ label, hint, text, onText, onApply, onOpenChange, place
   )
 }
 
-function filterLabel(f: FilterState, placeholder: string, maxLen?: number): string {
+/**
+ * Label for a filter pill. #29 — when a single value is active, keep the column
+ * name as a prefix ("Status: verified") so the pill says WHICH column it filters,
+ * not just the bare value.
+ */
+export function filterLabel(f: { values: string[] }, placeholder: string, maxLen?: number): string {
   if (f.values.length === 0) return placeholder
   if (f.values.length === 1) {
     const v = f.values[0]
-    return maxLen && v.length > maxLen ? v.slice(0, maxLen - 1) + '…' : v
+    const shown = maxLen && v.length > maxLen ? v.slice(0, maxLen - 1) + '…' : v
+    return `${placeholder}: ${shown}`
   }
   return `${placeholder} (${f.values.length})`
+}
+
+/** Close-All button label. #26 — the armed state names the count about to close. */
+export function closeAllLabel(confirm: boolean, liveCount: number): string {
+  return confirm ? `Confirm Close (${liveCount})` : 'Close All'
 }
 
 function FilterMenu({ f, placeholder, maxLen }: { f: FilterState; placeholder: string; maxLen?: number }): JSX.Element {
@@ -311,7 +332,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
               <MenuItem icon={<ArrowClockwise16Regular />} onClick={() => onRelaunchAll(true)}>Relaunch All — reuse session</MenuItem>
               <MenuItem icon={<Warning16Regular />} disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch dead proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
               <MenuDivider />
-              <MenuItem icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />} onClick={onCloseAll}>{closeAllConfirm ? 'Confirm Close' : 'Close All'}</MenuItem>
+              <MenuItem icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />} onClick={onCloseAll}>{closeAllLabel(closeAllConfirm, liveCellCount)}</MenuItem>
             </MenuList>
           </MenuPopover>
         </Menu>
@@ -338,10 +359,11 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
               </MenuList>
             </MenuPopover>
           </Menu>
-          <Button size="small" appearance={closeAllConfirm ? 'primary' : 'subtle'} disabled={noLive}
+          <Button size="small" appearance="subtle" disabled={noLive}
+            className={closeAllConfirm ? styles.closeArmed : undefined}
             icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />}
             onClick={onCloseAll} onBlur={() => setCloseAllConfirm(false)}>
-            {closeAllConfirm ? 'Confirm Close' : 'Close All'}
+            {closeAllLabel(closeAllConfirm, liveCellCount)}
           </Button>
         </>
       )}
