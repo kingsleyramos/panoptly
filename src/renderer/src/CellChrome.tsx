@@ -162,9 +162,16 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
 
   // Browser-status dot — identical key/colors/tooltip to the table's Browser
   // column (the chrome only renders for live cells, so never 'empty').
+  // #14 — browser-load and proxy-health are separate signals: when the proxy is
+  // dead, neutralize the browser dot so a "loaded page" doesn't read as healthy
+  // (the red shield carries the proxy-failure signal).
   const browserKey = browserStatus === 'dead' ? 'error' : (browserStatus ?? 'idle')
-  const browserColor = STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
-  const browserDesc = browserStatusTip(browserKey, loadError)
+  const browserColor = isDead
+    ? STATUS_TOKEN.empty
+    : STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
+  const browserDesc = isDead
+    ? 'Proxy down — browser status not meaningful'
+    : browserStatusTip(browserKey, loadError)
 
   return (
     <div

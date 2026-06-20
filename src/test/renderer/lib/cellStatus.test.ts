@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as cellStatus from '../../../renderer/src/lib/cellStatus'
-import { STATUS_TOKEN } from '../../../renderer/src/lib/cellStatus'
+import { STATUS_TOKEN, countProxyDead } from '../../../renderer/src/lib/cellStatus'
 
 describe('cellStatus palette', () => {
   // Backlog #33 — STATUS_COLOR / STATUS_BG were a dead parallel palette (only
@@ -17,5 +17,22 @@ describe('cellStatus palette', () => {
     for (const key of ['live', 'loading', 'error', 'dead', 'idle', 'empty']) {
       expect(STATUS_TOKEN[key]).toBeTruthy()
     }
+  })
+})
+
+describe('countProxyDead (#14 — proxy-health is a separate headline count)', () => {
+  it('counts only the live cells whose proxy verification is dead', () => {
+    const live = [{ slotIndex: 0 }, { slotIndex: 1 }, { slotIndex: 2 }]
+    const pv = new Map([
+      [0, { dead: true }],
+      [1, { dead: false }],
+      [2, { dead: true }],
+    ])
+    expect(countProxyDead(live, pv)).toBe(2)
+  })
+
+  it('is 0 when nothing is dead or unverified', () => {
+    expect(countProxyDead([{ slotIndex: 0 }], new Map([[0, { dead: false }]]))).toBe(0)
+    expect(countProxyDead([{ slotIndex: 0 }], new Map())).toBe(0)
   })
 })

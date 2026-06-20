@@ -35,3 +35,15 @@ export const STATUS_TOKEN: Record<string, string> = {
   idle: tokens.colorBrandForeground1,
   empty: tokens.colorNeutralForeground4,
 }
+
+/**
+ * #14 — count of live cells whose proxy verification is dead. Browser-load
+ * ("N live") and proxy-health ("N proxy-dead") are separate signals; the toolbar
+ * surfaces both so a working page through a dead proxy can't read as all-clear.
+ */
+export function countProxyDead(
+  liveCells: ReadonlyArray<{ slotIndex: number }>,
+  proxyVerified: ReadonlyMap<number, { dead: boolean }>,
+): number {
+  return liveCells.filter((c) => proxyVerified.get(c.slotIndex)?.dead === true).length
+}

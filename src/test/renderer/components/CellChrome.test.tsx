@@ -112,6 +112,25 @@ describe('CellChrome', () => {
     })
   })
 
+  // #14 — browser-load and proxy-health are separate signals; a dead proxy must
+  // neutralize the browser status dot so a loaded page can't read as healthy.
+  describe('browser dot vs proxy health', () => {
+    const dotStyle = (proxy: CellProxyVerifiedPayload): string => {
+      const { container } = render(
+        <CellChrome slotIndex={0} navState={defaultNav} browserStatus="live" proxyVerified={proxy} hasProxy />,
+      )
+      return (container.querySelector('[aria-label^="Browser status"]') as HTMLElement).getAttribute('style') ?? ''
+    }
+
+    it('shows the live color when the proxy is healthy', () => {
+      expect(dotStyle(verifiedProxy)).toContain('SuccessForeground1')
+    })
+
+    it('neutralizes the browser dot when the proxy is dead', () => {
+      expect(dotStyle(deadProxy)).toContain('NeutralForeground4')
+    })
+  })
+
   describe('mute button', () => {
     it('calls setMuted(true) when unmuted and button clicked', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} muted={false} />)

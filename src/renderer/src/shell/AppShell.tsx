@@ -102,7 +102,7 @@ export interface AppShellProps {
   isMaximized: boolean
   // Status + stats
   stats: { cpuPercent: number; ramMb: number }
-  statusCounts: { live: number; loading: number; dead: number }
+  statusCounts: { live: number; loading: number; dead: number; proxyDead: number }
   // Menu bar (controlled — App keeps state so it can hide native cells)
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -594,7 +594,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={styles.spacer} />
 
-        {statusCounts.live + statusCounts.loading + statusCounts.dead > 0 && (
+        {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.proxyDead > 0 && (
           <div className={styles.statusRow} style={noDrag}>
             {statusCounts.live > 0 && (
               <Tooltip content={`${statusCounts.live} cell(s) fully loaded and running`} relationship="label">
@@ -609,6 +609,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
             {statusCounts.dead > 0 && (
               <Tooltip content={`${statusCounts.dead} cell(s) failed to load`} relationship="label">
                 <Badge appearance="tint" color="danger" size="small">{statusCounts.dead} dead</Badge>
+              </Tooltip>
+            )}
+            {/* #14 — proxy-health is its own headline signal, separate from browser-load. */}
+            {statusCounts.proxyDead > 0 && (
+              <Tooltip content={`${statusCounts.proxyDead} cell(s) running through a dead/unreachable proxy`} relationship="label">
+                <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy-dead</Badge>
               </Tooltip>
             )}
           </div>
