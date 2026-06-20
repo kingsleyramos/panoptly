@@ -533,6 +533,19 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
 
 // ── Cell lifecycle helpers ────────────────────────────────────────────────
 
+// Free a torn-down cell's session. A non-reuse launch mints a unique partition
+// (`cell-<slot>-<ts>`) that Electron registers and never reclaims, so closing
+// the view alone left each launch's session cache + storage resident in the main
+// process — unbounded RSS growth across launch/close cycles (#4). Clear them on
+// teardown. Persistent (`persist:`) partitions are kept intentionally so a
+// reuse-launch (or remount) still finds its cookies — that path already leaks ~0.
+function disposeCellSession(partition: string, persistent: boolean): void {
+    if (persistent) return;
+    const ses = electronSession.fromPartition(partition);
+    void ses.clearCache().catch(() => {});
+    void ses.clearStorageData().catch(() => {});
+}
+
 function parkCell(slotIndex: number): void {
     const cell = activeCells.get(slotIndex);
     if (!cell) return;
@@ -634,6 +647,7 @@ function destroyAllActive(): void {
     for (const [, cell] of activeCells) {
         mainWindow?.contentView.removeChildView(cell.view);
         cell.view.webContents.close();
+        disposeCellSession(cell.partition, cell.persistent);
     }
     activeCells.clear();
 }
@@ -1731,6 +1745,8 @@ async function launchOneCell(
     if (existing) {
         mainWindow.contentView.removeChildView(existing.view);
         existing.view.webContents.close();
+        // Relaunching mints a new partition unless reusing — free the old one (#4).
+        if (existing.partition !== partition) disposeCellSession(existing.partition, existing.persistent);
         activeCells.delete(slotIndex);
         sessionCredentials.delete(existing.partition);
     }
@@ -2033,6 +2049,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     if (!cell) return;
     mainWindow?.contentView.removeChildView(cell.view);
     cell.view.webContents.close();
+    disposeCellSession(cell.partition, cell.persistent);
     activeCells.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
@@ -2106,6 +2123,8 @@ ipcMain.handle(
         if (existing) {
             mainWindow.contentView.removeChildView(existing.view);
             existing.view.webContents.close();
+            // Relaunching mints a new partition unless reusing — free the old one (#4).
+            if (existing.partition !== partition) disposeCellSession(existing.partition, existing.persistent);
             activeCells.delete(slotIndex);
             sessionCredentials.delete(existing.partition);
         }
