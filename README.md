@@ -361,9 +361,24 @@ The choice is a global default and persists across restarts.
 
 ---
 
-## Save / load sessions
+## Workspaces (save · load · share)
 
-**💾 Save** (`Ctrl+S`) writes a `.json` file containing:
+A **Workspace** is the one saved-arrangement concept — it replaces the old
+separate "Session", "Proxy pool", and "Workspace" ideas. Save it locally, reopen
+it in one click, or export it to a shareable `*.panoptly-workspace.json` file.
+
+**File → Export / Share Workspace** writes a shareable file with a content preset:
+
+| Preset | Contents |
+|--------|----------|
+| **Share-safe (layout + URLs)** *(default for sharing)* | Grid + URLs, **no proxies** — nothing about your provider leaves |
+| **Whole setup** | Layout, URLs, and proxy **endpoints** (`host:port`) |
+| **Proxies only** | Just the proxy endpoints — a reusable set (the old "pool") |
+
+Proxy **passwords are never included in any preset** (they live in the OS
+keychain — see below), so every export is safe to share.
+
+**💾 Save Workspace** (`Ctrl+S`) writes a `.json` file containing:
 - Grid layout (rows, cols, gap)
 - Per-slot: proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, session partition
 - Mobile emulation state
@@ -378,7 +393,9 @@ The choice is a global default and persists across restarts.
 
 If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 
-**📂 Load** (`Ctrl+O`) restores a session — all cells come back as **parked / dormant** in the tray for you to remount manually. Parked cells are never auto-navigated.
+**📂 Open Workspace** (`Ctrl+O`) restores a workspace (a saved `.json` or a
+shared `.panoptly-workspace.json`) — all cells come back as **parked / dormant**
+in the tray for you to remount manually. Parked cells are never auto-navigated.
 
 **Default location:** `%APPDATA%\Panoptly\sessions\`
 

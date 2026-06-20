@@ -55,6 +55,7 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { WorkspacesMenu } from './WorkspacesMenu'
 import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
+import { EXPORT_PRESETS } from '../../../shared/workspaceExport'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
@@ -509,8 +510,27 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <MenuList>
               <MenuItem onClick={onNewSession}>New session…</MenuItem>
               <MenuDivider />
-              <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Session</MenuItem>
-              <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Load Session</MenuItem>
+              {/* A — Session / Pools / Workspaces are one "Workspace" concept now. */}
+              <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Workspace</MenuItem>
+              <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Open Workspace…</MenuItem>
+              <Menu>
+                <MenuTrigger disableButtonEnhancement>
+                  <MenuItem>Export / Share Workspace</MenuItem>
+                </MenuTrigger>
+                <MenuPopover>
+                  <MenuList>
+                    {EXPORT_PRESETS.map((p) => (
+                      <MenuItem
+                        key={p.id}
+                        secondaryContent={p.description}
+                        onClick={() => window.panoptly.session.exportWorkspace(p.id)}
+                      >
+                        {p.label}
+                      </MenuItem>
+                    ))}
+                  </MenuList>
+                </MenuPopover>
+              </Menu>
               <WorkspacesMenu />
               <MenuDivider />
               <Menu>

@@ -86,6 +86,7 @@ export interface PanoptlyAPI {
     load: () => Promise<void>
     snapshot: () => Promise<SessionFile>
     restore: (file: SessionFile) => Promise<boolean>
+    exportWorkspace: (preset: import('../shared/workspaceExport').ExportPreset) => Promise<void>
     getLast: () => Promise<SessionFile | null>
   }
   parked: {
