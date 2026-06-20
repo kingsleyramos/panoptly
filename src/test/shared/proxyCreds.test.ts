@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { credKey, redactRaw, redactProxy, proxyHasSecret } from '../../shared/proxyCreds'
+import { credKey, redactRaw, redactProxy, proxyHasSecret, proxyNeedsCred } from '../../shared/proxyCreds'
 import type { ProxyConfig } from '../../shared/types'
 
 const authed: ProxyConfig = {
@@ -57,5 +57,16 @@ describe('proxyHasSecret', () => {
     expect(proxyHasSecret(plain)).toBe(false)
     expect(proxyHasSecret({ ...authed, password: undefined })).toBe(false)
     expect(proxyHasSecret(undefined)).toBe(false)
+  })
+})
+
+describe('proxyNeedsCred (drives the shared-import password prompt)', () => {
+  it('is true for an authed proxy whose password is absent', () => {
+    expect(proxyNeedsCred({ ...authed, password: undefined })).toBe(true)
+  })
+  it('is false once the password is present, or when there is no username', () => {
+    expect(proxyNeedsCred(authed)).toBe(false)
+    expect(proxyNeedsCred(plain)).toBe(false)
+    expect(proxyNeedsCred(undefined)).toBe(false)
   })
 })

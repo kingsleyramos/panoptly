@@ -80,6 +80,11 @@ const mockPanoptly = {
     delete: vi.fn().mockResolvedValue([]),
   },
 
+  proxy: {
+    missingCreds: vi.fn().mockResolvedValue([]),
+    setCred: vi.fn().mockResolvedValue(undefined),
+  },
+
   settings: {
     setIpEchoUrl:      vi.fn().mockResolvedValue(undefined),
     setEmulationMode:  vi.fn().mockResolvedValue(undefined),
@@ -98,6 +103,7 @@ const mockPanoptly = {
     parkedTrayUpdate:    vi.fn().mockReturnValue(vi.fn()),
     statsUpdate:         vi.fn().mockReturnValue(vi.fn()),
     cellStatsUpdate:     vi.fn().mockReturnValue(vi.fn()),
+    proxyMissingCreds:   vi.fn().mockReturnValue(vi.fn()),
     emulationMode:       vi.fn().mockReturnValue(vi.fn()),
     showHelp:            vi.fn().mockReturnValue(vi.fn()),
     cellSoloState:       vi.fn().mockReturnValue(vi.fn()),

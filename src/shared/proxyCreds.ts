@@ -41,3 +41,12 @@ export function redactProxy(proxy: ProxyConfig | undefined): ProxyConfig | undef
 export function proxyHasSecret(proxy: ProxyConfig | undefined): proxy is ProxyConfig {
   return !!proxy?.valid && !!proxy.username && !!proxy.password
 }
+
+/**
+ * True if a proxy is usable but its password is missing — e.g. after opening a
+ * shared workspace on a machine whose keychain doesn't have the secret. Drives
+ * the "re-enter password" prompt (A).
+ */
+export function proxyNeedsCred(proxy: ProxyConfig | undefined): boolean {
+  return !!proxy?.valid && !!proxy.username && !proxy.password
+}

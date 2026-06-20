@@ -19,8 +19,8 @@ import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation'
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
-import {redactProxy} from '../shared/proxyCreds';
-import {resolveProxyCreds} from './credStore';
+import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
+import {resolveProxyCreds, setProxyCred} from './credStore';
 import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
@@ -85,6 +85,8 @@ import type {
     PoolSaveArgs,
     PoolRenameArgs,
     PoolDeleteArgs,
+    ProxyCredNeed,
+    ProxySetCredArgs,
     MirrorStatePayload,
     MirrorAgentState,
     MirrorSetModeArgs,
@@ -1176,7 +1178,27 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     pushGridState();
     pushParkedTray();
+    // A — if the restored file came from another machine (shared workspace), some
+    // proxies will have a username but no keychain password; tell the renderer so
+    // it can prompt to re-enter them. Empty list ⇒ the renderer shows nothing.
+    mainWindow?.webContents.send(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
     return true;
+}
+
+/** Live/parked proxies usable but missing their password (A — shared import). */
+function collectMissingCreds(): ProxyCredNeed[] {
+    const seen = new Set<string>();
+    const out: ProxyCredNeed[] = [];
+    const consider = (proxy?: ProxyConfig): void => {
+        if (!proxyNeedsCred(proxy) || !proxy?.username) return;
+        const key = `${proxy.host}:${proxy.port}:${proxy.username}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({host: proxy.host, port: proxy.port, username: proxy.username});
+    };
+    for (const c of activeCells.values()) consider(c.proxy);
+    for (const p of parkedCells.values()) consider(p.proxy);
+    return out;
 }
 
 // ── Auto-restore (M19) ──────────────────────────────────────────────────────
@@ -2152,6 +2174,17 @@ ipcMain.handle(IPC.POOL_LIST, (): ProxyPool[] => listPools());
 ipcMain.handle(IPC.POOL_SAVE, (_e, a: PoolSaveArgs): ProxyPool[] => savePool(a.name, a.proxies));
 ipcMain.handle(IPC.POOL_RENAME, (_e, a: PoolRenameArgs): ProxyPool[] => renamePoolById(a.id, a.name));
 ipcMain.handle(IPC.POOL_DELETE, (_e, a: PoolDeleteArgs): ProxyPool[] => removePool(a.id));
+
+// A: which live/parked proxies still need a password (keychain miss) — e.g. after
+// opening a SHARED workspace — so the renderer can prompt for them, plus a setter
+// that stores a re-entered password in the keychain and re-hydrates the cells.
+ipcMain.handle(IPC.PROXY_MISSING_CREDS, (): ProxyCredNeed[] => collectMissingCreds());
+ipcMain.handle(IPC.PROXY_SET_CRED, (_e, a: ProxySetCredArgs): void => {
+    setProxyCred(a.host, a.port, a.username, a.password);
+    // Re-hydrate any in-memory cell proxy that just gained its password.
+    for (const c of activeCells.values()) resolveProxyCreds(c.proxy);
+    for (const p of parkedCells.values()) resolveProxyCreds(p.proxy);
+});
 // M19: the renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 

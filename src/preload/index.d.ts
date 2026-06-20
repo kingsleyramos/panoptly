@@ -100,6 +100,10 @@ export interface PanoptlyAPI {
     rename: (id: string, name: string) => Promise<import('../shared/proxyPools').ProxyPool[]>
     delete: (id: string) => Promise<import('../shared/proxyPools').ProxyPool[]>
   }
+  proxy: {
+    missingCreds: () => Promise<import('../shared/types').ProxyCredNeed[]>
+    setCred: (host: string, port: number, username: string, password: string) => Promise<void>
+  }
   parked: {
     remount: (partition: string, targetSlotIndex: number) => Promise<void>
     destroy: (partition: string) => Promise<void>
@@ -112,6 +116,7 @@ export interface PanoptlyAPI {
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void) => () => void
+    proxyMissingCreds: (cb: (d: import('../shared/types').ProxyCredNeed[]) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     locationState: (cb: (d: LocationStatePayload) => void) => () => void
