@@ -768,26 +768,32 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </PopoverSurface>
         </Popover>
 
-        {/* Launch (primary) + overflow for "open a list of URLs" */}
-        <div className={styles.launchGroup}>
-          <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
-            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button">
-              Launch
-            </Button>
-          </Tooltip>
-          <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
-            <MenuTrigger disableButtonEnhancement>
-              <Tooltip content="More launch options" relationship="label">
-                <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
-              </Tooltip>
-            </MenuTrigger>
-            <MenuPopover>
-              <MenuList>
-                <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
-              </MenuList>
-            </MenuPopover>
-          </Menu>
-        </div>
+        {/* Launch (primary) + overflow for "open a list of URLs".
+            #7 — only one primary "launch everything" control at a time: while
+            the Advanced table is open, its "Launch / Navigate All" owns the
+            action, so the toolbar Launch is hidden to avoid two blue buttons
+            with near-identical names (and the wrong-click data-source trap). */}
+        {!panelOpen && (
+          <div className={styles.launchGroup}>
+            <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
+              <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button" aria-label="Launch all cells from the URL bar">
+                Launch
+              </Button>
+            </Tooltip>
+            <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
+              <MenuTrigger disableButtonEnhancement>
+                <Tooltip content="More launch options" relationship="label">
+                  <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
+                </Tooltip>
+              </MenuTrigger>
+              <MenuPopover>
+                <MenuList>
+                  <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
+                </MenuList>
+              </MenuPopover>
+            </Menu>
+          </div>
+        )}
 
         <div className={styles.divider} />
 

@@ -348,7 +348,10 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
 
       <div className={styles.vdiv} />
 
+      {/* #7 — distinct accessible name from the toolbar's URL-bar Launch: this
+          one acts on the table's per-cell proxy/URL edits, not the URL bar. */}
       <Button size="small" appearance="primary" disabled={applyLoading} onClick={onApplyAll}
+        aria-label="Launch or navigate all cells from the table edits"
         icon={applyLoading ? <Spinner size="tiny" /> : undefined} style={{ minWidth: '128px' }}>
         {applyLoading ? 'Applying…' : 'Launch / Navigate All'}
       </Button>
