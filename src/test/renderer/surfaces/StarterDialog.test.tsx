@@ -58,6 +58,12 @@ describe('StarterDialog', () => {
     expect(screen.getByRole('button', { name: 'Start blank' })).toBeTruthy()
   })
 
+  // a11y `label` — the tabs SpinButton must have an accessible name.
+  it('gives the tabs spin control an accessible name', () => {
+    setup()
+    expect(screen.getByRole('spinbutton', { name: /number of tabs/i })).toBeTruthy()
+  })
+
   it('renders nothing when closed', () => {
     setup({ open: false })
     expect(screen.queryByText('Same URL across tabs')).toBeNull()

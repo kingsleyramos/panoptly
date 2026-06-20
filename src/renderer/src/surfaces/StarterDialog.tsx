@@ -137,6 +137,7 @@ export function StarterDialog({
                   <Text className={styles.label}>Tabs</Text>
                   <SpinButton
                     className={styles.spin}
+                    aria-label="Number of tabs"
                     min={1}
                     max={600}
                     value={tabs}

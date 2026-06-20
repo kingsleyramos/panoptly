@@ -768,14 +768,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <div className={styles.gridPop}>
               <div className={styles.gridPopRow}>
                 <Text className={styles.label}>Tabs</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} />
+                <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} aria-label="Total cells (tabs)" />
                 <Text className={styles.label}>= {rows}×{cols} grid</Text>
               </div>
               <div className={styles.gridPopRow}>
                 <Text className={styles.label}>Rows</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} />
+                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} aria-label="Grid rows" />
                 <Text className={styles.label}>Cols</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} />
+                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} aria-label="Grid columns" />
               </div>
               <div className={styles.presetCol}>
                 {GRID_PRESETS.map((p) => {

@@ -963,8 +963,12 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             labels the cell for AT + mouse hover,
                                             but a status label isn't actionable so
                                             it shouldn't sit in the tab order. */}
+                                        {/* role="img" so the tooltip's aria-label is
+                                            valid on this non-interactive status
+                                            indicator (aria-prohibited-attr). */}
                                         <Tooltip content={proxyTip} relationship='label'>
                                             <span
+                                                role='img'
                                                 className={styles.statusLabel}
                                                 style={{color: statusColor}}
                                             >
@@ -1046,9 +1050,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'browser':
                                     return (
                                     <TableCell key='browser'>
-                                        {/* #30 — informational status, not a tab stop. */}
+                                        {/* #30 — informational status, not a tab stop.
+                                            role="img" makes the tooltip aria-label valid. */}
                                         <Tooltip content={browserTip} relationship='label'>
-                                            <div className={styles.statusRow}>
+                                            <div className={styles.statusRow} role='img'>
                                                 <div
                                                     className={mergeClasses(
                                                         styles.statusDot,

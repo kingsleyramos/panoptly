@@ -149,6 +149,14 @@ describe('ProxyTable columns', () => {
     expect(document.querySelectorAll('tbody [tabindex="0"]').length).toBe(0)
   })
 
+  // a11y aria-prohibited-attr — the status indicators get an aria-label from the
+  // tooltip, so they must carry role="img" (aria-label is prohibited on a bare
+  // span/div with no role).
+  it('marks the status indicators role="img" so their tooltip label is valid', () => {
+    renderTable({ rows: [{ ...row, live: true, hasProxy: true, proxyStatusKey: 'verified', browserStatusKey: 'live' }] })
+    expect(document.querySelectorAll('tbody [role="img"]').length).toBeGreaterThanOrEqual(2)
+  })
+
   // #40 — column resize is no longer pointer-only: each handle is a labelled,
   // focusable separator that resizes with the arrow keys.
   it('exposes column resize handles as keyboard-operable separators', () => {
