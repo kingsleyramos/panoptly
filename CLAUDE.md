@@ -1,0 +1,84 @@
+# CLAUDE.md
+
+Panoptly — Electron app showing a grid of independently-proxied Chromium browsers.
+Main process ([src/main/index.ts](src/main/index.ts)) owns every `WebContentsView` and
+per-cell `Session`; the renderer sends intents over IPC only (channels in
+[src/shared/ipc.ts](src/shared/ipc.ts), bridged in [src/preload/index.ts](src/preload/index.ts)
+as `window.panoptly`). A cell is a `WebContentsView` on `session.fromPartition(...)`;
+launch/navigate go through `IPC.CELL_LAUNCH` / `CELL_LOAD_URL`. Proxy verification fetches
+the IP-echo URL (default `https://ipapi.co/json/`, override via `settings.setIpEchoUrl`).
+
+## Tests
+
+- `npm run test:run` — unit/component suite (Vitest, no Electron). Globs `src/test/**`.
+- `npm run test:e2e` — build, then Playwright E2E (`tests/e2e`).
+- `npm run test:e2e:run` — Playwright against the existing `out/` (skip rebuild).
+
+E2E **requires a build first** (`npm run build`) — it launches the built `out/main/index.js`,
+not the dev server.
+
+## E2E harness ([tests/e2e/](tests/e2e/))
+
+[playwright.config.ts](playwright.config.ts): `workers:1`, no Playwright-managed browser —
+we launch Electron ourselves. Fixtures in [tests/e2e/fixtures.ts](tests/e2e/fixtures.ts).
+
+**Launch + CDP.** The `electronApp` fixture boots Electron with
+`--remote-debugging-port=9222`. Each cell `WebContentsView` shows up over CDP as a
+`type=page` target, so `chromium.connectOverCDP('http://127.0.0.1:9222')` yields a real
+Playwright `Page` per cell. Use **`mainWindow`** (the renderer, via `_electron`) and
+`electronApp.evaluate()` for main-process state; use the **`cells`** fixture
+(`.pages()` / `.waitForCell(urlSubstr)`) for in-cell assertions. Fixed port ⇒ single worker.
+
+Two environment facts the fixture handles, keep them if you touch launch:
+- `ELECTRON_RUN_AS_NODE=1` is set globally on this box; it's stripped from the child env or
+  Electron boots as plain Node (`electron.app` undefined).
+- The binary is `node_modules/electron/dist/electron.exe` (this install's `path.txt` is
+  stale, so `require('electron')` resolves the wrong path).
+- `PANOPTLY_USER_DATA` env var (read in [src/main/index.ts](src/main/index.ts) at startup)
+  redirects `userData` to a temp dir per run — settings/sessions/cookies stay isolated.
+
+**Offline — no test touches a real proxy or ipapi.co.** [tests/e2e/servers.ts](tests/e2e/servers.ts):
+- `startIpEchoStub(body?, host?)` — local HTTP server returning fixed ipapi-shaped JSON
+  (`STUB_ECHO`) and echoing the request's `Accept-Language` (for the location spec). The
+  fixture points the app's IP Echo URL at it on every boot via `settings.setIpEchoUrl`.
+- `startTaggingProxy(mode)` — a real HTTP/CONNECT proxy that records every request
+  (`.requests`, proves traffic traversed it). Modes: `ok` (forwards + tags), `auth407`
+  (→ app "auth failed"), `timeout` (never replies → app "timed out"). Get one via the
+  `startProxy(mode)` fixture (auto-closed); paste `proxy.hostPort` into a Panoptly proxy line.
+- `startContentServer()` — serves a fixed tall HTML page (button/input, `min-height:3000px`)
+  for the Mirror + emulation specs; a `nobtn` path drops the button (divergent-content case).
+
+**Proving traffic actually traverses the proxy.** Chromium bypasses configured proxies for
+loopback, so an echo on `127.0.0.1` can't distinguish "through the proxy" from "direct hit."
+The proxy-path / proxy-health specs bind the echo to `nonLoopbackHost()` ([helpers.ts](tests/e2e/helpers.ts))
+— the first non-internal, non-link-local IPv4 — then assert `proxy.requests` saw the call.
+**Skip guard:** `nonLoopbackHost()` returns `null` on a `--network none`/offline box; those
+specs `test.skip()` with a reason rather than failing cryptically.
+
+## E2E coverage map + manual passes
+
+[tests/e2e/](tests/e2e/) automates the mockable Track-A + QA_PLAN cases (proxy parse/health,
+viewport/location emulation, save/load, parked remount, **Mirror mechanism**, auto-restore).
+[qa/coverage-map.md](qa/coverage-map.md) maps **every** [QA_PLAN.md](QA_PLAN.md) case to
+automated / manual / skip; live-proxy + perceptual + OS cases live in
+[qa/manual-smoke.md](qa/manual-smoke.md). Drive setup over `window.panoptly.*` IPC and assert
+per-cell over CDP; gate on real renderer signals (e.g. an input's `title` flipping to
+"Press Enter to navigate" once a slot is live), not arbitrary waits.
+
+**Known-failing by design:** [auto-restore.spec.ts](tests/e2e/auto-restore.spec.ts)'s "on
+startup → parked / dormant" test is marked `test.fail()`. The README + QA-2.2.2 say restored
+cells return **parked** ("nothing auto-navigates or spends proxy bandwidth"), but M19 relaunches
+them **live** — a **probable regression pending a product decision** (do NOT "fix" the test to
+match the live behavior). It asserts the documented behavior and auto-flags (unexpected pass)
+if the regression is repaired. Details in [qa/coverage-map.md](qa/coverage-map.md) → Discrepancies.
+
+## `data-testid` conventions
+
+Fluent v9 / Griffel class names are generated and fragile — select by `data-testid`, added
+only where E2E needs stable hooks:
+- `toolbar` — the top app chrome ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)).
+- `launch-button` — the primary Launch button (same file).
+- `cell-tile` — each grid slot ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
+  `data-slot={index}` and `data-live={'true'|'false'}`.
+
+Add new ones at the same altitude (stable container / actionable control), not on styled leaf nodes.

@@ -431,6 +431,11 @@ function pushGridState(): void {
 // path's existing status wiring.
 function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     const clear = (): void => {
+        // Tear down the in-cell error overlay the moment a load (re)starts or
+        // succeeds, so it can never linger out of sync with the table (which
+        // reads cell.loadError). A flaky proxy that fails-then-recovers must end
+        // up consistent: page shown, no error, status live.
+        removeCellErrorPage(wc);
         if (cell.loadError) {
             cell.loadError = undefined;
             pushGridState();
@@ -441,11 +446,15 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
         // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
         if (errorCode === -3 || isMainFrame === false) return;
+        // An empty cell (no URL typed yet) is a blank page, not a failure — never
+        // surface an error for about:blank / empty / ERR_INVALID_URL (-300).
+        const failedUrl = String(url || '');
+        if (!failedUrl || failedUrl === 'about:blank' || errorCode === -300) return;
         const description = String(errorDescription || '');
         cell.loadError = {code: errorCode, description};
         cell.status = 'dead'; // shows as "error" in the UI
         pushGridState();
-        showCellErrorPage(wc, String(url || ''), errorCode, description);
+        showCellErrorPage(wc, failedUrl, errorCode, description);
     });
 }
 
@@ -486,6 +495,15 @@ function showCellErrorPage(
     wc.executeJavaScript(js, true).catch(() => {
         /* no committed document to inject into — best effort */
     });
+}
+
+/** Remove the in-cell error overlay (if present) — paired with showCellErrorPage. */
+function removeCellErrorPage(wc: WebContents): void {
+    if (wc.isDestroyed()) return;
+    wc.executeJavaScript(
+        `(function(){var e=document.getElementById('__panoptly_error__');if(e)e.remove();})();`,
+        true,
+    ).catch(() => {});
 }
 
 function pushParkedTray(): void {
@@ -2154,7 +2172,8 @@ ipcMain.handle(
         await maybeClearCookies(ses);
 
         pushStatus('loading');
-        wc.loadURL(url).catch(() => pushStatus('dead'));
+        // No URL yet → blank page (an empty cell, not an error).
+        wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
         return {cellId};
     },
@@ -2211,6 +2230,12 @@ ipcMain.handle(
 );
 
 app.whenReady().then(() => {
+    // Test-only isolation hook: a no-op in any normal launch (only the E2E
+    // harness sets PANOPTLY_USER_DATA). Redirects the per-user data dir so E2E
+    // runs never read/write a developer's real settings, sessions, or cookies.
+    // Set before loadSettings() since the settings path derives from userData.
+    const testUserData = process.env['PANOPTLY_USER_DATA'];
+    if (testUserData) app.setPath('userData', testUserData);
     loadSettings(); // hydrate persisted settings before the first window/launch
     createWindow();
     app.on('activate', () => {

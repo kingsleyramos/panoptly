@@ -3,7 +3,7 @@ import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-componen
 import { Add24Regular, Rocket20Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
-import type { CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
 
 export interface CellTileProps {
   index: number
@@ -23,6 +23,8 @@ export interface CellTileProps {
   proxyVerified?: CellProxyVerifiedPayload
   /** Show the onboarding hint (first empty slot, nothing running yet). */
   showHint: boolean
+  /** Browser navigation status (mirrors the table's Browser column). */
+  browserStatus?: CellStatus
   /** Last page-load failure for this cell, if any (surfaced as a badge). */
   loadError?: { code: number; description: string }
   /** Mirror / Co-pilot mode (Phase M) is active. */
@@ -213,7 +215,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const styles = useStyles()
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
-    navState, proxyVerified, showHint, index, loadError, mirrorEnabled, isLeader, onMakeLeader,
+    navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, onLaunch,
   } = props
 
@@ -222,6 +224,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
   return (
     <div
       style={style}
+      data-testid="cell-tile"
+      data-slot={index}
+      data-live={isLive ? 'true' : 'false'}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
       className={mergeClasses(
@@ -269,6 +274,8 @@ export function CellTile(props: CellTileProps): JSX.Element {
               slotIndex={index}
               navState={navState}
               proxyVerified={proxyVerified}
+              browserStatus={browserStatus}
+              loadError={loadError}
               muted={muted}
               hasProxy={hasProxy}
               proxyRaw={proxyRaw}

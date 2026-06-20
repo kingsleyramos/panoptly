@@ -41,6 +41,7 @@ import {
     TABLE_COLUMNS as COLUMNS,
 } from './tableColumns';
 import { browserStatusTip, proxyStatusTip } from '../lib/loadErrors';
+import { STATUS_TOKEN } from '../lib/cellStatus';
 import {
     getProxyErrorLabel,
     getProxyErrorMessage,
@@ -102,15 +103,6 @@ interface ProxyTableProps {
 }
 
 /** Browser-status dot color, mapped to Fluent status tokens. */
-const STATUS_TOKEN: Record<string, string> = {
-    live: tokens.colorStatusSuccessForeground1,
-    loading: tokens.colorStatusWarningForeground1,
-    error: tokens.colorStatusDangerForeground1,
-    dead: tokens.colorStatusDangerForeground1,
-    idle: tokens.colorBrandForeground1,
-    empty: tokens.colorNeutralForeground4,
-};
-
 const useStyles = makeStyles({
     scroll: {flex: 1, overflowY: 'auto', overflowX: 'hidden'},
     // Always spans the full width; column widths are proportional (see weightOf),

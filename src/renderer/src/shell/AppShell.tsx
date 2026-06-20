@@ -486,7 +486,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
   const proxyCount = parseLines(proxyText).length
 
   return (
-    <div className={styles.chrome} style={drag}>
+    <div className={styles.chrome} style={drag} data-testid="toolbar">
       {/* ── ROW 1: identity · menus · status · stats · window controls ── */}
       <div className={styles.row}>
         <div className={styles.menuBar} style={noDrag}>
@@ -762,7 +762,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Launch (primary) + overflow for "open a list of URLs" */}
         <div className={styles.launchGroup}>
           <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
-            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch}>
+            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button">
               Launch
             </Button>
           </Tooltip>

@@ -28,13 +28,19 @@ import {
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { CellActionItems } from './cells/CellActionItems'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
+import { STATUS_TOKEN } from './lib/cellStatus'
+import { browserStatusTip } from './lib/loadErrors'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
-import type { CellNavStatePayload, CellProxyVerifiedPayload, ReloadMode } from '../../shared/types'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
 
 interface Props {
   slotIndex: number
   navState?: CellNavStatePayload
   proxyVerified?: CellProxyVerifiedPayload
+  /** Browser navigation status — drives a dot that matches the table's column. */
+  browserStatus?: CellStatus
+  /** Last page-load failure (matches the table + the cell badge). */
+  loadError?: { code: number; description: string }
   muted?: boolean
   hasProxy?: boolean
   /** Raw proxy line (for "copy proxy" in the overflow menu). */
@@ -98,9 +104,19 @@ const useStyles = makeStyles({
   ipDead: { color: tokens.colorStatusDangerForeground1, cursor: 'default' },
   ipPending: { color: tokens.colorNeutralForeground3, cursor: 'default' },
   mutedBtn: { color: tokens.colorBrandForeground1 },
+  // Browser-status dot — same colors as the table's Browser column.
+  statusDot: {
+    width: '8px',
+    height: '8px',
+    borderRadius: '50%',
+    flexShrink: 0,
+    marginLeft: '2px',
+    marginRight: '2px',
+  },
+  statusPulse: { animationName: { '50%': { opacity: 0.35 } }, animationDuration: '1s', animationIterationCount: 'infinite' },
 })
 
-export default function CellChrome({ slotIndex, navState, proxyVerified, muted = false, hasProxy = false, proxyRaw, soloed = false }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, browserStatus, loadError, muted = false, hasProxy = false, proxyRaw, soloed = false }: Props): JSX.Element {
   const styles = useStyles()
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
@@ -143,6 +159,12 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
       ? getProxyErrorMessage(proxyVerified)
       : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
     : 'Verifying proxy…'
+
+  // Browser-status dot — identical key/colors/tooltip to the table's Browser
+  // column (the chrome only renders for live cells, so never 'empty').
+  const browserKey = browserStatus === 'dead' ? 'error' : (browserStatus ?? 'idle')
+  const browserColor = STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
+  const browserDesc = browserStatusTip(browserKey, loadError)
 
   return (
     <div
@@ -196,6 +218,19 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, muted =
           </MenuList>
         </MenuPopover>
       </Menu>
+
+      {/* Browser-status dot — matches the table's Browser column exactly */}
+      <Tooltip content={browserDesc} relationship="label">
+        <div
+          className={mergeClasses(
+            styles.statusDot,
+            browserKey === 'loading' && styles.statusPulse,
+          )}
+          style={{ backgroundColor: browserColor }}
+          tabIndex={0}
+          aria-label={`Browser status: ${browserKey}`}
+        />
+      </Tooltip>
 
       {/* URL bar */}
       <Input
