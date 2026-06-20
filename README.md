@@ -89,7 +89,12 @@ Open the **Proxies ▾** popover in the Config panel to manage reusable, named s
 When cells are already running, **Reload / Relaunch ▾ → Relaunch dead proxies**
 re-launches only the cells whose proxy is currently unreachable.
 
-Pools are de-duplicated on save and persist locally between sessions, so a vetted set (e.g. *US Residential*, *Client A Datacenter*) is one click away the next time you launch a grid.
+Pools are de-duplicated on save and persist between sessions in a main-owned
+store (`%APPDATA%\Panoptly\proxy-pools.json`), so a vetted set (e.g. *US
+Residential*, *Client A Datacenter*) is one click away the next time you launch a
+grid. A saved pool stores the proxy **endpoint** only — any password is moved
+into the OS keychain and re-attached on launch, so the pool file never holds a
+credential. (Pools from an older build are migrated into this store on first run.)
 
 ---
 
@@ -407,9 +412,11 @@ bad file never wipes your working session.
 ### Named workspaces (one-click)
 
 **File → Workspaces** saves the current arrangement under a name and reopens it in
-one click — no file dialog. It captures the same data as Save Session (grid,
-per-cell proxies/URLs, layout) and persists locally; restored cells come back
-**parked**, just like Load Session. Re-using a name overwrites that workspace.
+one click — no file dialog. It captures the same data as a saved Workspace (grid,
+per-cell proxy endpoints/URLs, layout) in a main-owned store
+(`%APPDATA%\Panoptly\workspaces.json`); restored cells come back **parked**, just
+like Open Workspace. Re-using a name overwrites that workspace. (Named workspaces
+from an older build are migrated into this store on first run.)
 
 ### Restore last session on startup
 

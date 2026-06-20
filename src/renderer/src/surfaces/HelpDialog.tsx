@@ -224,7 +224,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </Row>
               <Row styles={styles} label="File → Workspaces">
                 Save the current arrangement under a name and reopen it in one
-                click (no file dialog); restored cells return parked.
+                click (no file dialog); restored cells return parked. The list is
+                stored by the app (no proxy passwords — those stay in your OS
+                keychain) and is migrated from older builds automatically.
               </Row>
               <Row styles={styles} label="Restore last session">
                 Reopens your last arrangement on startup (cells return parked) and
