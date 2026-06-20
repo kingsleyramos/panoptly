@@ -637,8 +637,9 @@ async function remountCell(
         }
     });
     // errorCode -3 = ERR_ABORTED: fired on every redirect (HTTP→HTTPS, www→non-www), not a real failure
-    wc.on('did-fail-load', (_e, errorCode) => {
-        if (errorCode !== -3) {
+    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+        // Main-frame only (#21) — a failing subframe must not flag the cell.
+        if (errorCode !== -3 && isMainFrame !== false) {
             cell.status = 'dead';
             pushGridState();
         }
@@ -1885,8 +1886,10 @@ async function launchOneCell(
     wc.on('did-stop-loading', () => {
         if (cell.status === 'loading') pushStatus('live');
     });
-    wc.on('did-fail-load', (_e, errorCode) => {
-        if (errorCode !== -3) pushStatus('dead');
+    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+        // Only a main-frame failure means the cell's page failed (#21); a failing
+        // subframe must not false-flag the cell. -3 = benign ERR_ABORTED (redirects).
+        if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
     });
     wireLoadErrorCapture(wc, cell);
     wireCrashDetection(wc, cell);
@@ -2264,8 +2267,9 @@ ipcMain.handle(
         wc.on('did-stop-loading', () => {
             if (cell.status === 'loading') pushStatus('live');
         });
-        wc.on('did-fail-load', (_e, errorCode) => {
-            if (errorCode !== -3) pushStatus('dead');
+        wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+            // Main-frame only (#21) — a failing subframe must not flag the cell.
+            if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
         });
         wireLoadErrorCapture(wc, cell);
         wireCrashDetection(wc, cell);
