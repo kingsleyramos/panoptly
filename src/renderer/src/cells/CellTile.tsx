@@ -256,7 +256,11 @@ export function CellTile(props: CellTileProps): JSX.Element {
               <span className={styles.errorText}>{friendlyLoadError(loadError)}</span>
             </div>
           )}
-          {mirroring && (
+          {/* #16 — when the chrome strip is shown, the leader/lead indicator is
+              rendered INSIDE it (CellChrome) so it can't overlap the nav buttons.
+              This floating badge is only the fallback for when the chrome bar is
+              hidden — then there are no controls beneath it to collide with. */}
+          {mirroring && !chromeVisible && (
             <div className={styles.mirrorBadge}>
               {isLeader ? (
                 <span className={styles.leaderPill}>LEADER</span>
@@ -289,6 +293,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
               hasProxy={hasProxy}
               proxyRaw={proxyRaw}
               soloed={soloed}
+              mirroring={mirroring}
+              isLeader={isLeader}
+              onMakeLeader={onMakeLeader}
             />
           )}
         </>

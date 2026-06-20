@@ -50,6 +50,12 @@ interface Props {
   proxyRaw?: string
   /** This cell is expanded to fill the grid area. */
   soloed?: boolean
+  /** Mirror/co-pilot mode is on (Phase M) — show the leader/lead indicator. */
+  mirroring?: boolean
+  /** This cell is the mirror leader. */
+  isLeader?: boolean
+  /** Promote this cell to mirror leader. */
+  onMakeLeader?: () => void
 }
 
 const useStyles = makeStyles({
@@ -116,9 +122,38 @@ const useStyles = makeStyles({
     marginRight: '2px',
   },
   statusPulse: { animationName: { '50%': { opacity: 0.35 } }, animationDuration: '1s', animationIterationCount: 'infinite' },
+  // #16 — the mirror leader/lead indicator lives INSIDE the chrome row (a flex
+  // child), not a floating overlay, so it can never sit on top of the back /
+  // forward / reload buttons.
+  mirrorPill: {
+    flexShrink: 0,
+    fontSize: tokens.fontSizeBase100,
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.04em',
+    color: tokens.colorNeutralForegroundOnBrand,
+    backgroundColor: tokens.colorBrandBackground,
+    padding: '1px 6px',
+    borderRadius: tokens.borderRadiusCircular,
+    userSelect: 'none',
+  },
+  mirrorLeadBtn: {
+    flexShrink: 0,
+    fontSize: tokens.fontSizeBase100,
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.04em',
+    color: tokens.colorNeutralForeground2,
+    backgroundColor: tokens.colorNeutralBackground3,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    padding: '1px 6px',
+    borderRadius: tokens.borderRadiusCircular,
+    cursor: 'pointer',
+    outlineStyle: 'none',
+    ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
+    ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: '1px' },
+  },
 })
 
-export default function CellChrome({ slotIndex, navState, proxyVerified, browserStatus, loadError, muted = false, hasProxy = false, proxyRaw, soloed = false }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, browserStatus, loadError, muted = false, hasProxy = false, proxyRaw, soloed = false, mirroring = false, isLeader = false, onMakeLeader }: Props): JSX.Element {
   const styles = useStyles()
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
@@ -187,6 +222,25 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       )}
       onContextMenu={(e) => { e.preventDefault(); handleOverflowOpenChange(true) }}
     >
+      {/* #16 — mirror leader/lead lives in the chrome flow (first child), so it
+          never overlaps the nav buttons the way the old floating badge did. */}
+      {mirroring && (
+        isLeader ? (
+          <span className={styles.mirrorPill}>LEADER</span>
+        ) : (
+          <Tooltip content="Make this cell the mirror leader" relationship="label">
+            <button
+              type="button"
+              className={styles.mirrorLeadBtn}
+              aria-label={`Make cell ${slotIndex + 1} the mirror leader`}
+              onClick={onMakeLeader}
+            >
+              Lead
+            </button>
+          </Tooltip>
+        )
+      )}
+
       <Tooltip content="Back" relationship="label">
         <Button appearance="subtle" size="small" icon={<ChevronLeft16Regular />}
           disabled={!navState?.canGoBack}
