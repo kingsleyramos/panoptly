@@ -88,7 +88,6 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: '4px',
     zIndex: 11,
-    pointerEvents: 'none',
     userSelect: 'none',
     // #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
     // to the nav row. The interactive "Lead" button re-enables pointer events.
