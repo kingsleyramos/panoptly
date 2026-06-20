@@ -9,7 +9,7 @@ import {
   Input,
   Button,
 } from '@fluentui/react-components'
-import { SaveRegular, DeleteRegular, FolderRegular } from '@fluentui/react-icons'
+import { SaveRegular, DeleteRegular } from '@fluentui/react-icons'
 import { useWorkspaces } from '../lib/workspaces'
 
 /**
@@ -37,7 +37,9 @@ export function WorkspacesMenu(): JSX.Element {
   return (
     <Menu>
       <MenuTrigger disableButtonEnhancement>
-        <MenuItem icon={<FolderRegular />}>Workspaces</MenuItem>
+        {/* #51 — match the File menu's other items (Save/Load/Export/Quit are
+            iconless); drop the lone folder icon so the family is consistent. */}
+        <MenuItem>Workspaces</MenuItem>
       </MenuTrigger>
       <MenuPopover>
         <MenuList>
