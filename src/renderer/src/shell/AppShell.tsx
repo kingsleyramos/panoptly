@@ -41,7 +41,8 @@ import {
   Phone20Regular,
   Desktop20Regular,
   Settings20Regular,
-  ArrowSync20Regular,
+  ArrowClockwise20Regular,
+  PlugConnected20Regular,
   CheckmarkCircle20Regular,
   Cursor20Regular,
   ArrowLeft20Regular,
@@ -663,7 +664,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>
           <Tooltip content="Reload all cells" relationship="label">
-            <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
+            <Button size="small" appearance="subtle" icon={<ArrowClockwise20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
           </Tooltip>
           <Tooltip content="Settings (Ctrl+,)" relationship="label">
             <Button size="small" appearance="subtle" icon={<Settings20Regular />} onClick={openSettings} aria-label="Settings" />
@@ -737,7 +738,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
             <Tooltip content="Add proxies (optional)" relationship="label">
-              <Button size="small" appearance="subtle" icon={<Globe20Regular />}>
+              <Button size="small" appearance="subtle" icon={<PlugConnected20Regular />}>
                 {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
               </Button>
             </Tooltip>
