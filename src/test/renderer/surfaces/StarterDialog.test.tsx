@@ -42,6 +42,22 @@ describe('StarterDialog', () => {
     expect(props.onAdvanced).toHaveBeenCalled()
   })
 
+  // #31 — the two secondary on-ramps are clickable cards but gave no visible
+  // "actionable" cue; each now carries a trailing chevron (a second glyph
+  // beyond its leading category icon).
+  it('shows a chevron affordance on each clickable on-ramp card', () => {
+    setup()
+    const urlListCard = screen.getByText('A list of URLs').closest('button')!
+    const advancedCard = screen.getByText('Advanced: URLs × proxies').closest('button')!
+    expect(urlListCard.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2)
+    expect(advancedCard.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('renders "Start blank" as a button, not plain text', () => {
+    setup()
+    expect(screen.getByRole('button', { name: 'Start blank' })).toBeTruthy()
+  })
+
   it('renders nothing when closed', () => {
     setup({ open: false })
     expect(screen.queryByText('Same URL across tabs')).toBeNull()
