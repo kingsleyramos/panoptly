@@ -162,7 +162,8 @@ function NumberedTextarea({ value, onChange, placeholder, styles }: {
   return (
     <div className={styles.nt}>
       <div ref={numsRef} className={styles.ntNums}>
-        {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i}</div>)}
+        {/* #12 — 1-based gutter: line 1 → cell 1 (matches the table "#" column). */}
+        {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}
       </div>
       <Textarea
         ref={areaRef}
@@ -259,11 +260,11 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
 
   return (
     <div ref={toolbarRef} className={styles.toolbar}>
-      <ImportPopover label="Proxies" hint="One per line. Line 0 → slot 0, etc." text={importProxyText}
+      <ImportPopover label="Proxies" hint="One per line. Line 1 → cell 1, etc." text={importProxyText}
         onText={onImportProxyText} onApply={applyProxyImport} onOpenChange={overlayProxy}
         placeholder={'user:pass@host:port\nhost:port:user:pass'} styles={styles}
         extra={<ProxyPoolBar text={importProxyText} onText={onImportProxyText} />} />
-      <ImportPopover label="URLs" hint="One per line. Line 0 → slot 0, etc." text={importUrlText}
+      <ImportPopover label="URLs" hint="One per line. Line 1 → cell 1, etc." text={importUrlText}
         onText={onImportUrlText} onApply={applyUrlImport} onOpenChange={overlayUrl}
         placeholder={'https://example.com\nhttps://other.com'} styles={styles} />
 

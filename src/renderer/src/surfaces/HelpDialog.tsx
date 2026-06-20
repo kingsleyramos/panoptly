@@ -255,8 +255,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               grid slot.
               <ul className={styles.list}>
                 <li>
-                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 0
-                  → slot 0, and so on. Apply fills the matching column.
+                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 1
+                  → cell 1, and so on. Apply fills the matching column.
                 </li>
                 <li>
                   <B>Proxy pools</B> — inside <B>Proxies ▾</B>, save the current

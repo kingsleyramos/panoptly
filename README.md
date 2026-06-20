@@ -99,7 +99,7 @@ Open with the grid icon button in the toolbar. The panel is **resizable** — dr
 
 | Control | Action |
 |---------|--------|
-| **Proxies ▾** | Import a numbered list of proxies (one per line; line 0 → slot 0) |
+| **Proxies ▾** | Import a numbered list of proxies (one per line; line 1 → cell 1) |
 | **URLs ▾** | Import a numbered list of URLs |
 | **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
 | **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |

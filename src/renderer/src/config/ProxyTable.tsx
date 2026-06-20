@@ -747,8 +747,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             switch (id) {
                                 case 'num':
                                     return (
+                                        // #12 — 1-based cell number (slot 0 → "1"),
+                                        // matching cell aria-names + mirror tooltip.
                                         <TableCell key='num' className={styles.numCell}>
-                                            {i}
+                                            {i + 1}
                                         </TableCell>
                                     );
                                 case 'ram':

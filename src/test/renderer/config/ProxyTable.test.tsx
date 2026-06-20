@@ -120,6 +120,16 @@ describe('ProxyTable columns', () => {
     expect(screen.getByText('4.3%')).toBeTruthy()
   })
 
+  // #12 — the "#" column shows a 1-based cell number (slot 0 reads as "1") so it
+  // matches the cell aria-names ("Launch cell 1") and the mirror tooltip.
+  it('numbers the first slot as 1, not 0 (1-based, user-facing)', () => {
+    renderTable({ rows: [{ ...row, i: 0 }, { ...row, i: 1 }] })
+    const numCells = Array.from(document.querySelectorAll('tbody tr td:first-child')).map(
+      (td) => (td.textContent ?? '').trim(),
+    )
+    expect(numCells).toEqual(['1', '2'])
+  })
+
   it('renders columns in the persisted custom order (# first, Actions last)', () => {
     renderTable({
       prefs: { hidden: ['ram', 'cpu'], widths: {}, order: ['url', 'proxy', 'ipGeo', 'proxyStatus', 'browser'], seededStats: true },
