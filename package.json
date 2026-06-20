@@ -13,6 +13,9 @@
     "test:e2e:run": "playwright test",
     "test:ux-screens": "npm run build && playwright test ux-screens",
     "test:ux-screens:run": "playwright test ux-screens",
+    "test:visual": "npm run build && playwright test visual",
+    "test:visual:run": "playwright test visual",
+    "test:visual:update": "npm run build && playwright test visual --update-snapshots",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",
@@ -26,6 +29,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.11.3",
     "@playwright/test": "^1.61.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -36,6 +40,7 @@
     "@vitejs/plugin-react": "^4.3.0",
     "@vitest/coverage-v8": "^4.1.9",
     "@vitest/ui": "^4.1.9",
+    "axe-core": "^4.12.1",
     "electron": "^36.9.5",
     "electron-builder": "^25.0.0",
     "electron-vite": "^3.0.0",

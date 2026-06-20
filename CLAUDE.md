@@ -17,6 +17,26 @@ the IP-echo URL (default `https://ipapi.co/json/`, override via `settings.setIpE
 E2E **requires a build first** (`npm run build`) — it launches the built `out/main/index.js`,
 not the dev server.
 
+## Visual regression ([tests/e2e/visual.spec.ts](tests/e2e/visual.spec.ts))
+
+`toHaveScreenshot` baselines of the key states (onboarding, empty grid, config panel, Proxies
+popover, Settings dialog, live grid, cell chrome, parked tray, 5×6 table) in **both themes**, at a
+fixed 1600×1000 viewport with offline mock data. Baselines live in
+[tests/e2e/visual.spec.ts-snapshots/](tests/e2e/visual.spec.ts-snapshots/) (one PNG per state×theme,
+platform-suffixed e.g. `-win32`) and **are committed** — they are the regression reference.
+
+- `npm run test:visual` — build, then compare against baselines (fails on unintended visual change).
+- `npm run test:visual:run` — compare against the existing `out/` (skip rebuild).
+- **`npm run test:visual:update`** — build, then **rewrite** the baselines (`playwright test visual
+  --update-snapshots`). Run this when a UI change is **intentional**, then commit the updated PNGs —
+  otherwise a deliberate change reads as a failure. Review the regenerated images before committing.
+
+Determinism (keep these if you touch the spec, or baselines go flaky): animations/caret frozen
+([awaitReady](tests/e2e/a11y-helpers.ts)), the live `CPU·RAM` toolbar stat is `display:none`d, live
+**cell bodies are masked** (native `WebContentsView`s aren't captured by a renderer screenshot), the
+cell-chrome URL (random content-server port) is masked, and the verified badge is a fixed injected
+`cell:proxy-verified`. Tolerance: `maxDiffPixelRatio: 0.01` in [playwright.config.ts](playwright.config.ts).
+
 ## E2E harness ([tests/e2e/](tests/e2e/))
 
 [playwright.config.ts](playwright.config.ts): `workers:1`, no Playwright-managed browser —
