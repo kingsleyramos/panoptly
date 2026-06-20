@@ -546,6 +546,23 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         resizeRef.current = null;
     };
 
+    // #40 — keyboard resize: shift weight between two adjacent columns by a fixed
+    // step (same weight units the drag uses), clamped to a sensible minimum.
+    const nudgeColumnWidth = (
+        leftId: ColId,
+        rightId: ColId,
+        deltaWeight: number,
+    ): void => {
+        const pair = weightOf(leftId) + weightOf(rightId);
+        const minW = flexTotal * 0.04;
+        const left = Math.max(minW, Math.min(pair - minW, weightOf(leftId) + deltaWeight));
+        const right = pair - left;
+        onTableColumnsChange((p) => ({
+            ...p,
+            widths: {...p.widths, [leftId]: left, [rightId]: right},
+        }));
+    };
+
     // Move `dragId` to just before `targetId` in the optional-column order.
     const reorderColumn = (dragId: ColId, targetId: ColId): void => {
         if (dragId === targetId) return;
@@ -655,9 +672,15 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 >
                                     {c.label}
                                     {resizable && (
+                                        // #40 — a real, keyboard-operable separator:
+                                        // focusable, labelled, ←/→ resize the border.
                                         <span
                                             className={styles.resizeHandle}
-                                            title='Drag to resize'
+                                            role='separator'
+                                            aria-orientation='vertical'
+                                            aria-label={`Resize ${c.label} column (arrow keys)`}
+                                            tabIndex={0}
+                                            title='Drag (or focus + ← →) to resize'
                                             draggable={false}
                                             onPointerDown={(e) => {
                                                 suppressDragRef.current = true;
@@ -669,6 +692,16 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                 endResize(e);
                                             }}
                                             onClick={(e) => e.stopPropagation()}
+                                            onKeyDown={(e) => {
+                                                const step = flexTotal * 0.05;
+                                                if (e.key === 'ArrowLeft') {
+                                                    e.preventDefault();
+                                                    nudgeColumnWidth(c.id, rightId, -step);
+                                                } else if (e.key === 'ArrowRight') {
+                                                    e.preventDefault();
+                                                    nudgeColumnWidth(c.id, rightId, step);
+                                                }
+                                            }}
                                         />
                                     )}
                                 </TableHeaderCell>

@@ -792,6 +792,34 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [panelHeightOverride, height],
     );
 
+    // #40 — keyboard resize for the panel separator. Mirrors the drag clamp;
+    // Arrow = fine step, PageUp/Down = coarse, Home/End = min/max.
+    const clampPanelHeight = useCallback(
+        (h: number): number => Math.max(80, Math.min(h, height - CHROME_HEIGHT - 100)),
+        [height],
+    );
+    const nudgePanel = useCallback(
+        (e: React.KeyboardEvent): void => {
+            const FINE = 24;
+            const COARSE = 96;
+            const cur = panelHeightOverride ?? CONFIG_PANEL_HEIGHT;
+            let next: number | null = null;
+            if (e.key === 'ArrowUp') next = cur - FINE;
+            else if (e.key === 'ArrowDown') next = cur + FINE;
+            else if (e.key === 'PageUp') next = cur - COARSE;
+            else if (e.key === 'PageDown') next = cur + COARSE;
+            else if (e.key === 'Home') next = 80;
+            else if (e.key === 'End') next = height - CHROME_HEIGHT - 100;
+            if (next === null) return;
+            e.preventDefault();
+            const clamped = clampPanelHeight(next);
+            setPanelHeightOverride(clamped);
+            window.panoptly.panel.setHeight(clamped);
+            persistPanelHeight(clamped);
+        },
+        [panelHeightOverride, height, clampPanelHeight],
+    );
+
     // ── Layout ─────────────────────────────────────────────────────────────
 
     const currentPanelHeight = panelOpen
@@ -910,9 +938,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             />
                         </div>
 
-                        {/* Drag handle — always visible, spans gap between panel and grid */}
+                        {/* Drag handle — always visible, spans gap between panel and grid.
+                            #40 — a real separator: focusable, labelled, and resizable
+                            with the arrow keys (PageUp/Down coarse, Home/End min/max). */}
                         <div
                             onMouseDown={startDrag}
+                            onKeyDown={nudgePanel}
+                            role="separator"
+                            aria-orientation="horizontal"
+                            aria-label="Resize config panel (arrow keys)"
+                            aria-valuenow={Math.round(currentPanelHeight)}
+                            aria-valuemin={80}
+                            aria-valuemax={Math.round(height - CHROME_HEIGHT - 100)}
+                            tabIndex={0}
                             className={styles.dragHandle}
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,

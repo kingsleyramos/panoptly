@@ -95,7 +95,7 @@ Pools are de-duplicated on save and persist locally between sessions, so a vette
 
 ## Config panel (☰ / Ctrl+`)
 
-Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge.
+Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge, or focus it and use the **arrow keys** (PageUp/Down for larger steps, Home/End for min/max). Column widths resize the same way — focus a column-border handle and press ←/→.
 
 | Control | Action |
 |---------|--------|

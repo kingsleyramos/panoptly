@@ -24,7 +24,7 @@ const row: ConfigRow = {
 // Default view: stat columns (ram/cpu) hidden, everything else shown.
 const defaultPrefs: TableColumnPrefs = { hidden: ['ram', 'cpu'], widths: {}, seededStats: true }
 
-function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; totalSlots?: number; onClearFilters?: () => void; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
+function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; totalSlots?: number; onClearFilters?: () => void; onTableColumnsChange?: () => void; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
   const props = {
     rows: overrides.rows ?? [row],
     totalSlots: overrides.totalSlots ?? 1,
@@ -47,7 +47,7 @@ function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; 
     soloedSlot: null,
     cellStats: overrides.cellStats ?? new Map<number, { ramMb: number; cpuPercent: number }>(),
     tableColumns: overrides.prefs ?? defaultPrefs,
-    onTableColumnsChange: vi.fn(),
+    onTableColumnsChange: overrides.onTableColumnsChange ?? vi.fn(),
   }
   render(<ProxyTable {...props} />)
 }
@@ -147,6 +147,20 @@ describe('ProxyTable columns', () => {
   it('does not put status labels in the tab order', () => {
     renderTable({ rows: [{ ...row, hasProxy: true, proxyStatusKey: 'verified', browserStatusKey: 'live' }] })
     expect(document.querySelectorAll('tbody [tabindex="0"]').length).toBe(0)
+  })
+
+  // #40 — column resize is no longer pointer-only: each handle is a labelled,
+  // focusable separator that resizes with the arrow keys.
+  it('exposes column resize handles as keyboard-operable separators', () => {
+    const onTableColumnsChange = vi.fn()
+    renderTable({ onTableColumnsChange })
+    const handles = document.querySelectorAll('thead [role="separator"]')
+    expect(handles.length).toBeGreaterThan(0)
+    const h = handles[0] as HTMLElement
+    expect(h.getAttribute('tabindex')).toBe('0')
+    expect(h.getAttribute('aria-label')).toMatch(/resize/i)
+    fireEvent.keyDown(h, { key: 'ArrowRight' })
+    expect(onTableColumnsChange).toHaveBeenCalled()
   })
 
   it('renders columns in the persisted custom order (# first, Actions last)', () => {
