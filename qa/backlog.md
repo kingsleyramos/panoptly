@@ -137,5 +137,22 @@ isolation, outbound/privacy, and Electron runtime-isolation passes were **clean*
   failure chrome, open pickers, scaled-width shots, hover/focus/active close-ups) are **QA-process gaps**,
   not app defects — capture them before the next visual pass. Not ranked here.
 - **Blank live-cell page bodies**: a `WebContentsView` screenshot limitation, excluded by every pass.
-</content>
-</invoke>
+
+## Fix coverage (final verification)
+
+Every numbered finding (1–54) is addressed or consciously deferred — no silent drops.
+
+| Disposition | Items |
+|-------------|-------|
+| **Fixed — cluster B** `fix/cell-health` | #6, #15, #14, #16, #5, #21 |
+| **Fixed — cluster C** `fix/ia-consistency` | #12, #7, #41 |
+| **Fixed — cluster D** `fix/onboarding-discoverability` · `fix/a11y-keyboard` · `feat/bulk-throttle` | #24, #27, #25, #31, #17, #19, #28, #30, #40, #45, #23 |
+| **Fixed — cluster E** `fix/visual-polish-2` | #32, #35, #42, #43, #39, #48, #51, #53 |
+| **Fixed — cluster F** `fix/contrast-8` · `fix/a11y-hidden-focus` · `fix/csp` | #8, #44; plus the a11y-findings `label` (grid spin controls) + `aria-prohibited-attr` (status indicators role="img") |
+| **Fixed earlier (already on `main`)** | #2, #9, #4, #33, #37, #38 |
+| **Fixed — sibling PR `fix/a11y`** | #1, #10 |
+| **Fixed — sibling PR `fix/ux-polish-pass`** | #26, #29, #34, #36, #47, #49, #50, #52, #54 |
+| **Persistence redesign A (signed off — phased build)** | #3, #20 (creds at rest / over IPC), #22, #18 (unify + share) |
+| **Deferred — needs product decision** | #13 (auto-restore live-vs-parked; the `test.fail` is left intact by design) |
+| **Deferred — manual QA only** | #46 (narrow/scaled-width reflow; no observed break) |
+| **Deferred — third-party false-positive** | #11 (axe `aria-hidden-focus` = Tabster focus sentinels; `tabindex=-1` would break focus trapping — see the #11 row) |
