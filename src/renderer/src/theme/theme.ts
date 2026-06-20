@@ -35,6 +35,18 @@ export const panoptlyBrand: BrandVariants = {
 }
 
 export const panoptlyLightTheme: Theme = createLightTheme(panoptlyBrand)
-export const panoptlyDarkTheme: Theme = createDarkTheme(panoptlyBrand)
+
+/**
+ * #8 — Fluent's default dark danger foreground (#dc626d) measures only 4.16:1 on
+ * the alternating table-row surface (colorNeutralBackground1 = #292929), failing
+ * WCAG AA for normal text. It's the colour of red table statuses + invalid-proxy
+ * text. Lighten it to ≈5.2:1 so danger text passes on every dark row surface.
+ * (Success/warning already pass; the filled danger badge uses its own on-brand
+ * foreground, so this only affects danger text + icons.)
+ */
+export const panoptlyDarkTheme: Theme = {
+  ...createDarkTheme(panoptlyBrand),
+  colorStatusDangerForeground1: '#E57E85',
+}
 
 export type ThemeMode = 'dark' | 'light'
