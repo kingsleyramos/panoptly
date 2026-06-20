@@ -89,9 +89,19 @@ test('electron security checklist + runtime isolation/navigation', async ({ elec
       detail: 'The app renderer (loaded from file://) sets no CSP — neither a <meta http-equiv="Content-Security-Policy"> nor a session.webRequest.onHeadersReceived policy. Electronegativity flags this CERTAIN. With contextIsolation+sandbox the blast radius is limited, but a CSP is defense-in-depth against injected/remote script in the privileged renderer. Add a restrictive CSP (e.g. default-src \'self\').',
     })
 
-    // ── Permission request handler ──
-    record('Checklist', 'PermissionRequestHandler restricts cell permissions', 'ABSENT (no setPermissionRequestHandler/Check in src/main)', 'FAIL')
-    pushFinding({
+    // ── Permission request handler (#38) ──
+    // Probe a sensitive permission from inside the (untrusted) cell page: with a
+    // deny-by-default handler registered on the cell session, the geolocation
+    // permission must read 'denied' rather than Electron's permissive default.
+    const cellPerms = await cellPage.evaluate(async () => {
+      const q = async (name: string): Promise<string> => {
+        try { return (await navigator.permissions.query({ name: name as PermissionName })).state } catch { return 'error' }
+      }
+      return { geolocation: await q('geolocation'), notifications: await q('notifications') }
+    })
+    const permsDenied = cellPerms.geolocation === 'denied'
+    record('Checklist', 'PermissionRequestHandler restricts cell permissions', `cell geolocation query → ${cellPerms.geolocation}; notifications → ${cellPerms.notifications}`, permsDenied ? 'PASS' : 'FAIL')
+    if (!permsDenied) pushFinding({
       title: 'No permission request handler for cell content',
       severity: 'medium', effort: 'S', confidence: 'high',
       detail: 'Cells load untrusted web pages but no session.setPermissionRequestHandler/setPermissionCheckHandler is registered, so permission prompts (geolocation, camera/mic, notifications, etc.) fall back to Electron defaults rather than being denied/scoped. Electronegativity flags this CERTAIN. Register a handler on cell sessions that denies sensitive permissions by default.',
@@ -134,6 +144,7 @@ test('electron security checklist + runtime isolation/navigation', async ({ elec
     expect(bridgeReachable, 'cell cannot reach IPC bridge').toBe(false)
     expect(denied && noNativeWindow, 'window.open denied, no native window').toBe(true)
     expect(shellIntact, 'shell window not navigated').toBe(true)
+    expect(permsDenied, 'sensitive cell permissions denied by default (#38)').toBe(true)
   } finally {
     await srv.close()
   }
