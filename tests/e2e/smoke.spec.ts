@@ -7,6 +7,12 @@ test.describe('smoke', () => {
     const toolbar = mainWindow.getByTestId('toolbar')
     await expect(toolbar).toBeVisible()
     await expect(toolbar.getByText('Panoptly')).toBeVisible()
+
+    // #7 — only one primary "launch all" at a time. The Advanced (config) panel
+    // is open by default, so the config table owns the primary launch and the
+    // toolbar Launch is hidden; closing Advanced reveals it.
+    await expect(mainWindow.getByTestId('launch-button')).toBeHidden()
+    await toolbar.getByRole('button', { name: 'Advanced' }).click()
     await expect(mainWindow.getByTestId('launch-button')).toBeVisible()
 
     // Default grid renders one tile per slot, all empty (nothing launched).
