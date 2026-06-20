@@ -102,6 +102,8 @@ interface ProxyTableProps {
     /** Column visibility / width / order — owned by App (View ▸ Table menu also edits it). */
     tableColumns: TableColumnPrefs;
     onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
+    /** Clears every active filter — surfaced by the filtered-to-zero empty state (#24). */
+    onClearFilters?: () => void;
 }
 
 /** Browser-status dot color, mapped to Fluent status tokens. */
@@ -432,6 +434,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         cellStats,
         tableColumns: prefs,
         onTableColumnsChange,
+        onClearFilters,
     } = props;
 
     // ── Column show/hide + resize + order ──────────────────────────────────
@@ -543,6 +546,23 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         resizeRef.current = null;
     };
 
+    // #40 — keyboard resize: shift weight between two adjacent columns by a fixed
+    // step (same weight units the drag uses), clamped to a sensible minimum.
+    const nudgeColumnWidth = (
+        leftId: ColId,
+        rightId: ColId,
+        deltaWeight: number,
+    ): void => {
+        const pair = weightOf(leftId) + weightOf(rightId);
+        const minW = flexTotal * 0.04;
+        const left = Math.max(minW, Math.min(pair - minW, weightOf(leftId) + deltaWeight));
+        const right = pair - left;
+        onTableColumnsChange((p) => ({
+            ...p,
+            widths: {...p.widths, [leftId]: left, [rightId]: right},
+        }));
+    };
+
     // Move `dragId` to just before `targetId` in the optional-column order.
     const reorderColumn = (dragId: ColId, targetId: ColId): void => {
         if (dragId === targetId) return;
@@ -652,9 +672,15 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 >
                                     {c.label}
                                     {resizable && (
+                                        // #40 — a real, keyboard-operable separator:
+                                        // focusable, labelled, ←/→ resize the border.
                                         <span
                                             className={styles.resizeHandle}
-                                            title='Drag to resize'
+                                            role='separator'
+                                            aria-orientation='vertical'
+                                            aria-label={`Resize ${c.label} column (arrow keys)`}
+                                            tabIndex={0}
+                                            title='Drag (or focus + ← →) to resize'
                                             draggable={false}
                                             onPointerDown={(e) => {
                                                 suppressDragRef.current = true;
@@ -666,6 +692,16 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                 endResize(e);
                                             }}
                                             onClick={(e) => e.stopPropagation()}
+                                            onKeyDown={(e) => {
+                                                const step = flexTotal * 0.05;
+                                                if (e.key === 'ArrowLeft') {
+                                                    e.preventDefault();
+                                                    nudgeColumnWidth(c.id, rightId, -step);
+                                                } else if (e.key === 'ArrowRight') {
+                                                    e.preventDefault();
+                                                    nudgeColumnWidth(c.id, rightId, step);
+                                                }
+                                            }}
                                         />
                                     )}
                                 </TableHeaderCell>
@@ -674,6 +710,36 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
+                    {/* #24 — filtered-to-zero must read as "no matches", not a
+                        broken empty body. Offer a one-click escape back. */}
+                    {rows.length === 0 && (
+                        <TableRow>
+                            <TableCell
+                                colSpan={visibleCols.length}
+                                style={{
+                                    textAlign: 'center',
+                                    padding: tokens.spacingVerticalXXL,
+                                    color: tokens.colorNeutralForeground3,
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        gap: tokens.spacingVerticalS,
+                                    }}
+                                >
+                                    <span>No slots match the current filters.</span>
+                                    {onClearFilters && (
+                                        <Button size='small' appearance='subtle' onClick={onClearFilters}>
+                                            Clear filters
+                                        </Button>
+                                    )}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )}
                     {rows.map((row) => {
                         const {
                             i,
@@ -747,8 +813,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             switch (id) {
                                 case 'num':
                                     return (
+                                        // #12 — 1-based cell number (slot 0 → "1"),
+                                        // matching cell aria-names + mirror tooltip.
                                         <TableCell key='num' className={styles.numCell}>
-                                            {i}
+                                            {i + 1}
                                         </TableCell>
                                     );
                                 case 'ram':
@@ -792,7 +860,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     }
                                                     input={{
                                                         style: {
-                                                            fontSize: '11px',
+                                                            fontSize: tokens.fontSizeBase200, // #53
                                                             fontStyle: 'italic',
                                                         },
                                                     }}
@@ -891,11 +959,18 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'proxyStatus':
                                     return (
                                     <TableCell key='proxyStatus'>
+                                        {/* #30 — no tab stop: the tooltip still
+                                            labels the cell for AT + mouse hover,
+                                            but a status label isn't actionable so
+                                            it shouldn't sit in the tab order. */}
+                                        {/* role="img" so the tooltip's aria-label is
+                                            valid on this non-interactive status
+                                            indicator (aria-prohibited-attr). */}
                                         <Tooltip content={proxyTip} relationship='label'>
                                             <span
+                                                role='img'
                                                 className={styles.statusLabel}
                                                 style={{color: statusColor}}
-                                                tabIndex={0}
                                             >
                                                 {proxyStatusLabel}
                                             </span>
@@ -975,8 +1050,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'browser':
                                     return (
                                     <TableCell key='browser'>
+                                        {/* #30 — informational status, not a tab stop.
+                                            role="img" makes the tooltip aria-label valid. */}
                                         <Tooltip content={browserTip} relationship='label'>
-                                            <div className={styles.statusRow} tabIndex={0}>
+                                            <div className={styles.statusRow} role='img'>
                                                 <div
                                                     className={mergeClasses(
                                                         styles.statusDot,

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   makeStyles,
   tokens,
@@ -29,7 +29,11 @@ import {
   Archive20Regular,
 } from '@fluentui/react-icons'
 import { toast } from './toast/Toaster'
+import { shortPartition } from './lib/parked'
 import type { ParkedCellInfo } from '../../shared/types'
+
+/** Grace period before a parked-cell Destroy actually fires — the undo window. */
+const DESTROY_UNDO_MS = 6000
 
 interface Props {
   cells: ParkedCellInfo[]
@@ -74,6 +78,41 @@ export default function ParkedTray({
 }: Props): JSX.Element | null {
   const styles = useStyles()
   const [open, setOpen] = useState(false)
+  // #28 — Destroy is deferred by an undo window instead of firing immediately.
+  // Track the pending timer per partition so Undo can cancel it; guard against
+  // a double-click starting two timers for the same cell.
+  const destroyTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+
+  // Cancel every pending destroy on unmount (don't fire after we're gone).
+  useEffect(() => {
+    const timers = destroyTimers.current
+    return () => {
+      timers.forEach((t) => clearTimeout(t))
+      timers.clear()
+    }
+  }, [])
+
+  const handleDestroy = (cell: ParkedCellInfo): void => {
+    if (destroyTimers.current.has(cell.partition)) return // already pending
+    const id = setTimeout(() => {
+      destroyTimers.current.delete(cell.partition)
+      window.panoptly.parked.destroy(cell.partition)
+    }, DESTROY_UNDO_MS)
+    destroyTimers.current.set(cell.partition, id)
+    toast.warning(`Destroying parked cell ${cell.originalSlotIndex + 1}…`, {
+      duration: DESTROY_UNDO_MS,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          const t = destroyTimers.current.get(cell.partition)
+          if (t) {
+            clearTimeout(t)
+            destroyTimers.current.delete(cell.partition)
+          }
+        },
+      },
+    })
+  }
 
   // Hide native cell views while the drawer is open so it isn't occluded.
   useEffect(() => {
@@ -171,10 +210,12 @@ export default function ParkedTray({
             <TableBody>
               {cells.map((cell) => (
                 <TableRow key={cell.partition}>
-                  <TableCell className={styles.mono}>{cell.originalSlotIndex}</TableCell>
+                  {/* #12 — 1-based slot number to match the grid + config table. */}
+                  <TableCell className={styles.mono}>{cell.originalSlotIndex + 1}</TableCell>
                   <TableCell>
-                    <TableCellLayout truncate className={styles.mono}>
-                      {cell.partition}
+                    {/* #28 — compact partition id; full value on hover. */}
+                    <TableCellLayout truncate className={styles.mono} title={cell.partition}>
+                      {shortPartition(cell.partition)}
                     </TableCellLayout>
                   </TableCell>
                   <TableCell>
@@ -209,8 +250,10 @@ export default function ParkedTray({
                         appearance="subtle"
                         aria-label="Destroy parked cell"
                         icon={<Delete16Regular />}
-                        onClick={() => window.panoptly.parked.destroy(cell.partition)}
-                      />
+                        onClick={() => handleDestroy(cell)}
+                      >
+                        Destroy
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

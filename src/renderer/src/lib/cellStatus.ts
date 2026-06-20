@@ -40,7 +40,9 @@ export const STATUS_TOKEN: Record<string, string> = {
   error: tokens.colorStatusDangerForeground1,
   dead: tokens.colorStatusDangerForeground1,
   crashed: tokens.colorStatusDangerForeground1,
-  idle: tokens.colorBrandForeground1,
+  // #42 — idle is "open, nothing loaded yet"; keep it neutral so brand stays
+  // reserved for the mirror-leader signal (and distinct from empty's Foreground4).
+  idle: tokens.colorNeutralForeground3,
   empty: tokens.colorNeutralForeground4,
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { ProxyTable, proxyStatusLabelFor, type ConfigRow } from '../../../renderer/src/config/ProxyTable'
 import type { TableColumnPrefs } from '../../../renderer/src/lib/uiState'
 
@@ -24,10 +24,11 @@ const row: ConfigRow = {
 // Default view: stat columns (ram/cpu) hidden, everything else shown.
 const defaultPrefs: TableColumnPrefs = { hidden: ['ram', 'cpu'], widths: {}, seededStats: true }
 
-function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
+function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; totalSlots?: number; onClearFilters?: () => void; onTableColumnsChange?: () => void; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
   const props = {
     rows: overrides.rows ?? [row],
-    totalSlots: 1,
+    totalSlots: overrides.totalSlots ?? 1,
+    onClearFilters: overrides.onClearFilters,
     sortCol: '#' as const,
     sortDir: 'asc' as const,
     onSort: vi.fn(),
@@ -46,7 +47,7 @@ function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; 
     soloedSlot: null,
     cellStats: overrides.cellStats ?? new Map<number, { ramMb: number; cpuPercent: number }>(),
     tableColumns: overrides.prefs ?? defaultPrefs,
-    onTableColumnsChange: vi.fn(),
+    onTableColumnsChange: overrides.onTableColumnsChange ?? vi.fn(),
   }
   render(<ProxyTable {...props} />)
 }
@@ -118,6 +119,56 @@ describe('ProxyTable columns', () => {
     expect(screen.getByText('CPU')).toBeTruthy()
     expect(screen.getByText('124 MB')).toBeTruthy()
     expect(screen.getByText('4.3%')).toBeTruthy()
+  })
+
+  // #12 — the "#" column shows a 1-based cell number (slot 0 reads as "1") so it
+  // matches the cell aria-names ("Launch cell 1") and the mirror tooltip.
+  it('numbers the first slot as 1, not 0 (1-based, user-facing)', () => {
+    renderTable({ rows: [{ ...row, i: 0 }, { ...row, i: 1 }] })
+    const numCells = Array.from(document.querySelectorAll('tbody tr td:first-child')).map(
+      (td) => (td.textContent ?? '').trim(),
+    )
+    expect(numCells).toEqual(['1', '2'])
+  })
+
+  // #24 — a filtered-to-zero table must show an empty-state with a one-click
+  // escape, not a blank body that reads as broken.
+  it('shows a "no matches" empty state with a Clear filters action when filtered to zero', () => {
+    const onClearFilters = vi.fn()
+    renderTable({ rows: [], totalSlots: 6, onClearFilters })
+    expect(screen.getByText(/no slots match/i)).toBeTruthy()
+    const clear = screen.getByRole('button', { name: /clear filters/i })
+    fireEvent.click(clear)
+    expect(onClearFilters).toHaveBeenCalled()
+  })
+
+  // #30 — status labels are informational, not actionable; they must not add
+  // tab stops (~60 of them at a 5×6 grid, before the real inputs/actions).
+  it('does not put status labels in the tab order', () => {
+    renderTable({ rows: [{ ...row, hasProxy: true, proxyStatusKey: 'verified', browserStatusKey: 'live' }] })
+    expect(document.querySelectorAll('tbody [tabindex="0"]').length).toBe(0)
+  })
+
+  // a11y aria-prohibited-attr — the status indicators get an aria-label from the
+  // tooltip, so they must carry role="img" (aria-label is prohibited on a bare
+  // span/div with no role).
+  it('marks the status indicators role="img" so their tooltip label is valid', () => {
+    renderTable({ rows: [{ ...row, live: true, hasProxy: true, proxyStatusKey: 'verified', browserStatusKey: 'live' }] })
+    expect(document.querySelectorAll('tbody [role="img"]').length).toBeGreaterThanOrEqual(2)
+  })
+
+  // #40 — column resize is no longer pointer-only: each handle is a labelled,
+  // focusable separator that resizes with the arrow keys.
+  it('exposes column resize handles as keyboard-operable separators', () => {
+    const onTableColumnsChange = vi.fn()
+    renderTable({ onTableColumnsChange })
+    const handles = document.querySelectorAll('thead [role="separator"]')
+    expect(handles.length).toBeGreaterThan(0)
+    const h = handles[0] as HTMLElement
+    expect(h.getAttribute('tabindex')).toBe('0')
+    expect(h.getAttribute('aria-label')).toMatch(/resize/i)
+    fireEvent.keyDown(h, { key: 'ArrowRight' })
+    expect(onTableColumnsChange).toHaveBeenCalled()
   })
 
   it('renders columns in the persisted custom order (# first, Actions last)', () => {

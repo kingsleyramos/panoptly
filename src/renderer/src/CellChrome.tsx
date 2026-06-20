@@ -5,6 +5,7 @@ import {
   mergeClasses,
   tokens,
   Button,
+  SplitButton,
   Input,
   Tooltip,
   Menu,
@@ -13,6 +14,7 @@ import {
   MenuList,
   MenuItem,
   MenuDivider,
+  type MenuButtonProps,
 } from '@fluentui/react-components'
 import {
   ChevronLeft16Regular,
@@ -21,6 +23,7 @@ import {
   Dismiss16Regular,
   Wifi1Regular,
   ShieldProhibitedRegular,
+  ShieldCheckmark16Regular,
   Speaker216Regular,
   SpeakerMute16Regular,
   MoreHorizontal16Regular,
@@ -64,9 +67,6 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorStatusDangerBackground1,
     borderBottomColor: tokens.colorStatusDangerBorder1,
   },
-  chromeMuted: {
-    backgroundColor: tokens.colorNeutralBackground3Hover,
-  },
   urlInput: { flex: 1, minWidth: 0 },
   none: {
     color: tokens.colorNeutralForeground4,
@@ -87,7 +87,9 @@ const useStyles = makeStyles({
     paddingLeft: '4px',
     paddingRight: '4px',
     height: '22px',
-    maxWidth: '110px',
+    // #32 — the exit IP is the headline datum; let it flex up to ~40% (cap 320px)
+    // and truncate the URL input first instead of clipping the IP at a fixed 110px.
+    maxWidth: 'min(40%, 320px)',
     fontSize: tokens.fontSizeBase200,
     cursor: 'pointer',
     outlineStyle: 'none',
@@ -180,7 +182,8 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       className={mergeClasses(
         styles.chrome,
         isDead && styles.chromeDead,
-        !isDead && muted && styles.chromeMuted,
+        // #35 — no muted tint: Background3Hover vs Background3 is imperceptible.
+        // The brand-coloured mute icon is the reliable "muted" signal.
       )}
       onContextMenu={(e) => { e.preventDefault(); handleOverflowOpenChange(true) }}
     >
@@ -196,18 +199,26 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           onClick={() => window.panoptly.cell.navigateForward(slotIndex)} />
       </Tooltip>
 
-      {/* Reload / Stop — left click = default action, right-click = all options */}
+      {/* Reload / Stop — #17: a real SplitButton. Left part = default reload
+          (or stop while loading); the chevron part is a keyboard-reachable menu
+          trigger (aria-haspopup) for hard-reload / clear-cookies / relaunch.
+          Right-clicking the primary still opens the same menu. */}
       <Menu open={reloadOpen} onOpenChange={(_e, d) => handleReloadOpenChange(d.open)}>
         <MenuTrigger disableButtonEnhancement>
-          <Button
-            appearance="subtle"
-            size="small"
-            title={navState?.isLoading ? 'Stop (right-click for more)' : 'Reload (right-click for more)'}
-            icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
-            onPointerDown={(e) => { if (e.button === 0) e.preventDefault() }}
-            onClick={() => reload('normal')}
-            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) }}
-          />
+          {(triggerProps: MenuButtonProps) => (
+            <SplitButton
+              appearance="subtle"
+              size="small"
+              menuButton={{ ...triggerProps, 'aria-label': 'More reload options' }}
+              primaryActionButton={{
+                onClick: () => reload('normal'),
+                onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
+                title: navState?.isLoading ? 'Stop' : 'Reload',
+                'aria-label': navState?.isLoading ? 'Stop loading' : 'Reload',
+              }}
+              icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
+            />
+          )}
         </MenuTrigger>
         <MenuPopover>
           <MenuList>
@@ -272,7 +283,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
         onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
-        input={{ style: { fontSize: '11px' } }}
+        input={{ style: { fontSize: tokens.fontSizeBase200 } }}
       />
 
       {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}
@@ -301,17 +312,19 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               <span className={styles.ipText}>{ipLabel}</span>
             </button>
           </Tooltip>
-          {isDead && (
-            <Tooltip content="Retry — re-verify this proxy" relationship="label">
-              <Button
-                appearance="subtle"
-                size="small"
-                aria-label="Retry proxy verification"
-                icon={<ArrowClockwise16Regular />}
-                onClick={() => window.panoptly.cell.verify(slotIndex)}
-              />
-            </Tooltip>
-          )}
+          {/* #27 — one-click re-verify for THIS cell, no relaunch. Available
+              whenever a proxy is set (it's the chrome "✓" the docs promise),
+              not only after a failure. A shield-check glyph keeps it distinct
+              from the reload control's clockwise arrow. */}
+          <Tooltip content={isDead ? 'Retry — re-verify this proxy' : 'Re-verify this proxy'} relationship="label">
+            <Button
+              appearance="subtle"
+              size="small"
+              aria-label={isDead ? 'Retry proxy verification' : 'Re-verify proxy'}
+              icon={<ShieldCheckmark16Regular />}
+              onClick={() => window.panoptly.cell.verify(slotIndex)}
+            />
+          </Tooltip>
         </>
       )}
 

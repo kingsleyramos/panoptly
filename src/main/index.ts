@@ -17,6 +17,8 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
+import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
+import {buildRendererCSP} from '../shared/csp';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -637,8 +639,9 @@ async function remountCell(
         }
     });
     // errorCode -3 = ERR_ABORTED: fired on every redirect (HTTP→HTTPS, www→non-www), not a real failure
-    wc.on('did-fail-load', (_e, errorCode) => {
-        if (errorCode !== -3) {
+    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+        // Main-frame only (#21) — a failing subframe must not flag the cell.
+        if (errorCode !== -3 && isMainFrame !== false) {
             cell.status = 'dead';
             pushGridState();
         }
@@ -783,23 +786,63 @@ function applyEmulationToAll(): void {
 }
 
 // ── Resource throttling (M15) ───────────────────────────────────────────────
-// When enabled, cap the frame rate of every cell except the active (hovered or
-// soloed) one and enable background throttling, to cut GPU/CPU load when many
-// cells are live. Off by default; the active cell always runs full-rate.
+// When enabled, slow every cell except the active (hovered or soloed) one to cut
+// CPU/GPU load when many cells are live. Off by default; the active cell always
+// runs full-rate.
+//
+// #45 — `setFrameRate` only takes effect under offscreen rendering, so it did
+// nothing for our visible WebContentsViews (throttle-on vs -off measured within
+// noise). The lever that actually works on a visible renderer is the CDP
+// `Emulation.setCPUThrottlingRate` multiplier, applied via the per-cell
+// debugger. We keep the frame-rate/background hints too (harmless, and they help
+// any genuinely-backgrounded cell).
 const ACTIVE_FPS = 60;
 const IDLE_FPS = 8;
 
+// Slots whose debugger we've attached for CPU throttling, so we only attach once
+// and detach cleanly when a cell returns to full speed (freeing it for DevTools).
+const cpuThrottledSlots = new Set<number>();
+
+/** Apply (or clear) the CDP CPU-throttling multiplier for one cell. */
+function setCellCpuRate(cell: ActiveCell, rate: number): void {
+    const wc = cell.view.webContents;
+    if (wc.isDestroyed()) return;
+    const dbg = wc.debugger;
+    try {
+        if (rate > ACTIVE_CPU_RATE) {
+            if (!dbg.isAttached()) dbg.attach('1.3');
+            void dbg.sendCommand('Emulation.setCPUThrottlingRate', {rate});
+            cpuThrottledSlots.add(cell.slotIndex);
+        } else if (cpuThrottledSlots.has(cell.slotIndex) && dbg.isAttached()) {
+            // Restore full speed, then detach so the user can still open DevTools.
+            void dbg
+                .sendCommand('Emulation.setCPUThrottlingRate', {rate: ACTIVE_CPU_RATE})
+                .catch(() => {});
+            dbg.detach();
+            cpuThrottledSlots.delete(cell.slotIndex);
+        }
+    } catch {
+        // Debugger busy (e.g. DevTools already open) or unsupported — skip this
+        // cell; throttling is best-effort.
+        cpuThrottledSlots.delete(cell.slotIndex);
+    }
+}
+
 function applyThrottling(): void {
-    // Mirror mode (Phase M) overrides throttling: every follower must stay at
-    // full frame rate or its gliding ghost cursor would stutter. Pause the cap.
-    const throttle = throttleInactive && !mirrorMode;
     const active = soloedSlot !== null ? soloedSlot : lastCellHover;
+    const throttle = throttleInactive && !mirrorMode;
     for (const cell of activeCells.values()) {
         const wc = cell.view.webContents;
         if (wc.isDestroyed()) continue;
-        const isActive = !throttle || cell.slotIndex === active;
+        const rate = throttleRateFor({
+            enabled: throttleInactive,
+            mirror: mirrorMode,
+            activeSlot: active,
+            cellSlot: cell.slotIndex,
+        });
+        setCellCpuRate(cell, rate);
         try {
-            wc.setFrameRate(isActive ? ACTIVE_FPS : IDLE_FPS);
+            wc.setFrameRate(rate === ACTIVE_CPU_RATE ? ACTIVE_FPS : IDLE_FPS);
             wc.setBackgroundThrottling(throttle);
         } catch {
             /* unsupported in current state — ignore */
@@ -1308,9 +1351,31 @@ function createWindow(): void {
     // Reveal only once the first frame is painted — avoids the blank/white flash
     // while the renderer bundle loads. The renderer shows a splash until React mounts.
     mainWindow.once('ready-to-show', () => mainWindow?.show());
-    if (process.env['ELECTRON_RENDERER_URL'])
+    if (process.env['ELECTRON_RENDERER_URL']) {
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
-    else mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
+    } else {
+        // #44 — production only: send a restrictive CSP on the renderer's
+        // (default) session. Dev uses the Vite dev server, which needs a looser
+        // policy for HMR/eval, so we skip it there. The proxied browsers run on
+        // their own partitioned sessions and are unaffected. The inline-bootstrap
+        // script is allowed by a hash derived from the shipped index.html.
+        const indexPath = join(__dirname, '../renderer/index.html');
+        const csp = buildRendererCSP(readFileSync(indexPath, 'utf8'));
+        mainWindow.webContents.session.webRequest.onHeadersReceived(
+            (
+                details: Electron.OnHeadersReceivedListenerDetails,
+                cb: (response: Electron.HeadersReceivedResponse) => void,
+            ) => {
+                cb({
+                    responseHeaders: {
+                        ...details.responseHeaders,
+                        'Content-Security-Policy': [csp],
+                    },
+                });
+            },
+        );
+        mainWindow.loadFile(indexPath);
+    }
 
     // Debounce resize: the native event fires at monitor refresh rate (60-144fps).
     // Each call does setBounds × N cells + IPC serialisation — far too often.
@@ -1885,8 +1950,10 @@ async function launchOneCell(
     wc.on('did-stop-loading', () => {
         if (cell.status === 'loading') pushStatus('live');
     });
-    wc.on('did-fail-load', (_e, errorCode) => {
-        if (errorCode !== -3) pushStatus('dead');
+    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+        // Only a main-frame failure means the cell's page failed (#21); a failing
+        // subframe must not false-flag the cell. -3 = benign ERR_ABORTED (redirects).
+        if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
     });
     wireLoadErrorCapture(wc, cell);
     wireCrashDetection(wc, cell);
@@ -2264,8 +2331,9 @@ ipcMain.handle(
         wc.on('did-stop-loading', () => {
             if (cell.status === 'loading') pushStatus('live');
         });
-        wc.on('did-fail-load', (_e, errorCode) => {
-            if (errorCode !== -3) pushStatus('dead');
+        wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+            // Main-frame only (#21) — a failing subframe must not flag the cell.
+            if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
         });
         wireLoadErrorCapture(wc, cell);
         wireCrashDetection(wc, cell);

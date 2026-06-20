@@ -242,8 +242,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </Row>
               <Row styles={styles} label="View toggles">
                 Show proxy labels, toggle the per-cell browser bars, choose table
-                columns, <B>Throttle inactive cells</B> (caps frame rate on
-                non-active cells to save CPU/GPU), or enter fullscreen.
+                columns, <B>Throttle inactive cells</B> (slows non-active cells
+                via a CPU multiplier to save CPU/GPU), or enter fullscreen.
               </Row>
               <Row styles={styles} label="Help → User Guide">
                 Opens this guide. <K>F1</K>
@@ -255,8 +255,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               grid slot.
               <ul className={styles.list}>
                 <li>
-                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 0
-                  → slot 0, and so on. Apply fills the matching column.
+                  <B>Proxies ▾ / URLs ▾</B> — paste a list (one per line); line 1
+                  → cell 1, and so on. Apply fills the matching column.
                 </li>
                 <li>
                   <B>Proxy pools</B> — inside <B>Proxies ▾</B>, save the current
@@ -295,8 +295,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               Each live cell has a compact strip at the top:
               <ul className={styles.list}>
                 <li>
-                  <B>← →</B> back / forward · <B>⟳</B> reload (right-click for
-                  hard reload &amp; clear-cookie options).
+                  <B>← →</B> back / forward · <B>⟳</B> reload — click the chevron
+                  (or right-click) for hard reload, clear-cookies &amp; relaunch.
                 </li>
                 <li>
                   <B>URL bar</B> — shows the current page; edit and press{' '}
@@ -304,7 +304,12 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 </li>
                 <li>
                   <B>IP badge</B> — verified exit IP + geo; click to copy. An
-                  unreachable proxy is flagged here.
+                  unreachable proxy is flagged here, with its failure reason.
+                </li>
+                <li>
+                  <B>Shield ✓</B> — re-verify this cell&apos;s proxy without
+                  relaunching (also under the <B>⋯</B> menu as{' '}
+                  <B>Re-verify proxy</B>).
                 </li>
                 <li>
                   <B>Mute</B> toggles cell audio · <B>✕</B> closes the cell and

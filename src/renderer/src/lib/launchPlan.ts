@@ -8,10 +8,21 @@
  * sites" (a URL list, no proxy) both first-class one-action launches.
  */
 
+import { parseProxyLine } from '../../../shared/proxyParser'
+
 export interface LaunchItem {
   slotIndex: number
   proxyLine: string
   url: string
+}
+
+/**
+ * True when at least one line parses to a valid proxy. Drives the passive
+ * "launched without a proxy" warning (#19) — a no-proxy launch sends every
+ * cell out on the user's real IP.
+ */
+export function hasUsableProxy(proxyLines: string[]): boolean {
+  return proxyLines.some((l) => l.trim() !== '' && parseProxyLine(l).valid)
 }
 
 /** Trim, drop blanks, and default to https:// when no scheme is present. */

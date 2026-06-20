@@ -118,7 +118,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     border: `1px solid ${tokens.colorNeutralStroke2}`,
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '11px',
+    fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
   },
   ntNums: {
     flexShrink: 0,
@@ -138,7 +138,7 @@ const useStyles = makeStyles({
     minWidth: 0,
     '& textarea': {
       fontFamily: tokens.fontFamilyMonospace,
-      fontSize: '11px',
+      fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
       lineHeight: '18px',
       whiteSpace: 'pre',
       overflowX: 'auto',
@@ -162,7 +162,8 @@ function NumberedTextarea({ value, onChange, placeholder, styles }: {
   return (
     <div className={styles.nt}>
       <div ref={numsRef} className={styles.ntNums}>
-        {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i}</div>)}
+        {/* #12 — 1-based gutter: line 1 → cell 1 (matches the table "#" column). */}
+        {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}
       </div>
       <Textarea
         ref={areaRef}
@@ -259,11 +260,11 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
 
   return (
     <div ref={toolbarRef} className={styles.toolbar}>
-      <ImportPopover label="Proxies" hint="One per line. Line 0 → slot 0, etc." text={importProxyText}
+      <ImportPopover label="Proxies" hint="One per line. Line 1 → cell 1, etc." text={importProxyText}
         onText={onImportProxyText} onApply={applyProxyImport} onOpenChange={overlayProxy}
         placeholder={'user:pass@host:port\nhost:port:user:pass'} styles={styles}
         extra={<ProxyPoolBar text={importProxyText} onText={onImportProxyText} />} />
-      <ImportPopover label="URLs" hint="One per line. Line 0 → slot 0, etc." text={importUrlText}
+      <ImportPopover label="URLs" hint="One per line. Line 1 → cell 1, etc." text={importUrlText}
         onText={onImportUrlText} onApply={applyUrlImport} onOpenChange={overlayUrl}
         placeholder={'https://example.com\nhttps://other.com'} styles={styles} />
 
@@ -347,7 +348,10 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
 
       <div className={styles.vdiv} />
 
+      {/* #7 — distinct accessible name from the toolbar's URL-bar Launch: this
+          one acts on the table's per-cell proxy/URL edits, not the URL bar. */}
       <Button size="small" appearance="primary" disabled={applyLoading} onClick={onApplyAll}
+        aria-label="Launch or navigate all cells from the table edits"
         icon={applyLoading ? <Spinner size="tiny" /> : undefined} style={{ minWidth: '128px' }}>
         {applyLoading ? 'Applying…' : 'Launch / Navigate All'}
       </Button>

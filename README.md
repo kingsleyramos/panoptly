@@ -95,11 +95,11 @@ Pools are de-duplicated on save and persist locally between sessions, so a vette
 
 ## Config panel (☰ / Ctrl+`)
 
-Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge.
+Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge, or focus it and use the **arrow keys** (PageUp/Down for larger steps, Home/End for min/max). Column widths resize the same way — focus a column-border handle and press ←/→.
 
 | Control | Action |
 |---------|--------|
-| **Proxies ▾** | Import a numbered list of proxies (one per line; line 0 → slot 0) |
+| **Proxies ▾** | Import a numbered list of proxies (one per line; line 1 → cell 1) |
 | **URLs ▾** | Import a numbered list of URLs |
 | **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
 | **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
@@ -165,7 +165,7 @@ If verification fails, the error is categorised:
 | **HTTP error** | Proxy connected but returned a non-OK status |
 | **Unreachable** | Connection refused or DNS failure — check host:port |
 
-Re-verify a single cell with ✓ in the chrome, or **Verify All** `Ctrl+Shift+E` for all cells at once. Change the IP Echo URL in the **⚙ Settings** popover.
+Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the IP Echo URL in the **⚙ Settings** popover.
 
 ---
 
@@ -269,7 +269,7 @@ empty ──launch──▶ live ──shrink grid──▶ parked
 When the grid shrinks, excess cells are parked (session preserved). A tray at the bottom of the window lists them:
 
 - **↩ Remount** — restore into the original slot (or first available empty slot)
-- **✕ Destroy** — permanently close the session
+- **🗑 Destroy** — permanently close the session. Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
 - Growing the grid back auto-remounts parked cells at their original slots
 
 ---
@@ -294,12 +294,18 @@ Muted cells continue playing internally — the audio is suppressed at the Chrom
 ## Resource management
 
 Running 20–30 live cells at once is heavy. **View → Throttle inactive cells**
-(off by default, persists) caps the frame rate of every cell *except* the one
-you're hovering (or the soloed cell) to a low rate and enables background
-throttling, while the active cell stays full-rate. This sharply cuts GPU/CPU use
-when you're observing a large grid rather than interacting with all of it. The
+(off by default, persists) slows every cell *except* the one you're hovering (or
+the soloed cell), while the active cell stays full-rate. It applies a CPU
+multiplier to the idle renderers (the lever that actually works on visible cells,
+unlike a frame-rate cap, which Chromium only honours for offscreen rendering).
+This sharply cuts CPU/GPU use when you're observing a large grid rather than
+interacting with all of it. The
 toolbar always shows live **CPU · RAM**, and the optional per-cell **RAM/CPU**
 table columns break it down per slot.
+
+For the big-grid workflow, **Mute all** and **Throttle** are also surfaced as a
+compact, always-visible cluster next to **CPU · RAM** whenever cells are live —
+no need to open the Advanced table or the View menu.
 
 ---
 
@@ -428,6 +434,7 @@ Architecture constraints (enforced throughout):
 - One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
 - Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
 - All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
+- A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
 
 ---
 
