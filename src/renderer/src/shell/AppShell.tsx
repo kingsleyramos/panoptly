@@ -43,6 +43,9 @@ import {
   Settings20Regular,
   ArrowSync20Regular,
   CheckmarkCircle20Regular,
+  Cursor20Regular,
+  ArrowLeft20Regular,
+  ArrowRight20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
@@ -68,7 +71,6 @@ export interface AppShellProps {
   onProxyTextChange: (v: string) => void
   onLaunchUrlChange: (v: string) => void
   quickLaunch: () => void
-  quickLaunchAll: () => void
   onOpenUrlList: () => void
   // Config panel (the "Advanced" per-cell table)
   panelOpen: boolean
@@ -84,6 +86,12 @@ export interface AppShellProps {
   onResetTableColumns: () => void
   throttleInactive: boolean
   onToggleThrottle: () => void
+  // Mirror / Co-pilot mode (Phase M)
+  mirrorEnabled: boolean
+  mirrorLeaderSlot: number | null
+  liveCount: number
+  onToggleMirror: () => void
+  onMirrorNav: (action: 'back' | 'forward' | 'reload') => void
   emulationMode: EmulationMode
   onSetEmulationMode: (mode: EmulationMode) => void
   viewportWidth: number
@@ -410,7 +418,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onProxyTextChange,
     onLaunchUrlChange,
     quickLaunch,
-    quickLaunchAll,
     onOpenUrlList,
     panelOpen,
     togglePanel,
@@ -423,6 +430,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onResetTableColumns,
     throttleInactive,
     onToggleThrottle,
+    mirrorEnabled,
+    mirrorLeaderSlot,
+    liveCount,
+    onToggleMirror,
+    onMirrorNav,
     emulationMode,
     onSetEmulationMode,
     viewportWidth,
@@ -607,6 +619,36 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Primary actions — always visible */}
         <div className={styles.actions} style={noDrag}>
+          <Tooltip
+            content={
+              mirrorEnabled
+                ? `Mirror mode on — leader: cell ${mirrorLeaderSlot !== null ? mirrorLeaderSlot + 1 : '—'}. Click to exit.`
+                : liveCount < 2
+                  ? 'Mirror / Co-pilot mode — needs at least 2 live cells'
+                  : 'Mirror / Co-pilot mode — one cursor drives every cell'
+            }
+            relationship="label"
+          >
+            <ToggleButton
+              size="small"
+              appearance="subtle"
+              checked={mirrorEnabled}
+              disabled={!mirrorEnabled && liveCount < 2}
+              icon={<Cursor20Regular />}
+              onClick={onToggleMirror}
+              aria-label="Mirror / Co-pilot mode"
+            />
+          </Tooltip>
+          {mirrorEnabled && (
+            <>
+              <Tooltip content="Back — all cells" relationship="label">
+                <Button size="small" appearance="subtle" icon={<ArrowLeft20Regular />} onClick={() => onMirrorNav('back')} aria-label="Mirror back to all cells" />
+              </Tooltip>
+              <Tooltip content="Forward — all cells" relationship="label">
+                <Button size="small" appearance="subtle" icon={<ArrowRight20Regular />} onClick={() => onMirrorNav('forward')} aria-label="Mirror forward to all cells" />
+              </Tooltip>
+            </>
+          )}
           <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile — click to clear' : 'Force mobile rendering'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
               onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering" />
@@ -719,7 +761,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Launch (primary) + overflow for "open a list of URLs" */}
         <div className={styles.launchGroup}>
-          <Tooltip content="Launch / navigate cells from the URL (and any proxies)" relationship="label">
+          <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
             <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch}>
               Launch
             </Button>
@@ -732,9 +774,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
             </MenuTrigger>
             <MenuPopover>
               <MenuList>
-                <MenuItem onClick={quickLaunchAll}>
-                  Open URL in all {tabs} cells
-                </MenuItem>
                 <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
               </MenuList>
             </MenuPopover>

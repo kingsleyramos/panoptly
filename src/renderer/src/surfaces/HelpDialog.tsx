@@ -337,6 +337,45 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </ul>
             </Section>
 
+            <Section styles={styles} title="Mirror / Co-pilot mode">
+              Toggle the <B>cursor button</B> in the toolbar (needs at least two
+              live cells) to drive one cell and have the rest follow.
+              <ul className={styles.list}>
+                <li>
+                  <B>Leader &amp; followers</B> — the leader has a solid ring +{' '}
+                  <B>LEADER</B> pill; followers a dashed ring. Click <B>Lead</B> on a
+                  follower (or click into it) to take the wheel.
+                </li>
+                <li>
+                  <B>Live cursor</B> — your pointer over the leader appears as a{' '}
+                  <B>gliding ghost cursor</B> in every follower, smoothed per-cell
+                  and mapped to each cell&apos;s own size.
+                </li>
+                <li>
+                  <B>Live scroll</B> — scrolling the leader scrolls every follower in
+                  sync, eased per-cell so different content heights still track.
+                </li>
+                <li>
+                  <B>Click mirroring</B> — clicking the leader clicks the{' '}
+                  <B>same element</B> in every follower (matched by selector, not
+                  pixel), delivered as a trusted event so sites still respond.
+                </li>
+                <li>
+                  <B>Typing mirroring</B> — typing into a field on the leader types
+                  the same text into the matching field in every follower.
+                </li>
+                <li>
+                  <B>Nav broadcast</B> — Back / Forward (toolbar) and Reload All hit
+                  every cell at once.
+                </li>
+                <li>
+                  <B>Followers are input-locked</B> while mirroring (a click just
+                  promotes them); throttling pauses so they stay smooth. It mirrors{' '}
+                  <B>actions, not logins</B> — each cell keeps its own session/proxy.
+                </li>
+              </ul>
+            </Section>
+
             <Section styles={styles} title="Proxy Formats">
               Paste proxies one per line. Three forms are accepted:
               <pre className={styles.pre}>

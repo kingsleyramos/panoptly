@@ -120,6 +120,38 @@ export const IPC = {
   // Resource throttling of inactive cells (renderer -> main / main -> renderer)
   SET_THROTTLE_INACTIVE: 'throttle:set',
   THROTTLE_STATE: 'throttle:state',
+
+  // ── Mirror / Co-pilot mode (Phase M) ──────────────────────────────────────
+  // Enter/exit the mode + choose the leader (renderer -> main, invoke)
+  MIRROR_SET_MODE: 'mirror:set-mode',
+  MIRROR_SET_LEADER: 'mirror:set-leader',
+  // Mode state push (main -> renderer): { enabled, leaderSlot }
+  MIRROR_STATE: 'mirror:state',
+  // Broadcast a nav action from the leader to every live cell (renderer -> main)
+  MIRROR_NAV: 'mirror:nav',
+  // Cursor stream from the leader cell agent -> main (cell agent -> main)
+  MIRROR_CURSOR_IN: 'mirror:cursor-in',
+  // Cursor stream relayed main -> every follower cell agent
+  MIRROR_CURSOR_OUT: 'mirror:cursor-out',
+  // Scroll stream leader -> main -> followers (M17.3)
+  MIRROR_SCROLL_IN: 'mirror:scroll-in',
+  MIRROR_SCROLL_OUT: 'mirror:scroll-out',
+  // Click: leader -> main -> followers (element locator) (M17.4)
+  MIRROR_CLICK_IN: 'mirror:click-in',
+  MIRROR_CLICK_OUT: 'mirror:click-out',
+  // A follower's resolved click point -> main delivers a trusted sendInputEvent
+  MIRROR_CLICK_DELIVER: 'mirror:click-deliver',
+  // Keystroke: leader -> main -> followers (focus by locator) (M17.5)
+  MIRROR_KEY_IN: 'mirror:key-in',
+  MIRROR_KEY_OUT: 'mirror:key-out',
+  // A follower's keystroke -> main delivers a trusted sendInputEvent
+  MIRROR_KEY_DELIVER: 'mirror:key-deliver',
+  // Mode/leader pushed to a cell agent so it knows to capture or to follow
+  MIRROR_AGENT_STATE: 'mirror:agent-state',
+  // A cell agent reports its cell was clicked in mirror mode -> promote to leader
+  MIRROR_AGENT_PROMOTE: 'mirror:agent-promote',
+  // A freshly (re)injected cell agent asks main to resend its current role
+  MIRROR_AGENT_READY: 'mirror:agent-ready',
 } as const
 
 export type IpcChannel = typeof IPC[keyof typeof IPC]

@@ -138,15 +138,10 @@ export default function ConfigPanel({
         return () => observer.disconnect();
     }, [compactBatchActions, totalSlots, showProxyLabels]);
 
-    // Keep import textareas in sync with table values so they always reflect current state.
-    // The onOpen callback already loads values on popover open, but this covers cases
-    // like session load where values change while the popover isn't open.
-    useEffect(() => {
-        setImportProxyText(proxyValues.join('\n'));
-    }, [proxyValues]);
-    useEffect(() => {
-        setImportUrlText(urlValues.join('\n'));
-    }, [urlValues]);
+    // NOTE: the import textareas are seeded from the table when the popover OPENS
+    // (see overlayProxy / overlayUrl below). We intentionally do NOT keep them
+    // continuously synced to the table — doing so clobbered a fresh paste/file
+    // import the moment Apply updated the table (the box would "revert").
 
     // When cells are updated (e.g. after a session load), seed labelValues from
     // any labels that came back through GridStatePayload → CellInfo.label
@@ -164,20 +159,35 @@ export default function ConfigPanel({
         });
     }, [cells]);
 
+    // Seed a live cell's proxy into its (empty) field only the FIRST time we see
+    // that slot go live — so a proxy the user deliberately clears doesn't keep
+    // coming back. A slot that's parked/closed is forgotten, so a relaunch
+    // re-seeds. (Previously this re-filled any empty field on every cells update,
+    // which fought manual clears on live cells.)
+    const knownLiveRef = useRef<Set<number>>(new Set());
     useEffect(() => {
+        const liveSlots = new Set(
+            cells.filter((c) => c.state === 'live').map((c) => c.slotIndex),
+        );
+        const toSeed = cells.filter(
+            (c) =>
+                c.state === 'live' &&
+                c.proxy?.raw &&
+                !knownLiveRef.current.has(c.slotIndex),
+        );
+        knownLiveRef.current = liveSlots;
+        if (toSeed.length === 0) return;
         setProxyValues((prev) => {
             const next = [...prev];
-            let changed = false;
             while (next.length < totalSlots) next.push('');
-            cells.forEach((c) => {
-                if (c.state !== 'live' || !c.proxy?.raw) return;
-                if (next[c.slotIndex] === '') {
+            let changed = false;
+            for (const c of toSeed) {
+                if (next[c.slotIndex] === '' && c.proxy?.raw) {
                     next[c.slotIndex] = c.proxy.raw;
                     changed = true;
                 }
-            });
-            const sliced = next.slice(0, totalSlots);
-            return changed || sliced.length !== prev.length ? sliced : prev;
+            }
+            return changed ? next.slice(0, totalSlots) : prev;
         });
     }, [cells, totalSlots]);
 

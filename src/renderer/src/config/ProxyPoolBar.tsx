@@ -118,13 +118,21 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
     reader.readAsText(file)
   }
 
-  const onExportFile = (): void => {
-    const blob = new Blob([currentLines.join('\r\n') + '\r\n'], { type: 'text/plain' })
+  const onExportFile = (ext: 'txt' | 'csv'): void => {
+    // Both are one proxy per line so they round-trip with Import; .csv just adds a
+    // header + the text/csv type so it opens cleanly in a spreadsheet.
+    const body =
+      ext === 'csv'
+        ? ['proxy', ...currentLines].join('\r\n')
+        : currentLines.join('\r\n')
+    const blob = new Blob([body + '\r\n'], {
+      type: ext === 'csv' ? 'text/csv' : 'text/plain',
+    })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     const stamp = new Date().toISOString().slice(0, 10)
-    a.download = `panoptly-proxies-${stamp}.txt`
+    a.download = `panoptly-proxies-${stamp}.${ext}`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -194,9 +202,19 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
       <Button size="small" appearance="subtle" icon={<ArrowUploadRegular />} onClick={() => fileRef.current?.click()}>
         Import file…
       </Button>
-      <Button size="small" appearance="subtle" icon={<ArrowDownloadRegular />} disabled={!canSave} onClick={onExportFile}>
-        Export file
-      </Button>
+      <Menu>
+        <MenuTrigger disableButtonEnhancement>
+          <MenuButton size="small" appearance="subtle" icon={<ArrowDownloadRegular />} disabled={!canSave}>
+            Export file
+          </MenuButton>
+        </MenuTrigger>
+        <MenuPopover>
+          <MenuList>
+            <MenuItem onClick={() => onExportFile('txt')}>Export as .txt</MenuItem>
+            <MenuItem onClick={() => onExportFile('csv')}>Export as .csv</MenuItem>
+          </MenuList>
+        </MenuPopover>
+      </Menu>
       <Button
         size="small"
         appearance="subtle"

@@ -14,6 +14,12 @@ export default defineConfig({
   preload: {
     build: {
       rollupOptions: {
+        // Two preloads: the renderer bridge (index) and the per-cell mirror
+        // agent injected into every cell's web view (Phase M).
+        input: {
+          index: resolve('src/preload/index.ts'),
+          cellAgent: resolve('src/preload/cellAgent.ts')
+        },
         output: { format: 'cjs', entryFileNames: '[name].js' }
       }
     },
