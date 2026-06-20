@@ -242,8 +242,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </Row>
               <Row styles={styles} label="View toggles">
                 Show proxy labels, toggle the per-cell browser bars, choose table
-                columns, <B>Throttle inactive cells</B> (caps frame rate on
-                non-active cells to save CPU/GPU), or enter fullscreen.
+                columns, <B>Throttle inactive cells</B> (slows non-active cells
+                via a CPU multiplier to save CPU/GPU), or enter fullscreen.
               </Row>
               <Row styles={styles} label="Help → User Guide">
                 Opens this guide. <K>F1</K>

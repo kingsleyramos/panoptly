@@ -17,6 +17,7 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
+import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -784,23 +785,63 @@ function applyEmulationToAll(): void {
 }
 
 // ── Resource throttling (M15) ───────────────────────────────────────────────
-// When enabled, cap the frame rate of every cell except the active (hovered or
-// soloed) one and enable background throttling, to cut GPU/CPU load when many
-// cells are live. Off by default; the active cell always runs full-rate.
+// When enabled, slow every cell except the active (hovered or soloed) one to cut
+// CPU/GPU load when many cells are live. Off by default; the active cell always
+// runs full-rate.
+//
+// #45 — `setFrameRate` only takes effect under offscreen rendering, so it did
+// nothing for our visible WebContentsViews (throttle-on vs -off measured within
+// noise). The lever that actually works on a visible renderer is the CDP
+// `Emulation.setCPUThrottlingRate` multiplier, applied via the per-cell
+// debugger. We keep the frame-rate/background hints too (harmless, and they help
+// any genuinely-backgrounded cell).
 const ACTIVE_FPS = 60;
 const IDLE_FPS = 8;
 
+// Slots whose debugger we've attached for CPU throttling, so we only attach once
+// and detach cleanly when a cell returns to full speed (freeing it for DevTools).
+const cpuThrottledSlots = new Set<number>();
+
+/** Apply (or clear) the CDP CPU-throttling multiplier for one cell. */
+function setCellCpuRate(cell: ActiveCell, rate: number): void {
+    const wc = cell.view.webContents;
+    if (wc.isDestroyed()) return;
+    const dbg = wc.debugger;
+    try {
+        if (rate > ACTIVE_CPU_RATE) {
+            if (!dbg.isAttached()) dbg.attach('1.3');
+            void dbg.sendCommand('Emulation.setCPUThrottlingRate', {rate});
+            cpuThrottledSlots.add(cell.slotIndex);
+        } else if (cpuThrottledSlots.has(cell.slotIndex) && dbg.isAttached()) {
+            // Restore full speed, then detach so the user can still open DevTools.
+            void dbg
+                .sendCommand('Emulation.setCPUThrottlingRate', {rate: ACTIVE_CPU_RATE})
+                .catch(() => {});
+            dbg.detach();
+            cpuThrottledSlots.delete(cell.slotIndex);
+        }
+    } catch {
+        // Debugger busy (e.g. DevTools already open) or unsupported — skip this
+        // cell; throttling is best-effort.
+        cpuThrottledSlots.delete(cell.slotIndex);
+    }
+}
+
 function applyThrottling(): void {
-    // Mirror mode (Phase M) overrides throttling: every follower must stay at
-    // full frame rate or its gliding ghost cursor would stutter. Pause the cap.
-    const throttle = throttleInactive && !mirrorMode;
     const active = soloedSlot !== null ? soloedSlot : lastCellHover;
+    const throttle = throttleInactive && !mirrorMode;
     for (const cell of activeCells.values()) {
         const wc = cell.view.webContents;
         if (wc.isDestroyed()) continue;
-        const isActive = !throttle || cell.slotIndex === active;
+        const rate = throttleRateFor({
+            enabled: throttleInactive,
+            mirror: mirrorMode,
+            activeSlot: active,
+            cellSlot: cell.slotIndex,
+        });
+        setCellCpuRate(cell, rate);
         try {
-            wc.setFrameRate(isActive ? ACTIVE_FPS : IDLE_FPS);
+            wc.setFrameRate(rate === ACTIVE_CPU_RATE ? ACTIVE_FPS : IDLE_FPS);
             wc.setBackgroundThrottling(throttle);
         } catch {
             /* unsupported in current state — ignore */
