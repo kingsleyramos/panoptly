@@ -700,7 +700,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Tabs count + grid layout popover (rows/cols + presets) */}
         <Text className={styles.label}>Tabs</Text>
-        <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} />
+        <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} aria-label="Tabs — total number of cells" />
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
             <Tooltip content="Grid layout & presets" relationship="label">
@@ -711,9 +711,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <div className={styles.gridPop}>
               <div className={styles.gridPopRow}>
                 <Text className={styles.label}>Rows</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} />
+                <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} aria-label="Rows" />
                 <Text className={styles.label}>Cols</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} />
+                <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} aria-label="Columns" />
               </div>
               <div className={styles.presetCol}>
                 {GRID_PRESETS.map((p) => (
