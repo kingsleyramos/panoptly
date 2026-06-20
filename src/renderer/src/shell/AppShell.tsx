@@ -231,7 +231,10 @@ const useStyles = makeStyles({
     },
   },
   captionClose: {
-    ':hover': { backgroundColor: '#c42b1c', color: '#ffffff' },
+    ':hover': {
+      backgroundColor: tokens.colorStatusDangerBackground3,
+      color: tokens.colorNeutralForegroundOnBrand,
+    },
   },
   label: {
     color: tokens.colorNeutralForeground3,
