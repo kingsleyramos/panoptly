@@ -1139,7 +1139,18 @@ async function saveSession(): Promise<void> {
     });
     if (!filePath) return;
 
-    await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+    // Surface write failures (disk full / read-only / bad path) instead of
+    // letting the SESSION_SAVE invoke reject silently — the user could otherwise
+    // believe the session was saved when it was not (#9). The in-memory grid is
+    // untouched by save, so there's no data loss, only a data-trust risk.
+    try {
+        await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+    } catch (err) {
+        dialog.showErrorBox(
+            'Save failed',
+            `Could not save the session file:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
 }
 
 async function loadSession(): Promise<void> {

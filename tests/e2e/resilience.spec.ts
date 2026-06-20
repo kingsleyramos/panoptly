@@ -327,6 +327,8 @@ test('save disk-write failure: working grid preserved; flags silent failure', as
     console.log(`[save-fail] alive=${alive} before=${before} after=${after} errs=${errs}`)
     expect(alive, 'main process survives a failed save (no crash)').toBe(true)
     expect(dataIntact, 'failed save does not lose the working grid').toBe(true)
+    // #9 fix: a failed write must not fail silently — the user is told.
+    expect(surfaced, 'a failed save surfaces an error dialog to the user').toBe(true)
   } finally {
     await srv.close()
   }
