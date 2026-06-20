@@ -13,10 +13,11 @@ import { SaveRegular, DeleteRegular } from '@fluentui/react-icons'
 import { useWorkspaces } from '../lib/workspaces'
 
 /**
- * Named workspaces submenu (M18) for the File menu. Save the current arrangement
- * (grid + cells + layout) under a name and reopen it in one click. The snapshot
- * comes from / is restored by main; this list persists in localStorage.
- * Restored cells come back parked (never auto-navigated), matching Load Session.
+ * Named workspaces submenu (M18 → A) for the File menu. Save the current
+ * arrangement (grid + cells + layout) under a name and reopen it in one click.
+ * The snapshot comes from / is restored by main; the list is main-owned
+ * (userData/workspaces.json, migrated once from the legacy localStorage store).
+ * Restored cells come back parked (never auto-navigated), matching Open Workspace.
  */
 export function WorkspacesMenu(): JSX.Element {
   const { workspaces, saveAs, remove } = useWorkspaces()

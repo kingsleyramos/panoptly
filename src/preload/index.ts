@@ -17,8 +17,10 @@ import type {
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
+  WorkspaceSaveArgs, WorkspaceDeleteArgs,
 } from '../shared/types'
 import type { ExportPreset } from '../shared/workspaceExport'
+import type { Workspace } from '../shared/workspaces'
 
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
@@ -135,6 +137,15 @@ const api = {
       ipcRenderer.invoke(IPC.WORKSPACE_EXPORT, { preset } as WorkspaceExportArgs),
     // Auto-restore (M19): the last auto-saved session, or null
     getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
+  },
+
+  // Named-workspace store (A): main-owned userData/workspaces.json
+  workspace: {
+    list: (): Promise<Workspace[]> => ipcRenderer.invoke(IPC.WORKSPACE_LIST),
+    save: (name: string, data: SessionFile): Promise<Workspace[]> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_SAVE, { name, data } as WorkspaceSaveArgs),
+    delete: (id: string): Promise<Workspace[]> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_DELETE, { id } as WorkspaceDeleteArgs),
   },
 
   parked: {
