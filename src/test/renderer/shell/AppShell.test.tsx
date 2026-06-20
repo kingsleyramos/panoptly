@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { AppShell, type AppShellProps } from '../../../renderer/src/shell/AppShell'
 
 function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
@@ -25,6 +25,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onResetTableColumns: vi.fn(),
     throttleInactive: false,
     onToggleThrottle: vi.fn(),
+    anyMuted: false,
+    onToggleMuteAll: vi.fn(),
     mirrorEnabled: false,
     mirrorLeaderSlot: null,
     liveCount: 0,
@@ -65,6 +67,31 @@ describe('AppShell — single primary launch (#7)', () => {
   it('hides the toolbar Launch button while the Advanced panel is open', () => {
     render(<AppShell {...makeProps({ panelOpen: true })} />)
     expect(screen.queryByTestId('launch-button')).toBeNull()
+  })
+})
+
+// #23 — Mute-all and Throttle were buried (Advanced table / View menu only).
+// Surface them as an always-visible bulk cluster once cells are live.
+describe('AppShell — always-visible bulk cluster (#23)', () => {
+  it('hides the bulk cluster when there are no live cells', () => {
+    render(<AppShell {...makeProps({ liveCount: 0 })} />)
+    expect(screen.queryByRole('button', { name: /mute all cells/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /throttle inactive cells/i })).toBeNull()
+  })
+
+  it('surfaces Mute-all and Throttle in the toolbar when cells are live', () => {
+    const onToggleMuteAll = vi.fn()
+    const onToggleThrottle = vi.fn()
+    render(<AppShell {...makeProps({ liveCount: 4, onToggleMuteAll, onToggleThrottle })} />)
+    fireEvent.click(screen.getByRole('button', { name: /mute all cells/i }))
+    fireEvent.click(screen.getByRole('button', { name: /throttle inactive cells/i }))
+    expect(onToggleMuteAll).toHaveBeenCalled()
+    expect(onToggleThrottle).toHaveBeenCalled()
+  })
+
+  it('reflects the muted state as Unmute', () => {
+    render(<AppShell {...makeProps({ liveCount: 4, anyMuted: true })} />)
+    expect(screen.getByRole('button', { name: /unmute all cells/i })).toBeTruthy()
   })
 })
 

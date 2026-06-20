@@ -46,6 +46,9 @@ import {
   Cursor20Regular,
   ArrowLeft20Regular,
   ArrowRight20Regular,
+  Speaker220Regular,
+  SpeakerMute20Regular,
+  Gauge20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
@@ -86,6 +89,9 @@ export interface AppShellProps {
   onResetTableColumns: () => void
   throttleInactive: boolean
   onToggleThrottle: () => void
+  // Bulk cluster (#23) — always-visible Mute-all + Throttle for the big-grid workflow
+  anyMuted: boolean
+  onToggleMuteAll: () => void
   // Mirror / Co-pilot mode (Phase M)
   mirrorEnabled: boolean
   mirrorLeaderSlot: number | null
@@ -433,6 +439,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onResetTableColumns,
     throttleInactive,
     onToggleThrottle,
+    anyMuted,
+    onToggleMuteAll,
     mirrorEnabled,
     mirrorLeaderSlot,
     liveCount,
@@ -617,6 +625,38 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy-dead</Badge>
               </Tooltip>
             )}
+          </div>
+        )}
+
+        {/* #23 — compact, always-visible bulk cluster for the 20–30-cell
+            workflow: Mute-all and Throttle, surfaced next to CPU/RAM instead of
+            buried in the Advanced table / View menu. Shown once cells are live. */}
+        {liveCount > 0 && (
+          <div className={styles.actions} style={noDrag}>
+            <Tooltip content={anyMuted ? 'Unmute all cells' : 'Mute all cells'} relationship="label">
+              <ToggleButton
+                size="small"
+                appearance="subtle"
+                checked={anyMuted}
+                icon={anyMuted ? <SpeakerMute20Regular /> : <Speaker220Regular />}
+                onClick={onToggleMuteAll}
+                aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+              />
+            </Tooltip>
+            <Tooltip
+              content={throttleInactive ? 'Throttling inactive cells — click to stop' : 'Throttle inactive cells (save CPU/GPU)'}
+              relationship="label"
+            >
+              <ToggleButton
+                size="small"
+                appearance="subtle"
+                checked={throttleInactive}
+                icon={<Gauge20Regular />}
+                onClick={onToggleThrottle}
+                aria-label="Throttle inactive cells"
+              />
+            </Tooltip>
+            <div className={styles.divider} />
           </div>
         )}
 

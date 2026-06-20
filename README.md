@@ -303,6 +303,10 @@ interacting with all of it. The
 toolbar always shows live **CPU · RAM**, and the optional per-cell **RAM/CPU**
 table columns break it down per slot.
 
+For the big-grid workflow, **Mute all** and **Throttle** are also surfaced as a
+compact, always-visible cluster next to **CPU · RAM** whenever cells are live —
+no need to open the Advanced table or the View menu.
+
 ---
 
 ## Rendering emulation

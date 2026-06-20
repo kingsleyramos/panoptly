@@ -500,6 +500,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // #14 — proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
     };
+    // #23 — drives the always-visible bulk Mute toggle in the toolbar.
+    const anyMuted = liveCells.some((c) => c.muted);
 
     // ── Actions ────────────────────────────────────────────────────────────
 
@@ -877,6 +879,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onResetTableColumns={resetTableColumns}
                     throttleInactive={throttleInactive}
                     onToggleThrottle={onToggleThrottle}
+                    anyMuted={anyMuted}
+                    onToggleMuteAll={() => {
+                        if (anyMuted) {
+                            void window.panoptly.unmuteAll();
+                            toast('All cells unmuted');
+                        } else {
+                            void window.panoptly.muteAll();
+                            toast('All cells muted');
+                        }
+                    }}
                     mirrorEnabled={mirror.enabled}
                     mirrorLeaderSlot={mirror.leaderSlot}
                     liveCount={liveCells.length}
