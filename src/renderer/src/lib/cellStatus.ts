@@ -22,9 +22,6 @@
 
 import { tokens } from '@fluentui/react-components'
 
-/** Keys used for status coloring: browser-ish states plus the empty-slot case. */
-export type StatusColorKey = 'live' | 'loading' | 'error' | 'idle' | 'empty'
-
 /**
  * Fluent-token color per browser status, shared by the config table's Browser
  * column AND the per-cell chrome dot so the two can never show different colors.
@@ -37,18 +34,4 @@ export const STATUS_TOKEN: Record<string, string> = {
   dead: tokens.colorStatusDangerForeground1,
   idle: tokens.colorBrandForeground1,
   empty: tokens.colorNeutralForeground4,
-}
-
-/** CSS color value for each status shown in the UI. */
-export const STATUS_COLOR: Record<StatusColorKey, string> = {
-  live:    '#22c55e',   // green-500  — page loaded
-  loading: '#f59e0b',   // amber-500  — loading (matches brand primary)
-  error:   '#dc2626',   // red-600    — navigation failed (dead/error)
-  idle:    '#3b82f6',   // blue-500   — open, no page loaded yet
-  empty:   'transparent',
-}
-
-/** Tailwind class for a subtle background tint on error cells. */
-export const STATUS_BG: Partial<Record<StatusColorKey, string>> = {
-  error: 'bg-destructive/[0.04]',
 }

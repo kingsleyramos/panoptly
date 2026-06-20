@@ -1,25 +1,21 @@
 import { describe, it, expect } from 'vitest'
-import { STATUS_COLOR, STATUS_BG } from '../../../renderer/src/lib/cellStatus'
+import * as cellStatus from '../../../renderer/src/lib/cellStatus'
+import { STATUS_TOKEN } from '../../../renderer/src/lib/cellStatus'
 
-describe('STATUS_COLOR', () => {
-  it('has distinct colors for all five states', () => {
-    const colors = Object.values(STATUS_COLOR)
-    expect(new Set(colors).size).toBe(5)
+describe('cellStatus palette', () => {
+  // Backlog #33 — STATUS_COLOR / STATUS_BG were a dead parallel palette (only
+  // this test referenced them; STATUS_TOKEN drives the real dot + table). They
+  // had also drifted from the Fluent tokens, so reusing them would silently
+  // fail in one theme. They must be removed; STATUS_TOKEN is the single source
+  // of truth, and STATUS_BG held a Tailwind class string in a Tailwind-free app.
+  it('no longer exports the dead STATUS_COLOR / STATUS_BG parallel palette', () => {
+    expect('STATUS_COLOR' in cellStatus).toBe(false)
+    expect('STATUS_BG' in cellStatus).toBe(false)
   })
 
-  it('empty state is transparent', () => {
-    expect(STATUS_COLOR.empty).toBe('transparent')
-  })
-
-  it('error state is a red color', () => {
-    expect(STATUS_COLOR.error).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(STATUS_COLOR.error.toLowerCase()).toContain('dc') // #dc2626
-  })
-})
-
-describe('STATUS_BG', () => {
-  it('tints only the error state', () => {
-    expect(STATUS_BG.error).toBeTruthy()
-    expect(STATUS_BG.live).toBeUndefined()
+  it('STATUS_TOKEN covers every browser status used by the dot and table', () => {
+    for (const key of ['live', 'loading', 'error', 'dead', 'idle', 'empty']) {
+      expect(STATUS_TOKEN[key]).toBeTruthy()
+    }
   })
 })
