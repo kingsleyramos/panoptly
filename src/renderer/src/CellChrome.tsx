@@ -5,6 +5,7 @@ import {
   mergeClasses,
   tokens,
   Button,
+  SplitButton,
   Input,
   Tooltip,
   Menu,
@@ -13,6 +14,7 @@ import {
   MenuList,
   MenuItem,
   MenuDivider,
+  type MenuButtonProps,
 } from '@fluentui/react-components'
 import {
   ChevronLeft16Regular,
@@ -197,18 +199,26 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           onClick={() => window.panoptly.cell.navigateForward(slotIndex)} />
       </Tooltip>
 
-      {/* Reload / Stop — left click = default action, right-click = all options */}
+      {/* Reload / Stop — #17: a real SplitButton. Left part = default reload
+          (or stop while loading); the chevron part is a keyboard-reachable menu
+          trigger (aria-haspopup) for hard-reload / clear-cookies / relaunch.
+          Right-clicking the primary still opens the same menu. */}
       <Menu open={reloadOpen} onOpenChange={(_e, d) => handleReloadOpenChange(d.open)}>
         <MenuTrigger disableButtonEnhancement>
-          <Button
-            appearance="subtle"
-            size="small"
-            title={navState?.isLoading ? 'Stop (right-click for more)' : 'Reload (right-click for more)'}
-            icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
-            onPointerDown={(e) => { if (e.button === 0) e.preventDefault() }}
-            onClick={() => reload('normal')}
-            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) }}
-          />
+          {(triggerProps: MenuButtonProps) => (
+            <SplitButton
+              appearance="subtle"
+              size="small"
+              menuButton={{ ...triggerProps, 'aria-label': 'More reload options' }}
+              primaryActionButton={{
+                onClick: () => reload('normal'),
+                onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
+                title: navState?.isLoading ? 'Stop' : 'Reload',
+                'aria-label': navState?.isLoading ? 'Stop loading' : 'Reload',
+              }}
+              icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
+            />
+          )}
         </MenuTrigger>
         <MenuPopover>
           <MenuList>

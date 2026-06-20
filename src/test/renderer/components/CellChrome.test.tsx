@@ -169,6 +169,28 @@ describe('CellChrome', () => {
     })
   })
 
+  // #17 — the per-cell reload is a real SplitButton: a visible, keyboard-
+  // reachable menu trigger (aria-haspopup) instead of a right-click-only menu.
+  describe('reload split control (#17)', () => {
+    it('exposes a keyboard-reachable menu trigger with aria-haspopup', () => {
+      render(<CellChrome slotIndex={0} navState={defaultNav} />)
+      expect(document.querySelector('[aria-haspopup="menu"]')).toBeTruthy()
+    })
+
+    it('left-clicking the primary action does a normal reload', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} />)
+      fireEvent.click(screen.getByRole('button', { name: /^reload$/i }))
+      expect(mockPanoptly.cell.reload).toHaveBeenCalledWith(2, 'normal')
+    })
+
+    it('opens the options menu (hard reload, relaunch) from the chevron', () => {
+      render(<CellChrome slotIndex={0} navState={defaultNav} />)
+      fireEvent.click(screen.getByRole('button', { name: /more reload options/i }))
+      expect(screen.getByText('Hard reload (ignore cache)')).toBeTruthy()
+      expect(screen.getByText('Relaunch — fresh session')).toBeTruthy()
+    })
+  })
+
   describe('mute button', () => {
     it('calls setMuted(true) when unmuted and button clicked', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} muted={false} />)

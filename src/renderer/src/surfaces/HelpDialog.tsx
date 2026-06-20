@@ -295,8 +295,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               Each live cell has a compact strip at the top:
               <ul className={styles.list}>
                 <li>
-                  <B>← →</B> back / forward · <B>⟳</B> reload (right-click for
-                  hard reload &amp; clear-cookie options).
+                  <B>← →</B> back / forward · <B>⟳</B> reload — click the chevron
+                  (or right-click) for hard reload, clear-cookies &amp; relaunch.
                 </li>
                 <li>
                   <B>URL bar</B> — shows the current page; edit and press{' '}
