@@ -133,6 +133,17 @@ describe('CellChrome', () => {
     })
   })
 
+  // Backlog #10 — the browser-status dot was a bare <div aria-label> with no
+  // role, which axe flags as aria-prohibited-attr (aria-label is not permitted
+  // on a div without a valid role). It must expose role="img".
+  describe('browser status dot (a11y)', () => {
+    it('exposes the status dot as an image with an accessible name', () => {
+      render(<CellChrome slotIndex={0} navState={defaultNav} browserStatus="live" />)
+      const dot = screen.getByRole('img', { name: /browser status: live/i })
+      expect(dot).toBeTruthy()
+    })
+  })
+
   describe('overflow menu', () => {
     it('opens DevTools for the cell', () => {
       render(<CellChrome slotIndex={1} navState={defaultNav} />)

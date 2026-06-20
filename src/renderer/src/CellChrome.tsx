@@ -227,6 +227,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             browserKey === 'loading' && styles.statusPulse,
           )}
           style={{ backgroundColor: browserColor }}
+          role="img"
           tabIndex={0}
           aria-label={`Browser status: ${browserKey}`}
         />
