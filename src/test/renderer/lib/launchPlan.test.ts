@@ -4,6 +4,7 @@ import {
   parseLines,
   buildLaunchPlan,
   gridForCount,
+  hasUsableProxy,
 } from '../../../renderer/src/lib/launchPlan'
 
 describe('normalizeUrl', () => {
@@ -85,5 +86,19 @@ describe('gridForCount', () => {
   })
   it('clamps to a minimum of one', () => {
     expect(gridForCount(0)).toEqual({ rows: 1, cols: 1 })
+  })
+})
+
+// #19 — a no-proxy launch sends every cell out on the real IP; this drives the
+// passive warning.
+describe('hasUsableProxy', () => {
+  it('is false for empty / blank / invalid lines', () => {
+    expect(hasUsableProxy([])).toBe(false)
+    expect(hasUsableProxy(['', '   '])).toBe(false)
+    expect(hasUsableProxy(['not-a-proxy'])).toBe(false)
+  })
+  it('is true when at least one line parses to a valid proxy', () => {
+    expect(hasUsableProxy(['user:pass@host:8080'])).toBe(true)
+    expect(hasUsableProxy(['garbage', '1.2.3.4:8080'])).toBe(true)
   })
 })

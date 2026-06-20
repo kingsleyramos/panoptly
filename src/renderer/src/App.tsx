@@ -45,7 +45,7 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {buildLaunchPlan, gridForCount, parseLines} from './lib/launchPlan';
+import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy} from './lib/launchPlan';
 import {countProxyDead} from './lib/cellStatus';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
@@ -244,6 +244,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // where hovering a sibling trigger switches to it. A ref (not state) so it
     // survives the brief gap while one menu closes and the next opens.
     const menuEngagedRef = useRef(false)
+    // #19 — show the "launched without a proxy" warning at most once per session.
+    const noProxyWarnedRef = useRef(false)
     const switchMenu = useCallback((id: MenuId) => {
         if (menuEngagedRef.current) setOpenMenu(id)
     }, [])
@@ -600,7 +602,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // all). More proxies than cells auto-grows the grid via handleLaunch.
     const quickLaunch = useCallback((): void => {
         const count = Math.max(1, gridState.rows * gridState.cols);
-        handleLaunch(Array(count).fill(launchUrl), parseLines(proxyText));
+        const proxies = parseLines(proxyText);
+        handleLaunch(Array(count).fill(launchUrl), proxies);
+        // #19 — non-proxied launch is a click away; passively warn (once per
+        // session, dismissible — never a blocking confirm) that every cell will
+        // use the real IP. Suppressed once any proxy is configured.
+        if (!hasUsableProxy(proxies) && !noProxyWarnedRef.current) {
+            noProxyWarnedRef.current = true;
+            toast.warning('Launched without a proxy', {
+                description: 'Every cell uses your real IP. Add proxies in the Proxies popover to route them.',
+            });
+        }
     }, [handleLaunch, launchUrl, proxyText, gridState.rows, gridState.cols]);
 
     // Launch a pasted list of URLs (no proxies) — wired to "Open a list of URLs…".
