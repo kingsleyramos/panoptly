@@ -1674,6 +1674,28 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
  * speed. The block check is live (per request) so the toggle takes effect on the
  * next request without a relaunch.
  */
+// Sensitive permissions denied to untrusted cell content by default (#38). The
+// Location feature spoofs geolocation by JS injection (it overrides the
+// navigator.geolocation functions, see buildGeoInjection), NOT the native
+// permission — so denying geolocation here does not affect that feature.
+const DENIED_CELL_PERMISSIONS = new Set<string>([
+    'media', // camera + microphone
+    'geolocation',
+    'notifications',
+    'midi',
+    'midiSysex',
+    'pointerLock',
+    'openExternal',
+    'display-capture',
+    'persistent-storage',
+    'idle-detection',
+    'serial',
+    'hid',
+    'usb',
+    'clipboard-read',
+    'window-management',
+]);
+
 function applySessionHardening(ses: Session, wc: WebContents): void {
     if (getSettings().disableWebRtc) {
         try {
@@ -1700,6 +1722,12 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
         }
         cb({requestHeaders: headers});
     });
+    // #38: untrusted cell pages don't get to silently use Electron's permissive
+    // defaults — deny the sensitive permission set both on request and on check.
+    ses.setPermissionRequestHandler((_wc: WebContents | null, permission: string, cb: (granted: boolean) => void) => {
+        cb(!DENIED_CELL_PERMISSIONS.has(permission));
+    });
+    ses.setPermissionCheckHandler((_wc: WebContents | null, permission: string) => !DENIED_CELL_PERMISSIONS.has(permission));
 }
 
 /** Optionally start a launch cookie-free (privacy default; opt-in). */
