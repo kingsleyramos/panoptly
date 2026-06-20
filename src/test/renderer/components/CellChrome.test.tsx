@@ -87,10 +87,14 @@ describe('CellChrome', () => {
       expect(screen.getByText(/1\.2\.3\.4/)).toBeTruthy()
     })
 
-    it('shows ShieldOff icon (no text) when proxy is dead (timeout)', () => {
-      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={deadProxy} hasProxy />)
-      // Dead proxy shows icon-only — text label is in the tooltip, not the badge itself
-      expect(screen.queryByText(/timed out/i)).toBeNull()
+    // #6 — a failed proxy must show WHY (the short reason beside the shield) and
+    // offer an inline retry, not just a bare red shield with hover-only detail.
+    it('shows the failure reason + a Retry button when the proxy is dead', () => {
+      render(<CellChrome slotIndex={4} navState={defaultNav} proxyVerified={deadProxy} hasProxy />)
+      expect(screen.getByText(/timed out/i)).toBeTruthy()
+      const retry = screen.getByRole('button', { name: /retry proxy/i })
+      fireEvent.click(retry)
+      expect(mockPanoptly.cell.verify).toHaveBeenCalledWith(4)
     })
 
     it('shows an em dash when no proxy is configured', () => {

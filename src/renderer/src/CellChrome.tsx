@@ -250,25 +250,40 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       {!hasProxy ? (
         <span className={styles.none}>—</span>
       ) : (
-        <Tooltip content={proxyTitle} relationship="label">
-          <button
-            className={mergeClasses(
-              styles.ipBtn,
-              isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
-            )}
-            onClick={() => {
-              if (!proxyVerified || isDead) return
-              navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
-            }}
-          >
-            {isDead
-              ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
-              : proxyVerified
-                ? <Wifi1Regular style={{ fontSize: '16px' }} />
-                : null}
-            {!isDead && <span className={styles.ipText}>{ipLabel}</span>}
-          </button>
-        </Tooltip>
+        <>
+          <Tooltip content={proxyTitle} relationship="label">
+            <button
+              className={mergeClasses(
+                styles.ipBtn,
+                isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
+              )}
+              onClick={() => {
+                if (!proxyVerified || isDead) return
+                navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+              }}
+            >
+              {isDead
+                ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
+                : proxyVerified
+                  ? <Wifi1Regular style={{ fontSize: '16px' }} />
+                  : null}
+              {/* #6 — show the short failure reason (Timed out / Auth failed / …)
+                  beside the shield, not just on hover. */}
+              <span className={styles.ipText}>{ipLabel}</span>
+            </button>
+          </Tooltip>
+          {isDead && (
+            <Tooltip content="Retry — re-verify this proxy" relationship="label">
+              <Button
+                appearance="subtle"
+                size="small"
+                aria-label="Retry proxy verification"
+                icon={<ArrowClockwise16Regular />}
+                onClick={() => window.panoptly.cell.verify(slotIndex)}
+              />
+            </Tooltip>
+          )}
+        </>
       )}
 
       {/* Mute / unmute */}
