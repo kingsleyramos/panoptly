@@ -48,5 +48,6 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   disableWebRtc: true,
   clearCookiesOnLaunch: false,
   blockImages: false,
+  restoreOnStartup: false,
   onboardingSeen: false,
 };

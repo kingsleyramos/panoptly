@@ -37,6 +37,11 @@ describe('sanitizeSettings', () => {
     ).toEqual({ disableWebRtc: false, clearCookiesOnLaunch: true, blockImages: true })
   })
 
+  it('accepts the restore-on-startup boolean', () => {
+    expect(sanitizeSettings({ restoreOnStartup: true })).toEqual({ restoreOnStartup: true })
+    expect(sanitizeSettings({ restoreOnStartup: 'yes' })).toEqual({})
+  })
+
   it('clamps numeric ranges', () => {
     expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
     expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)

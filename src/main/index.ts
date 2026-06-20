@@ -11,6 +11,7 @@ import {
 import type {WebContents, Session} from 'electron';
 import {join} from 'path';
 import {mkdir, writeFile, readFile} from 'fs/promises';
+import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
@@ -143,6 +144,12 @@ const sessionCredentials = new Map<
 
 function sessionsDir(): string {
     return join(app.getPath('userData'), 'sessions');
+}
+
+// The auto-saved snapshot of the last arrangement, restored on next launch when
+// the "Restore last session on startup" setting is on (M19).
+function lastSessionPath(): string {
+    return join(app.getPath('userData'), 'last-session.json');
 }
 
 // ── Proxy auth ────────────────────────────────────────────────────────────
@@ -770,6 +777,42 @@ function restoreSessionFile(file: SessionFile): boolean {
     return true;
 }
 
+// ── Auto-restore (M19) ──────────────────────────────────────────────────────
+
+// Synchronously snapshot the current arrangement to `last-session.json` so it
+// survives quit. Called from the window 'close' handler (alongside the window
+// geometry flush). Best-effort: a failed write must never block the quit.
+function persistLastSession(): void {
+    try {
+        writeFileSync(
+            lastSessionPath(),
+            JSON.stringify(buildSessionFile(), null, 2),
+            'utf-8',
+        );
+    } catch {
+        // ignore — auto-restore is a convenience, not a guarantee
+    }
+}
+
+let didStartupRestore = false;
+
+// On the first renderer load, if the setting is on and a snapshot exists, bring
+// the last arrangement back (parked, never auto-navigated — same contract as
+// Load Session). Runs once; subsequent reloads keep the live state.
+function maybeRestoreLastSession(): void {
+    if (didStartupRestore) return;
+    didStartupRestore = true;
+    if (!getSettings().restoreOnStartup) return;
+    const p = lastSessionPath();
+    if (!existsSync(p)) return;
+    try {
+        const file = JSON.parse(readFileSync(p, 'utf-8')) as SessionFile;
+        restoreSessionFile(file);
+    } catch {
+        // corrupt/old snapshot — start clean rather than crash
+    }
+}
+
 async function saveSession(): Promise<void> {
     if (!mainWindow) return;
 
@@ -953,6 +996,7 @@ function createWindow(): void {
     mainWindow.on('close', () => {
         persistWindowBounds();
         flushWindowState();
+        persistLastSession(); // snapshot for next-launch auto-restore (M19)
     });
 
     startCellHoverPolling();
@@ -973,6 +1017,7 @@ function createWindow(): void {
         }
     });
     mainWindow.webContents.on('did-finish-load', () => {
+        maybeRestoreLastSession(); // one-shot: rehydrate last arrangement (M19)
         pushGridState();
         pushParkedTray();
         mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {

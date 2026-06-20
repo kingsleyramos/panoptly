@@ -195,6 +195,12 @@ export function SettingsDialog({
                     />
                   </Field>
                 </div>
+
+                <Switch
+                  checked={draft.restoreOnStartup}
+                  onChange={(_e, d) => set('restoreOnStartup', d.checked)}
+                  label={<InfoLabel info="When Panoptly starts, reopen the cells from your last session — brought back parked (dormant) so nothing auto-loads or burns proxy bandwidth until you relaunch them.">Restore last session on startup</InfoLabel>}
+                />
               </div>
             )}
 

@@ -218,6 +218,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 Save the current arrangement under a name and reopen it in one
                 click (no file dialog); restored cells return parked.
               </Row>
+              <Row styles={styles} label="Restore last session">
+                <B>Settings → General</B> can reopen your last arrangement
+                automatically on startup (cells return parked). Off by default.
+              </Row>
               <Row styles={styles} label="File → Export">
                 Export to CSV, TSV, or JSON, or copy IPs/data to the clipboard.{' '}
                 <K>Ctrl+Shift+I</K> copies IPs.

@@ -22,6 +22,8 @@ export interface AppSettings {
   clearCookiesOnLaunch: boolean
   /** Block image/media requests for speed (matters at 20–30 cells). */
   blockImages: boolean
+  /** Reopen the last session's arrangement (parked) on next launch (M19). */
+  restoreOnStartup: boolean
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
 }

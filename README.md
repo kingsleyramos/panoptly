@@ -337,6 +337,16 @@ one click — no file dialog. It captures the same data as Save Session (grid,
 per-cell proxies/URLs, layout) and persists locally; restored cells come back
 **parked**, just like Load Session. Re-using a name overwrites that workspace.
 
+### Restore last session on startup
+
+**Settings → General → Restore last session on startup** brings your last
+arrangement back automatically the next time Panoptly launches. On every exit the
+app snapshots the current grid (the same data as Save Session) to
+`%APPDATA%\Panoptly\last-session.json`; with the setting on, that snapshot is
+restored at startup. As with Load Session, cells come back **parked / dormant** —
+nothing auto-navigates or spends proxy bandwidth until you relaunch them. Off by
+default.
+
 ---
 
 ## Keyboard shortcuts
