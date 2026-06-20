@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-components'
-import { Add24Regular, Rocket20Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
+import { Add24Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
@@ -90,6 +90,9 @@ const useStyles = makeStyles({
     zIndex: 11,
     pointerEvents: 'none',
     userSelect: 'none',
+    // #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
+    // to the nav row. The interactive "Lead" button re-enables pointer events.
+    pointerEvents: 'none',
   },
   leaderPill: {
     fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
@@ -110,7 +113,7 @@ const useStyles = makeStyles({
     padding: '1px 6px',
     borderRadius: tokens.borderRadiusCircular,
     cursor: 'pointer',
-    pointerEvents: 'auto', // re-enable clicks (the badge container is click-through)
+    pointerEvents: 'auto', // re-enable clicks (parent badge is pointer-events:none)
     ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
   },
   emptyInner: {
@@ -304,7 +307,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
               <Add24Regular />
             </div>
             <span className={styles.launchRow}>
-              <Rocket20Regular />
               <Text size={200}>Launch</Text>
             </span>
           </button>
