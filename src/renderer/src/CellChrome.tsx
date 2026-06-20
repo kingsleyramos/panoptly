@@ -67,9 +67,6 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorStatusDangerBackground1,
     borderBottomColor: tokens.colorStatusDangerBorder1,
   },
-  chromeMuted: {
-    backgroundColor: tokens.colorNeutralBackground3Hover,
-  },
   urlInput: { flex: 1, minWidth: 0 },
   none: {
     color: tokens.colorNeutralForeground4,
@@ -90,7 +87,9 @@ const useStyles = makeStyles({
     paddingLeft: '4px',
     paddingRight: '4px',
     height: '22px',
-    maxWidth: '110px',
+    // #32 — the exit IP is the headline datum; let it flex up to ~40% (cap 320px)
+    // and truncate the URL input first instead of clipping the IP at a fixed 110px.
+    maxWidth: 'min(40%, 320px)',
     fontSize: tokens.fontSizeBase200,
     cursor: 'pointer',
     outlineStyle: 'none',
@@ -183,7 +182,8 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       className={mergeClasses(
         styles.chrome,
         isDead && styles.chromeDead,
-        !isDead && muted && styles.chromeMuted,
+        // #35 — no muted tint: Background3Hover vs Background3 is imperceptible.
+        // The brand-coloured mute icon is the reliable "muted" signal.
       )}
       onContextMenu={(e) => { e.preventDefault(); handleOverflowOpenChange(true) }}
     >
