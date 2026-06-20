@@ -6,6 +6,8 @@ import {
   Toast,
   ToastTitle,
   ToastBody,
+  ToastFooter,
+  Link,
   Spinner,
   type ToastIntent,
 } from '@fluentui/react-components'
@@ -34,6 +36,8 @@ interface ToastOpts {
   duration?: number
   /** Secondary line under the title. */
   description?: React.ReactNode
+  /** Optional footer action (e.g. "Undo") rendered as a link. */
+  action?: { label: string; onClick: () => void }
 }
 
 type Controller = ReturnType<typeof useToastController>
@@ -64,6 +68,7 @@ function content(
   kind: Kind,
   message: React.ReactNode,
   description?: React.ReactNode,
+  action?: { label: string; onClick: () => void },
 ): React.ReactElement {
   return (
     <Toast>
@@ -71,6 +76,11 @@ function content(
         {message}
       </ToastTitle>
       {description ? <ToastBody>{description}</ToastBody> : null}
+      {action ? (
+        <ToastFooter>
+          <Link onClick={action.onClick}>{action.label}</Link>
+        </ToastFooter>
+      ) : null}
     </Toast>
   )
 }
@@ -79,7 +89,7 @@ function show(kind: Kind, message: React.ReactNode, opts?: ToastOpts): string {
   const id = opts?.id ?? nextId()
   if (!controller) return id
   const timeout = opts?.duration ?? DEFAULT_TIMEOUT[kind]
-  const body = content(kind, message, opts?.description)
+  const body = content(kind, message, opts?.description, opts?.action)
   if (opts?.id && dispatched.has(opts.id)) {
     controller.updateToast({ toastId: id, content: body, intent: INTENT[kind], timeout })
   } else {

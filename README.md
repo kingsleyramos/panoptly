@@ -269,7 +269,7 @@ empty ──launch──▶ live ──shrink grid──▶ parked
 When the grid shrinks, excess cells are parked (session preserved). A tray at the bottom of the window lists them:
 
 - **↩ Remount** — restore into the original slot (or first available empty slot)
-- **✕ Destroy** — permanently close the session
+- **🗑 Destroy** — permanently close the session. Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
 - Growing the grid back auto-remounts parked cells at their original slots
 
 ---
