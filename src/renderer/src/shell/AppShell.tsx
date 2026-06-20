@@ -156,7 +156,7 @@ const useStyles = makeStyles({
     paddingLeft: tokens.spacingHorizontalM,
     paddingRight: tokens.spacingHorizontalS,
     fontWeight: tokens.fontWeightBold,
-    fontSize: '13px',
+    fontSize: tokens.fontSizeBase300, // #53 — Fluent ramp (14px), not an orphan 13px
     letterSpacing: '-0.01em',
     userSelect: 'none',
   },

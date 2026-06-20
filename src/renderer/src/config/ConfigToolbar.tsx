@@ -118,7 +118,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     border: `1px solid ${tokens.colorNeutralStroke2}`,
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '11px',
+    fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
   },
   ntNums: {
     flexShrink: 0,
@@ -138,7 +138,7 @@ const useStyles = makeStyles({
     minWidth: 0,
     '& textarea': {
       fontFamily: tokens.fontFamilyMonospace,
-      fontSize: '11px',
+      fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
       lineHeight: '18px',
       whiteSpace: 'pre',
       overflowX: 'auto',

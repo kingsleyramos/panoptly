@@ -283,7 +283,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
         onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
-        input={{ style: { fontSize: '11px' } }}
+        input={{ style: { fontSize: tokens.fontSizeBase200 } }}
       />
 
       {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}

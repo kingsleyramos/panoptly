@@ -92,7 +92,7 @@ const useStyles = makeStyles({
     userSelect: 'none',
   },
   leaderPill: {
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
     color: tokens.colorNeutralForegroundOnBrand,
@@ -101,7 +101,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusCircular,
   },
   leadButton: {
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
     color: tokens.colorNeutralForeground2,
@@ -182,7 +182,7 @@ const useStyles = makeStyles({
   },
   mutedIcon: { color: tokens.colorBrandForeground2, fontSize: '12px' },
   labelText: {
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontStyle: 'italic',
     color: tokens.colorNeutralForeground3,
     overflow: 'hidden',
@@ -205,7 +205,7 @@ const useStyles = makeStyles({
     pointerEvents: 'none',
     padding: '1px 7px',
     borderRadius: tokens.borderRadiusCircular,
-    fontSize: '9px',
+    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontWeight: tokens.fontWeightSemibold,
     color: tokens.colorNeutralForegroundOnBrand,
     backgroundColor: tokens.colorStatusDangerBackground3,

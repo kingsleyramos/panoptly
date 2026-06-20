@@ -860,7 +860,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     }
                                                     input={{
                                                         style: {
-                                                            fontSize: '11px',
+                                                            fontSize: tokens.fontSizeBase200, // #53
                                                             fontStyle: 'italic',
                                                         },
                                                     }}
