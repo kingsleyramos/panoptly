@@ -131,6 +131,16 @@ describe('CellChrome', () => {
     })
   })
 
+  // #16 — the browser status must be a distinct shape (icon), not a color-only dot.
+  describe('browser status shape (a11y, #16)', () => {
+    it('renders a status glyph carrying the status, not just a colored dot', () => {
+      const { container } = render(<CellChrome slotIndex={0} navState={defaultNav} browserStatus="live" />)
+      const ind = container.querySelector('[data-status="live"]') as HTMLElement
+      expect(ind).toBeTruthy()
+      expect(ind.querySelector('svg')).toBeTruthy()
+    })
+  })
+
   describe('mute button', () => {
     it('calls setMuted(true) when unmuted and button clicked', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} muted={false} />)

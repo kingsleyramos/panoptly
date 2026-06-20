@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as cellStatus from '../../../renderer/src/lib/cellStatus'
-import { STATUS_TOKEN, countProxyDead } from '../../../renderer/src/lib/cellStatus'
+import { STATUS_TOKEN, STATUS_ICON, countProxyDead } from '../../../renderer/src/lib/cellStatus'
 
 describe('cellStatus palette', () => {
   // Backlog #33 — STATUS_COLOR / STATUS_BG were a dead parallel palette (only
@@ -17,6 +17,18 @@ describe('cellStatus palette', () => {
     for (const key of ['live', 'loading', 'error', 'dead', 'idle', 'empty']) {
       expect(STATUS_TOKEN[key]).toBeTruthy()
     }
+  })
+})
+
+describe('STATUS_ICON (#16 — distinct shape per status, not color-only)', () => {
+  it('uses a distinct glyph for live / error / idle', () => {
+    expect(STATUS_ICON.live).not.toBe(STATUS_ICON.error)
+    expect(STATUS_ICON.live).not.toBe(STATUS_ICON.idle)
+    expect(STATUS_ICON.error).not.toBe(STATUS_ICON.idle)
+  })
+
+  it('aliases dead to the error glyph', () => {
+    expect(STATUS_ICON.dead).toBe(STATUS_ICON.error)
   })
 })
 

@@ -28,7 +28,7 @@ import {
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { CellActionItems } from './cells/CellActionItems'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
-import { STATUS_TOKEN } from './lib/cellStatus'
+import { STATUS_TOKEN, STATUS_ICON } from './lib/cellStatus'
 import { browserStatusTip } from './lib/loadErrors'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
@@ -104,11 +104,11 @@ const useStyles = makeStyles({
   ipDead: { color: tokens.colorStatusDangerForeground1, cursor: 'default' },
   ipPending: { color: tokens.colorNeutralForeground3, cursor: 'default' },
   mutedBtn: { color: tokens.colorBrandForeground1 },
-  // Browser-status dot — same colors as the table's Browser column.
+  // Browser-status indicator — a distinct shape per state (#16) in the status
+  // color, so it reads without relying on color alone.
   statusDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
+    display: 'inline-flex',
+    alignItems: 'center',
     flexShrink: 0,
     marginLeft: '2px',
     marginRight: '2px',
@@ -169,6 +169,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   const browserColor = isDead
     ? STATUS_TOKEN.empty
     : STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
+  const BrowserStatusIcon = STATUS_ICON[browserKey] ?? STATUS_ICON.idle
   const browserDesc = isDead
     ? 'Proxy down — browser status not meaningful'
     : browserStatusTip(browserKey, loadError)
@@ -226,17 +227,21 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         </MenuPopover>
       </Menu>
 
-      {/* Browser-status dot — matches the table's Browser column exactly */}
+      {/* Browser-status indicator — distinct shape + color per state (#16) */}
       <Tooltip content={browserDesc} relationship="label">
-        <div
+        <span
           className={mergeClasses(
             styles.statusDot,
             browserKey === 'loading' && styles.statusPulse,
           )}
-          style={{ backgroundColor: browserColor }}
+          style={{ color: browserColor }}
           tabIndex={0}
+          role="img"
           aria-label={`Browser status: ${browserKey}`}
-        />
+          data-status={browserKey}
+        >
+          <BrowserStatusIcon />
+        </span>
       </Tooltip>
 
       {/* URL bar */}
