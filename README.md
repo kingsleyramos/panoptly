@@ -434,6 +434,7 @@ Architecture constraints (enforced throughout):
 - One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
 - Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
 - All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
+- A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
 
 ---
 
