@@ -16,8 +16,9 @@ import type {
   MirrorStatePayload, MirrorSetModeArgs, MirrorSetLeaderArgs, MirrorNavArgs,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
-  SessionFile, WorkspaceRestoreArgs,
+  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
 } from '../shared/types'
+import type { ExportPreset } from '../shared/workspaceExport'
 
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
@@ -129,6 +130,9 @@ const api = {
     snapshot: (): Promise<SessionFile> => ipcRenderer.invoke(IPC.WORKSPACE_SNAPSHOT),
     restore: (file: SessionFile): Promise<boolean> =>
       ipcRenderer.invoke(IPC.WORKSPACE_RESTORE, { file } as WorkspaceRestoreArgs),
+    // A: export the current workspace to a shareable file with a content preset
+    exportWorkspace: (preset: ExportPreset): Promise<void> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_EXPORT, { preset } as WorkspaceExportArgs),
     // Auto-restore (M19): the last auto-saved session, or null
     getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
   },

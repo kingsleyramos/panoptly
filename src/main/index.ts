@@ -21,6 +21,7 @@ import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy} from '../shared/proxyCreds';
 import {resolveProxyCreds} from './credStore';
+import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -74,6 +75,7 @@ import type {
     CellOverridePatch,
     SetThrottleArgs,
     ThrottleStatePayload,
+    WorkspaceExportArgs,
     MirrorStatePayload,
     MirrorAgentState,
     MirrorSetModeArgs,
@@ -1241,6 +1243,31 @@ async function saveSession(): Promise<void> {
     }
 }
 
+// Export the current arrangement as a shareable *.panoptly-workspace.json file.
+// A `preset` picks which non-secret fields travel (share-safe / whole / proxies);
+// proxy passwords were already stripped upstream (#3), so no export carries a
+// secret. Same surfaced-error handling as saveSession (#9).
+async function exportWorkspace(preset: ExportPreset): Promise<void> {
+    if (!mainWindow) return;
+    const dir = sessionsDir();
+    await mkdir(dir, {recursive: true});
+    const {filePath} = await dialog.showSaveDialog(mainWindow, {
+        title: 'Export Workspace',
+        defaultPath: join(dir, `workspace.${WORKSPACE_EXT}`),
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
+    });
+    if (!filePath) return;
+    const data = applyExportPreset(buildSessionFile(), preset);
+    try {
+        await writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
+    } catch (err) {
+        dialog.showErrorBox(
+            'Export failed',
+            `Could not export the workspace:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+}
+
 async function loadSession(): Promise<void> {
     if (!mainWindow) return;
 
@@ -2096,7 +2123,12 @@ ipcMain.handle(
     IPC.WORKSPACE_RESTORE,
     (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
 );
-// M19: the renderer pulls the auto-saved last session on mount to relaunch it live.
+// A: export the current workspace to a shareable file with a content preset.
+ipcMain.handle(
+    IPC.WORKSPACE_EXPORT,
+    async (_e, a: WorkspaceExportArgs): Promise<void> => exportWorkspace(a.preset),
+);
+// M19: the renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
 ipcMain.handle(

@@ -77,6 +77,7 @@ export interface SessionFile {
 
 /** Restore a named workspace (M18) from a previously-snapshotted SessionFile. */
 export interface WorkspaceRestoreArgs { file: SessionFile }
+export interface WorkspaceExportArgs { preset: import('./workspaceExport').ExportPreset }
 
 // ── IPC payload types ──────────────────────────────────────────────────────
 
