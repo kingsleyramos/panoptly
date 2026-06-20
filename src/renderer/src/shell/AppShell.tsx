@@ -253,7 +253,9 @@ const useStyles = makeStyles({
   gridPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '240px' },
   gridPopRow: { display: 'flex', alignItems: 'center', gap: '6px' },
   presetCol: { display: 'flex', flexDirection: 'column' },
-  presetBtn: { justifyContent: 'space-between', fontWeight: tokens.fontWeightRegular },
+  // #47 — gap enforces a minimum space so the description never collides with
+  // the size tag on the longest preset rows (space-between can collapse to 0).
+  presetBtn: { justifyContent: 'space-between', gap: tokens.spacingHorizontalM, fontWeight: tokens.fontWeightRegular },
   proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '340px' },
   proxyTextarea: { width: '100%', minWidth: '320px', maxWidth: '80vw' },
   popHint: { color: tokens.colorNeutralForeground3, lineHeight: tokens.lineHeightBase200 },
