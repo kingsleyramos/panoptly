@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { ProxyTable, proxyStatusLabelFor, type ConfigRow } from '../../../renderer/src/config/ProxyTable'
 import type { TableColumnPrefs } from '../../../renderer/src/lib/uiState'
 
@@ -24,10 +24,11 @@ const row: ConfigRow = {
 // Default view: stat columns (ram/cpu) hidden, everything else shown.
 const defaultPrefs: TableColumnPrefs = { hidden: ['ram', 'cpu'], widths: {}, seededStats: true }
 
-function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
+function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; totalSlots?: number; onClearFilters?: () => void; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
   const props = {
     rows: overrides.rows ?? [row],
-    totalSlots: 1,
+    totalSlots: overrides.totalSlots ?? 1,
+    onClearFilters: overrides.onClearFilters,
     sortCol: '#' as const,
     sortDir: 'asc' as const,
     onSort: vi.fn(),
@@ -128,6 +129,17 @@ describe('ProxyTable columns', () => {
       (td) => (td.textContent ?? '').trim(),
     )
     expect(numCells).toEqual(['1', '2'])
+  })
+
+  // #24 — a filtered-to-zero table must show an empty-state with a one-click
+  // escape, not a blank body that reads as broken.
+  it('shows a "no matches" empty state with a Clear filters action when filtered to zero', () => {
+    const onClearFilters = vi.fn()
+    renderTable({ rows: [], totalSlots: 6, onClearFilters })
+    expect(screen.getByText(/no slots match/i)).toBeTruthy()
+    const clear = screen.getByRole('button', { name: /clear filters/i })
+    fireEvent.click(clear)
+    expect(onClearFilters).toHaveBeenCalled()
   })
 
   it('renders columns in the persisted custom order (# first, Actions last)', () => {

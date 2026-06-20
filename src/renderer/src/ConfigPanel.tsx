@@ -759,6 +759,12 @@ export default function ConfigPanel({
                     cellStats={cellStats}
                     tableColumns={tableColumns}
                     onTableColumnsChange={onTableColumnsChange}
+                    onClearFilters={() => {
+                        setFilterProxyStatus([]);
+                        setFilterBrowserStatus([]);
+                        setFilterUrl([]);
+                        setFilterGeo([]);
+                    }}
                 />
             </div>
     );

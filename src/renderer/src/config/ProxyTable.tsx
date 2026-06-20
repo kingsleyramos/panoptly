@@ -102,6 +102,8 @@ interface ProxyTableProps {
     /** Column visibility / width / order — owned by App (View ▸ Table menu also edits it). */
     tableColumns: TableColumnPrefs;
     onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
+    /** Clears every active filter — surfaced by the filtered-to-zero empty state (#24). */
+    onClearFilters?: () => void;
 }
 
 /** Browser-status dot color, mapped to Fluent status tokens. */
@@ -432,6 +434,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         cellStats,
         tableColumns: prefs,
         onTableColumnsChange,
+        onClearFilters,
     } = props;
 
     // ── Column show/hide + resize + order ──────────────────────────────────
@@ -674,6 +677,36 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
+                    {/* #24 — filtered-to-zero must read as "no matches", not a
+                        broken empty body. Offer a one-click escape back. */}
+                    {rows.length === 0 && (
+                        <TableRow>
+                            <TableCell
+                                colSpan={visibleCols.length}
+                                style={{
+                                    textAlign: 'center',
+                                    padding: tokens.spacingVerticalXXL,
+                                    color: tokens.colorNeutralForeground3,
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        gap: tokens.spacingVerticalS,
+                                    }}
+                                >
+                                    <span>No slots match the current filters.</span>
+                                    {onClearFilters && (
+                                        <Button size='small' appearance='subtle' onClick={onClearFilters}>
+                                            Clear filters
+                                        </Button>
+                                    )}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )}
                     {rows.map((row) => {
                         const {
                             i,
