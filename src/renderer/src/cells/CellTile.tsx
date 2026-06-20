@@ -76,14 +76,19 @@ const useStyles = makeStyles({
     outline: `2px dashed ${tokens.colorNeutralStroke1}`,
     outlineOffset: '-2px',
   },
+  // #43 — three overlays share the top edge; give each an explicit, non-
+  // overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
+  // click-through so it never blocks the strip; only the Lead button opts back in.
   mirrorBadge: {
     position: 'absolute',
     top: '6px',
     left: '6px',
+    maxWidth: '30%',
     display: 'flex',
     alignItems: 'center',
     gap: '4px',
     zIndex: 11,
+    pointerEvents: 'none',
     userSelect: 'none',
   },
   leaderPill: {
@@ -105,6 +110,7 @@ const useStyles = makeStyles({
     padding: '1px 6px',
     borderRadius: tokens.borderRadiusCircular,
     cursor: 'pointer',
+    pointerEvents: 'auto', // re-enable clicks (the badge container is click-through)
     ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
   },
   emptyInner: {
@@ -172,7 +178,7 @@ const useStyles = makeStyles({
     zIndex: 10,
     pointerEvents: 'none',
     userSelect: 'none',
-    maxWidth: '60%',
+    maxWidth: '30%', // #43 — right zone
   },
   mutedIcon: { color: tokens.colorBrandForeground2, fontSize: '12px' },
   labelText: {
@@ -195,7 +201,8 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: '3px',
     zIndex: 12,
-    maxWidth: '90%',
+    maxWidth: '40%', // #43 — center zone (left/center/right no longer collide)
+    pointerEvents: 'none',
     padding: '1px 7px',
     borderRadius: tokens.borderRadiusCircular,
     fontSize: '9px',
