@@ -51,7 +51,7 @@ import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { WorkspacesMenu } from './WorkspacesMenu'
-import { GRID_PRESETS } from '../lib/gridPresets'
+import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
@@ -668,10 +668,10 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Tooltip>
           <ViewportPicker viewportWidth={viewportWidth} onChange={onSetViewportWidth} />
           <LocationPicker locationId={locationId} onChange={onSetLocation} />
-          <Tooltip content="Verify all proxies" relationship="label">
+          <Tooltip content="Verify all proxies (Ctrl+Shift+E)" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>
-          <Tooltip content="Reload all cells" relationship="label">
+          <Tooltip content="Reload all cells (Ctrl+Shift+R)" relationship="label">
             <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
           </Tooltip>
           <Tooltip content="Settings (Ctrl+,)" relationship="label">
@@ -731,18 +731,24 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 <SpinButton className={styles.spin} size="small" min={1} max={30} value={cols} displayValue={String(cols)} onChange={onCols} />
               </div>
               <div className={styles.presetCol}>
-                {GRID_PRESETS.map((p) => (
-                  <Button
-                    key={p.label}
-                    className={styles.presetBtn}
-                    size="small"
-                    appearance="subtle"
-                    onClick={() => setGridSize(p.rows, p.cols)}
-                  >
-                    {p.label} — {p.description}
-                    <Text className={styles.label}>{p.tag ?? `${p.rows}×${p.cols}`}</Text>
-                  </Button>
-                ))}
+                {GRID_PRESETS.map((p) => {
+                  // #25 — mirror the Grid-menu accelerator onto the preset so the
+                  // shortcut is discoverable from the popover, not just the menu.
+                  const sc = gridShortcut(p.rows, p.cols)
+                  const right = [p.tag, sc].filter(Boolean).join(' · ') || `${p.rows}×${p.cols}`
+                  return (
+                    <Button
+                      key={p.label}
+                      className={styles.presetBtn}
+                      size="small"
+                      appearance="subtle"
+                      onClick={() => setGridSize(p.rows, p.cols)}
+                    >
+                      {p.label} — {p.description}
+                      <Text className={styles.label}>{right}</Text>
+                    </Button>
+                  )
+                })}
               </div>
             </div>
           </PopoverSurface>
