@@ -557,9 +557,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
           <MenuBarButton id="view" label="View" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem icon={showProxyLabels ? <Checkmark16Regular /> : undefined} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
-              <MenuItem icon={chromeVisible ? <Checkmark16Regular /> : undefined} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
-              <MenuItem icon={throttleInactive ? <Checkmark16Regular /> : undefined} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
+              {/* #48 — reserve the check gutter on every toggle (opacity, not a
+                  conditional icon) so checked + unchecked labels stay aligned. */}
+              <MenuItem icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
+              <MenuItem icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              <MenuItem icon={<Checkmark16Regular style={{ opacity: throttleInactive ? 1 : 0 }} />} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
@@ -666,7 +668,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Text>
         </Tooltip>
 
-        {/* Primary actions — always visible */}
+        {/* Primary actions — always visible. #39 — grouped with dividers
+            (mirror ∣ emulation ∣ batch ∣ settings) so the same-weight glyphs
+            read as distinct clusters rather than one undifferentiated run. */}
         <div className={styles.actions} style={noDrag}>
           <Tooltip
             content={
@@ -698,6 +702,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               </Tooltip>
             </>
           )}
+          <div className={styles.divider} />
           <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile — click to clear' : 'Force mobile rendering'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
               onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering" />
@@ -708,12 +713,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Tooltip>
           <ViewportPicker viewportWidth={viewportWidth} onChange={onSetViewportWidth} />
           <LocationPicker locationId={locationId} onChange={onSetLocation} />
+          <div className={styles.divider} />
           <Tooltip content="Verify all proxies (Ctrl+Shift+E)" relationship="label">
             <Button size="small" appearance="subtle" icon={<CheckmarkCircle20Regular />} onClick={() => window.panoptly.verifyAll()} aria-label="Verify all proxies" />
           </Tooltip>
           <Tooltip content="Reload all cells (Ctrl+Shift+R)" relationship="label">
             <Button size="small" appearance="subtle" icon={<ArrowSync20Regular />} onClick={() => window.panoptly.reloadAll('normal')} aria-label="Reload all cells" />
           </Tooltip>
+          <div className={styles.divider} />
           <Tooltip content="Settings (Ctrl+,)" relationship="label">
             <Button size="small" appearance="subtle" icon={<Settings20Regular />} onClick={openSettings} aria-label="Settings" />
           </Tooltip>
