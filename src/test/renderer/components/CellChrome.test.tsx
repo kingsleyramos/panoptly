@@ -151,6 +151,24 @@ describe('CellChrome', () => {
     })
   })
 
+  // #27 — re-verify a single cell's proxy without relaunching it. Available
+  // from the chrome strip (the "✓" the docs promise) and the overflow menu.
+  describe('per-cell re-verify (#27)', () => {
+    it('offers a chrome re-verify button for a healthy proxy (not only on failure)', () => {
+      render(<CellChrome slotIndex={3} navState={defaultNav} proxyVerified={verifiedProxy} hasProxy />)
+      const reverify = screen.getByRole('button', { name: /re-verify proxy/i })
+      fireEvent.click(reverify)
+      expect(mockPanoptly.cell.verify).toHaveBeenCalledWith(3)
+    })
+
+    it('offers "Re-verify proxy" in the overflow menu', () => {
+      render(<CellChrome slotIndex={1} navState={defaultNav} proxyVerified={verifiedProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+      fireEvent.click(screen.getByText('Re-verify proxy'))
+      expect(mockPanoptly.cell.verify).toHaveBeenCalledWith(1)
+    })
+  })
+
   describe('mute button', () => {
     it('calls setMuted(true) when unmuted and button clicked', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} muted={false} />)

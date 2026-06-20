@@ -165,7 +165,7 @@ If verification fails, the error is categorised:
 | **HTTP error** | Proxy connected but returned a non-OK status |
 | **Unreachable** | Connection refused or DNS failure — check host:port |
 
-Re-verify a single cell with ✓ in the chrome, or **Verify All** `Ctrl+Shift+E` for all cells at once. Change the IP Echo URL in the **⚙ Settings** popover.
+Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the IP Echo URL in the **⚙ Settings** popover.
 
 ---
 

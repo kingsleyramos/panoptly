@@ -304,7 +304,12 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 </li>
                 <li>
                   <B>IP badge</B> — verified exit IP + geo; click to copy. An
-                  unreachable proxy is flagged here.
+                  unreachable proxy is flagged here, with its failure reason.
+                </li>
+                <li>
+                  <B>Shield ✓</B> — re-verify this cell&apos;s proxy without
+                  relaunching (also under the <B>⋯</B> menu as{' '}
+                  <B>Re-verify proxy</B>).
                 </li>
                 <li>
                   <B>Mute</B> toggles cell audio · <B>✕</B> closes the cell and

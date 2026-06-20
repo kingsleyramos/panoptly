@@ -21,6 +21,7 @@ import {
   Dismiss16Regular,
   Wifi1Regular,
   ShieldProhibitedRegular,
+  ShieldCheckmark16Regular,
   Speaker216Regular,
   SpeakerMute16Regular,
   MoreHorizontal16Regular,
@@ -301,17 +302,19 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               <span className={styles.ipText}>{ipLabel}</span>
             </button>
           </Tooltip>
-          {isDead && (
-            <Tooltip content="Retry — re-verify this proxy" relationship="label">
-              <Button
-                appearance="subtle"
-                size="small"
-                aria-label="Retry proxy verification"
-                icon={<ArrowClockwise16Regular />}
-                onClick={() => window.panoptly.cell.verify(slotIndex)}
-              />
-            </Tooltip>
-          )}
+          {/* #27 — one-click re-verify for THIS cell, no relaunch. Available
+              whenever a proxy is set (it's the chrome "✓" the docs promise),
+              not only after a failure. A shield-check glyph keeps it distinct
+              from the reload control's clockwise arrow. */}
+          <Tooltip content={isDead ? 'Retry — re-verify this proxy' : 'Re-verify this proxy'} relationship="label">
+            <Button
+              appearance="subtle"
+              size="small"
+              aria-label={isDead ? 'Retry proxy verification' : 'Re-verify proxy'}
+              icon={<ShieldCheckmark16Regular />}
+              onClick={() => window.panoptly.cell.verify(slotIndex)}
+            />
+          </Tooltip>
         </>
       )}
 
