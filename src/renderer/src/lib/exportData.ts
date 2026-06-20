@@ -66,7 +66,9 @@ export function buildExportRows(
   return allRows
     .filter(r => !liveOnly || r.browserStatusKey !== 'empty')
     .map(r => ({
-      slot:          r.i,
+      // #12 — 1-based to match the table "#" column, cell aria-names, and mirror
+      // tooltip (internal slotIndex stays 0-based; this is the display value).
+      slot:          r.i + 1,
       label:         r.label || '',
       proxy:         r.parsedProxy?.valid
                        ? `${r.parsedProxy.host}:${r.parsedProxy.port}`

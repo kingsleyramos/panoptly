@@ -14,7 +14,7 @@ import {
   tokens,
   type SpinButtonOnChangeData,
 } from '@fluentui/react-components'
-import { Rocket20Regular, AppsList20Regular, Grid20Regular } from '@fluentui/react-icons'
+import { Rocket20Regular, AppsList20Regular, Grid20Regular, ChevronRight20Regular } from '@fluentui/react-icons'
 
 export interface StarterDialogProps {
   open: boolean
@@ -63,6 +63,9 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase200,
   },
+  // #31 — a visible "this is actionable" affordance on the clickable cards.
+  chevron: { color: tokens.colorNeutralForeground3, flexShrink: 0 },
+  chevronEnd: { marginLeft: 'auto', color: tokens.colorNeutralForeground3, flexShrink: 0 },
   desc: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
   row: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
   url: { flex: 1, minWidth: 0 },
@@ -136,6 +139,7 @@ export function StarterDialog({
                   <Text className={styles.label}>Tabs</Text>
                   <SpinButton
                     className={styles.spin}
+                    aria-label="Number of tabs"
                     min={1}
                     max={600}
                     value={tabs}
@@ -157,6 +161,7 @@ export function StarterDialog({
                   <AppsList20Regular />
                   <Text weight="semibold">A list of URLs</Text>
                   <span className={styles.tag}>no proxy needed</span>
+                  <ChevronRight20Regular className={styles.chevron} />
                 </span>
                 <Text className={styles.desc}>Paste many sites — one per tab.</Text>
               </button>
@@ -166,6 +171,7 @@ export function StarterDialog({
                 <span className={styles.head}>
                   <Grid20Regular />
                   <Text weight="semibold">Advanced: URLs × proxies</Text>
+                  <ChevronRight20Regular className={styles.chevronEnd} />
                 </span>
                 <Text className={styles.desc}>Pair proxies with URLs and customise per cell.</Text>
               </button>

@@ -5,6 +5,7 @@ import {
   mergeClasses,
   tokens,
   Button,
+  SplitButton,
   Input,
   Tooltip,
   Menu,
@@ -13,6 +14,7 @@ import {
   MenuList,
   MenuItem,
   MenuDivider,
+  type MenuButtonProps,
 } from '@fluentui/react-components'
 import {
   ChevronLeft16Regular,
@@ -21,6 +23,7 @@ import {
   Dismiss16Regular,
   Wifi1Regular,
   ShieldProhibitedRegular,
+  ShieldCheckmark16Regular,
   Speaker216Regular,
   SpeakerMute16Regular,
   MoreHorizontal16Regular,
@@ -28,7 +31,7 @@ import {
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { CellActionItems } from './cells/CellActionItems'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
-import { STATUS_TOKEN } from './lib/cellStatus'
+import { STATUS_TOKEN, STATUS_ICON } from './lib/cellStatus'
 import { browserStatusTip } from './lib/loadErrors'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
@@ -64,9 +67,6 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorStatusDangerBackground1,
     borderBottomColor: tokens.colorStatusDangerBorder1,
   },
-  chromeMuted: {
-    backgroundColor: tokens.colorNeutralBackground3Hover,
-  },
   urlInput: { flex: 1, minWidth: 0 },
   none: {
     // #34 — Foreground3 (matches other secondary strip text); Foreground4 made
@@ -89,7 +89,9 @@ const useStyles = makeStyles({
     paddingLeft: '4px',
     paddingRight: '4px',
     height: '22px',
-    maxWidth: '110px',
+    // #32 — the exit IP is the headline datum; let it flex up to ~40% (cap 320px)
+    // and truncate the URL input first instead of clipping the IP at a fixed 110px.
+    maxWidth: 'min(40%, 320px)',
     fontSize: tokens.fontSizeBase200,
     cursor: 'pointer',
     outlineStyle: 'none',
@@ -106,11 +108,11 @@ const useStyles = makeStyles({
   ipDead: { color: tokens.colorStatusDangerForeground1, cursor: 'default' },
   ipPending: { color: tokens.colorNeutralForeground3, cursor: 'default' },
   mutedBtn: { color: tokens.colorBrandForeground1 },
-  // Browser-status dot — same colors as the table's Browser column.
+  // Browser-status indicator — a distinct shape per state (#16) in the status
+  // color, so it reads without relying on color alone.
   statusDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
+    display: 'inline-flex',
+    alignItems: 'center',
     flexShrink: 0,
     marginLeft: '2px',
     marginRight: '2px',
@@ -164,9 +166,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
 
   // Browser-status dot — identical key/colors/tooltip to the table's Browser
   // column (the chrome only renders for live cells, so never 'empty').
+  // #14 — browser-load and proxy-health are separate signals: when the proxy is
+  // dead, neutralize the browser dot so a "loaded page" doesn't read as healthy
+  // (the red shield carries the proxy-failure signal).
   const browserKey = browserStatus === 'dead' ? 'error' : (browserStatus ?? 'idle')
-  const browserColor = STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
-  const browserDesc = browserStatusTip(browserKey, loadError)
+  const browserColor = isDead
+    ? STATUS_TOKEN.empty
+    : STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
+  const BrowserStatusIcon = STATUS_ICON[browserKey] ?? STATUS_ICON.idle
+  const browserDesc = isDead
+    ? 'Proxy down — browser status not meaningful'
+    : browserStatusTip(browserKey, loadError)
 
   return (
     <div
@@ -174,7 +184,8 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       className={mergeClasses(
         styles.chrome,
         isDead && styles.chromeDead,
-        !isDead && muted && styles.chromeMuted,
+        // #35 — no muted tint: Background3Hover vs Background3 is imperceptible.
+        // The brand-coloured mute icon is the reliable "muted" signal.
       )}
       onContextMenu={(e) => { e.preventDefault(); handleOverflowOpenChange(true) }}
     >
@@ -190,18 +201,26 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           onClick={() => window.panoptly.cell.navigateForward(slotIndex)} />
       </Tooltip>
 
-      {/* Reload / Stop — left click = default action, right-click = all options */}
+      {/* Reload / Stop — #17: a real SplitButton. Left part = default reload
+          (or stop while loading); the chevron part is a keyboard-reachable menu
+          trigger (aria-haspopup) for hard-reload / clear-cookies / relaunch.
+          Right-clicking the primary still opens the same menu. */}
       <Menu open={reloadOpen} onOpenChange={(_e, d) => handleReloadOpenChange(d.open)}>
         <MenuTrigger disableButtonEnhancement>
-          <Button
-            appearance="subtle"
-            size="small"
-            title={navState?.isLoading ? 'Stop (right-click for more)' : 'Reload (right-click for more)'}
-            icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
-            onPointerDown={(e) => { if (e.button === 0) e.preventDefault() }}
-            onClick={() => reload('normal')}
-            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) }}
-          />
+          {(triggerProps: MenuButtonProps) => (
+            <SplitButton
+              appearance="subtle"
+              size="small"
+              menuButton={{ ...triggerProps, 'aria-label': 'More reload options' }}
+              primaryActionButton={{
+                onClick: () => reload('normal'),
+                onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
+                title: navState?.isLoading ? 'Stop' : 'Reload',
+                'aria-label': navState?.isLoading ? 'Stop loading' : 'Reload',
+              }}
+              icon={navState?.isLoading ? <Dismiss16Regular /> : <ArrowClockwise16Regular />}
+            />
+          )}
         </MenuTrigger>
         <MenuPopover>
           <MenuList>
@@ -221,18 +240,39 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         </MenuPopover>
       </Menu>
 
-      {/* Browser-status dot — matches the table's Browser column exactly */}
+      {/* Browser-status indicator — distinct shape + color per state (#16) */}
       <Tooltip content={browserDesc} relationship="label">
-        <div
+        <span
           className={mergeClasses(
             styles.statusDot,
             browserKey === 'loading' && styles.statusPulse,
           )}
-          style={{ backgroundColor: browserColor }}
+          style={{ color: browserColor }}
           tabIndex={0}
+          role="img"
           aria-label={`Browser status: ${browserKey}`}
-        />
+          data-status={browserKey}
+        >
+          <BrowserStatusIcon />
+        </span>
       </Tooltip>
+
+      {/* #5 — a crashed renderer can't reload; offer an inline Relaunch (fresh wc) */}
+      {browserStatus === 'crashed' && (
+        <Tooltip content="This cell crashed — relaunch it" relationship="label">
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<ArrowClockwise16Regular />}
+            aria-label="Relaunch crashed cell"
+            onClick={() =>
+              window.panoptly.cell.launch(slotIndex, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
+            }
+          >
+            Relaunch
+          </Button>
+        </Tooltip>
+      )}
 
       {/* URL bar */}
       <Input
@@ -245,32 +285,49 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
         onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
-        input={{ style: { fontSize: '11px' } }}
+        input={{ style: { fontSize: tokens.fontSizeBase200 } }}
       />
 
       {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}
       {!hasProxy ? (
         <span className={styles.none}>—</span>
       ) : (
-        <Tooltip content={proxyTitle} relationship="label">
-          <button
-            className={mergeClasses(
-              styles.ipBtn,
-              isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
-            )}
-            onClick={() => {
-              if (!proxyVerified || isDead) return
-              navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
-            }}
-          >
-            {isDead
-              ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
-              : proxyVerified
-                ? <Wifi1Regular style={{ fontSize: '16px' }} />
-                : null}
-            {!isDead && <span className={styles.ipText}>{ipLabel}</span>}
-          </button>
-        </Tooltip>
+        <>
+          <Tooltip content={proxyTitle} relationship="label">
+            <button
+              className={mergeClasses(
+                styles.ipBtn,
+                isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
+              )}
+              onClick={() => {
+                if (!proxyVerified || isDead) return
+                navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+              }}
+            >
+              {isDead
+                ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
+                : proxyVerified
+                  ? <Wifi1Regular style={{ fontSize: '16px' }} />
+                  : null}
+              {/* #6 — show the short failure reason (Timed out / Auth failed / …)
+                  beside the shield, not just on hover. */}
+              <span className={styles.ipText}>{ipLabel}</span>
+            </button>
+          </Tooltip>
+          {/* #27 — one-click re-verify for THIS cell, no relaunch. Available
+              whenever a proxy is set (it's the chrome "✓" the docs promise),
+              not only after a failure. A shield-check glyph keeps it distinct
+              from the reload control's clockwise arrow. */}
+          <Tooltip content={isDead ? 'Retry — re-verify this proxy' : 'Re-verify this proxy'} relationship="label">
+            <Button
+              appearance="subtle"
+              size="small"
+              aria-label={isDead ? 'Retry proxy verification' : 'Re-verify proxy'}
+              icon={<ShieldCheckmark16Regular />}
+              onClick={() => window.panoptly.cell.verify(slotIndex)}
+            />
+          </Tooltip>
+        </>
       )}
 
       {/* Mute / unmute */}

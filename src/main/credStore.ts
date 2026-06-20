@@ -1,0 +1,80 @@
+/**
+ * OS-encrypted proxy-credential store (A0 — #3).
+ *
+ * Passwords live here, never in cleartext on disk and never in the renderer.
+ * Backed by Electron `safeStorage` (DPAPI on Windows / Keychain on macOS /
+ * libsecret on Linux): a single encrypted blob in userData holds a
+ * `host:port:user → password` map. If the OS has no encryption backend available
+ * we keep creds in memory for the running session but refuse to write — better a
+ * lost-on-quit password than a cleartext file.
+ */
+
+import { app, safeStorage } from 'electron'
+import { readFileSync, writeFileSync, existsSync } from 'fs'
+import { join } from 'path'
+import type { ProxyConfig } from '../shared/types'
+import { credKey } from '../shared/proxyCreds'
+
+let cache: Record<string, string> | null = null
+
+function storePath(): string {
+  return join(app.getPath('userData'), 'proxy-credentials.enc')
+}
+
+function load(): Record<string, string> {
+  if (cache) return cache
+  cache = {}
+  try {
+    if (existsSync(storePath()) && safeStorage.isEncryptionAvailable()) {
+      cache = JSON.parse(safeStorage.decryptString(readFileSync(storePath()))) as Record<string, string>
+    }
+  } catch {
+    cache = {} // corrupt/unreadable blob — start empty rather than crash
+  }
+  return cache
+}
+
+function persist(): void {
+  if (!cache) return
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return // never write cleartext
+    writeFileSync(storePath(), safeStorage.encryptString(JSON.stringify(cache)))
+  } catch {
+    /* best-effort; a failed write must not break a launch */
+  }
+}
+
+/** Store (or update) the secret for a proxy. No-op for credential-less proxies. */
+export function rememberCred(proxy: ProxyConfig): void {
+  if (!proxy.valid || !proxy.username || !proxy.password) return
+  const s = load()
+  const k = credKey(proxy.host, proxy.port, proxy.username)
+  if (s[k] === proxy.password) return // unchanged — skip the encrypt+write
+  s[k] = proxy.password
+  persist()
+}
+
+/** Look up a stored secret by host:port:user. */
+export function lookupCred(proxy: ProxyConfig): string | undefined {
+  if (!proxy.username) return undefined
+  return load()[credKey(proxy.host, proxy.port, proxy.username)]
+}
+
+/**
+ * Make `proxy` carry its secret for the in-memory runtime (login handler), and
+ * keep the keychain in sync — without ever putting the secret on disk/IPC:
+ *   - if the proxy arrived WITH a password (fresh launch, or migrating an old
+ *     cleartext session file) → store it in the keychain;
+ *   - if it arrived WITHOUT one (a redacted line round-tripped from the renderer,
+ *     or a redacted session file) → re-hydrate it from the keychain.
+ * Mutates `proxy` in place (filling `password`); safe to call on any proxy.
+ */
+export function resolveProxyCreds(proxy: ProxyConfig | undefined): void {
+  if (!proxy?.valid || !proxy.username) return
+  if (proxy.password) {
+    rememberCred(proxy)
+  } else {
+    const pw = lookupCred(proxy)
+    if (pw) proxy.password = pw
+  }
+}

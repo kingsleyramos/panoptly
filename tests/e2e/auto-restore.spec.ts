@@ -56,16 +56,12 @@ test.describe('auto-restore on startup (M19)', () => {
   // Documented behavior (README → "Restore last session on startup"): with the
   // setting on, the snapshot is restored but cells come back **parked / dormant**
   // — "nothing auto-navigates or spends proxy bandwidth until you relaunch them."
-  // The current M19 implementation relaunches them LIVE, which contradicts the
-  // README + QA-2.2.2 and defeats the no-auto-bandwidth rationale. This asserts
-  // the documented behavior and is marked test.fail() so the suite stays green
-  // while the assertion stays correct — it will auto-flag (unexpected pass) the
-  // moment the regression is fixed. See qa/coverage-map.md → Discrepancies.
+  // Fixed in #13: startup auto-restore routes through restoreSessionFile (parked),
+  // matching manual Load + the docs (previously it relaunched cells LIVE). This
+  // asserts the documented dormant state.
   test('on startup, restored cells come back parked / dormant (not auto-launched live)', async ({
     ipEcho,
   }) => {
-    test.fail() // probable regression: cells are relaunched live; see comment above
-
     const dir = mkdtempSync(path.join(tmpdir(), 'panoptly-restore-on-'))
     seedSettings(dir, true)
     const apps: ElectronApplication[] = []

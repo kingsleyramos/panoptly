@@ -30,7 +30,7 @@ export interface AppSettings {
 
 export type AppSettingsPatch = Partial<AppSettings>
 
-export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error'
+export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
 export type CellState = 'empty' | 'live' | 'parked'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
 
@@ -77,6 +77,12 @@ export interface SessionFile {
 
 /** Restore a named workspace (M18) from a previously-snapshotted SessionFile. */
 export interface WorkspaceRestoreArgs { file: SessionFile }
+export interface WorkspaceExportArgs { preset: import('./workspaceExport').ExportPreset }
+export interface WorkspaceSaveArgs { name: string; data: SessionFile }
+export interface WorkspaceDeleteArgs { id: string }
+export interface PoolSaveArgs { name: string; proxies: string[] }
+export interface PoolRenameArgs { id: string; name: string }
+export interface PoolDeleteArgs { id: string }
 
 // ── IPC payload types ──────────────────────────────────────────────────────
 

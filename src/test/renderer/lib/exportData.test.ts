@@ -121,11 +121,15 @@ describe('buildExportRows', () => {
     { i: 2, label: '',    rawProxy: '',              parsedProxy: null,                                          verification: undefined,                                   displayUrl: '',              proxyStatusKey: 'none', browserStatusKey: 'empty' },
   ]
 
-  it('maps slot index correctly', () => {
+  // #12 — slot numbering is 1-based everywhere user-facing (table "#", export,
+  // aria-names, mirror tooltip all agree). Internal slotIndex stays 0-based; the
+  // export "Slot" column is the +1 display value so a CSV row cross-references
+  // to the same cell the grid + table label.
+  it('exports a 1-based slot number (matches the table "#" column)', () => {
     const rows = buildExportRows(allRows)
-    expect(rows[0].slot).toBe(0)
-    expect(rows[1].slot).toBe(1)
-    expect(rows[2].slot).toBe(2)
+    expect(rows[0].slot).toBe(1)
+    expect(rows[1].slot).toBe(2)
+    expect(rows[2].slot).toBe(3)
   })
 
   it('shows verified IP when proxy is alive', () => {

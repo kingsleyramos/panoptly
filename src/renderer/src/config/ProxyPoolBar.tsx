@@ -66,7 +66,7 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     padding: tokens.spacingVerticalXS,
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '11px',
+    fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
   },
   resultRow: { display: 'flex', justifyContent: 'space-between', gap: tokens.spacingHorizontalM },
   rOk: { color: tokens.colorStatusSuccessForeground1, flexShrink: 0 },

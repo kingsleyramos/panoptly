@@ -356,6 +356,14 @@ export default function ConfigPanel({
                 const hasProxy = rawProxy.trim().length > 0;
                 const label = labelValues[i] ?? '';
                 const parsedProxy = hasProxy ? parseProxyLine(rawProxy) : null;
+                // #15 — the proxy field has been edited away from what's actually
+                // launched, so any existing verification is now stale (don't show
+                // "Verified · IP" for a value that was never launched/checked).
+                const edited =
+                    live &&
+                    hasProxy &&
+                    (proxyValues[i] ?? '') !== '' &&
+                    (proxyValues[i] ?? '') !== (cell?.proxy?.raw ?? '');
                 const verification =
                     live && hasProxy ? proxyVerified.get(i) : undefined;
                 const displayUrl = urlValues[i] || currentUrl;
@@ -385,6 +393,7 @@ export default function ConfigPanel({
                     label,
                     parsedProxy,
                     verification,
+                    edited,
                     displayUrl,
                     proxyStatusKey,
                     geoKey,
@@ -750,6 +759,12 @@ export default function ConfigPanel({
                     cellStats={cellStats}
                     tableColumns={tableColumns}
                     onTableColumnsChange={onTableColumnsChange}
+                    onClearFilters={() => {
+                        setFilterProxyStatus([]);
+                        setFilterBrowserStatus([]);
+                        setFilterUrl([]);
+                        setFilterGeo([]);
+                    }}
                 />
             </div>
     );

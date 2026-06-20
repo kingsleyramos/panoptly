@@ -1,73 +1,39 @@
 /**
- * Named workspaces (M18) — a one-click saved arrangement (grid + cells + layout),
- * stored locally. The actual grid/cell snapshot is a `SessionFile` produced by
- * main (`session.snapshot`) and restored by main (`session.restore`); this module
- * just persists the named list. Pure helpers are unit-tested.
+ * Named workspaces (M18 → A). The list is now owned by main
+ * (`userData/workspaces.json`, via `window.panoptly.workspace.*`); this module
+ * provides the React hook and a one-time migration from the legacy localStorage
+ * store. Pure helpers live in `shared/workspaces` and are re-exported here for
+ * existing call sites + tests.
  */
 
 import * as React from 'react'
 import type { SessionFile } from '../../../shared/types'
+import {
+  type Workspace,
+  makeWorkspaceId,
+  upsertWorkspaceByName,
+  deleteWorkspace,
+  sanitizeWorkspaces,
+} from '../../../shared/workspaces'
 
-export interface Workspace {
-  id: string
-  name: string
-  savedAt: number
-  data: SessionFile
-}
+export type { Workspace }
+export { makeWorkspaceId, upsertWorkspaceByName, deleteWorkspace }
 
+/** Legacy localStorage key (pre-A); read once to migrate into the main store. */
 const KEY = 'panoptly.workspaces'
 
-export function makeWorkspaceId(): string {
-  try {
-    return crypto.randomUUID()
-  } catch {
-    return `ws-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-  }
-}
-
-/** Insert or replace a workspace **by name** (case-insensitive), newest first. */
-export function upsertWorkspaceByName(
-  list: Workspace[],
-  name: string,
-  data: SessionFile,
-  now = Date.now(),
-): Workspace[] {
-  const trimmed = name.trim()
-  const existing = list.find((w) => w.name.toLowerCase() === trimmed.toLowerCase())
-  const next: Workspace = existing
-    ? { ...existing, name: trimmed, data, savedAt: now }
-    : { id: makeWorkspaceId(), name: trimmed, data, savedAt: now }
-  return [next, ...list.filter((w) => w.id !== next.id)].sort((a, b) => b.savedAt - a.savedAt)
-}
-
-export function deleteWorkspace(list: Workspace[], id: string): Workspace[] {
-  return list.filter((w) => w.id !== id)
-}
-
-function isWorkspace(v: unknown): v is Workspace {
-  if (!v || typeof v !== 'object') return false
-  const o = v as Record<string, unknown>
-  return (
-    typeof o.id === 'string' &&
-    typeof o.name === 'string' &&
-    typeof o.savedAt === 'number' &&
-    !!o.data &&
-    typeof o.data === 'object'
-  )
-}
-
+/** Read the legacy localStorage list (used only for the one-time migration). */
 export function loadWorkspaces(): Workspace[] {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw === null) return []
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter(isWorkspace).sort((a, b) => b.savedAt - a.savedAt)
+    return sanitizeWorkspaces(JSON.parse(raw) as unknown)
   } catch {
     return []
   }
 }
 
+/** Write the legacy localStorage list (kept for back-compat + tests). */
 export function saveWorkspaces(list: Workspace[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(list))
@@ -83,21 +49,38 @@ export interface UseWorkspaces {
 }
 
 export function useWorkspaces(): UseWorkspaces {
-  const [workspaces, setWorkspaces] = React.useState<Workspace[]>(() => loadWorkspaces())
+  const [workspaces, setWorkspaces] = React.useState<Workspace[]>([])
+
+  React.useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      // One-time migration: lift any legacy localStorage workspaces into the
+      // main-owned store, then drop the localStorage key so it never re-runs.
+      const legacy = loadWorkspaces()
+      if (legacy.length > 0) {
+        for (const w of legacy) await window.panoptly.workspace.save(w.name, w.data)
+        try {
+          localStorage.removeItem(KEY)
+        } catch {
+          /* ignore */
+        }
+      }
+      const list = await window.panoptly.workspace.list()
+      if (!cancelled) setWorkspaces(list)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const saveAs = React.useCallback((name: string, data: SessionFile): void => {
     if (!name.trim()) return
-    setWorkspaces((cur) => {
-      const next = upsertWorkspaceByName(cur, name, data)
-      saveWorkspaces(next)
-      return next
-    })
+    void window.panoptly.workspace.save(name, data).then(setWorkspaces)
   }, [])
+
   const remove = React.useCallback((id: string): void => {
-    setWorkspaces((cur) => {
-      const next = deleteWorkspace(cur, id)
-      saveWorkspaces(next)
-      return next
-    })
+    void window.panoptly.workspace.delete(id).then(setWorkspaces)
   }, [])
+
   return { workspaces, saveAs, remove }
 }
