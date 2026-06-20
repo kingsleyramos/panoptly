@@ -1043,10 +1043,29 @@ function buildSessionFile(): SessionFile {
     };
 }
 
+// Structural validation of a parsed session file. Run BEFORE any live state is
+// mutated: a malformed version:1 file (e.g. layout:null) used to pass the bare
+// version check, then throw while indexing file.layout AFTER destroyAllActive()
+// had already wiped the working grid — silent data loss with no undo (#2).
+function isValidSessionFile(file: unknown): file is SessionFile {
+    if (!file || typeof file !== 'object') return false;
+    const f = file as Record<string, unknown>;
+    if (f.version !== 1) return false;
+    const layout = f.layout as Record<string, unknown> | null;
+    if (!layout || typeof layout !== 'object') return false;
+    const positiveFiniteArray = (v: unknown): boolean =>
+        Array.isArray(v) && v.length > 0 &&
+        v.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
+    if (!positiveFiniteArray(layout.columnWeights) || !positiveFiniteArray(layout.rowWeights)) return false;
+    if (!Array.isArray(f.cells)) return false;
+    return true;
+}
+
 // Restore a SessionFile: all cells come back parked / dormant — never
-// auto-navigated (§8). Returns false on an unsupported version.
+// auto-navigated (§8). Returns false (without touching live state) on an
+// unsupported version OR a malformed/invalid file.
 function restoreSessionFile(file: SessionFile): boolean {
-    if (file.version !== 1) return false;
+    if (!isValidSessionFile(file)) return false;
 
     destroyAllActive();
     parkedCells.clear();
@@ -1134,7 +1153,18 @@ async function saveSession(): Promise<void> {
     });
     if (!filePath) return;
 
-    await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+    // Surface write failures (disk full / read-only / bad path) instead of
+    // letting the SESSION_SAVE invoke reject silently — the user could otherwise
+    // believe the session was saved when it was not (#9). The in-memory grid is
+    // untouched by save, so there's no data loss, only a data-trust risk.
+    try {
+        await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+    } catch (err) {
+        dialog.showErrorBox(
+            'Save failed',
+            `Could not save the session file:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
 }
 
 async function loadSession(): Promise<void> {
@@ -1148,10 +1178,17 @@ async function loadSession(): Promise<void> {
     });
     if (!filePaths || filePaths.length === 0) return;
 
-    const raw = await readFile(filePaths[0], 'utf-8');
-    const file = JSON.parse(raw) as SessionFile;
+    // Guard the read + parse: a truncated/corrupt .json would otherwise throw an
+    // uncaught error and reject the SESSION_LOAD invoke with no user feedback (#2).
+    let file: SessionFile;
+    try {
+        file = JSON.parse(await readFile(filePaths[0], 'utf-8')) as SessionFile;
+    } catch {
+        dialog.showErrorBox('Load failed', 'The session file could not be read or is not valid JSON.');
+        return;
+    }
     if (!restoreSessionFile(file)) {
-        dialog.showErrorBox('Load failed', 'Unsupported session file version.');
+        dialog.showErrorBox('Load failed', 'The session file is invalid or uses an unsupported version.');
     }
 }
 

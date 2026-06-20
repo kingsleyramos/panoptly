@@ -368,6 +368,11 @@ If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 
 **Default location:** `%APPDATA%\Panoptly\sessions\`
 
+If a save fails (disk full, read-only path) or a session file is corrupt or
+invalid, Panoptly shows an error dialog instead of failing silently — and a
+malformed file is rejected **before** the current grid is touched, so loading a
+bad file never wipes your working session.
+
 ### Named workspaces (one-click)
 
 **File → Workspaces** saves the current arrangement under a name and reopens it in
