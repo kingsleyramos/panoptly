@@ -67,3 +67,20 @@ describe('AppShell — single primary launch (#7)', () => {
     expect(screen.queryByTestId('launch-button')).toBeNull()
   })
 })
+
+// #41 — there were two parallel cell-count models in the always-visible toolbar:
+// a standalone "Tabs" spinner and the R×C grid popover, with no visible link.
+// The Tabs spinner is folded into the grid popover; the toolbar now exposes one
+// grid control (the R×C button).
+describe('AppShell — single grid source of truth (#41)', () => {
+  it('exposes one R×C grid button as the always-visible grid control', () => {
+    render(<AppShell {...makeProps({ rows: 2, cols: 3 })} />)
+    expect(screen.getByRole('button', { name: /grid layout/i })).toBeTruthy()
+  })
+
+  it('has no standalone cell-count spinner in the toolbar (folded into the popover)', () => {
+    render(<AppShell {...makeProps()} />)
+    // Tabs/Rows/Cols spinbuttons now live inside the closed grid popover.
+    expect(screen.queryAllByRole('spinbutton')).toHaveLength(0)
+  })
+})

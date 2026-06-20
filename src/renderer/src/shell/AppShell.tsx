@@ -707,17 +707,23 @@ export function AppShell(props: AppShellProps): JSX.Element {
           onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
         />
 
-        {/* Tabs count + grid layout popover (rows/cols + presets) */}
-        <Text className={styles.label}>Tabs</Text>
-        <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} />
+        {/* #41 — single grid source of truth. The cell-count ("Tabs") spinner
+            and the R×C controls were two parallel models in the toolbar with no
+            visible link; fold them into one popover so "Tabs N = R×C" is always
+            explicit, and the toolbar shows just the R×C button. */}
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
-            <Tooltip content="Grid layout & presets" relationship="label">
+            <Tooltip content="Grid layout — cell count, rows × cols, and presets" relationship="label">
               <Button size="small" appearance="subtle" icon={<Grid20Regular />}>{rows}×{cols}</Button>
             </Tooltip>
           </PopoverTrigger>
           <PopoverSurface>
             <div className={styles.gridPop}>
+              <div className={styles.gridPopRow}>
+                <Text className={styles.label}>Tabs</Text>
+                <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} />
+                <Text className={styles.label}>= {rows}×{cols} grid</Text>
+              </div>
               <div className={styles.gridPopRow}>
                 <Text className={styles.label}>Rows</Text>
                 <SpinButton className={styles.spin} size="small" min={1} max={20} value={rows} displayValue={String(rows)} onChange={onRows} />
