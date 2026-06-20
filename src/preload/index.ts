@@ -18,9 +18,11 @@ import type {
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
+  PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
 } from '../shared/types'
 import type { ExportPreset } from '../shared/workspaceExport'
 import type { Workspace } from '../shared/workspaces'
+import type { ProxyPool } from '../shared/proxyPools'
 
 const api = {
   ping: (): Promise<string> => ipcRenderer.invoke(IPC.PING),
@@ -146,6 +148,17 @@ const api = {
       ipcRenderer.invoke(IPC.WORKSPACE_SAVE, { name, data } as WorkspaceSaveArgs),
     delete: (id: string): Promise<Workspace[]> =>
       ipcRenderer.invoke(IPC.WORKSPACE_DELETE, { id } as WorkspaceDeleteArgs),
+  },
+
+  // Proxy-pool store (A): main-owned userData/proxy-pools.json (keychain-redacted)
+  proxyPool: {
+    list: (): Promise<ProxyPool[]> => ipcRenderer.invoke(IPC.POOL_LIST),
+    save: (name: string, proxies: string[]): Promise<ProxyPool[]> =>
+      ipcRenderer.invoke(IPC.POOL_SAVE, { name, proxies } as PoolSaveArgs),
+    rename: (id: string, name: string): Promise<ProxyPool[]> =>
+      ipcRenderer.invoke(IPC.POOL_RENAME, { id, name } as PoolRenameArgs),
+    delete: (id: string): Promise<ProxyPool[]> =>
+      ipcRenderer.invoke(IPC.POOL_DELETE, { id } as PoolDeleteArgs),
   },
 
   parked: {

@@ -80,6 +80,9 @@ export interface WorkspaceRestoreArgs { file: SessionFile }
 export interface WorkspaceExportArgs { preset: import('./workspaceExport').ExportPreset }
 export interface WorkspaceSaveArgs { name: string; data: SessionFile }
 export interface WorkspaceDeleteArgs { id: string }
+export interface PoolSaveArgs { name: string; proxies: string[] }
+export interface PoolRenameArgs { id: string; name: string }
+export interface PoolDeleteArgs { id: string }
 
 // ── IPC payload types ──────────────────────────────────────────────────────
 
