@@ -56,9 +56,11 @@ const useStyles = makeStyles({
     ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: '-2px' },
   },
   head: { display: 'inline-flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
+  // #52 — neutral caption, not brand-blue: brand blue here read as a clickable
+  // link but it's a static annotation. Only interactive elements carry brand.
   tag: {
     marginLeft: 'auto',
-    color: tokens.colorBrandForeground2,
+    color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase200,
   },
   desc: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
