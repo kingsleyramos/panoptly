@@ -83,6 +83,9 @@ const useStyles = makeStyles({
     gap: '4px',
     zIndex: 11,
     userSelect: 'none',
+    // #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
+    // to the nav row. The interactive "Lead" button re-enables pointer events.
+    pointerEvents: 'none',
   },
   leaderPill: {
     fontSize: '9px',
@@ -103,6 +106,7 @@ const useStyles = makeStyles({
     padding: '1px 6px',
     borderRadius: tokens.borderRadiusCircular,
     cursor: 'pointer',
+    pointerEvents: 'auto', // re-enable clicks (parent badge is pointer-events:none)
     ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
   },
   emptyInner: {
