@@ -86,6 +86,7 @@ export interface PanoptlyAPI {
     load: () => Promise<void>
     snapshot: () => Promise<SessionFile>
     restore: (file: SessionFile) => Promise<boolean>
+    getLast: () => Promise<SessionFile | null>
   }
   parked: {
     remount: (partition: string, targetSlotIndex: number) => Promise<void>

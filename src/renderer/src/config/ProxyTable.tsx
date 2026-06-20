@@ -40,6 +40,7 @@ import {
     OPTIONAL_IDS,
     TABLE_COLUMNS as COLUMNS,
 } from './tableColumns';
+import { browserStatusTip, proxyStatusTip } from '../lib/loadErrors';
 import {
     getProxyErrorLabel,
     getProxyErrorMessage,
@@ -70,6 +71,7 @@ export interface ConfigRow {
     geoKey: string;
     browserStatusKey: string;
     urlKey: string;
+    loadError?: { code: number; description: string };
 }
 
 interface ProxyTableProps {
@@ -703,6 +705,21 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             STATUS_TOKEN[rawBrowser] ?? STATUS_TOKEN.empty;
                         const browserLabel =
                             rawBrowser === 'dead' ? 'error' : rawBrowser;
+                        // Hover descriptions for both status columns (all states).
+                        const browserTip = browserStatusTip(
+                            browserLabel,
+                            row.loadError,
+                        );
+                        const proxyTip = proxyStatusTip({
+                            hasProxy,
+                            checking: proxyStatusLabel === 'Checking…',
+                            verified:
+                                v && !v.dead
+                                    ? {ip: v.ip, geo: v.geo}
+                                    : undefined,
+                            dead: !!v?.dead,
+                            failMessage: failTooltip,
+                        });
                         const stat = cellStats.get(i);
 
                         const cellFor = (id: ColId): JSX.Element | null => {
@@ -853,16 +870,11 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'proxyStatus':
                                     return (
                                     <TableCell key='proxyStatus'>
-                                        <Tooltip
-                                            content={failTooltip ?? ''}
-                                            relationship='label'
-                                            visible={
-                                                failTooltip ? undefined : false
-                                            }
-                                        >
+                                        <Tooltip content={proxyTip} relationship='label'>
                                             <span
                                                 className={styles.statusLabel}
                                                 style={{color: statusColor}}
+                                                tabIndex={0}
                                             >
                                                 {proxyStatusLabel}
                                             </span>
@@ -942,29 +954,31 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'browser':
                                     return (
                                     <TableCell key='browser'>
-                                        <div className={styles.statusRow}>
-                                            <div
-                                                className={mergeClasses(
-                                                    styles.statusDot,
-                                                    rawBrowser === 'loading' &&
-                                                        styles.pulse,
-                                                )}
-                                                style={{
-                                                    backgroundColor: dotColor,
-                                                }}
-                                            />
-                                            <span
-                                                className={styles.statusLabel}
-                                                style={{
-                                                    color:
-                                                        rawBrowser === 'empty'
-                                                            ? tokens.colorNeutralForeground4
-                                                            : dotColor,
-                                                }}
-                                            >
-                                                {browserLabel}
-                                            </span>
-                                        </div>
+                                        <Tooltip content={browserTip} relationship='label'>
+                                            <div className={styles.statusRow} tabIndex={0}>
+                                                <div
+                                                    className={mergeClasses(
+                                                        styles.statusDot,
+                                                        rawBrowser === 'loading' &&
+                                                            styles.pulse,
+                                                    )}
+                                                    style={{
+                                                        backgroundColor: dotColor,
+                                                    }}
+                                                />
+                                                <span
+                                                    className={styles.statusLabel}
+                                                    style={{
+                                                        color:
+                                                            rawBrowser === 'empty'
+                                                                ? tokens.colorNeutralForeground4
+                                                                : dotColor,
+                                                    }}
+                                                >
+                                                    {browserLabel}
+                                                </span>
+                                            </div>
+                                        </Tooltip>
                                     </TableCell>
                                     );
                                 case 'actions':

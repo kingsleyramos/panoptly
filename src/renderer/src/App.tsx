@@ -34,6 +34,10 @@ import {
     setLocationId as persistLocationId,
     getThrottleInactive,
     setThrottleInactive as persistThrottleInactive,
+    getSavedLaunchUrl,
+    persistLaunchUrl,
+    getSavedProxyText,
+    persistProxyText,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
@@ -139,9 +143,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         gap: DEFAULT_GRID_GAP,
         cells: [],
     });
-    const [proxyText, setProxyText] = useState('');
+    // Launch-bar state is persisted (uiState) so an accidental close keeps the
+    // current proxies + URL — they come back on next launch (see effects below).
+    const [proxyText, setProxyText] = useState(() => getSavedProxyText());
     const [urlListOpen, setUrlListOpen] = useState(false);
-    const [launchUrl, setLaunchUrl] = useState('https://example.com');
+    const [launchUrl, setLaunchUrl] = useState(() =>
+        getSavedLaunchUrl('https://example.com'),
+    );
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
     >(new Map());
@@ -333,6 +341,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.settings.setThrottleInactive(!throttleInactive);
     }, [throttleInactive]);
 
+    // Persist the launch bar so the current proxies + URL survive an accidental
+    // close and come back on next launch (alongside the M19 grid auto-restore).
+    useEffect(() => persistLaunchUrl(launchUrl), [launchUrl]);
+    useEffect(() => persistProxyText(proxyText), [proxyText]);
+
     // Mirror / Co-pilot mode (Phase M): main owns the truth; we reflect it.
     useEffect(
         () => window.panoptly.on.mirrorState((d) => setMirror(d)),
@@ -498,6 +511,39 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(() => {
         const g = getLastGrid();
         if (g) setGridSize(g.rows, g.cols);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Auto-restore (M19): pull the auto-saved last session (main returns null when
+    // the setting is off) and relaunch its cells LIVE into the grid — so an
+    // accidental close brings the working grid (proxies + URLs) back, not a parked
+    // tray. Renderer-driven via the normal launch path so it reliably hits the UI.
+    // Guarded by sessionStorage so a dev HMR reload doesn't relaunch everything.
+    useEffect(() => {
+        if (sessionStorage.getItem('panoptly.autorestored')) return;
+        sessionStorage.setItem('panoptly.autorestored', '1');
+        void (async () => {
+            const file = await window.panoptly.session.getLast();
+            const cells = file?.cells.filter((c) => c.proxy?.raw || c.url) ?? [];
+            if (!file || cells.length === 0) return;
+            setGridSize(file.layout.rowWeights.length, file.layout.columnWeights.length);
+            setColWeights(file.layout.columnWeights);
+            setRowWeights(file.layout.rowWeights);
+            void window.panoptly.grid.setWeights(
+                file.layout.columnWeights,
+                file.layout.rowWeights,
+            );
+            void window.panoptly.launchBatch({
+                items: cells.map((c) => ({
+                    slotIndex: c.slotIndex,
+                    proxyLine: c.proxy?.raw ?? '',
+                    url: c.url ?? 'about:blank',
+                    reuseSession: true,
+                })),
+                concurrency: appSettings.launchConcurrency,
+                delayMs: appSettings.launchDelayMs,
+            });
+        })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -916,6 +962,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 navState={navStates.get(i)}
                                 proxyVerified={proxyVerified.get(i)}
                                 showHint={i === 0 && occupiedSlots.size === 0}
+                                loadError={info?.loadError}
                                 mirrorEnabled={mirror.enabled}
                                 isLeader={mirror.leaderSlot === i}
                                 onMakeLeader={() => onMakeLeader(i)}

@@ -373,6 +373,7 @@ export default function ConfigPanel({
                         ? verification.geo || '—'
                         : '—';
                 const muted = cellMap.get(i)?.muted ?? false;
+                const loadError = live ? cellMap.get(i)?.loadError : undefined;
                 return {
                     i,
                     live,
@@ -389,6 +390,7 @@ export default function ConfigPanel({
                     geoKey,
                     browserStatusKey: status ?? 'empty',
                     urlKey: displayUrl || 'none',
+                    loadError,
                 };
             }),
         // hoveredSlot is intentionally NOT in deps — hover should never rebuild rows

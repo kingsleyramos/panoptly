@@ -116,6 +116,8 @@ export interface CellInfo {
   label?: string    // proxy nickname if set at launch time
   proxy?: ProxyConfig
   muted?: boolean   // audio mute state
+  /** Last page-load failure (Chromium errorCode + description), if any. */
+  loadError?: { code: number; description: string }
 }
 
 export interface CellSetMutedArgs {

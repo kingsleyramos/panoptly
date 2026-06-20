@@ -136,6 +136,9 @@ interface ActiveCell {
     status: CellStatusUpdatePayload['status'];
     proxy?: ProxyConfig;
     muted: boolean; // current audio mute state — persisted per cell
+    // Last main-frame navigation failure (did-fail-load), cleared on the next
+    // successful load. Surfaced per-cell so the user sees *why* a page didn't load.
+    loadError?: {code: number; description: string};
 }
 
 interface ParkedCell {
@@ -154,6 +157,20 @@ const sessionCredentials = new Map<
     {username: string; password: string}
 >();
 
+// Proxy auth keyed by `host:port`. Unlike sessionCredentials (keyed by session
+// partition), this lets the `login` handler answer an auth challenge from
+// `session.fetch` too — those challenges arrive with a null `webContents`, so we
+// can't recover the session, but `authInfo` always gives us the proxy host:port.
+const proxyAuth = new Map<string, {username: string; password: string}>();
+
+/** Register a cell/test proxy's credentials for both lookup paths. */
+function rememberProxyCreds(partition: string, proxy?: ProxyConfig): void {
+    if (!proxy?.username || !proxy?.password) return;
+    const creds = {username: proxy.username, password: proxy.password};
+    sessionCredentials.set(partition, creds);
+    proxyAuth.set(`${proxy.host}:${proxy.port}`, creds);
+}
+
 // ── Sessions directory ────────────────────────────────────────────────────
 
 function sessionsDir(): string {
@@ -171,15 +188,16 @@ const CELL_AGENT_PRELOAD = join(__dirname, '../preload/cellAgent.js');
 
 // ── Proxy auth ────────────────────────────────────────────────────────────
 
-app.on('login', (event, webContents, _details, authInfo, callback) => {
+app.on('login', (event, _webContents, _details, authInfo, callback) => {
     if (!authInfo.isProxy) return;
-    const ses = webContents.session;
-    for (const [partition, creds] of sessionCredentials) {
-        if (electronSession.fromPartition(partition) === ses) {
-            event.preventDefault();
-            callback(creds.username, creds.password);
-            return;
-        }
+    // Key off the proxy host:port from authInfo — works for both webContents
+    // navigations and webContents-less session.fetch (proxy verification). Using
+    // webContents.session used to throw on the fetch path, so verification of an
+    // auth proxy was wrongly reported as "auth failed" while browsing worked.
+    const creds = proxyAuth.get(`${authInfo.host}:${authInfo.port}`);
+    if (creds) {
+        event.preventDefault();
+        callback(creds.username, creds.password);
     }
 });
 
@@ -255,11 +273,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
     const ses = electronSession.fromPartition(partition);
     try {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
-        if (proxy.username && proxy.password)
-            sessionCredentials.set(partition, {
-                username: proxy.username,
-                password: proxy.password,
-            });
+        rememberProxyCreds(partition, proxy);
 
         const started = Date.now();
         const res = await Promise.race([
@@ -399,6 +413,7 @@ function buildGridState(): GridStatePayload {
             label: a?.proxy?.label,
             proxy: a?.proxy,
             muted: a?.muted ?? false,
+            loadError: a?.loadError,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
@@ -407,6 +422,70 @@ function buildGridState(): GridStatePayload {
 function pushGridState(): void {
     mainWindow?.webContents.send(IPC.GRID_STATE_UPDATE, buildGridState());
     reconcileMirrorLeader(); // keep the mirror leader valid as cells change (Phase M)
+}
+
+// Capture per-cell page-load failures so the UI can show *why* a page didn't load
+// (e.g. a proxy that fails auth → ERR_TOO_MANY_RETRIES). Remembers the Chromium
+// errorCode + description on a real main-frame failure, and clears it on the next
+// load attempt / success. Added as extra listeners so it composes with each launch
+// path's existing status wiring.
+function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
+    const clear = (): void => {
+        if (cell.loadError) {
+            cell.loadError = undefined;
+            pushGridState();
+        }
+    };
+    wc.on('did-start-loading', clear);
+    wc.on('did-finish-load', clear);
+    wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
+        // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
+        if (errorCode === -3 || isMainFrame === false) return;
+        const description = String(errorDescription || '');
+        cell.loadError = {code: errorCode, description};
+        cell.status = 'dead'; // shows as "error" in the UI
+        pushGridState();
+        showCellErrorPage(wc, String(url || ''), errorCode, description);
+    });
+}
+
+// Render an in-cell "can't be reached" page so a failed load shows immediate,
+// readable feedback instead of a blank white view (Chromium's own error page is
+// often blank for proxy failures inside an embedded view). Injected as an overlay
+// so it doesn't navigate — the URL stays, and a reload simply retries it.
+function showCellErrorPage(
+    wc: WebContents,
+    url: string,
+    code: number,
+    description: string,
+): void {
+    if (wc.isDestroyed()) return;
+    const overlay = {url, code, description};
+    const js = `(function(o){try{
+      var id='__panoptly_error__';
+      var ex=document.getElementById(id); if(ex) ex.remove();
+      var host=document.body||document.documentElement; if(!host) return;
+      var el=document.createElement('div'); el.id=id;
+      el.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;'+
+        'flex-direction:column;align-items:center;justify-content:center;gap:14px;'+
+        'padding:24px;box-sizing:border-box;text-align:center;font-family:Segoe UI,'+
+        'system-ui,sans-serif;background:#1b1b1b;color:#e6e6e6;';
+      el.innerHTML='<svg width="52" height="52" viewBox="0 0 24 24" fill="none" '+
+        'stroke="#9a9a9a" stroke-width="1.5"><path d="M7 3h7l5 5v13H7z"/>'+
+        '<path d="M14 3v5h5"/><line x1="9.5" y1="12.5" x2="14.5" y2="17.5"/>'+
+        '<line x1="14.5" y1="12.5" x2="9.5" y2="17.5"/></svg>'+
+        '<div style="font-size:17px;font-weight:600;">This site can\\u2019t be reached</div>'+
+        '<div style="font-size:13px;color:#a8a8a8;max-width:420px;word-break:break-all;">'+
+        (o.url||'')+'</div>'+
+        '<div style="font-size:12px;color:#7a7a7a;">Often a bad or unreachable proxy. '+
+        'Check the proxy status, then reload to retry.</div>'+
+        '<code style="font-size:12px;color:#e88;background:#2a2020;padding:3px 8px;'+
+        'border-radius:6px;">'+(o.description||('Error '+o.code))+'</code>';
+      host.appendChild(el);
+    }catch(e){}})(${JSON.stringify(overlay)});`;
+    wc.executeJavaScript(js, true).catch(() => {
+        /* no committed document to inject into — best effort */
+    });
 }
 
 function pushParkedTray(): void {
@@ -514,6 +593,7 @@ async function remountCell(
             pushGridState();
         }
     });
+    wireLoadErrorCapture(wc, cell);
 
     wireEmulation(wc, targetSlotIndex);
 
@@ -955,12 +1035,7 @@ function restoreSessionFile(file: SessionFile): boolean {
             lastUrl: c.url,
             proxy: c.proxy,
         });
-        if (c.proxy?.username && c.proxy?.password) {
-            sessionCredentials.set(c.partition, {
-                username: c.proxy.username,
-                password: c.proxy.password,
-            });
-        }
+        rememberProxyCreds(c.partition, c.proxy);
     }
 
     pushGridState();
@@ -985,22 +1060,19 @@ function persistLastSession(): void {
     }
 }
 
-let didStartupRestore = false;
-
-// On the first renderer load, if the setting is on and a snapshot exists, bring
-// the last arrangement back (parked, never auto-navigated — same contract as
-// Load Session). Runs once; subsequent reloads keep the live state.
-function maybeRestoreLastSession(): void {
-    if (didStartupRestore) return;
-    didStartupRestore = true;
-    if (!getSettings().restoreOnStartup) return;
+// Read the on-disk last-session snapshot (auto-saved on close), or null when the
+// setting is off / there's nothing to restore. The renderer pulls this on mount
+// and relaunches the cells *live* into the grid — so an accidental close brings
+// the working grid (proxies + URLs) back, not a parked tray. (Manual Load Session
+// still restores parked via restoreSessionFile.)
+function readLastSession(): SessionFile | null {
+    if (!getSettings().restoreOnStartup) return null;
     const p = lastSessionPath();
-    if (!existsSync(p)) return;
+    if (!existsSync(p)) return null;
     try {
-        const file = JSON.parse(readFileSync(p, 'utf-8')) as SessionFile;
-        restoreSessionFile(file);
+        return JSON.parse(readFileSync(p, 'utf-8')) as SessionFile;
     } catch {
-        // corrupt/old snapshot — start clean rather than crash
+        return null; // corrupt/old snapshot — start clean rather than crash
     }
 }
 
@@ -1208,7 +1280,6 @@ function createWindow(): void {
         }
     });
     mainWindow.webContents.on('did-finish-load', () => {
-        maybeRestoreLastSession(); // one-shot: rehydrate last arrangement (M19)
         pushGridState();
         pushParkedTray();
         mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
@@ -1649,11 +1720,7 @@ async function launchOneCell(
     const ses = electronSession.fromPartition(partition);
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
-        if (proxy.username && proxy.password)
-            sessionCredentials.set(partition, {
-                username: proxy.username,
-                password: proxy.password,
-            });
+        rememberProxyCreds(partition, proxy);
     }
 
     const view = new WebContentsView({
@@ -1702,6 +1769,7 @@ async function launchOneCell(
     wc.on('did-fail-load', (_e, errorCode) => {
         if (errorCode !== -3) pushStatus('dead');
     });
+    wireLoadErrorCapture(wc, cell);
 
     wireEmulation(wc, slotIndex);
 
@@ -1827,6 +1895,8 @@ ipcMain.handle(
     IPC.WORKSPACE_RESTORE,
     (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
 );
+// M19: the renderer pulls the auto-saved last session on mount to relaunch it live.
+ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
 ipcMain.handle(
     IPC.SET_EMULATION_MODE,
@@ -2025,11 +2095,7 @@ ipcMain.handle(
         const ses = electronSession.fromPartition(partition);
         if (proxy.valid) {
             await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
-            if (proxy.username && proxy.password)
-                sessionCredentials.set(partition, {
-                    username: proxy.username,
-                    password: proxy.password,
-                });
+            rememberProxyCreds(partition, proxy);
         }
 
         const view = new WebContentsView({
@@ -2078,6 +2144,7 @@ ipcMain.handle(
         wc.on('did-fail-load', (_e, errorCode) => {
             if (errorCode !== -3) pushStatus('dead');
         });
+        wireLoadErrorCapture(wc, cell);
 
         // Force-emulation (mobile/desktop) for this cell, if active. UA applies
         // immediately; device metrics are deferred until the frame is ready.

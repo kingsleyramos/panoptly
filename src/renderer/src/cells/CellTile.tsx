@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-components'
-import { Add24Regular, Rocket20Regular, SpeakerMute16Filled } from '@fluentui/react-icons'
+import { Add24Regular, Rocket20Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
+import { friendlyLoadError } from '../lib/loadErrors'
 import type { CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'
 
 export interface CellTileProps {
@@ -22,6 +23,8 @@ export interface CellTileProps {
   proxyVerified?: CellProxyVerifiedPayload
   /** Show the onboarding hint (first empty slot, nothing running yet). */
   showHint: boolean
+  /** Last page-load failure for this cell, if any (surfaced as a badge). */
+  loadError?: { code: number; description: string }
   /** Mirror / Co-pilot mode (Phase M) is active. */
   mirrorEnabled?: boolean
   /** This live cell is the mirror leader (drives the others). */
@@ -177,6 +180,28 @@ const useStyles = makeStyles({
     whiteSpace: 'nowrap',
     maxWidth: '100%',
   },
+  // Load-failure chip — visible in the chrome strip even though the web view (which
+  // shows Chromium's own error page) covers the body.
+  errorBadge: {
+    position: 'absolute',
+    top: '6px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '3px',
+    zIndex: 12,
+    maxWidth: '90%',
+    padding: '1px 7px',
+    borderRadius: tokens.borderRadiusCircular,
+    fontSize: '9px',
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForegroundOnBrand,
+    backgroundColor: tokens.colorStatusDangerBackground3,
+    userSelect: 'none',
+  },
+  errorIcon: { fontSize: '11px', flexShrink: 0 },
+  errorText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
 })
 
 /**
@@ -188,7 +213,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const styles = useStyles()
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
-    navState, proxyVerified, showHint, index, mirrorEnabled, isLeader, onMakeLeader,
+    navState, proxyVerified, showHint, index, loadError, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, onLaunch,
   } = props
 
@@ -208,6 +233,15 @@ export function CellTile(props: CellTileProps): JSX.Element {
     >
       {isLive ? (
         <>
+          {loadError && (
+            <div
+              className={styles.errorBadge}
+              title={`Page failed to load: ${loadError.description} (${loadError.code})`}
+            >
+              <Warning16Filled className={styles.errorIcon} />
+              <span className={styles.errorText}>{friendlyLoadError(loadError)}</span>
+            </div>
+          )}
           {mirroring && (
             <div className={styles.mirrorBadge}>
               {isLeader ? (

@@ -90,6 +90,8 @@ export const IPC = {
   // Named in-app workspaces (M18): snapshot current state / restore from data
   WORKSPACE_SNAPSHOT: 'workspace:snapshot',
   WORKSPACE_RESTORE: 'workspace:restore',
+  // Auto-restore (M19): renderer pulls the auto-saved last session on startup
+  SESSION_GET_LAST: 'session:get-last',
 
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',

@@ -12,6 +12,8 @@ const KEY = {
   viewportWidth: 'panoptly.viewportWidth',
   locationId: 'panoptly.locationId',
   throttleInactive: 'panoptly.throttleInactive',
+  launchUrl: 'panoptly.launchUrl',
+  proxyText: 'panoptly.proxyText',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -122,6 +124,24 @@ export function getThrottleInactive(): boolean {
 }
 export function setThrottleInactive(v: boolean): void {
   write(KEY.throttleInactive, v)
+}
+
+/** Launch-bar URL — restored on next launch so an accidental close loses nothing. */
+export function getSavedLaunchUrl(fallback: string): string {
+  const v = read<unknown>(KEY.launchUrl, fallback)
+  return typeof v === 'string' ? v : fallback
+}
+export function persistLaunchUrl(v: string): void {
+  write(KEY.launchUrl, v)
+}
+
+/** Launch-bar proxy text (the "current proxies"). Restored on next launch. */
+export function getSavedProxyText(): string {
+  const v = read<unknown>(KEY.proxyText, '')
+  return typeof v === 'string' ? v : ''
+}
+export function persistProxyText(v: string): void {
+  write(KEY.proxyText, v)
 }
 
 export function getRecentUrls(): string[] {
