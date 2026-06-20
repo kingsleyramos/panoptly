@@ -19,6 +19,8 @@ import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation'
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
+import {redactProxy} from '../shared/proxyCreds';
+import {resolveProxyCreds} from './credStore';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -268,6 +270,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
 async function testProxyLine(line: string): Promise<ProxyTestResult> {
     const proxy = parseProxyLine(line);
     if (!proxy.valid) return {line, ok: false, error: 'invalid'};
+    resolveProxyCreds(proxy); // hydrate a redacted line's password from the keychain
 
     const partition = `proxytest-${Date.now()}-${Math.random()
         .toString(36)
@@ -413,7 +416,10 @@ function buildGridState(): GridStatePayload {
             state: a ? 'live' : 'empty',
             status: a?.status ?? 'idle',
             label: a?.proxy?.label,
-            proxy: a?.proxy,
+            // #20 — the renderer never receives the password/cred-bearing raw;
+            // it gets host:port (+ username/label) and round-trips that, while
+            // main keeps the secret in the keychain.
+            proxy: redactProxy(a?.proxy),
             muted: a?.muted ?? false,
             loadError: a?.loadError,
         });
@@ -1085,7 +1091,9 @@ function buildSessionFile(): SessionFile {
             state: 'live' as CellState,
             partition: c.partition,
             persistent: c.persistent,
-            proxy: c.proxy,
+            // #3 — never write the password/cred-bearing raw to disk; the secret
+            // lives in the OS keychain, re-hydrated by host:port:user on restore.
+            proxy: redactProxy(c.proxy),
             url: c.view.webContents.getURL() || undefined,
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
@@ -1094,7 +1102,7 @@ function buildSessionFile(): SessionFile {
             state: 'parked' as CellState,
             partition: p.partition,
             persistent: p.persistent,
-            proxy: p.proxy,
+            proxy: redactProxy(p.proxy),
             url: p.lastUrl,
         })),
     ];
@@ -1142,6 +1150,9 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     for (const c of file.cells) {
         if (c.state === 'empty') continue;
+        // A0 — migrate an old cleartext file's embedded password into the
+        // keychain, or re-hydrate a redacted file's password from it (#3).
+        resolveProxyCreds(c.proxy);
         parkedCells.set(c.partition, {
             partition: c.partition,
             persistent: c.persistent,
@@ -1886,6 +1897,9 @@ async function launchOneCell(
 
     // Inline of CELL_LAUNCH logic to avoid double IPC overhead
     const proxy = parseProxyLine(proxyLine);
+    // A0 — store a fresh secret in the keychain, or re-hydrate a redacted line's
+    // password from it, so the login handler always has the creds (#3/#20).
+    resolveProxyCreds(proxy);
     const partition = reuseSession
         ? `persist:cell-${slotIndex}`
         : `cell-${slotIndex}-${Date.now()}`;
@@ -2267,6 +2281,7 @@ ipcMain.handle(
         if (!mainWindow) throw new Error('No main window');
         const {slotIndex, proxyLine, url, reuseSession = false} = args;
         const proxy = parseProxyLine(proxyLine);
+        resolveProxyCreds(proxy); // A0 — keychain store/hydrate (#3/#20)
         const partition = reuseSession
             ? `persist:cell-${slotIndex}`
             : `cell-${slotIndex}-${Date.now()}`;

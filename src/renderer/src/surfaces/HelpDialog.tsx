@@ -213,8 +213,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               <Row styles={styles} label="File → Save / Load">
                 Save the grid layout, proxies, and URLs to JSON; Load restores a
                 session (cells return parked). A failed save or a corrupt/invalid
-                file shows an error — and a bad file never wipes your current grid.{' '}
-                <K>Ctrl+S</K> / <K>Ctrl+O</K>
+                file shows an error — and a bad file never wipes your current grid.
+                Proxy <B>passwords are not written to the file</B> — they're kept
+                in your OS keychain and re-attached on relaunch (on another
+                machine you re-enter them). <K>Ctrl+S</K> / <K>Ctrl+O</K>
               </Row>
               <Row styles={styles} label="File → Workspaces">
                 Save the current arrangement under a name and reopen it in one

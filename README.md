@@ -365,8 +365,16 @@ The choice is a global default and persists across restarts.
 
 **💾 Save** (`Ctrl+S`) writes a `.json` file containing:
 - Grid layout (rows, cols, gap)
-- Per-slot: proxy, proxy label, URL, session partition
+- Per-slot: proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, session partition
 - Mobile emulation state
+
+> **Proxy passwords are never written to the session/workspace file.** They are
+> stored in the OS keychain (Electron `safeStorage`) and re-attached by
+> `host:port:user` when the cell relaunches. A saved/shared file therefore
+> carries the proxy endpoint but not the secret; opening it on the same machine
+> re-hydrates the password automatically, on another machine you'll be prompted
+> to re-enter it. (Older files that still embed a password are migrated into the
+> keychain on first load.)
 
 If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 
@@ -433,6 +441,7 @@ Architecture constraints (enforced throughout):
 - Main process owns every `WebContentsView` and `Session` — renderer sends intents over IPC only
 - One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
 - Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
+- Proxy passwords stay in the **main** process: encrypted at rest in the OS keychain (`safeStorage`), never written to session/workspace files and never sent across IPC to the renderer (the renderer sees `host:port` + label only)
 - All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
 - A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
 
