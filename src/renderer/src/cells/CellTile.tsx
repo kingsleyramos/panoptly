@@ -57,7 +57,9 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground2,
   },
   selected: {
-    outline: `2px solid ${tokens.colorBrandStroke1}`,
+    // #42 — transient hover/selection is low-emphasis NEUTRAL, so it can't be
+    // mistaken for the brand mirror-leader ring (especially while mirroring).
+    outline: `2px solid ${tokens.colorNeutralStrokeAccessible}`,
     outlineOffset: '-2px',
     boxShadow: tokens.shadow8,
     zIndex: 2,

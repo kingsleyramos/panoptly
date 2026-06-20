@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { tokens } from '@fluentui/react-components'
 import * as cellStatus from '../../../renderer/src/lib/cellStatus'
 import { STATUS_TOKEN, STATUS_ICON, countProxyDead } from '../../../renderer/src/lib/cellStatus'
 
@@ -17,6 +18,13 @@ describe('cellStatus palette', () => {
     for (const key of ['live', 'loading', 'error', 'dead', 'crashed', 'idle', 'empty']) {
       expect(STATUS_TOKEN[key]).toBeTruthy()
     }
+  })
+
+  // #42 — brand is reserved for the mirror-leader signal; the idle dot must not
+  // sit on the brand token (and stays distinct from the empty neutral).
+  it('keeps the idle dot off the brand token', () => {
+    expect(STATUS_TOKEN.idle).not.toBe(tokens.colorBrandForeground1)
+    expect(STATUS_TOKEN.idle).not.toBe(STATUS_TOKEN.empty)
   })
 })
 
