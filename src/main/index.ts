@@ -1187,9 +1187,9 @@ function persistLastSession(): void {
 
 // Read the on-disk last-session snapshot (auto-saved on close), or null when the
 // setting is off / there's nothing to restore. The renderer pulls this on mount
-// and relaunches the cells *live* into the grid — so an accidental close brings
-// the working grid (proxies + URLs) back, not a parked tray. (Manual Load Session
-// still restores parked via restoreSessionFile.)
+// and restores the cells **parked / dormant** via restoreSessionFile (#13) — so
+// an accidental close brings the arrangement back without auto-navigating or
+// spending proxy bandwidth; the user remounts what they need from the parked tray.
 function readLastSession(): SessionFile | null {
     if (!getSettings().restoreOnStartup) return null;
     const p = lastSessionPath();
