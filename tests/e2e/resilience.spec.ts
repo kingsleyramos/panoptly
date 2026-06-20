@@ -254,6 +254,9 @@ test('malformed session restore: no crash; flags data loss', async ({ electronAp
     console.log(`[malformed] safeOk=${safeOk} before=${before} after=${liveAfter} dataLost=${dataLost}`)
     expect(aliveAfter, 'main process survives malformed restore (no crash)').toBe(true)
     expect(safeOk, 'safe junk neither crashes nor wipes the grid').toBe(true)
+    // #2 fix: a malformed version:1 file must be validated BEFORE live state is
+    // torn down, so the working grid survives a bad restore (no silent data loss).
+    expect(liveAfter, 'malformed version:1 restore must not destroy the working grid').toBe(before)
   } finally {
     await srv.close()
   }
