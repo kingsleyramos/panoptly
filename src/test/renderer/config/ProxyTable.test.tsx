@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { ProxyTable, type ConfigRow } from '../../../renderer/src/config/ProxyTable'
+import { ProxyTable, proxyStatusLabelFor, type ConfigRow } from '../../../renderer/src/config/ProxyTable'
 import type { TableColumnPrefs } from '../../../renderer/src/lib/uiState'
 
 const row: ConfigRow = {
@@ -13,6 +13,7 @@ const row: ConfigRow = {
   hasProxy: false,
   label: '',
   parsedProxy: null,
+  edited: false,
   displayUrl: '',
   proxyStatusKey: '',
   geoKey: '',
@@ -55,6 +56,31 @@ function headerLabels(): string[] {
     (th.textContent ?? '').replace(/[^A-Za-z/#]/g, '').trim(),
   )
 }
+
+describe('proxyStatusLabelFor (#15 — edited proxy clears stale "Verified")', () => {
+  const base = { hasProxy: true, edited: false, proxyValid: true, verified: false, dead: false, live: true, deadLabel: 'Timed out' }
+
+  it('shows "Verified" for a launched, verified proxy', () => {
+    expect(proxyStatusLabelFor({ ...base, verified: true })).toBe('Verified')
+  })
+
+  it('replaces stale "Verified" with "Edited — not launched" once the field is edited', () => {
+    expect(proxyStatusLabelFor({ ...base, verified: true, edited: true })).toBe('Edited — not launched')
+  })
+
+  it('shows "Invalid format" when the edited value no longer parses', () => {
+    expect(proxyStatusLabelFor({ ...base, verified: true, edited: true, proxyValid: false })).toBe('Invalid format')
+  })
+
+  it('still surfaces the dead reason for a launched (un-edited) dead proxy', () => {
+    expect(proxyStatusLabelFor({ ...base, verified: true, dead: true })).toBe('Timed out')
+  })
+
+  it('shows "No proxy" / "Checking…" for the empty + pending cases', () => {
+    expect(proxyStatusLabelFor({ ...base, hasProxy: false })).toBe('No proxy')
+    expect(proxyStatusLabelFor({ ...base })).toBe('Checking…')
+  })
+})
 
 describe('ProxyTable columns', () => {
   it('shows the standard columns by default', () => {
