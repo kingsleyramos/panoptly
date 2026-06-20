@@ -1395,7 +1395,7 @@ function createWindow(): void {
             submenu: [
                 {
                     label: 'Settings…',
-                    accelerator: 'CmdOrCtrl+',
+                    accelerator: 'CmdOrCtrl+,',
                     click: () => {
                         mainWindow?.webContents.send(IPC.OPEN_SETTINGS);
                     },
