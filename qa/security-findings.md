@@ -17,12 +17,12 @@ _No isolation leaks detected — cookies, localStorage and cache are per-cell._
 
 | Scenario | Check | Observed | Verdict |
 |---|---|---|---|
-| Cookie/storage isolation | cell 0 set isoCookie + httpC + localStorage (sanity) | cell0 cookie='isoCookie=C0; httpC=H0', ls='ls-C0'; partitions cell-0-1781968107968 ≠ cell-1-1781968108078 = true | PASS |
+| Cookie/storage isolation | cell 0 set isoCookie + httpC + localStorage (sanity) | cell0 cookie='isoCookie=C0; httpC=H0', ls='ls-C0'; partitions cell-0-1781994793726 ≠ cell-1-1781994793825 = true | PASS |
 | Cookie/storage isolation | cell 1 cannot see cell 0 cookies (page + session jar) | cell1 document.cookie=''; cell1 jar=[] | PASS |
 | Cookie/storage isolation | cell 1 cannot see cell 0 localStorage/sessionStorage | cell1 ls=null, ss=null | PASS |
-| Same-proxy isolation | both cells use one proxy line; partitions still differ | proxy=127.0.0.1:57951; part0=cell-0-1781968110113 part1=cell-1-1781968110181 differ=true | PASS |
+| Same-proxy isolation | both cells use one proxy line; partitions still differ | proxy=127.0.0.1:58351; part0=cell-0-1781994795891 part1=cell-1-1781994795970 differ=true | PASS |
 | Same-proxy isolation | cell 1 cannot see cell 0 jar despite shared proxy | cell1 cookie='', jar=[] | PASS |
-| Relaunch residue | fresh partition minted for the relaunched slot | old=cell-0-1781968112260 new=cell-0-1781968113184 fresh=true; oldJar=[isoCookie,residue] | PASS |
+| Relaunch residue | fresh partition minted for the relaunched slot | old=cell-0-1781994798183 new=cell-0-1781994799146 fresh=true; oldJar=[isoCookie,residue] | PASS |
 | Relaunch residue | no cookie/storage residue in relaunched cell | new cookie='', ls=null, ss=null, jar=[] | PASS |
 | Relaunch residue | no HTTP cache residue (new server hit on relaunch) | cacheWorks=true; hits 1→2; oldBody=hit-1 newBody=hit-2 | PASS |
 | Cache isolation | cell 0's repeat fetch is a cache hit (mechanism sanity) | hits after cell0 ×2 = 1; body0=hit-1 | PASS |
@@ -174,8 +174,8 @@ _No credential leaks detected._
 | Saved session | Save Session .json free of password | clean | PASS |
 | Workspace storage | workspace snapshot free of password | clean | PASS |
 | Renderer IPC | getGridState() payload free of password | clean | PASS |
-| Renderer IPC | contextBridge surface (window.panoptly) | getGridState/session.snapshot + on.gridStateUpdate deliver cells[].proxy (keys: host,port,username,password,raw,valid); bridge roots: 23 | INFO |
-| proxyRules | proxyRules string carries no credentials | applied rules: [127.0.0.1:57850] | PASS |
+| Renderer IPC | contextBridge surface (window.panoptly) | getGridState/session.snapshot + on.gridStateUpdate deliver cells[].proxy (keys: host,port,username,raw,valid); bridge roots: 26 | INFO |
+| proxyRules | proxyRules string carries no credentials | applied rules: [127.0.0.1:58079] | PASS |
 | app.on(login) | creds delivered via login (Proxy-Authorization on navigation) | proxy received Basic auth via app.on('login') = true; creds only inside the (base64) auth header, never as a query/plain field = true | PASS |
 | Logs/console | no canary password in main stdout/stderr or renderer console | clean (18 bytes captured; renderer-console capture verified=true) | PASS |
 
