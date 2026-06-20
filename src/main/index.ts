@@ -18,6 +18,7 @@ import {computeLayout, defaultWeights} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
+import {buildRendererCSP} from '../shared/csp';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
@@ -1350,9 +1351,31 @@ function createWindow(): void {
     // Reveal only once the first frame is painted — avoids the blank/white flash
     // while the renderer bundle loads. The renderer shows a splash until React mounts.
     mainWindow.once('ready-to-show', () => mainWindow?.show());
-    if (process.env['ELECTRON_RENDERER_URL'])
+    if (process.env['ELECTRON_RENDERER_URL']) {
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
-    else mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
+    } else {
+        // #44 — production only: send a restrictive CSP on the renderer's
+        // (default) session. Dev uses the Vite dev server, which needs a looser
+        // policy for HMR/eval, so we skip it there. The proxied browsers run on
+        // their own partitioned sessions and are unaffected. The inline-bootstrap
+        // script is allowed by a hash derived from the shipped index.html.
+        const indexPath = join(__dirname, '../renderer/index.html');
+        const csp = buildRendererCSP(readFileSync(indexPath, 'utf8'));
+        mainWindow.webContents.session.webRequest.onHeadersReceived(
+            (
+                details: Electron.OnHeadersReceivedListenerDetails,
+                cb: (response: Electron.HeadersReceivedResponse) => void,
+            ) => {
+                cb({
+                    responseHeaders: {
+                        ...details.responseHeaders,
+                        'Content-Security-Policy': [csp],
+                    },
+                });
+            },
+        );
+        mainWindow.loadFile(indexPath);
+    }
 
     // Debounce resize: the native event fires at monitor refresh rate (60-144fps).
     // Each call does setBounds × N cells + IPC serialisation — far too often.
