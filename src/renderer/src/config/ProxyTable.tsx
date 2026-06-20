@@ -67,6 +67,8 @@ export interface ConfigRow {
     label: string;
     parsedProxy: ProxyConfig | null;
     verification?: CellProxyVerifiedPayload;
+    /** Proxy field edited away from what's launched — verification is stale (#15). */
+    edited: boolean;
     displayUrl: string;
     proxyStatusKey: string;
     geoKey: string;
@@ -386,6 +388,26 @@ const sortDirOf = (
 ): 'ascending' | 'descending' | undefined =>
     active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined;
 
+/**
+ * Proxy-status label for a config-table row. #15 — an edited-but-unlaunched
+ * proxy must NOT keep showing the stale "Verified"; show "Edited — not launched"
+ * (or "Invalid format" when it no longer parses) until it's relaunched/checked.
+ */
+export function proxyStatusLabelFor(p: {
+    hasProxy: boolean;
+    edited: boolean;
+    proxyValid: boolean;
+    verified: boolean;
+    dead: boolean;
+    live: boolean;
+    deadLabel: string;
+}): string {
+    if (!p.hasProxy) return 'No proxy';
+    if (p.edited) return p.proxyValid ? 'Edited — not launched' : 'Invalid format';
+    if (p.verified) return p.dead ? p.deadLabel : 'Verified';
+    return p.live ? 'Checking…' : '—';
+}
+
 export function ProxyTable(props: ProxyTableProps): JSX.Element {
     const styles = useStyles();
     const {
@@ -663,35 +685,42 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             label,
                             parsedProxy,
                             verification: v,
+                            edited,
                             displayUrl,
                         } = row;
                         const proxyValid = parsedProxy?.valid ?? false;
+                        // #15 — once edited, the stale IP must not read as the
+                        // verified exit IP.
                         const geoDisplay =
-                            v && !v.dead
+                            v && !v.dead && !edited
                                 ? [v.ip, v.geo].filter(Boolean).join('  ')
                                 : '—';
-                        const proxyStatusLabel = !hasProxy
-                            ? 'No proxy'
-                            : v
-                              ? v.dead
-                                  ? getProxyErrorLabel(v)
-                                  : 'Verified'
-                              : live
-                                ? 'Checking…'
-                                : '—';
+                        const proxyStatusLabel = proxyStatusLabelFor({
+                            hasProxy,
+                            edited,
+                            proxyValid,
+                            verified: !!v,
+                            dead: !!v?.dead,
+                            live,
+                            deadLabel: v ? getProxyErrorLabel(v) : '',
+                        });
                         const failTooltip =
-                            hasProxy && v?.dead
+                            hasProxy && !edited && v?.dead
                                 ? getProxyErrorMessage(v)
                                 : undefined;
                         const statusColor = !hasProxy
                             ? tokens.colorNeutralForeground4
-                            : v?.dead
-                              ? tokens.colorStatusDangerForeground1
-                              : v
-                                ? tokens.colorStatusSuccessForeground1
-                                : live
+                            : edited
+                              ? proxyValid
                                   ? tokens.colorStatusWarningForeground1
-                                  : tokens.colorNeutralForeground4;
+                                  : tokens.colorStatusDangerForeground1
+                              : v?.dead
+                                ? tokens.colorStatusDangerForeground1
+                                : v
+                                  ? tokens.colorStatusSuccessForeground1
+                                  : live
+                                    ? tokens.colorStatusWarningForeground1
+                                    : tokens.colorNeutralForeground4;
                         const rawBrowser = live ? (status ?? 'idle') : 'empty';
                         const dotColor =
                             STATUS_TOKEN[rawBrowser] ?? STATUS_TOKEN.empty;

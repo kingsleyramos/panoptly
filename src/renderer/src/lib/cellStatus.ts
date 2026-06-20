@@ -21,6 +21,13 @@
  */
 
 import { tokens } from '@fluentui/react-components'
+import {
+  CheckmarkCircle12Filled,
+  Circle12Filled,
+  Circle12Regular,
+  DismissCircle12Filled,
+  type FluentIcon,
+} from '@fluentui/react-icons'
 
 /**
  * Fluent-token color per browser status, shared by the config table's Browser
@@ -32,6 +39,34 @@ export const STATUS_TOKEN: Record<string, string> = {
   loading: tokens.colorStatusWarningForeground1,
   error: tokens.colorStatusDangerForeground1,
   dead: tokens.colorStatusDangerForeground1,
+  crashed: tokens.colorStatusDangerForeground1,
   idle: tokens.colorBrandForeground1,
   empty: tokens.colorNeutralForeground4,
+}
+
+/**
+ * #16 — a distinct SHAPE per browser status (on top of color) so status is
+ * readable without relying on color alone. `loading` keeps a filled dot that the
+ * caller pulses (motion is the non-color cue); the others are distinct glyphs.
+ */
+export const STATUS_ICON: Record<string, FluentIcon> = {
+  live: CheckmarkCircle12Filled,
+  loading: Circle12Filled,
+  error: DismissCircle12Filled,
+  dead: DismissCircle12Filled,
+  crashed: DismissCircle12Filled,
+  idle: Circle12Regular,
+  empty: Circle12Regular,
+}
+
+/**
+ * #14 — count of live cells whose proxy verification is dead. Browser-load
+ * ("N live") and proxy-health ("N proxy-dead") are separate signals; the toolbar
+ * surfaces both so a working page through a dead proxy can't read as all-clear.
+ */
+export function countProxyDead(
+  liveCells: ReadonlyArray<{ slotIndex: number }>,
+  proxyVerified: ReadonlyMap<number, { dead: boolean }>,
+): number {
+  return liveCells.filter((c) => proxyVerified.get(c.slotIndex)?.dead === true).length
 }

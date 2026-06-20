@@ -87,10 +87,14 @@ describe('CellChrome', () => {
       expect(screen.getByText(/1\.2\.3\.4/)).toBeTruthy()
     })
 
-    it('shows ShieldOff icon (no text) when proxy is dead (timeout)', () => {
-      render(<CellChrome slotIndex={0} navState={defaultNav} proxyVerified={deadProxy} hasProxy />)
-      // Dead proxy shows icon-only — text label is in the tooltip, not the badge itself
-      expect(screen.queryByText(/timed out/i)).toBeNull()
+    // #6 — a failed proxy must show WHY (the short reason beside the shield) and
+    // offer an inline retry, not just a bare red shield with hover-only detail.
+    it('shows the failure reason + a Retry button when the proxy is dead', () => {
+      render(<CellChrome slotIndex={4} navState={defaultNav} proxyVerified={deadProxy} hasProxy />)
+      expect(screen.getByText(/timed out/i)).toBeTruthy()
+      const retry = screen.getByRole('button', { name: /retry proxy/i })
+      fireEvent.click(retry)
+      expect(mockPanoptly.cell.verify).toHaveBeenCalledWith(4)
     })
 
     it('shows an em dash when no proxy is configured', () => {
@@ -105,6 +109,45 @@ describe('CellChrome', () => {
       const ipBadge = screen.getByText(/1\.2\.3\.4/).closest('button')
       if (ipBadge) fireEvent.click(ipBadge)
       expect(writeText).toHaveBeenCalledWith('1.2.3.4')
+    })
+  })
+
+  // #14 — browser-load and proxy-health are separate signals; a dead proxy must
+  // neutralize the browser status dot so a loaded page can't read as healthy.
+  describe('browser dot vs proxy health', () => {
+    const dotStyle = (proxy: CellProxyVerifiedPayload): string => {
+      const { container } = render(
+        <CellChrome slotIndex={0} navState={defaultNav} browserStatus="live" proxyVerified={proxy} hasProxy />,
+      )
+      return (container.querySelector('[aria-label^="Browser status"]') as HTMLElement).getAttribute('style') ?? ''
+    }
+
+    it('shows the live color when the proxy is healthy', () => {
+      expect(dotStyle(verifiedProxy)).toContain('SuccessForeground1')
+    })
+
+    it('neutralizes the browser dot when the proxy is dead', () => {
+      expect(dotStyle(deadProxy)).toContain('NeutralForeground4')
+    })
+  })
+
+  // #16 — the browser status must be a distinct shape (icon), not a color-only dot.
+  describe('browser status shape (a11y, #16)', () => {
+    it('renders a status glyph carrying the status, not just a colored dot', () => {
+      const { container } = render(<CellChrome slotIndex={0} navState={defaultNav} browserStatus="live" />)
+      const ind = container.querySelector('[data-status="live"]') as HTMLElement
+      expect(ind).toBeTruthy()
+      expect(ind.querySelector('svg')).toBeTruthy()
+    })
+  })
+
+  // #5 — a crashed renderer reports a 'crashed' status and offers inline Relaunch.
+  describe('crashed cell', () => {
+    it('offers an inline Relaunch (fresh session) when the renderer crashed', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} browserStatus="crashed" hasProxy proxyRaw="1.2.3.4:8080" />)
+      const relaunch = screen.getByRole('button', { name: /relaunch crashed cell/i })
+      fireEvent.click(relaunch)
+      expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '1.2.3.4:8080', 'https://example.com', false)
     })
   })
 

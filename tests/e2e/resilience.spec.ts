@@ -50,18 +50,21 @@ test('renderer crash: app survives, other cells unaffected', async ({ electronAp
 
     record({ scenario: 'Renderer crash', fault: 'forcefullyCrashRenderer on cell 0', observed: `injected=${crashed}, app responsive=${alive}`, verdict: alive ? 'PASS' : 'FAIL' })
     record({ scenario: 'Renderer crash', fault: '(other cell)', observed: `survivor cell status='${survivorStatus}'`, verdict: survivorStatus === 'live' ? 'PASS' : 'FAIL' })
-    record({ scenario: 'Renderer crash', fault: '(crashed cell)', observed: `crashed cell status='${crashedStatus}' (no error/relaunch offered)`, verdict: crashedStatus === 'dead' || crashedStatus === 'error' ? 'PASS' : 'FAIL' })
+    const detected = crashedStatus === 'crashed' || crashedStatus === 'dead' || crashedStatus === 'error'
+    record({ scenario: 'Renderer crash', fault: '(crashed cell)', observed: `crashed cell status='${crashedStatus}'`, verdict: detected ? 'PASS' : 'FAIL' })
 
-    if (crashedStatus !== 'dead' && crashedStatus !== 'error') flag({
+    if (!detected) flag({
       title: 'Renderer crash is undetected — no error state, no relaunch',
       severity: 'high', effort: 'M', confidence: 'high',
-      detail: `After forcefully crashing a cell's renderer, the cell still reports status='${crashedStatus}' (stale) — there is no render-process-gone / 'crashed' / 'unresponsive' listener anywhere in src/, so a crashed cell shows a blank native view with no error overlay and no relaunch affordance. The app itself does not freeze and other cells are unaffected (good), but the dead cell is indistinguishable from a healthy one in grid state.`,
+      detail: `After forcefully crashing a cell's renderer, the cell still reports status='${crashedStatus}' (stale) — no render-process-gone / unresponsive listener, so a crashed cell is indistinguishable from a healthy one.`,
     })
 
     console.log(`[crash] injected=${crashed} alive=${alive} crashedStatus=${crashedStatus} survivor=${survivorStatus}`)
     expect(crashed, 'a cell renderer was found and crashed').toBe(true)
     expect(alive, 'main process still responds (no freeze/crash)').toBe(true)
     expect(survivorStatus, 'other cell unaffected').toBe('live')
+    // #5 — the crashed cell must report a 'crashed' status, not a stale 'live'.
+    expect(crashedStatus, 'crashed cell is detected (not stale live)').toBe('crashed')
   } finally {
     await srv.close()
   }

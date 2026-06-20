@@ -43,6 +43,8 @@ export function browserStatusTip(key: string, loadError?: LoadError): string {
       return 'The page is currently loading.'
     case 'idle':
       return 'Browser is open but no page has been loaded yet.'
+    case 'crashed':
+      return 'This cell’s renderer crashed — click Relaunch to restart it.'
     case 'dead':
     case 'error':
       return loadError

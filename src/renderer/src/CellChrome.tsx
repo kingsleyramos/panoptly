@@ -28,7 +28,7 @@ import {
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { CellActionItems } from './cells/CellActionItems'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
-import { STATUS_TOKEN } from './lib/cellStatus'
+import { STATUS_TOKEN, STATUS_ICON } from './lib/cellStatus'
 import { browserStatusTip } from './lib/loadErrors'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
@@ -104,11 +104,11 @@ const useStyles = makeStyles({
   ipDead: { color: tokens.colorStatusDangerForeground1, cursor: 'default' },
   ipPending: { color: tokens.colorNeutralForeground3, cursor: 'default' },
   mutedBtn: { color: tokens.colorBrandForeground1 },
-  // Browser-status dot — same colors as the table's Browser column.
+  // Browser-status indicator — a distinct shape per state (#16) in the status
+  // color, so it reads without relying on color alone.
   statusDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
+    display: 'inline-flex',
+    alignItems: 'center',
     flexShrink: 0,
     marginLeft: '2px',
     marginRight: '2px',
@@ -162,9 +162,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
 
   // Browser-status dot — identical key/colors/tooltip to the table's Browser
   // column (the chrome only renders for live cells, so never 'empty').
+  // #14 — browser-load and proxy-health are separate signals: when the proxy is
+  // dead, neutralize the browser dot so a "loaded page" doesn't read as healthy
+  // (the red shield carries the proxy-failure signal).
   const browserKey = browserStatus === 'dead' ? 'error' : (browserStatus ?? 'idle')
-  const browserColor = STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
-  const browserDesc = browserStatusTip(browserKey, loadError)
+  const browserColor = isDead
+    ? STATUS_TOKEN.empty
+    : STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
+  const BrowserStatusIcon = STATUS_ICON[browserKey] ?? STATUS_ICON.idle
+  const browserDesc = isDead
+    ? 'Proxy down — browser status not meaningful'
+    : browserStatusTip(browserKey, loadError)
 
   return (
     <div
@@ -219,18 +227,39 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         </MenuPopover>
       </Menu>
 
-      {/* Browser-status dot — matches the table's Browser column exactly */}
+      {/* Browser-status indicator — distinct shape + color per state (#16) */}
       <Tooltip content={browserDesc} relationship="label">
-        <div
+        <span
           className={mergeClasses(
             styles.statusDot,
             browserKey === 'loading' && styles.statusPulse,
           )}
-          style={{ backgroundColor: browserColor }}
+          style={{ color: browserColor }}
           tabIndex={0}
+          role="img"
           aria-label={`Browser status: ${browserKey}`}
-        />
+          data-status={browserKey}
+        >
+          <BrowserStatusIcon />
+        </span>
       </Tooltip>
+
+      {/* #5 — a crashed renderer can't reload; offer an inline Relaunch (fresh wc) */}
+      {browserStatus === 'crashed' && (
+        <Tooltip content="This cell crashed — relaunch it" relationship="label">
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<ArrowClockwise16Regular />}
+            aria-label="Relaunch crashed cell"
+            onClick={() =>
+              window.panoptly.cell.launch(slotIndex, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
+            }
+          >
+            Relaunch
+          </Button>
+        </Tooltip>
+      )}
 
       {/* URL bar */}
       <Input
@@ -250,25 +279,40 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       {!hasProxy ? (
         <span className={styles.none}>—</span>
       ) : (
-        <Tooltip content={proxyTitle} relationship="label">
-          <button
-            className={mergeClasses(
-              styles.ipBtn,
-              isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
-            )}
-            onClick={() => {
-              if (!proxyVerified || isDead) return
-              navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
-            }}
-          >
-            {isDead
-              ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
-              : proxyVerified
-                ? <Wifi1Regular style={{ fontSize: '16px' }} />
-                : null}
-            {!isDead && <span className={styles.ipText}>{ipLabel}</span>}
-          </button>
-        </Tooltip>
+        <>
+          <Tooltip content={proxyTitle} relationship="label">
+            <button
+              className={mergeClasses(
+                styles.ipBtn,
+                isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
+              )}
+              onClick={() => {
+                if (!proxyVerified || isDead) return
+                navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
+              }}
+            >
+              {isDead
+                ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
+                : proxyVerified
+                  ? <Wifi1Regular style={{ fontSize: '16px' }} />
+                  : null}
+              {/* #6 — show the short failure reason (Timed out / Auth failed / …)
+                  beside the shield, not just on hover. */}
+              <span className={styles.ipText}>{ipLabel}</span>
+            </button>
+          </Tooltip>
+          {isDead && (
+            <Tooltip content="Retry — re-verify this proxy" relationship="label">
+              <Button
+                appearance="subtle"
+                size="small"
+                aria-label="Retry proxy verification"
+                icon={<ArrowClockwise16Regular />}
+                onClick={() => window.panoptly.cell.verify(slotIndex)}
+              />
+            </Tooltip>
+          )}
+        </>
       )}
 
       {/* Mute / unmute */}

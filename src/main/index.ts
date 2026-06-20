@@ -458,6 +458,25 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     });
 }
 
+// #5 — detect a cell whose renderer process died or hung. Without this a crashed
+// cell keeps reporting a stale 'live' and shows a blank native view with no way
+// back; mark it 'crashed' so the chrome surfaces the state + a Relaunch. Wired on
+// every cell-creation path (launch / relaunch / remount).
+function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
+    const markCrashed = (): void => {
+        // Ignore a stale listener if the slot was already relaunched onto a new wc.
+        if (cell.view.webContents !== wc) return;
+        cell.status = 'crashed';
+        pushGridState();
+        mainWindow?.webContents.send(IPC.CELL_STATUS_UPDATE, {
+            cellId: `cell-${cell.slotIndex}`,
+            status: 'crashed',
+        } as CellStatusUpdatePayload);
+    };
+    wc.on('render-process-gone', markCrashed);
+    wc.on('unresponsive', markCrashed);
+}
+
 // Render an in-cell "can't be reached" page so a failed load shows immediate,
 // readable feedback instead of a blank white view (Chromium's own error page is
 // often blank for proxy failures inside an embedded view). Injected as an overlay
@@ -625,6 +644,7 @@ async function remountCell(
         }
     });
     wireLoadErrorCapture(wc, cell);
+    wireCrashDetection(wc, cell);
 
     wireEmulation(wc, targetSlotIndex);
 
@@ -1869,6 +1889,7 @@ async function launchOneCell(
         if (errorCode !== -3) pushStatus('dead');
     });
     wireLoadErrorCapture(wc, cell);
+    wireCrashDetection(wc, cell);
 
     wireEmulation(wc, slotIndex);
 
@@ -2247,6 +2268,8 @@ ipcMain.handle(
             if (errorCode !== -3) pushStatus('dead');
         });
         wireLoadErrorCapture(wc, cell);
+        wireCrashDetection(wc, cell);
+    wireCrashDetection(wc, cell);
 
         // Force-emulation (mobile/desktop) for this cell, if active. UA applies
         // immediately; device metrics are deferred until the frame is ready.
