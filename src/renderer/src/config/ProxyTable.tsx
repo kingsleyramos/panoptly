@@ -926,11 +926,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'proxyStatus':
                                     return (
                                     <TableCell key='proxyStatus'>
+                                        {/* #30 — no tab stop: the tooltip still
+                                            labels the cell for AT + mouse hover,
+                                            but a status label isn't actionable so
+                                            it shouldn't sit in the tab order. */}
                                         <Tooltip content={proxyTip} relationship='label'>
                                             <span
                                                 className={styles.statusLabel}
                                                 style={{color: statusColor}}
-                                                tabIndex={0}
                                             >
                                                 {proxyStatusLabel}
                                             </span>
@@ -1010,8 +1013,9 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'browser':
                                     return (
                                     <TableCell key='browser'>
+                                        {/* #30 — informational status, not a tab stop. */}
                                         <Tooltip content={browserTip} relationship='label'>
-                                            <div className={styles.statusRow} tabIndex={0}>
+                                            <div className={styles.statusRow}>
                                                 <div
                                                     className={mergeClasses(
                                                         styles.statusDot,

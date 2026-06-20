@@ -142,6 +142,13 @@ describe('ProxyTable columns', () => {
     expect(onClearFilters).toHaveBeenCalled()
   })
 
+  // #30 — status labels are informational, not actionable; they must not add
+  // tab stops (~60 of them at a 5×6 grid, before the real inputs/actions).
+  it('does not put status labels in the tab order', () => {
+    renderTable({ rows: [{ ...row, hasProxy: true, proxyStatusKey: 'verified', browserStatusKey: 'live' }] })
+    expect(document.querySelectorAll('tbody [tabindex="0"]').length).toBe(0)
+  })
+
   it('renders columns in the persisted custom order (# first, Actions last)', () => {
     renderTable({
       prefs: { hidden: ['ram', 'cpu'], widths: {}, order: ['url', 'proxy', 'ipGeo', 'proxyStatus', 'browser'], seededStats: true },
