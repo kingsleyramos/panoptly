@@ -127,9 +127,9 @@ test('editing a proxy clears its now-stale verification in the table', async ({ 
   // Edit the proxy field away from what's actually launched (no Enter / no commit).
   await rowProxyInput(mainWindow, 0).fill('198.51.100.99:9090')
 
-  // The stale "Verified · IP" must give way to "Edited — not launched"; the old
-  // exit IP must no longer read as this cell's verified IP.
-  await expect(r.getByText(/Edited.*not launched/)).toBeVisible()
+  // The stale "Verified · IP" must give way to "Edited — relaunch to apply"; the
+  // old exit IP must no longer read as this cell's verified IP.
+  await expect(r.getByText(/Edited.*relaunch to apply/)).toBeVisible()
   await expect(r.getByText('Verified')).toHaveCount(0)
   await expect(r.getByText('203.0.113.7')).toHaveCount(0)
 })

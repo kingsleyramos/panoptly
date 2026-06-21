@@ -392,8 +392,10 @@ const sortDirOf = (
 
 /**
  * Proxy-status label for a config-table row. #15 — an edited-but-unlaunched
- * proxy must NOT keep showing the stale "Verified"; show "Edited — not launched"
- * (or "Invalid format" when it no longer parses) until it's relaunched/checked.
+ * proxy must NOT keep showing the stale "Verified". M12 — the running session
+ * still uses the OLD proxy until relaunch, so name the remedy, not just the
+ * state: "Edited — relaunch to apply" (or "Invalid format" when it no longer
+ * parses) until it's relaunched/checked.
  */
 export function proxyStatusLabelFor(p: {
     hasProxy: boolean;
@@ -405,7 +407,7 @@ export function proxyStatusLabelFor(p: {
     deadLabel: string;
 }): string {
     if (!p.hasProxy) return 'No proxy';
-    if (p.edited) return p.proxyValid ? 'Edited — not launched' : 'Invalid format';
+    if (p.edited) return p.proxyValid ? 'Edited — relaunch to apply' : 'Invalid format';
     if (p.verified) return p.dead ? p.deadLabel : 'Verified';
     return p.live ? 'Checking…' : '—';
 }
@@ -898,6 +900,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     value={rawProxy}
                                                     placeholder='host:port…'
                                                     aria-label={`Cell ${i + 1} proxy`}
+                                                    // M12 — a live cell keeps its
+                                                    // launched proxy until relaunch;
+                                                    // say so (mirrors the URL field).
+                                                    title={
+                                                        live
+                                                            ? 'Press Enter to relaunch with this proxy'
+                                                            : 'Press Enter to launch with this proxy'
+                                                    }
                                                     className={mergeClasses(
                                                         styles.mono,
                                                         styles.cellInput,
@@ -973,22 +983,39 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                 case 'proxyStatus':
                                     return (
                                     <TableCell key='proxyStatus'>
-                                        {/* #30 — no tab stop: the tooltip still
-                                            labels the cell for AT + mouse hover,
-                                            but a status label isn't actionable so
-                                            it shouldn't sit in the tab order. */}
-                                        {/* role="img" so the tooltip's aria-label is
-                                            valid on this non-interactive status
-                                            indicator (aria-prohibited-attr). */}
-                                        <Tooltip content={proxyTip} relationship='label'>
-                                            <span
-                                                role='img'
-                                                className={styles.statusLabel}
-                                                style={{color: statusColor}}
-                                            >
-                                                {proxyStatusLabel}
-                                            </span>
-                                        </Tooltip>
+                                        <div className={styles.statusRow}>
+                                            {/* #30 — no tab stop: the tooltip still
+                                                labels the cell for AT + mouse hover,
+                                                but a status label isn't actionable so
+                                                it shouldn't sit in the tab order. */}
+                                            {/* role="img" so the tooltip's aria-label is
+                                                valid on this non-interactive status
+                                                indicator (aria-prohibited-attr). */}
+                                            <Tooltip content={proxyTip} relationship='label'>
+                                                <span
+                                                    role='img'
+                                                    className={styles.statusLabel}
+                                                    style={{color: statusColor}}
+                                                >
+                                                    {proxyStatusLabel}
+                                                </span>
+                                            </Tooltip>
+                                            {/* M12 — the running session still uses the
+                                                OLD proxy; offer the relaunch right next
+                                                to the "relaunch to apply" label so it's
+                                                not a hunt through the overflow menu. */}
+                                            {live && edited && proxyValid && (
+                                                <Tooltip content='Relaunch this cell with the edited proxy' relationship='label'>
+                                                    <Button
+                                                        appearance='primary'
+                                                        size='small'
+                                                        icon={<ArrowClockwise16Regular />}
+                                                        aria-label={`Relaunch cell ${i + 1} to apply the edited proxy`}
+                                                        onClick={() => commitProxy(i, rawProxy)}
+                                                    />
+                                                </Tooltip>
+                                            )}
+                                        </div>
                                     </TableCell>
                                     );
                                 case 'url':
