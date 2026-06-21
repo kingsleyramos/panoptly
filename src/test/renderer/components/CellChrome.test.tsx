@@ -168,6 +168,32 @@ describe('CellChrome', () => {
     })
   })
 
+  // M5 — a dead-proxy cell must be recoverable in place (no trip to the Advanced
+  // table): inline Relaunch + Re-verify (already present) + Edit proxy.
+  describe('dead-proxy recovery in place (M5)', () => {
+    it('offers an inline Relaunch that retries the proxy with a fresh session', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} proxyVerified={deadProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      fireEvent.click(screen.getByRole('button', { name: /relaunch cell 3 with a fresh session/i }))
+      expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '1.2.3.4:8080', 'https://example.com', false)
+    })
+
+    it('opens an Edit-proxy dialog (pre-filled) that relaunches through the new proxy', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} proxyVerified={deadProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      fireEvent.click(screen.getByRole('button', { name: /edit proxy for cell 3/i }))
+      const input = screen.getByLabelText('Proxy for cell 3') as HTMLInputElement
+      expect(input.value).toBe('1.2.3.4:8080')
+      fireEvent.change(input, { target: { value: '9.9.9.9:8888' } })
+      fireEvent.click(screen.getByRole('button', { name: /save & relaunch/i }))
+      expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '9.9.9.9:8888', 'https://example.com', false)
+    })
+
+    it('does not show the dead-proxy recovery buttons on a healthy proxy', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} proxyVerified={verifiedProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      expect(screen.queryByRole('button', { name: /relaunch cell 3 with a fresh session/i })).toBeNull()
+      expect(screen.queryByRole('button', { name: /edit proxy for cell 3/i })).toBeNull()
+    })
+  })
+
   // #27 — re-verify a single cell's proxy without relaunching it. Available
   // from the chrome strip (the "✓" the docs promise) and the overflow menu.
   describe('per-cell re-verify (#27)', () => {

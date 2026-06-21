@@ -20,6 +20,8 @@ import {
   ChevronLeft16Regular,
   ChevronRight16Regular,
   ArrowClockwise16Regular,
+  ArrowSync16Regular,
+  Edit16Regular,
   Dismiss16Regular,
   Wifi1Regular,
   ShieldProhibitedRegular,
@@ -30,6 +32,7 @@ import {
 } from '@fluentui/react-icons'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { CellActionItems } from './cells/CellActionItems'
+import { ProxyEditDialog } from './surfaces/ProxyEditDialog'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
 import { STATUS_TOKEN, STATUS_ICON } from './lib/cellStatus'
 import { browserStatusTip } from './lib/loadErrors'
@@ -161,6 +164,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   const [focused, setFocused] = useState(false)
   const [reloadOpen, setReloadOpen] = useState(false)
   const [overflowOpen, setOverflowOpen] = useState(false)
+  const [editProxyOpen, setEditProxyOpen] = useState(false)
   const overlayDropdown = useCellOverlay()
 
   const handleReloadOpenChange = useCallback((open: boolean) => {
@@ -394,6 +398,33 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               onClick={() => window.panoptly.cell.verify(slotIndex)}
             />
           </Tooltip>
+          {/* M5 — recover a dead proxy in place: relaunch (fresh session, same
+              proxy) and edit-proxy, beside the inline Re-verify. No trip to the
+              Advanced table. Shown only when the proxy is actually down. */}
+          {isDead && (
+            <>
+              <Tooltip content="Relaunch this cell (fresh session)" relationship="label">
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  aria-label={`Relaunch cell ${slotIndex + 1} with a fresh session`}
+                  icon={<ArrowSync16Regular />}
+                  onClick={() =>
+                    window.panoptly.cell.launch(slotIndex, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
+                  }
+                />
+              </Tooltip>
+              <Tooltip content="Edit this cell’s proxy" relationship="label">
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  aria-label={`Edit proxy for cell ${slotIndex + 1}`}
+                  icon={<Edit16Regular />}
+                  onClick={() => setEditProxyOpen(true)}
+                />
+              </Tooltip>
+            </>
+          )}
         </>
       )}
 
@@ -439,6 +470,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           onClick={() => window.panoptly.cell.close(slotIndex)}
         />
       </Tooltip>
+
+      {/* M5 — in-place proxy editor (opened from the dead-proxy Edit button) */}
+      <ProxyEditDialog
+        open={editProxyOpen}
+        slotIndex={slotIndex}
+        currentProxy={proxyRaw ?? ''}
+        onApply={(p) =>
+          window.panoptly.cell.launch(slotIndex, p, navState?.url ?? 'about:blank', false)
+        }
+        onClose={() => setEditProxyOpen(false)}
+      />
     </div>
   )
 }
