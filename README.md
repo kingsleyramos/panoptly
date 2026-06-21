@@ -83,7 +83,7 @@ Open the **Proxies ▾** popover — in the **launch bar** (quick path) or the *
 | **Load (N)** | Pick a saved pool to drop its proxies into the import box |
 | **Save as…** | Name the current import box and store it as a pool (re-using a name overwrites it) |
 | **Import file…** | Read proxies from a `.txt` / `.csv` file (one per line; `#` and `//` lines are treated as comments) |
-| **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` |
+| **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` (or `.csv`) — proxy **passwords are stripped**, so the file is safe to share and still re-imports cleanly |
 | **Test** | Probe each proxy **before launching** — spins a throwaway session per proxy and reports ✓ exit-IP · latency or ✗ reason (auth / timeout / unreachable) |
 
 When cells are already running, **Reload / Relaunch ▾ → Relaunch dead proxies**
@@ -171,6 +171,8 @@ If verification fails, the error is categorised:
 | **Unreachable** | Connection refused or DNS failure — check host:port |
 
 Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the IP Echo URL in the **⚙ Settings** popover.
+
+> **Fail-closed.** If a proxy line is set but can't be parsed, the cell **fails closed** — it never browses on your real IP. The session is routed so every request fails until you fix the proxy, rather than silently falling back to a direct connection. (Launching a cell with *no* proxy is a separate, deliberate choice and browses directly.)
 
 ---
 
