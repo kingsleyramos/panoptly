@@ -72,11 +72,12 @@ test('Round-1 fix held: table column resize handle is a keyboard-reachable separ
 })
 
 // ── 2) NEW Round-2 violations (documented; flag-on-fix) ──────────────────────
-// NEW critical `aria-required-attr`: the #40 column-resize separators ship
-// role="separator" + tabindex but omit the REQUIRED aria-valuenow (the
+// FIXED (#A1, Round-2 C1): the #40 column-resize separators shipped
+// role="separator" + tabindex but omitted the REQUIRED aria-valuenow (the
 // config-panel divider in App.tsx got it right; the table columns did not).
-// This test asserts the corrected state, so it auto-flags when the fix lands.
-test.fail('NEW (#A1): table resize separators must expose aria-valuenow', async () => {
+// Resolved by adding aria-valuenow/min/max + aria-valuetext (folds in E7), so
+// this is now a normal passing assertion (was a flag-on-fix test.fail).
+test('NEW (#A1): table resize separators must expose aria-valuenow', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
   try {
@@ -86,6 +87,8 @@ test.fail('NEW (#A1): table resize separators must expose aria-valuenow', async 
     await expect(sep).toHaveCount(1)
     // ARIA: a focusable separator (window splitter) REQUIRES aria-valuenow.
     await expect(sep).toHaveAttribute('aria-valuenow', /\d/)
+    // E7: it should also announce the width to SR users, not just satisfy axe.
+    await expect(sep).toHaveAttribute('aria-valuetext', /column,\s*\d+%/)
   } finally {
     await h.close()
   }

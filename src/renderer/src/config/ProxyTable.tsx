@@ -620,6 +620,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             const rightId = visibleCols[idx + 1]?.id;
                             const resizable =
                                 !isLast && c.id !== 'num' && !!rightId;
+                            // #A1 — a focusable separator is a window-splitter, so
+                            // ARIA REQUIRES aria-valuenow (the #40 fix shipped it on
+                            // the panel divider but not here → critical axe). Express
+                            // the column's share of the flexible area as a percent,
+                            // clamped to the same 4% floor the resize handlers use.
+                            const widthPct = Math.round(
+                                (weightOf(c.id) / flexTotal) * 100,
+                            );
                             const sortProps = c.sort
                                 ? {
                                       sortDirection: sortDirOf(
@@ -679,6 +687,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             role='separator'
                                             aria-orientation='vertical'
                                             aria-label={`Resize ${c.label} column (arrow keys)`}
+                                            aria-valuenow={widthPct}
+                                            aria-valuemin={4}
+                                            aria-valuemax={96}
+                                            aria-valuetext={`${c.label} column, ${widthPct}% width`}
                                             tabIndex={0}
                                             title='Drag (or focus + ← →) to resize'
                                             draggable={false}

@@ -350,7 +350,9 @@ ipcMain.handle(
 // ── Layout ────────────────────────────────────────────────────────────────
 
 function getSlotRects(): ReturnType<typeof computeLayout> {
-    if (!mainWindow) return [];
+    // N22 — getContentSize() throws on a destroyed window; the null check alone
+    // misses the destroyed-but-non-null case a queued teardown event can hit.
+    if (!mainWindow || mainWindow.isDestroyed()) return [];
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
@@ -561,6 +563,10 @@ function pushParkedTray(): void {
 }
 
 function pushNavState(slotIndex: number, wc: WebContents): void {
+    // N22 — a queued nav event can fire after the cell's wc (or the window) is
+    // torn down; reading navigationHistory/getURL on a destroyed wc throws an
+    // uncaught main-process exception. Bail if either is gone.
+    if (wc.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
     const history = wc.navigationHistory;
     mainWindow?.webContents.send(IPC.CELL_NAV_STATE, {
         slotIndex,
@@ -573,17 +579,35 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
 
 // ── Cell lifecycle helpers ────────────────────────────────────────────────
 
-// Free a torn-down cell's session. A non-reuse launch mints a unique partition
-// (`cell-<slot>-<ts>`) that Electron registers and never reclaims, so closing
-// the view alone left each launch's session cache + storage resident in the main
-// process — unbounded RSS growth across launch/close cycles (#4). Clear them on
-// teardown. Persistent (`persist:`) partitions are kept intentionally so a
-// reuse-launch (or remount) still finds its cookies — that path already leaks ~0.
+// Free a torn-down cell's session. Electron registers every partition passed to
+// fromPartition() and never reclaims the Session object, and clearStorageData()
+// empties the data but does NOT release that object. So the old per-launch unique
+// name (`cell-<slot>-<ts>`) minted a fresh, permanently-retained session every
+// launch — unbounded main-process RSS (#M1). The fix is to REUSE a bounded name
+// per slot (see freshCellPartition); this teardown then clears the reused
+// session's cache + storage so the next occupant of that name starts clean and no
+// data lingers. Persistent (`persist:`) partitions are kept intentionally so a
+// reuse-launch (or remount) still finds its cookies.
 function disposeCellSession(partition: string, persistent: boolean): void {
     if (persistent) return;
     const ses = electronSession.fromPartition(partition);
     void ses.clearCache().catch(() => {});
     void ses.clearStorageData().catch(() => {});
+}
+
+// Pick a bounded, reusable partition name for a non-persistent ("fresh") cell.
+// Reusing `cell-<slot>` across launch/close cycles caps the number of distinct
+// Session objects at the grid size instead of growing one per launch (#M1). A
+// name currently held by an active OR parked cell is skipped so a fresh launch
+// can never share another live/preserved cell's session — isolation is kept while
+// the common launch/close cycle (no parking) always reuses the single `cell-<slot>`.
+function freshCellPartition(slotIndex: number): string {
+    const inUse = new Set<string>();
+    for (const c of activeCells.values()) inUse.add(c.partition);
+    for (const p of parkedCells.keys()) inUse.add(p);
+    let name = `cell-${slotIndex}`;
+    for (let k = 1; inUse.has(name); k++) name = `cell-${slotIndex}-r${k}`;
+    return name;
 }
 
 function parkCell(slotIndex: number): void {
@@ -786,6 +810,9 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         return {action: 'deny'};
     });
     wc.on('dom-ready', () => {
+        // N22 — dom-ready can fire during teardown; bail before touching wc or
+        // computing layout (getCellViewBounds → getSlotRects) on a gone window.
+        if (wc.isDestroyed()) return;
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
@@ -1958,22 +1985,30 @@ async function launchOneCell(
     // A0 — store a fresh secret in the keychain, or re-hydrate a redacted line's
     // password from it, so the login handler always has the creds (#3/#20).
     resolveProxyCreds(proxy);
-    const partition = reuseSession
-        ? `persist:cell-${slotIndex}`
-        : `cell-${slotIndex}-${Date.now()}`;
     const cellId = `cell-${slotIndex}`;
 
+    // Tear the previous occupant down BEFORE choosing this launch's partition so a
+    // non-reuse launch can reclaim the freed `cell-<slot>` name (bounded, #M1).
     const existing = activeCells.get(slotIndex);
     if (existing) {
         mainWindow.contentView.removeChildView(existing.view);
         existing.view.webContents.close();
-        // Relaunching mints a new partition unless reusing — free the old one (#4).
-        if (existing.partition !== partition) disposeCellSession(existing.partition, existing.persistent);
+        // Clear the old session's data (no-op for persistent — keeps its cookies).
+        disposeCellSession(existing.partition, existing.persistent);
         activeCells.delete(slotIndex);
         sessionCredentials.delete(existing.partition);
     }
 
+    const partition = reuseSession
+        ? `persist:cell-${slotIndex}`
+        : freshCellPartition(slotIndex);
+
     const ses = electronSession.fromPartition(partition);
+    // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
+    // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a storage+cache
+    // clear in the hot launch path widens the window between delete and set in
+    // activeCells, so a concurrent relaunch-storm orphans renderers (#M1). The prior
+    // occupant's teardown already wiped this name before it was handed back.
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
         rememberProxyCreds(partition, proxy);
@@ -2371,22 +2406,30 @@ ipcMain.handle(
         const {slotIndex, proxyLine, url, reuseSession = false} = args;
         const proxy = parseProxyLine(proxyLine);
         resolveProxyCreds(proxy); // A0 — keychain store/hydrate (#3/#20)
-        const partition = reuseSession
-            ? `persist:cell-${slotIndex}`
-            : `cell-${slotIndex}-${Date.now()}`;
         const cellId = `cell-${slotIndex}`;
 
+        // Tear the previous occupant down BEFORE choosing this launch's partition so
+        // a non-reuse launch can reclaim the freed `cell-<slot>` name (bounded, #M1).
         const existing = activeCells.get(slotIndex);
         if (existing) {
             mainWindow.contentView.removeChildView(existing.view);
             existing.view.webContents.close();
-            // Relaunching mints a new partition unless reusing — free the old one (#4).
-            if (existing.partition !== partition) disposeCellSession(existing.partition, existing.persistent);
+            // Clear the old session's data (no-op for persistent — keeps its cookies).
+            disposeCellSession(existing.partition, existing.persistent);
             activeCells.delete(slotIndex);
             sessionCredentials.delete(existing.partition);
         }
 
+        const partition = reuseSession
+            ? `persist:cell-${slotIndex}`
+            : freshCellPartition(slotIndex);
+
         const ses = electronSession.fromPartition(partition);
+        // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
+        // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a clear in
+        // the hot launch path widens the activeCells delete→set window, so a
+        // concurrent relaunch-storm orphans renderers (#M1). The prior occupant's
+        // teardown already wiped this name before it was handed back.
         if (proxy.valid) {
             await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
             rememberProxyCreds(partition, proxy);
