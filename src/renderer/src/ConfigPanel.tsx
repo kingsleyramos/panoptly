@@ -94,7 +94,11 @@ export default function ConfigPanel({
         [],
     );
     const [filterUrl, setFilterUrl] = useState<string[]>([]);
+    // Exit IP and Location are separate filters now (C4 — each column filterable);
+    // filterProxy filters on the proxy endpoint (host:port).
+    const [filterIp, setFilterIp] = useState<string[]>([]);
     const [filterGeo, setFilterGeo] = useState<string[]>([]);
+    const [filterProxy, setFilterProxy] = useState<string[]>([]);
     const [compactBatchActions, setCompactBatchActions] = useState(false);
     const toolbarRef = useRef<HTMLDivElement>(null);
     const expandedToolbarWidthRef = useRef(0);
@@ -229,7 +233,9 @@ export default function ConfigPanel({
     const overlayFilterProxy = useCellOverlay();
     const overlayFilterBrowser = useCellOverlay();
     const overlayFilterUrl = useCellOverlay();
+    const overlayFilterIp = useCellOverlay();
     const overlayFilterGeo = useCellOverlay();
+    const overlayFilterProxyEndpoint = useCellOverlay();
 
     const cellMap = useMemo(
         () => new Map(cells.map((c) => [c.slotIndex, c])),
@@ -377,6 +383,13 @@ export default function ConfigPanel({
                     verification && !verification.dead
                         ? verification.geo || '—'
                         : '—';
+                const ipKey =
+                    verification && !verification.dead
+                        ? verification.ip || '—'
+                        : '—';
+                const proxyKey = parsedProxy?.valid
+                    ? `${parsedProxy.host}:${parsedProxy.port}`
+                    : rawProxy || 'none';
                 const muted = cellMap.get(i)?.muted ?? false;
                 const loadError = live ? cellMap.get(i)?.loadError : undefined;
                 return {
@@ -394,6 +407,8 @@ export default function ConfigPanel({
                     displayUrl,
                     proxyStatusKey,
                     geoKey,
+                    ipKey,
+                    proxyKey,
                     browserStatusKey: status ?? 'empty',
                     urlKey: displayUrl || 'none',
                     loadError,
@@ -528,6 +543,18 @@ export default function ConfigPanel({
         ],
         [allRows],
     );
+    const uniqueIps = useMemo(
+        () => [
+            ...new Set(allRows.map((r) => r.ipKey).filter((ip) => ip !== '—')),
+        ],
+        [allRows],
+    );
+    const uniqueProxies = useMemo(
+        () => [
+            ...new Set(allRows.map((r) => r.proxyKey).filter((p) => p !== 'none')),
+        ],
+        [allRows],
+    );
 
     // tableRows — derived from allRows + filter/sort state
     const tableRows = useMemo(() => {
@@ -538,6 +565,8 @@ export default function ConfigPanel({
                 (filterBrowserStatus.length === 0 ||
                     filterBrowserStatus.includes(r.browserStatusKey)) &&
                 (filterUrl.length === 0 || filterUrl.includes(r.urlKey)) &&
+                (filterProxy.length === 0 || filterProxy.includes(r.proxyKey)) &&
+                (filterIp.length === 0 || filterIp.includes(r.ipKey)) &&
                 (filterGeo.length === 0 || filterGeo.includes(r.geoKey)),
         );
         return [...filtered].sort((a, b) => {
@@ -555,6 +584,9 @@ export default function ConfigPanel({
         filterProxyStatus,
         filterBrowserStatus,
         filterUrl,
+        filterProxy,
+        filterIp,
+        filterGeo,
         sortCol,
         sortDir,
     ]);
@@ -671,6 +703,8 @@ export default function ConfigPanel({
                     onImportUrlText={setImportUrlText}
                     applyUrlImport={applyUrlImport}
                     overlayUrl={overlayUrl}
+                    filterProxy={{values: filterProxy, options: uniqueProxies, onChange: setFilterProxy, onOpenChange: overlayFilterProxyEndpoint}}
+                    filterIp={{values: filterIp, options: uniqueIps, onChange: setFilterIp, onOpenChange: overlayFilterIp}}
                     filterGeo={{values: filterGeo, options: uniqueGeos, onChange: setFilterGeo, onOpenChange: overlayFilterGeo}}
                     filterProxyStatus={{values: filterProxyStatus, options: uniqueProxyStatuses, onChange: setFilterProxyStatus, onOpenChange: overlayFilterProxy}}
                     filterUrl={{values: filterUrl, options: uniqueUrls, onChange: setFilterUrl, onOpenChange: overlayFilterUrl}}
@@ -679,9 +713,11 @@ export default function ConfigPanel({
                         setFilterProxyStatus([]);
                         setFilterBrowserStatus([]);
                         setFilterUrl([]);
+                        setFilterProxy([]);
+                        setFilterIp([]);
                         setFilterGeo([]);
                     }}
-                    anyFilterActive={filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterGeo.length > 0}
+                    anyFilterActive={filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterProxy.length > 0 || filterIp.length > 0 || filterGeo.length > 0}
                     shownCount={tableRows.length}
                     totalSlots={totalSlots}
                     validCount={validCount}
@@ -729,6 +765,8 @@ export default function ConfigPanel({
                         setFilterProxyStatus([]);
                         setFilterBrowserStatus([]);
                         setFilterUrl([]);
+                        setFilterProxy([]);
+                        setFilterIp([]);
                         setFilterGeo([]);
                     }}
                 />
