@@ -126,14 +126,17 @@ describe('ProxyTable columns', () => {
   it('shows the standard columns by default', () => {
     renderTable()
     expect(screen.getByText('Proxy')).toBeTruthy()
-    expect(screen.getByText('IP / Geo')).toBeTruthy()
+    // Exit IP and Location are separate columns (C4).
+    expect(screen.getByText('Exit IP')).toBeTruthy()
+    expect(screen.getByText('Location')).toBeTruthy()
     expect(screen.getByText('Browser')).toBeTruthy()
   })
 
   it('hides a column marked hidden in prefs', () => {
     renderTable({ prefs: { hidden: ['proxy', 'ram', 'cpu'], widths: {}, seededStats: true } })
     expect(screen.queryByText('Proxy')).toBeNull()
-    expect(screen.getByText('IP / Geo')).toBeTruthy()
+    expect(screen.getByText('Exit IP')).toBeTruthy()
+    expect(screen.getByText('Location')).toBeTruthy()
   })
 
   it('always keeps non-optional columns (# and Actions)', () => {
@@ -212,7 +215,7 @@ describe('ProxyTable columns', () => {
 
   it('renders columns in the persisted custom order (# first, Actions last)', () => {
     renderTable({
-      prefs: { hidden: ['ram', 'cpu'], widths: {}, order: ['url', 'proxy', 'ipGeo', 'proxyStatus', 'browser'], seededStats: true },
+      prefs: { hidden: ['ram', 'cpu'], widths: {}, order: ['url', 'proxy', 'ip', 'geo', 'proxyStatus', 'browser'], seededStats: true },
     })
     const headers = headerLabels()
     expect(headers[0]).toBe('#')

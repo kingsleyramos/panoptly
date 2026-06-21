@@ -770,11 +770,12 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         } = row;
                         const proxyValid = parsedProxy?.valid ?? false;
                         // #15 — once edited, the stale IP must not read as the
-                        // verified exit IP.
+                        // verified exit IP. Exit IP and Location are separate
+                        // columns now (C4), so compute each independently.
+                        const ipDisplay =
+                            v && !v.dead && !edited && v.ip ? v.ip : '—';
                         const geoDisplay =
-                            v && !v.dead && !edited
-                                ? [v.ip, v.geo].filter(Boolean).join('  ')
-                                : '—';
+                            v && !v.dead && !edited && v.geo ? v.geo : '—';
                         const proxyStatusLabel = proxyStatusLabelFor({
                             hasProxy,
                             edited,
@@ -947,37 +948,44 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                         </div>
                                     </TableCell>
                                     );
-                                case 'ipGeo':
+                                case 'ip': {
+                                    const ipCopyable = !!(v && !v.dead && !edited && v.ip);
                                     return (
-                                    <TableCell key='ipGeo'>
+                                    <TableCell key='ip'>
                                         <Tooltip
-                                            content={
-                                                v && !v.dead
-                                                    ? `IP: ${v.ip} · ${v.geo} — click to copy`
-                                                    : ''
-                                            }
+                                            content={ipCopyable ? 'Exit IP — click to copy' : ''}
                                             relationship='label'
-                                            visible={
-                                                v && !v.dead ? undefined : false
-                                            }
+                                            visible={ipCopyable ? undefined : false}
                                         >
                                             <button
                                                 className={mergeClasses(
                                                     styles.ipBtn,
-                                                    !(v && !v.dead) &&
-                                                        styles.ipBtnStatic,
+                                                    !ipCopyable && styles.ipBtnStatic,
                                                 )}
                                                 onClick={() =>
-                                                    v &&
-                                                    !v.dead &&
+                                                    ipCopyable &&
                                                     navigator.clipboard
-                                                        .writeText(v.ip)
+                                                        .writeText(v!.ip)
                                                         .catch(() => {})
                                                 }
                                             >
-                                                {geoDisplay}
+                                                {ipDisplay}
                                             </button>
                                         </Tooltip>
+                                    </TableCell>
+                                    );
+                                }
+                                case 'geo':
+                                    return (
+                                    <TableCell key='geo'>
+                                        <span
+                                            className={mergeClasses(
+                                                styles.ipBtn,
+                                                styles.ipBtnStatic,
+                                            )}
+                                        >
+                                            {geoDisplay}
+                                        </span>
                                     </TableCell>
                                     );
                                 case 'proxyStatus':
