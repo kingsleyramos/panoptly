@@ -84,14 +84,25 @@ export const IPC = {
   PARKED_REMOUNT: 'parked:remount',
   PARKED_DESTROY: 'parked:destroy',
 
+  // Workspace document commands (C4 — standard Save / Save As). SESSION_SAVE
+  // writes the current file (prompts the first time); SESSION_SAVE_AS always
+  // prompts. SESSION_NEW forgets the current file (so the next Save prompts).
   SESSION_SAVE: 'session:save',
+  SESSION_SAVE_AS: 'session:save-as',
   SESSION_LOAD: 'session:load',
+  SESSION_NEW: 'session:new',
 
   // Named in-app workspaces (M18): snapshot current state / restore from data
   WORKSPACE_SNAPSHOT: 'workspace:snapshot',
   WORKSPACE_RESTORE: 'workspace:restore',
-  // Export the current workspace to a shareable file with a content preset (A)
+  // Export the current workspace to a shareable file with a content preset (A,
+  // back-compat) or a per-field selection from the Export Workspace modal (C4).
   WORKSPACE_EXPORT: 'workspace:export',
+  WORKSPACE_EXPORT_SELECTION: 'workspace:export-selection',
+  // main → renderer: open the Export Workspace / Export Results modals (from the
+  // native menu), so both menus reach the same dialogs (C4).
+  OPEN_EXPORT_WORKSPACE: 'workspace:open-export',
+  OPEN_EXPORT_RESULTS: 'export:open-results',
   // Named-workspace store (A): userData/workspaces.json, main-owned
   WORKSPACE_LIST: 'workspace:list',
   WORKSPACE_SAVE: 'workspace:save',

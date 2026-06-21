@@ -56,10 +56,9 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { WorkspacesMenu } from './WorkspacesMenu'
 import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
-import { EXPORT_PRESETS } from '../../../shared/workspaceExport'
+import { FILE_MENU } from '../../../shared/menuCommands'
 import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import { gridForCount, parseLines } from '../lib/launchPlan'
-import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode } from '../../../shared/types'
 
@@ -119,7 +118,8 @@ export interface AppShellProps {
   /** Hide native cells while any row-2 popover/menu is open (avoids occlusion). */
   onOverlayOpenChange: (open: boolean) => void
   // Actions
-  handleExport: (format: ExportFormat) => void
+  onExportWorkspace: () => void
+  onExportResults: () => void
   openSettings: () => void
   onNewSession: () => void
   // Theme
@@ -464,7 +464,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onMenuOpenChange,
     switchMenu,
     onOverlayOpenChange,
-    handleExport,
+    onExportWorkspace,
+    onExportResults,
     openSettings,
     onNewSession,
     themeMode,
@@ -512,49 +513,27 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
           <MenuBarButton id="file" label="File" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem onClick={onNewSession}>New session…</MenuItem>
+              <MenuItem onClick={onNewSession}>{FILE_MENU.newSession}</MenuItem>
               <MenuDivider />
-              {/* A — Session / Pools / Workspaces are one "Workspace" concept now. */}
-              <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Workspace</MenuItem>
-              <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Open Workspace…</MenuItem>
-              <Menu>
-                <MenuTrigger disableButtonEnhancement>
-                  <MenuItem>Export / Share Workspace</MenuItem>
-                </MenuTrigger>
-                <MenuPopover>
-                  <MenuList>
-                    {EXPORT_PRESETS.map((p) => (
-                      <MenuItem
-                        key={p.id}
-                        secondaryContent={p.description}
-                        onClick={() => window.panoptly.session.exportWorkspace(p.id)}
-                      >
-                        {p.label}
-                      </MenuItem>
-                    ))}
-                  </MenuList>
-                </MenuPopover>
-              </Menu>
+              {/* C4 / D2 — one workspace model. Standard document commands (Save /
+                  Save As / Open); the two exports each open a modal (pick fields /
+                  columns). Named in-app quick-reopen lives under Workspaces.
+                  "session" is reserved for the per-cell cookie store. */}
               <WorkspacesMenu />
+              <MenuItem secondaryContent={FILE_MENU.saveHint} onClick={() => window.panoptly.session.save()}>
+                {FILE_MENU.save}
+              </MenuItem>
+              <MenuItem secondaryContent={FILE_MENU.saveAsHint} onClick={() => window.panoptly.session.saveAs()}>
+                {FILE_MENU.saveAs}
+              </MenuItem>
+              <MenuItem onClick={onExportWorkspace}>{FILE_MENU.exportWorkspace}</MenuItem>
+              <MenuItem secondaryContent={FILE_MENU.openHint} onClick={() => window.panoptly.session.load()}>
+                {FILE_MENU.openWorkspace}
+              </MenuItem>
               <MenuDivider />
-              <Menu>
-                <MenuTrigger disableButtonEnhancement>
-                  <MenuItem>Export</MenuItem>
-                </MenuTrigger>
-                <MenuPopover>
-                  <MenuList>
-                    <MenuItem onClick={() => handleExport('csv-all')}>Export CSV (all rows)</MenuItem>
-                    <MenuItem onClick={() => handleExport('csv-live')}>Export CSV (live only)</MenuItem>
-                    <MenuItem onClick={() => handleExport('tsv-all')}>Export TSV (all rows)</MenuItem>
-                    <MenuItem onClick={() => handleExport('json-all')}>Export JSON (all rows)</MenuItem>
-                    <MenuDivider />
-                    <MenuItem secondaryContent="Ctrl+Shift+I" onClick={() => handleExport('copy-ips')}>Copy IPs to clipboard</MenuItem>
-                    <MenuItem onClick={() => handleExport('copy-tsv')}>Copy as TSV</MenuItem>
-                  </MenuList>
-                </MenuPopover>
-              </Menu>
+              <MenuItem onClick={onExportResults}>{FILE_MENU.exportData}</MenuItem>
               <MenuDivider />
-              <MenuItem onClick={() => window.panoptly.window.close()}>Quit</MenuItem>
+              <MenuItem onClick={() => window.panoptly.window.close()}>{FILE_MENU.quit}</MenuItem>
             </MenuList>
           </MenuBarButton>
 

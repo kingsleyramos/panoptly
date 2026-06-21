@@ -52,6 +52,9 @@ import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import {StarterDialog} from './surfaces/StarterDialog';
 import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
+import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
+import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
+import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
@@ -226,6 +229,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
+    const [exportWsOpen, setExportWsOpen] = useState(false);
+    const [exportResultsOpen, setExportResultsOpen] = useState(false);
     const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
     // N23 — no OS credential store on this machine; surfaced in the missing-creds
     // dialog (where re-entered passwords would otherwise silently fail to persist).
@@ -750,32 +755,42 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
 
-    const exportHandlerRef = useRef<((format: ExportFormat) => void) | null>(
+    // The Export Results write is owned by ConfigPanel (it holds the row data);
+    // it registers a spec-based handler here, which the Export Results modal and
+    // the legacy `export:trigger` IPC both drive.
+    const exportHandlerRef = useRef<((spec: ResultsExportSpec) => void) | null>(
         null,
     );
 
     const registerExport = useCallback(
-        (fn: ((format: ExportFormat) => void) | null): void => {
+        (fn: ((spec: ResultsExportSpec) => void) | null): void => {
             exportHandlerRef.current = fn;
         },
         [],
     );
 
-    const handleExport = useCallback((format: ExportFormat): void => {
+    const handleExportResults = useCallback((spec: ResultsExportSpec): void => {
         if (!exportHandlerRef.current) {
-            toast.error('Open the Config panel to export data');
+            toast.error('Open the Config panel (Advanced) to export results');
             return;
         }
-        exportHandlerRef.current(format);
+        exportHandlerRef.current(spec);
     }, []);
 
+    // Legacy `export:trigger` tokens (native/test) → a full-column spec.
     useEffect(
         () =>
-            window.panoptly.on.triggerExport((f) =>
-                handleExport(f as ExportFormat),
-            ),
-        [handleExport],
+            window.panoptly.on.triggerExport((f) => {
+                const fmt: ExportFormat = f as ExportFormat;
+                const format = fmt.startsWith('json') ? 'json' : fmt.startsWith('tsv') ? 'tsv' : 'csv';
+                handleExportResults({ columns: ALL_RESULT_COLUMNS, format, liveOnly: fmt === 'csv-live' });
+            }),
+        [handleExportResults],
     );
+
+    // Native File menu → open the export modals (mirrors the renderer File menu).
+    useEffect(() => window.panoptly.on.openExportWorkspace(() => setExportWsOpen(true)), []);
+    useEffect(() => window.panoptly.on.openExportResults(() => setExportResultsOpen(true)), []);
 
     const saveSettings = useCallback((next: AppSettings): void => {
         setAppSettings(next);
@@ -931,11 +946,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onMenuOpenChange={onMenuOpenChange}
                     switchMenu={switchMenu}
                     onOverlayOpenChange={overlayPresets}
-                    handleExport={handleExport}
+                    onExportWorkspace={() => setExportWsOpen(true)}
+                    onExportResults={() => setExportResultsOpen(true)}
                     openSettings={() => {
                         void openSettings();
                     }}
-                    onNewSession={() => void openStarter()}
+                    onNewSession={() => {
+                        void window.panoptly.session.newSession();
+                        void openStarter();
+                    }}
                     emulationMode={emulationMode}
                     onSetEmulationMode={(m) =>
                         void window.panoptly.settings.setEmulationMode(m)
@@ -1100,6 +1119,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
                     onSave={saveSettings}
                     onClose={closeSettings}
+                />
+
+                {/* ── Export Workspace / Export Results modals (C4) ────────── */}
+                <ExportWorkspaceDialog open={exportWsOpen} onClose={() => setExportWsOpen(false)} />
+                <ExportResultsDialog
+                    open={exportResultsOpen}
+                    onClose={() => setExportResultsOpen(false)}
+                    onExport={handleExportResults}
                 />
 
                 {/* ── User guide ───────────────────────────────────────────── */}

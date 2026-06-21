@@ -10,18 +10,15 @@ import {toast} from './toast/Toaster';
 import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
-import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
+import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
 import {ProxyTable} from './config/ProxyTable';
 import {ConfigToolbar} from './config/ConfigToolbar';
 import type {TableColumnPrefs} from './lib/uiState';
 
-export type ExportFormat =
-    | 'csv-all'
-    | 'csv-live'
-    | 'tsv-all'
-    | 'json-all'
-    | 'copy-ips'
-    | 'copy-tsv';
+// ExportFormat is defined once in the shared menu-command source (C4); import it
+// for local use and re-export it for the existing call sites (App, AppShell).
+import type { ExportFormat } from '../../shared/menuCommands';
+export type { ExportFormat };
 import type {
     CellStatus,
     CellInfo,
@@ -54,7 +51,7 @@ interface Props {
     onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
     launchConcurrency: number;
     launchDelayMs: number;
-    onRegisterExport?: (fn: ((format: ExportFormat) => void) | null) => void;
+    onRegisterExport?: (fn: ((spec: ResultsExportSpec) => void) | null) => void;
 }
 
 type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
@@ -419,54 +416,23 @@ export default function ConfigPanel({
     const allRowsRef = useRef(allRows);
     allRowsRef.current = allRows;
 
+    // C4 — the Export Results modal (and the legacy export:trigger IPC) drive this
+    // with a {columns, format, liveOnly} spec. Builds the rows, formats the chosen
+    // columns, and saves to a file (clipboard was dropped — a full table is large).
     const handleTriggerExport = useCallback(
-        async (format: ExportFormat): Promise<void> => {
+        async (spec: ResultsExportSpec): Promise<void> => {
             const rows = allRowsRef.current;
-            if (format === 'copy-ips') {
-                const exportRows = buildExportRows(rows, true);
-                const ips = exportRows
-                    .filter((r) => r.ip)
-                    .map((r) => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`);
-                if (ips.length === 0) {
-                    toast.error('No verified IPs to copy');
-                    return;
-                }
-                navigator.clipboard.writeText(ips.join('\n')).catch(() => {});
-                toast.success(
-                    `Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`,
-                );
-                return;
-            }
-            if (format === 'copy-tsv') {
-                const exportRows = buildExportRows(rows);
-                navigator.clipboard
-                    .writeText(toTSV(exportRows))
-                    .catch(() => {});
-                toast.success(`Copied ${exportRows.length} rows as TSV`);
-                return;
-            }
-            const liveOnly = format === 'csv-live';
-            const ext = format.startsWith('json')
-                ? 'json'
-                : format.startsWith('tsv')
-                  ? 'tsv'
-                  : 'csv';
-            const exportRows = buildExportRows(rows, liveOnly);
+            const exportRows = buildExportRows(rows, spec.liveOnly);
             if (exportRows.length === 0) {
                 toast.error('No data to export');
                 return;
             }
-            const content =
-                ext === 'json'
-                    ? toJSON(exportRows)
-                    : ext === 'tsv'
-                      ? toTSV(exportRows)
-                      : toCSV(exportRows);
-            const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${ext}`;
+            const content = formatResults(exportRows, spec);
+            const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${spec.format}`;
             const saved = await window.panoptly.exportResults({
                 content,
                 filename,
-                extension: ext as 'csv' | 'tsv' | 'json',
+                extension: spec.format,
             });
             if (saved)
                 toast.success(

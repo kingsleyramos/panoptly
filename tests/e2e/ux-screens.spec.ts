@@ -382,7 +382,7 @@ test('happy-path, failure and hover states (dark)', async () => {
       group: 'happy-path',
       clickPath: 'Launch app → click "File" menu',
       clicks: 1,
-      reachedBy: 'Menu bar ▸ File (New session, Save/Load Session, Workspaces submenu, Export submenu, Quit).',
+      reachedBy: 'Menu bar ▸ File (New session, Workspaces, Save, Save As…, Export Workspace…, Open Workspace…, Export Results…, Quit).',
     })
     await win.keyboard.press('Escape')
 

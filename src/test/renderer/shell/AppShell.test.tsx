@@ -46,7 +46,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onMenuOpenChange: vi.fn(),
     switchMenu: vi.fn(),
     onOverlayOpenChange: vi.fn(),
-    handleExport: vi.fn(),
+    onExportWorkspace: vi.fn(),
+    onExportResults: vi.fn(),
     openSettings: vi.fn(),
     onNewSession: vi.fn(),
     themeMode: 'dark',
@@ -107,6 +108,40 @@ describe('AppShell — crashed-cell headline badge (M4)', () => {
   it('shows no crashed badge when nothing crashed', () => {
     render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, dead: 0, crashed: 0, proxyDead: 0 } })} />)
     expect(screen.queryByText(/crashed/i)).toBeNull()
+  })
+})
+
+// C4 — one workspace persistence model with standard desktop document commands.
+// File exposes Save / Save As… / Export Workspace… / Open Workspace… (the
+// arrangement) and Export Results… (the per-cell table), plus the named
+// Workspaces quick-reopen. The earlier "Save Workspace…", "Export / Share
+// Workspace" and "Export Data…" labels are gone.
+describe('AppShell — one workspace persistence model (C4)', () => {
+  it('shows Save, Save As…, Export Workspace…, Open Workspace…, Export Results…, Workspaces', () => {
+    render(<AppShell {...makeProps({ openMenu: 'file' })} />)
+    expect(screen.getByText('Save')).toBeTruthy()
+    expect(screen.getByText('Save As…')).toBeTruthy()
+    expect(screen.getByText('Export Workspace…')).toBeTruthy()
+    expect(screen.getByText('Open Workspace…')).toBeTruthy()
+    expect(screen.getByText('Export Results…')).toBeTruthy()
+    expect(screen.getByText('Workspaces')).toBeTruthy()
+  })
+
+  it('opens the export modals via callbacks (not direct IPC)', () => {
+    const onExportWorkspace = vi.fn()
+    const onExportResults = vi.fn()
+    render(<AppShell {...makeProps({ openMenu: 'file', onExportWorkspace, onExportResults })} />)
+    fireEvent.click(screen.getByText('Export Workspace…'))
+    fireEvent.click(screen.getByText('Export Results…'))
+    expect(onExportWorkspace).toHaveBeenCalled()
+    expect(onExportResults).toHaveBeenCalled()
+  })
+
+  it('drops the old labels (Save Workspace…, Export / Share Workspace, Export Data…)', () => {
+    render(<AppShell {...makeProps({ openMenu: 'file' })} />)
+    expect(screen.queryByText('Save Workspace…')).toBeNull()
+    expect(screen.queryByText(/Export \/ Share Workspace/)).toBeNull()
+    expect(screen.queryByText('Export Data…')).toBeNull()
   })
 })
 

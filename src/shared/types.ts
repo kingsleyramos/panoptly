@@ -91,6 +91,8 @@ export interface SessionFile {
 /** Restore a named workspace (M18) from a previously-snapshotted SessionFile. */
 export interface WorkspaceRestoreArgs { file: SessionFile }
 export interface WorkspaceExportArgs { preset: import('./workspaceExport').ExportPreset }
+/** Export Workspace modal (C4): the per-field selection the user ticked. */
+export interface WorkspaceExportSelectionArgs { selection: import('./workspaceExport').WorkspaceExportSelection }
 export interface WorkspaceSaveArgs { name: string; data: SessionFile }
 export interface WorkspaceDeleteArgs { id: string }
 export interface PoolSaveArgs { name: string; proxies: string[] }

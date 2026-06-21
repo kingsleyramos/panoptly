@@ -22,7 +22,8 @@ import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable} from './credStore';
-import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
+import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
+import {FILE_MENU} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
 import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore';
@@ -81,6 +82,7 @@ import type {
     SetThrottleArgs,
     ThrottleStatePayload,
     WorkspaceExportArgs,
+    WorkspaceExportSelectionArgs,
     WorkspaceSaveArgs,
     WorkspaceDeleteArgs,
     PoolSaveArgs,
@@ -1352,10 +1354,39 @@ function readLastSession(): SessionFile | null {
     }
 }
 
+// The file the current workspace is bound to (set by Save As / Open). Standard
+// desktop document state: Save writes here silently, Save As rebinds it, New
+// session clears it (so the next Save prompts).
+let currentWorkspacePath: string | null = null;
+
+// Save (Ctrl+S): write the whole workspace to the current file, or fall through
+// to Save As the first time (no bound file yet).
 async function saveSession(): Promise<void> {
     if (!mainWindow) return;
+    if (!currentWorkspacePath) {
+        await saveSessionAs();
+        return;
+    }
+    // Surface write failures (disk full / read-only / bad path) instead of letting
+    // the invoke reject silently — the user could otherwise believe it saved when
+    // it did not (#9). The in-memory grid is untouched by save: no data loss.
+    try {
+        await writeFile(currentWorkspacePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+    } catch (err) {
+        dialog.showErrorBox(
+            'Save failed',
+            `Could not save the workspace file:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+}
 
-    // Non-lossy warning if parked cells exist (§7)
+// Save As (Ctrl+Shift+S): always prompt for a path, write the whole workspace,
+// and bind the current file to it. First Save routes here too.
+async function saveSessionAs(): Promise<void> {
+    if (!mainWindow) return;
+
+    // Non-lossy warning if parked cells exist (§7) — shown on the explicit dialog
+    // path (Save As / first Save), not on silent re-saves of a bound file.
     if (parkedCells.size > 0) {
         const n = parkedCells.size;
         const resp = dialog.showMessageBoxSync(mainWindow, {
@@ -1372,31 +1403,29 @@ async function saveSession(): Promise<void> {
     await mkdir(dir, {recursive: true});
 
     const {filePath} = await dialog.showSaveDialog(mainWindow, {
-        title: 'Save Session',
-        defaultPath: join(dir, 'session.json'),
-        filters: [{name: 'Panoptly Session', extensions: ['json']}],
+        title: 'Save Workspace As',
+        defaultPath: currentWorkspacePath ?? join(dir, 'workspace.json'),
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
     });
     if (!filePath) return;
 
-    // Surface write failures (disk full / read-only / bad path) instead of
-    // letting the SESSION_SAVE invoke reject silently — the user could otherwise
-    // believe the session was saved when it was not (#9). The in-memory grid is
-    // untouched by save, so there's no data loss, only a data-trust risk.
     try {
         await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+        currentWorkspacePath = filePath;
     } catch (err) {
         dialog.showErrorBox(
             'Save failed',
-            `Could not save the session file:\n${err instanceof Error ? err.message : String(err)}`,
+            `Could not save the workspace file:\n${err instanceof Error ? err.message : String(err)}`,
         );
     }
 }
 
 // Export the current arrangement as a shareable *.panoptly-workspace.json file.
-// A `preset` picks which non-secret fields travel (share-safe / whole / proxies);
-// proxy passwords were already stripped upstream (#3), so no export carries a
-// secret. Same surfaced-error handling as saveSession (#9).
-async function exportWorkspace(preset: ExportPreset): Promise<void> {
+// Proxy passwords were already stripped upstream (#3), so no export carries a
+// secret. Same surfaced-error handling as saveSession (#9). Two entry points:
+// a legacy `preset` (back-compat IPC) and a per-field `selection` (the Export
+// Workspace modal). Neither rebinds the current Save file — an export is a copy.
+async function writeWorkspaceExport(data: SessionFile): Promise<void> {
     if (!mainWindow) return;
     const dir = sessionsDir();
     await mkdir(dir, {recursive: true});
@@ -1406,7 +1435,6 @@ async function exportWorkspace(preset: ExportPreset): Promise<void> {
         filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
     });
     if (!filePath) return;
-    const data = applyExportPreset(buildSessionFile(), preset);
     try {
         await writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
     } catch (err) {
@@ -1417,13 +1445,21 @@ async function exportWorkspace(preset: ExportPreset): Promise<void> {
     }
 }
 
+async function exportWorkspace(preset: ExportPreset): Promise<void> {
+    await writeWorkspaceExport(applyExportPreset(buildSessionFile(), preset));
+}
+
+async function exportWorkspaceSelection(selection: WorkspaceExportSelection): Promise<void> {
+    await writeWorkspaceExport(applyWorkspaceSelection(buildSessionFile(), selection));
+}
+
 async function loadSession(): Promise<void> {
     if (!mainWindow) return;
 
     const {filePaths} = await dialog.showOpenDialog(mainWindow, {
-        title: 'Load Session',
+        title: 'Open Workspace',
         defaultPath: sessionsDir(),
-        filters: [{name: 'Panoptly Session', extensions: ['json']}],
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
         properties: ['openFile'],
     });
     if (!filePaths || filePaths.length === 0) return;
@@ -1439,7 +1475,10 @@ async function loadSession(): Promise<void> {
     }
     if (!restoreSessionFile(file)) {
         dialog.showErrorBox('Load failed', 'The session file is invalid or uses an unsupported version.');
+        return;
     }
+    // Bind the opened file so a subsequent Save (Ctrl+S) writes back to it.
+    currentWorkspacePath = filePaths[0];
 }
 
 // ── Window ────────────────────────────────────────────────────────────────
@@ -1642,72 +1681,35 @@ function createWindow(): void {
     const menu = Menu.buildFromTemplate([
         {
             label: 'File',
+            // N38 — driven from the shared menu-command source so the native menu
+            // can't drift from the renderer File menu again. Standard document
+            // commands (Save / Save As / Open) own the accelerators; the two
+            // modal exports (Export Workspace / Export Results) are renderer
+            // dialogs, so the native items just ask the renderer to open them.
             submenu: [
                 {
-                    label: 'Save Session',
-                    accelerator: 'CmdOrCtrl+S',
+                    label: FILE_MENU.save,
+                    accelerator: FILE_MENU.saveAccelerator,
                     click: () => saveSession(),
                 },
                 {
-                    label: 'Load Session',
-                    accelerator: 'CmdOrCtrl+O',
+                    label: FILE_MENU.saveAs,
+                    accelerator: FILE_MENU.saveAsAccelerator,
+                    click: () => saveSessionAs(),
+                },
+                {
+                    label: FILE_MENU.exportWorkspace,
+                    click: () => safeSend(IPC.OPEN_EXPORT_WORKSPACE),
+                },
+                {
+                    label: FILE_MENU.openWorkspace,
+                    accelerator: FILE_MENU.openAccelerator,
                     click: () => loadSession(),
                 },
                 {type: 'separator'},
                 {
-                    label: 'Export',
-                    submenu: [
-                        {
-                            label: 'Export CSV (all rows)',
-                            click: () =>
-                                safeSend(
-                                    IPC.TRIGGER_EXPORT,
-                                    'csv-all',
-                                ),
-                        },
-                        {
-                            label: 'Export CSV (live only)',
-                            click: () =>
-                                safeSend(
-                                    IPC.TRIGGER_EXPORT,
-                                    'csv-live',
-                                ),
-                        },
-                        {
-                            label: 'Export TSV (all rows)',
-                            click: () =>
-                                safeSend(
-                                    IPC.TRIGGER_EXPORT,
-                                    'tsv-all',
-                                ),
-                        },
-                        {
-                            label: 'Export JSON (all rows)',
-                            click: () =>
-                                safeSend(
-                                    IPC.TRIGGER_EXPORT,
-                                    'json-all',
-                                ),
-                        },
-                        {type: 'separator'},
-                        {
-                            label: 'Copy IPs to Clipboard',
-                            accelerator: 'CmdOrCtrl+Shift+I',
-                            click: () =>
-                                safeSend(
-                                    IPC.TRIGGER_EXPORT,
-                                    'copy-ips',
-                                ),
-                        },
-                        {
-                            label: 'Copy as TSV (for spreadsheet)',
-                            click: () =>
-                                safeSend(
-                                    IPC.TRIGGER_EXPORT,
-                                    'copy-tsv',
-                                ),
-                        },
-                    ],
+                    label: FILE_MENU.exportData,
+                    click: () => safeSend(IPC.OPEN_EXPORT_RESULTS),
                 },
                 {type: 'separator'},
                 {role: 'quit'},
@@ -2273,8 +2275,16 @@ ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_e, a: PanelHeightArgs): void => {
 ipcMain.handle(IPC.SESSION_SAVE, async (): Promise<void> => {
     await saveSession();
 });
+ipcMain.handle(IPC.SESSION_SAVE_AS, async (): Promise<void> => {
+    await saveSessionAs();
+});
 ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => {
     await loadSession();
+});
+// C4: forget the bound Save file when the user starts a new session, so the next
+// Save prompts (Save As) rather than silently overwriting the previous file.
+ipcMain.handle(IPC.SESSION_NEW, (): void => {
+    currentWorkspacePath = null;
 });
 
 // M18: named workspaces — snapshot current state to data / restore from data.
@@ -2283,10 +2293,16 @@ ipcMain.handle(
     IPC.WORKSPACE_RESTORE,
     (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
 );
-// A: export the current workspace to a shareable file with a content preset.
+// A: export the current workspace to a shareable file with a content preset
+// (legacy/back-compat) or a per-field selection from the Export Workspace modal.
 ipcMain.handle(
     IPC.WORKSPACE_EXPORT,
     async (_e, a: WorkspaceExportArgs): Promise<void> => exportWorkspace(a.preset),
+);
+ipcMain.handle(
+    IPC.WORKSPACE_EXPORT_SELECTION,
+    async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
+        exportWorkspaceSelection(a.selection),
 );
 // A: main-owned named-workspace store (userData/workspaces.json).
 ipcMain.handle(IPC.WORKSPACE_LIST, (): Workspace[] => listWorkspaces());

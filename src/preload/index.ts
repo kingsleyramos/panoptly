@@ -16,12 +16,12 @@ import type {
   MirrorStatePayload, MirrorSetModeArgs, MirrorSetLeaderArgs, MirrorNavArgs,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
-  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
+  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
   PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
   ProxyCredNeed, ProxySetCredArgs, StartupNotices,
 } from '../shared/types'
-import type { ExportPreset } from '../shared/workspaceExport'
+import type { ExportPreset, WorkspaceExportSelection } from '../shared/workspaceExport'
 import type { Workspace } from '../shared/workspaces'
 import type { ProxyPool } from '../shared/proxyPools'
 
@@ -132,15 +132,22 @@ const api = {
   },
 
   session: {
+    // C4 — standard document commands. save = Save (current file), saveAs always
+    // prompts, newSession forgets the bound file (next Save prompts).
     save: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_SAVE),
+    saveAs: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_SAVE_AS),
     load: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_LOAD),
+    newSession: (): Promise<void> => ipcRenderer.invoke(IPC.SESSION_NEW),
     // Named in-app workspaces (M18)
     snapshot: (): Promise<SessionFile> => ipcRenderer.invoke(IPC.WORKSPACE_SNAPSHOT),
     restore: (file: SessionFile): Promise<boolean> =>
       ipcRenderer.invoke(IPC.WORKSPACE_RESTORE, { file } as WorkspaceRestoreArgs),
-    // A: export the current workspace to a shareable file with a content preset
+    // A/back-compat: export the workspace to a file with a content preset
     exportWorkspace: (preset: ExportPreset): Promise<void> =>
       ipcRenderer.invoke(IPC.WORKSPACE_EXPORT, { preset } as WorkspaceExportArgs),
+    // C4: export the workspace with the per-field selection from the modal
+    exportWorkspaceSelection: (selection: WorkspaceExportSelection): Promise<void> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_EXPORT_SELECTION, { selection } as WorkspaceExportSelectionArgs),
     // Auto-restore (M19): the last auto-saved session, or null
     getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
   },
@@ -243,6 +250,15 @@ const api = {
     showSettings: (cb: () => void): (() => void) => {
       const l = (): void => cb()
       ipcRenderer.on(IPC.OPEN_SETTINGS, l); return () => ipcRenderer.removeListener(IPC.OPEN_SETTINGS, l)
+    },
+    // C4 — native File menu asks the renderer to open the export modals.
+    openExportWorkspace: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.OPEN_EXPORT_WORKSPACE, l); return () => ipcRenderer.removeListener(IPC.OPEN_EXPORT_WORKSPACE, l)
+    },
+    openExportResults: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.OPEN_EXPORT_RESULTS, l); return () => ipcRenderer.removeListener(IPC.OPEN_EXPORT_RESULTS, l)
     },
     toggleProxyLabels: (cb: () => void): (() => void) => {
       const l = (): void => cb()

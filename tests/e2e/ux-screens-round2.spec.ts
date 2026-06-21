@@ -6,7 +6,7 @@
  * archived and NOT reused.
  *
  * New states added over Round 1:
- *   — Workspace Export / Share submenu (3 selective-export presets)
+ *   — Export Workspace modal (per-field selection)
  *   — Workspaces submenu: empty state and with a saved workspace
  *   — Proxies popover: ProxyPoolBar (Load/Save/Test/Import/Export controls)
  *   — ProxyPoolBar: Save-as name-row expanded; Export-file submenu (txt/csv)
@@ -426,7 +426,7 @@ test('happy-path, failure and hover states (dark)', async () => {
     })
     await win.keyboard.press('Escape')
 
-    // -- File menu (now includes Export / Share Workspace + Workspaces submenu) --
+    // -- File menu (Workspaces + standard Save/Save As + the two export modals) --
     await toolbar(win).getByRole('button', { name: 'File', exact: true }).click()
     await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'visible' })
     await shot(win, {
@@ -435,29 +435,28 @@ test('happy-path, failure and hover states (dark)', async () => {
       group: 'happy-path',
       clickPath: 'Launch app → click "File" menu',
       clicks: 1,
-      reachedBy: 'Menu bar ▸ File. Now shows: New session / Save Workspace (Ctrl+S) / Open Workspace (Ctrl+O) / Export / Share Workspace ▸ (3 presets) / Workspaces ▸ / Export ▸ / Quit.',
+      reachedBy: 'Menu bar ▸ File. Now shows: New session / Workspaces ▸ / Save (Ctrl+S) / Save As… (Ctrl+Shift+S) / Export Workspace… / Open Workspace… (Ctrl+O) / Export Results… / Quit.',
     })
 
-    // NEW: Export / Share Workspace submenu (selective-export presets)
-    await win.getByRole('menuitem', { name: /Export \/ Share Workspace/i }).hover()
-    // Wait for the nested submenu panel to actually appear before shooting
-    await win.getByRole('menuitem', { name: /Share-safe/i }).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    // NEW (C4): Export Workspace modal — tick which fields travel into a shared file
+    await win.getByRole('menuitem', { name: /Export Workspace/i }).click()
+    await win.getByRole('dialog').waitFor({ state: 'visible' })
     await win.waitForTimeout(150)
     await shot(win, {
-      state: 'File ▸ Export / Share Workspace submenu — 3 selective-export presets',
+      state: 'File ▸ Export Workspace — field-selection modal',
       file: 'new-workspace-export-submenu.png',
       group: 'workspace',
-      clickPath: 'File menu → hover "Export / Share Workspace"',
+      clickPath: 'File menu → Export Workspace…',
       clicks: 1,
-      reachedBy: 'File ▸ Export / Share Workspace ▸ reveals: "Share-safe (layout + URLs)" / "Whole setup (layout + URLs + endpoints)" / "Proxies only (reusable endpoint set)". No password ever leaves the machine.',
+      reachedBy: 'Export Workspace… opens a modal: tick Cell URLs / Proxy endpoints / Mobile emulation (each with a tooltip). The grid layout + cells always travel; passwords never leave. Export… then asks where to save.',
     })
-    await crop(win, win.locator('.fui-MenuPopover').last(), {
-      state: 'Export / Share Workspace submenu (close-up)',
+    await crop(win, win.locator('.fui-DialogSurface').first(), {
+      state: 'Export Workspace modal (close-up)',
       file: 'new-workspace-export-submenu-closeup.png',
       group: 'close-up',
-      clickPath: 'File ▸ Export / Share Workspace hover',
+      clickPath: 'File ▸ Export Workspace…',
       clicks: 1,
-      reachedBy: 'Nested submenu. Three presets: share-safe / whole setup / proxies-only.',
+      reachedBy: 'Per-field checkboxes with tooltips + a summary line of what is included.',
     })
     await win.keyboard.press('Escape')
     await win.waitForTimeout(200)

@@ -84,10 +84,13 @@ export interface PanoptlyAPI {
   }
   session: {
     save: () => Promise<void>
+    saveAs: () => Promise<void>
     load: () => Promise<void>
+    newSession: () => Promise<void>
     snapshot: () => Promise<SessionFile>
     restore: (file: SessionFile) => Promise<boolean>
     exportWorkspace: (preset: import('../shared/workspaceExport').ExportPreset) => Promise<void>
+    exportWorkspaceSelection: (selection: import('../shared/workspaceExport').WorkspaceExportSelection) => Promise<void>
     getLast: () => Promise<SessionFile | null>
   }
   workspace: {
@@ -126,6 +129,8 @@ export interface PanoptlyAPI {
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void
+    openExportWorkspace: (cb: () => void) => () => void
+    openExportResults: (cb: () => void) => () => void
     toggleProxyLabels: (cb: () => void) => () => void
     cellHover: (cb: (d: { slotIndex: number | null }) => void) => () => void
     windowMaximizedChange: (cb: (maximized: boolean) => void) => () => void
