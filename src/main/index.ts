@@ -20,6 +20,7 @@ import {findLocation, buildGeoInjection} from '../shared/locations';
 import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
+import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred} from './credStore';
 import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
@@ -696,9 +697,12 @@ async function remountCell(
 
     applySessionHardening(ses, wc);
 
-    if (parked.lastUrl) {
+    // M8/S1 — defense-in-depth: only ever load an http(s)/about:blank target,
+    // even though restoreSessionFile already sanitized any imported url.
+    const safeLastUrl = sanitizeWebUrl(parked.lastUrl, '');
+    if (safeLastUrl) {
         cell.status = 'loading';
-        wc.loadURL(parked.lastUrl).catch(() => {
+        wc.loadURL(safeLastUrl).catch(() => {
             cell.status = 'dead';
             pushGridState();
         });
@@ -1168,6 +1172,10 @@ function isValidSessionFile(file: unknown): file is SessionFile {
         Array.isArray(v) && v.length > 0 &&
         v.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
     if (!positiveFiniteArray(layout.columnWeights) || !positiveFiniteArray(layout.rowWeights)) return false;
+    // N21/H2 — clamp the grid: reject a hostile/garbage file claiming a grid bigger
+    // than the app supports (matches the GRID_SET_SIZE 30×20 bound) before it mints
+    // that many sessions/views.
+    if ((layout.columnWeights as unknown[]).length > 30 || (layout.rowWeights as unknown[]).length > 20) return false;
     if (!Array.isArray(f.cells)) return false;
     return true;
 }
@@ -1190,17 +1198,32 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     for (const c of file.cells) {
         if (c.state === 'empty') continue;
+        // N21/H2 — an imported cell is fully untrusted input. Drop a cell with a
+        // garbage slot index rather than minting a `cell-undefined` partition.
+        if (typeof c.slotIndex !== 'number' || !Number.isInteger(c.slotIndex) || c.slotIndex < 0)
+            continue;
         // A0 — migrate an old cleartext file's embedded password into the
         // keychain, or re-hydrate a redacted file's password from it (#3).
         resolveProxyCreds(c.proxy);
-        parkedCells.set(c.partition, {
-            partition: c.partition,
+        // N21/S3 — don't let an imported file force a disk-backed (`persist:`)
+        // session the user never opted into: a non-persistent cell must not carry
+        // a persist: partition. Remint to a fresh in-memory name in that case.
+        let partition =
+            typeof c.partition === 'string' && c.partition
+                ? c.partition
+                : `cell-${c.slotIndex}`;
+        if (!c.persistent && /^persist:/i.test(partition)) partition = `cell-${c.slotIndex}`;
+        // M8/S1 — a shared file's `url` is loaded verbatim on remount; allow only
+        // http(s)/about:blank, drop non-web schemes (file://, chrome://, …).
+        const lastUrl = sanitizeWebUrl(c.url, '') || undefined;
+        parkedCells.set(partition, {
+            partition,
             persistent: c.persistent,
             originalSlotIndex: c.slotIndex,
-            lastUrl: c.url,
+            lastUrl,
             proxy: c.proxy,
         });
-        rememberProxyCreds(c.partition, c.proxy);
+        rememberProxyCreds(partition, c.proxy);
     }
 
     pushGridState();
@@ -2071,7 +2094,7 @@ async function launchOneCell(
     await maybeClearCookies(ses);
 
     pushStatus('loading');
-    wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
+    wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
     verifyProxy(slotIndex, ses);
 }
 
@@ -2495,7 +2518,7 @@ ipcMain.handle(
 
         pushStatus('loading');
         // No URL yet → blank page (an empty cell, not an error).
-        wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
+        wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
         return {cellId};
     },
@@ -2512,9 +2535,10 @@ ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_e, a: CellNavArgs): void => {
     if (history?.canGoForward()) history.goForward();
 });
 ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
+    // M8/S1 — every loadURL choke point only accepts http(s)/about:blank.
     activeCells
         .get(a.slotIndex)
-        ?.view.webContents.loadURL(a.url)
+        ?.view.webContents.loadURL(sanitizeWebUrl(a.url))
         .catch(() => {});
 });
 ipcMain.handle(

@@ -17,11 +17,11 @@
  * validation gap worth closing. Recommendation (qa/round2/security-findings.md):
  * sanitize `url` on import — allow only http/https (+ about:blank), drop the rest.
  *
- * KNOWN-FAILING BY DESIGN (mirrors auto-restore.spec.ts): this asserts the desired
- * post-hardening behavior and is marked `test.fail()`. It stays green while the
- * gap exists and auto-flags (unexpected pass) once the import sanitizer lands —
- * the signal to remove this marker. Do NOT "fix" the test to match today's
- * behavior. Run: npx playwright test import-url-scheme
+ * FIXED (M8/H1, Round-2 C2): restoreSessionFile now sanitizes each imported `url`
+ * (sanitizeWebUrl → http(s)/about:blank only) and every loadURL choke point
+ * re-checks, so a non-web scheme is dropped before remount. Was a flag-on-fix
+ * `test.fail()`; now a normal passing assertion.
+ * Run: npx playwright test import-url-scheme
  */
 import { test, expect } from './fixtures'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -42,7 +42,6 @@ const liveCellUrls = (app: import('@playwright/test').ElectronApplication): Prom
   )
 
 test('imported workspace with a non-web url scheme is sanitized before remount', async ({ electronApp, mainWindow }) => {
-  test.fail() // pending the import URL-scheme allow-list (see header)
   test.setTimeout(60_000)
 
   const canary = path.join(mkdtempSync(path.join(tmpdir(), 'evil-')), 'secret.html')
@@ -68,4 +67,24 @@ test('imported workspace with a non-web url scheme is sanitized before remount',
       expect(SAFE_SCHEMES.test(u), `remounted cell must not load a non-web scheme (${u})`).toBe(true)
     }
   }
+})
+
+// N21/S3 — an imported (untrusted) file must not be able to force a disk-backed
+// `persist:` session the user never opted into. A NON-persistent cell carrying a
+// persist: partition is reminted to a fresh in-memory name on import.
+test('imported non-persistent cell cannot force a persist: partition', async ({ mainWindow }) => {
+  test.setTimeout(60_000)
+  const malicious: SessionFile = {
+    version: 1,
+    layout: { columnWeights: [1], rowWeights: [1], gap: 4 },
+    mobileEmulation: false,
+    cells: [{ id: 'cell-0', slotIndex: 0, state: 'parked', partition: 'persist:cell-0', persistent: false, url: 'https://example.com' }],
+  }
+  const restored = await mainWindow.evaluate((f) => window.panoptly.session.restore(f), malicious)
+  expect(restored, 'a structurally-valid file still imports').toBe(true)
+  const snap = (await mainWindow.evaluate(() => window.panoptly.session.snapshot())) as SessionFile
+  const cell = snap.cells.find((c) => c.slotIndex === 0)
+  expect(cell, 'imported cell present').toBeTruthy()
+  console.log(`[import-partition] partition=${cell?.partition}`)
+  expect(cell!.partition.startsWith('persist:'), `partition=${cell!.partition}`).toBe(false)
 })
