@@ -125,6 +125,17 @@ function proxyRulesFor(p: ProxyConfig): string {
         : `${scheme}://${p.host}:${p.port}`;
 }
 
+// B1 — fail-closed proxy config for a cell whose proxy was SPECIFIED but won't
+// parse. Route through a guaranteed-dead proxy (a closed loopback port) with the
+// implicit loopback bypass REMOVED (`<-loopback>`), so EVERY request fails rather
+// than silently falling back to DIRECT and egressing on the real IP. The cell
+// loads nothing and never verifies. (An empty proxy line is the separate,
+// deliberate "direct" case and is left untouched — the #19 passive warning.)
+const FAILCLOSED_PROXY = {
+    proxyRules: 'http://127.0.0.1:1',
+    proxyBypassRules: '<-loopback>',
+};
+
 // ── State ─────────────────────────────────────────────────────────────────
 
 let gridCols = DEFAULT_COLS;
@@ -2035,6 +2046,9 @@ async function launchOneCell(
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
         rememberProxyCreds(partition, proxy);
+    } else if ((proxyLine ?? '').trim()) {
+        // B1 — proxy specified but unparseable: fail closed, never the real IP.
+        await ses.setProxy(FAILCLOSED_PROXY);
     }
 
     const view = new WebContentsView({
@@ -2456,6 +2470,9 @@ ipcMain.handle(
         if (proxy.valid) {
             await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
             rememberProxyCreds(partition, proxy);
+        } else if ((proxyLine ?? '').trim()) {
+            // B1 — proxy specified but unparseable: fail closed, never the real IP.
+            await ses.setProxy(FAILCLOSED_PROXY);
         }
 
         const view = new WebContentsView({
