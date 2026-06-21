@@ -110,7 +110,7 @@ Open with the grid icon button in the toolbar. The panel is **resizable** — dr
 | **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
 | **Mute All / Unmute All** | Toggle audio for every live cell at once |
 | **Close All** | Two-click confirmation; destroys all sessions |
-| **Export ▾** | Export results as CSV, TSV, or JSON; copy IPs to clipboard |
+| **Export Results…** (File menu) | Opens a dialog — pick which columns + which format (CSV/TSV/JSON), then save the results table to a file |
 | **Apply All to Grid** | Launch / navigate all cells with the current proxy + URL configuration |
 
 The table always shows **every grid slot** with inline-editable proxy and URL fields. Press **Enter** on a proxy to relaunch that cell with the new proxy; press **Enter** on a URL to navigate the live cell immediately.
@@ -121,7 +121,8 @@ The table always shows **every grid slot** with inline-editable proxy and URL fi
 |--------|-------|
 | # | Slot index. Matches the `#N` label on each cell. Sortable. |
 | Proxy | Editable — nickname (amber, italic) on top; proxy line below |
-| IP / Geo | Verified exit IP and location. Click to copy. |
+| Exit IP | Verified exit IP. Click to copy. |
+| Location | Geolocated city / country of the exit IP. |
 | Proxy Status | ● Verified · ● Timed out · ● Auth failed · ● Unreachable |
 | URL | Editable. Blue when live. |
 | Browser | ● live · ● loading · ● error · empty |
@@ -183,7 +184,7 @@ Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A
 - Typed in the italic amber field above the proxy line in the Config table
 - Shown on the grid cell below the slot number
 - Included in CSV/JSON exports
-- Saved and restored with session files
+- Saved and restored in workspace files
 
 ---
 
@@ -195,8 +196,7 @@ Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A
 | Verify All | `Ctrl+Shift+E` | Re-verify proxies on all live cells simultaneously |
 | Reload All | `Ctrl+Shift+R` | Normal reload all live cells |
 | Hard Reload All | `Ctrl+Shift+F5` | Reload ignoring cache |
-| Export CSV | — | Save results to file (see Config panel Export ▾) |
-| Copy IPs | — | Copy all verified IPs as TSV for spreadsheet paste |
+| Export Results | — | File ▸ **Export Results…** — pick columns + format, save to file |
 
 ---
 
@@ -240,18 +240,18 @@ simply skipped there.
 
 ## Exporting results
 
-**Export ▾** in the Config panel toolbar:
+**File → Export Results…** opens a dialog where you choose exactly what to write,
+then saves the per-cell results table to a file:
 
-| Format | Content |
-|--------|---------|
-| CSV (all rows) | Every slot including empty — Slot, Label, Proxy, IP, Geo, URL, Browser Status, Proxy Status |
-| CSV (live only) | Same columns, only launched cells |
-| TSV | Tab-separated, paste directly into Google Sheets / Excel |
-| JSON | Machine-readable array |
-| Copy IPs | Clipboard: `IP \t Geo \t Label` per verified cell |
-| Copy all as TSV | Full table as TSV for spreadsheet paste |
+- **Columns** — a checkbox per column (Slot, Label, Proxy, Exit IP, Location, URL,
+  Browser status, Proxy status), each with a tooltip explaining it.
+- **Only live cells** — skip empty slots.
+- **Format** — **CSV**, **TSV** (paste straight into Google Sheets / Excel), or
+  **JSON** (a machine-readable array).
 
-Filename is auto-generated as `panoptly-YYYY-MM-DD.{ext}` and saved to your Downloads folder via the native save dialog.
+Click **Save to file…** and pick a destination (default filename
+`panoptly-YYYY-MM-DD.{ext}`). Results are written to a file — there's no
+copy-to-clipboard, since a full table can be large.
 
 ---
 
@@ -368,47 +368,52 @@ The choice is a global default and persists across restarts.
 
 ---
 
-## Workspaces (save · load · share)
+## Workspaces (save · open · export)
 
 A **Workspace** is the one saved-arrangement concept — it replaces the old
-separate "Session", "Proxy pool", and "Workspace" ideas. Save it locally, reopen
-it in one click, or export it to a shareable `*.panoptly-workspace.json` file.
+separate "Session", "Proxy pool", and "Workspace" ideas. Save it to a file with
+standard document commands, reopen it, or export a tailored copy to share.
 
-**File → Export / Share Workspace** writes a shareable file with a content preset:
+**Standard document commands** (File menu):
 
-| Preset | Contents |
-|--------|----------|
-| **Share-safe (layout + URLs)** *(default for sharing)* | Grid + URLs, **no proxies** — nothing about your provider leaves |
-| **Whole setup** | Layout, URLs, and proxy **endpoints** (`host:port`) |
-| **Proxies only** | Just the proxy endpoints — a reusable set (the old "pool") |
+| Command | Shortcut | Action |
+|---------|----------|--------|
+| **Save** | `Ctrl+S` | Write the whole workspace to the current file — prompts the first time, then re-saves silently (like any editor) |
+| **Save As…** | `Ctrl+Shift+S` | Write the whole workspace to a new file |
+| **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells come back **parked / dormant** in the tray; never auto-navigated |
 
-Proxy **passwords are never included in any preset** (they live in the OS
-keychain — see below), so every export is safe to share.
+A saved workspace `.json` contains the grid layout (rows, cols, gap); per-slot
+proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, and session
+partition; and the mobile-emulation state.
 
-**💾 Save Workspace** (`Ctrl+S`) writes a `.json` file containing:
-- Grid layout (rows, cols, gap)
-- Per-slot: proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, session partition
-- Mobile emulation state
+**File → Export Workspace…** opens a dialog to write a *tailored* copy to share —
+tick exactly which fields travel (each has a tooltip):
 
-> **Proxy passwords are never written to the session/workspace file.** They are
-> stored in the OS keychain (Electron `safeStorage`) and re-attached by
-> `host:port:user` when the cell relaunches. A saved/shared file therefore
-> carries the proxy endpoint but not the secret; opening it on the same machine
-> re-hydrates the password automatically, on another machine you'll be prompted
-> to re-enter it. (Older files that still embed a password are migrated into the
-> keychain on first load.)
+| Field | Default |
+|-------|---------|
+| **Cell URLs** | on |
+| **Proxy endpoints** (`host:port`, never the password) | on |
+| **Mobile emulation** | on |
+
+The grid layout and cells always travel (so the file can be reopened); untick a
+field to leave it out. Export… then asks where to save a
+`*.panoptly-workspace.json` file.
+
+> **Proxy passwords are never written to any workspace file.** They are stored in
+> the OS keychain (Electron `safeStorage`) and re-attached by `host:port:user`
+> when the cell relaunches. A saved/shared file therefore carries the proxy
+> endpoint but not the secret; opening it on the same machine re-hydrates the
+> password automatically, on another machine you'll be prompted to re-enter it.
+> (Older files that still embed a password are migrated into the keychain on first
+> load.)
 
 If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 
-**📂 Open Workspace** (`Ctrl+O`) restores a workspace (a saved `.json` or a
-shared `.panoptly-workspace.json`) — all cells come back as **parked / dormant**
-in the tray for you to remount manually. Parked cells are never auto-navigated.
-
 **Default location:** `%APPDATA%\Panoptly\sessions\`
 
-If a save fails (disk full, read-only path) or a session file is corrupt or
+If a save fails (disk full, read-only path) or a workspace file is corrupt or
 invalid, Panoptly shows an error dialog instead of failing silently — and a
-malformed file is rejected **before** the current grid is touched, so loading a
+malformed file is rejected **before** the current grid is touched, so opening a
 bad file never wipes your working session.
 
 ### Named workspaces (one-click)
@@ -424,9 +429,9 @@ from an older build are migrated into this store on first run.)
 
 **Settings → General → Restore last session on startup** brings your last
 arrangement back automatically the next time Panoptly launches. On every exit the
-app snapshots the current grid (the same data as Save Session) to
+app snapshots the current grid (the same data as a saved workspace) to
 `%APPDATA%\Panoptly\last-session.json`; with the setting on, that snapshot is
-restored at startup. As with Load Session, cells come back **parked / dormant** —
+restored at startup. As with Open Workspace, cells come back **parked / dormant** —
 nothing auto-navigates or spends proxy bandwidth until you relaunch them. **On by
 default** so an accidental close is recoverable; turn it off in Settings. The
 launch bar's current URL + proxies are also remembered and restored.
@@ -437,8 +442,9 @@ launch bar's current URL + proxies are also remembered and restored.
 
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+S` | Save session |
-| `Ctrl+O` | Load session |
+| `Ctrl+S` | Save workspace (current file) |
+| `Ctrl+Shift+S` | Save workspace as… |
+| `Ctrl+O` | Open workspace |
 | `Ctrl+Shift+E` | Verify all proxies |
 | `Ctrl+Shift+R` | Reload all cells |
 | `Ctrl+Shift+F5` | Hard reload all cells |
