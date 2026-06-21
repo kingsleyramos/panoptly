@@ -20,6 +20,9 @@ import { mergeSettings, sanitizeSettings } from './settingsSchema'
 let cache: AppSettings = { ...DEFAULT_APP_SETTINGS }
 let loaded = false
 let writeTimer: ReturnType<typeof setTimeout> | null = null
+// N23 — true when an EXISTING settings file failed to parse and we reset to
+// defaults. The renderer surfaces this once on startup so the reset isn't silent.
+let settingsWasReset = false
 
 function filePath(): string {
   return join(app.getPath('userData'), 'settings.json')
@@ -31,10 +34,17 @@ export function loadSettings(): AppSettings {
     const p = filePath()
     if (existsSync(p)) cache = mergeSettings(JSON.parse(readFileSync(p, 'utf-8')))
   } catch {
+    // An existing file we couldn't read/parse — the user's config is now gone.
     cache = { ...DEFAULT_APP_SETTINGS }
+    settingsWasReset = true
   }
   loaded = true
   return cache
+}
+
+/** N23 — did startup reset a corrupt/unreadable settings file to defaults? */
+export function wasSettingsReset(): boolean {
+  return settingsWasReset
 }
 
 export function getSettings(): AppSettings {

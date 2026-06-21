@@ -31,6 +31,7 @@ export interface PanoptlyAPI {
   hideCells: () => Promise<void>
   showCells: () => Promise<void>
   exportResults: (args: ExportResultsArgs) => Promise<boolean>
+  getStartupNotices: () => Promise<import('../shared/types').StartupNotices>
   testProxies: (lines: string[]) => Promise<ProxyTestResult[]>
   setCellChromeVisible: (visible: boolean) => Promise<void>
   launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>

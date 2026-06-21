@@ -19,7 +19,7 @@ import type {
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
   PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
-  ProxyCredNeed, ProxySetCredArgs,
+  ProxyCredNeed, ProxySetCredArgs, StartupNotices,
 } from '../shared/types'
 import type { ExportPreset } from '../shared/workspaceExport'
 import type { Workspace } from '../shared/workspaces'
@@ -45,6 +45,9 @@ const api = {
 
   // Export results to a file via native save dialog
   exportResults: (args: ExportResultsArgs): Promise<boolean> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
+
+  // N23 — boot-time notices (settings reset / no credential store), pulled once on mount
+  getStartupNotices: (): Promise<StartupNotices> => ipcRenderer.invoke(IPC.STARTUP_NOTICES),
 
   // Pre-launch proxy health test (M13)
   testProxies: (lines: string[]): Promise<ProxyTestResult[]> =>

@@ -109,6 +109,8 @@ export const IPC = {
   PROXY_MISSING_CREDS_PUSH: 'proxy:missing-creds-push',
   // Auto-restore (M19): renderer pulls the auto-saved last session on startup
   SESSION_GET_LAST: 'session:get-last',
+  // N23: renderer pulls boot-time notices (settings reset / no credential store)
+  STARTUP_NOTICES: 'app:startup-notices',
 
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',

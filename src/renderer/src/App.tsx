@@ -47,6 +47,7 @@ import {
 } from './config/tableColumns';
 import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
+import {startupNoticeToasts} from './lib/startupNotices';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import {StarterDialog} from './surfaces/StarterDialog';
@@ -481,6 +482,22 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         () => window.panoptly.on.proxyMissingCreds((needs) => setCredNeeds(needs)),
         [],
     );
+
+    // N23 — surface otherwise-silent boot conditions once on mount: a settings
+    // file that was reset because it couldn't be read, and a missing OS
+    // credential store (proxy passwords won't persist).
+    useEffect(() => {
+        window.panoptly
+            .getStartupNotices()
+            .then((n) => {
+                for (const t of startupNoticeToasts(n))
+                    toast[t.kind](
+                        t.message,
+                        t.description ? {description: t.description} : undefined,
+                    );
+            })
+            .catch(() => {});
+    }, []);
 
     // ── Derived state ──────────────────────────────────────────────────────
 

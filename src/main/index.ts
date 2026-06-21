@@ -21,7 +21,7 @@ import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
-import {resolveProxyCreds, setProxyCred} from './credStore';
+import {resolveProxyCreds, setProxyCred, isCredStoreAvailable} from './credStore';
 import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
@@ -36,7 +36,7 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
 } from '../shared/constants';
-import {loadSettings, getSettings, setSettings} from './settingsStore';
+import {loadSettings, getSettings, setSettings, wasSettingsReset} from './settingsStore';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
 import type {
@@ -104,6 +104,7 @@ import type {
     CellSetMutedArgs,
     CellsLaunchBatchArgs,
     BatchLaunchItem,
+    StartupNotices,
 } from '../shared/types';
 
 // User-agent strings used when emulation is forced.
@@ -2281,6 +2282,16 @@ ipcMain.handle(IPC.PROXY_SET_CRED, (_e, a: ProxySetCredArgs): void => {
 });
 // M19: the renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
+
+// N23 — boot-time notices the renderer toasts once on first mount. getSettings()
+// ensures the (cached) settings load has run so the reset flag is populated.
+ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
+    getSettings();
+    return {
+        settingsReset: wasSettingsReset(),
+        credStoreUnavailable: !isCredStoreAvailable(),
+    };
+});
 
 ipcMain.handle(
     IPC.SET_EMULATION_MODE,

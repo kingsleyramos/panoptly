@@ -165,6 +165,28 @@ test('keychain unavailable: credentialed pool save writes no cleartext, app resp
   await stubKeychain(electronApp, true) // restore for any later test in this worker
 })
 
+// ── 3b) Startup notices reflect a missing credential store (N23) ─────────────
+test('startup notices report when no OS credential store is available', async ({ electronApp, mainWindow }) => {
+  test.setTimeout(60_000)
+  const get = (): Promise<{ settingsReset: boolean; credStoreUnavailable: boolean }> =>
+    mainWindow.evaluate(() => window.panoptly.getStartupNotices())
+
+  await stubKeychain(electronApp, true)
+  const present = await get()
+  expect(present.credStoreUnavailable, 'credential store reported available when present').toBe(false)
+
+  await stubKeychain(electronApp, false)
+  const absent = await get()
+  expect(absent.credStoreUnavailable, 'credential store reported unavailable when absent').toBe(true)
+
+  // The fixture seeds a valid settings.json, so the reset notice stays false.
+  expect(absent.settingsReset, 'no settings-reset notice on a clean launch').toBe(false)
+
+  measure('Startup notices (N23)', `credStoreUnavailable present=${present.credStoreUnavailable} absent=${absent.credStoreUnavailable}; settingsReset=${absent.settingsReset}`, !present.credStoreUnavailable && absent.credStoreUnavailable ? 'PASS' : 'FAIL')
+  console.log(`[store] startup-notices: present=${present.credStoreUnavailable} absent=${absent.credStoreUnavailable} reset=${absent.settingsReset}`)
+  await stubKeychain(electronApp, true) // restore for later tests in this worker
+})
+
 // ── 4) Malformed shared pool import ──────────────────────────────────────────
 test('malformed shared pool import: junk lines tolerated, no crash, bounded cost', async ({ electronApp, mainWindow }) => {
   test.setTimeout(60_000)
