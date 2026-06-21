@@ -187,8 +187,9 @@ let mainWindow: BrowserWindow | null = null;
 // none can throw during teardown. (Completes the C1 getSlotRects/pushNavState/
 // dom-ready guards, which missed the status-push sends.)
 function safeSend(channel: string, ...args: unknown[]): void {
-    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-        safeSend(channel, ...args);
+    const wc = mainWindow?.webContents;
+    if (mainWindow && !mainWindow.isDestroyed() && wc && !wc.isDestroyed()) {
+        wc.send(channel, ...args);
     }
 }
 
