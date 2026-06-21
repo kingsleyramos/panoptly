@@ -24,10 +24,27 @@ describe('StarterDialog', () => {
     expect(screen.getByText('Advanced: URLs × proxies')).toBeTruthy()
   })
 
-  it('Open launches the default URL across the chosen tab count', () => {
+  it('Open launches the default URL across the chosen tab count (no proxy = explicit direct)', () => {
     const props = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Open' }))
-    expect(props.onSameUrl).toHaveBeenCalledWith('https://example.com', 6)
+    expect(props.onSameUrl).toHaveBeenCalledWith('https://example.com', 6, [])
+  })
+
+  // M6 / D3 — the primary on-ramp must expose the proxy choice so a proxy-armed
+  // user doesn't launch real-IP traffic before discovering Proxies. Entered
+  // proxies are passed through (one per tab); blank is an explicit direct launch.
+  it('passes entered proxies through Open (one per tab)', () => {
+    const props = setup()
+    fireEvent.change(screen.getByLabelText(/proxies/i), {
+      target: { value: '1.2.3.4:8080\n5.6.7.8:9090' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+    expect(props.onSameUrl).toHaveBeenCalledWith('https://example.com', 6, ['1.2.3.4:8080', '5.6.7.8:9090'])
+  })
+
+  it('makes the direct-vs-proxied choice explicit on the primary card', () => {
+    setup()
+    expect(screen.getByText(/connect directly/i)).toBeTruthy()
   })
 
   it('"A list of URLs" routes to the list flow', () => {

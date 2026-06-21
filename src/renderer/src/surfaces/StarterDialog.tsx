@@ -7,6 +7,7 @@ import {
   DialogContent,
   Button,
   Input,
+  Textarea,
   SpinButton,
   Text,
   makeStyles,
@@ -21,8 +22,8 @@ export interface StarterDialogProps {
   defaultUrl: string
   /** Start blank / Esc / backdrop — marks onboarding seen and closes. */
   onDismiss: () => void
-  /** Open one URL across N tabs (no proxy). */
-  onSameUrl: (url: string, tabs: number) => void
+  /** Open one URL across N tabs. `proxies` map one-per-tab; [] = explicit direct. */
+  onSameUrl: (url: string, tabs: number, proxies: string[]) => void
   /** Proceed to the "open a list of URLs" flow. */
   onUrlList: () => void
   /** Open the advanced per-cell config table. */
@@ -68,6 +69,7 @@ const useStyles = makeStyles({
   chevronEnd: { marginLeft: 'auto', color: tokens.colorNeutralForeground3, flexShrink: 0 },
   desc: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
   row: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
+  cardActions: { display: 'flex', justifyContent: 'flex-end', marginTop: tokens.spacingVerticalXS },
   url: { flex: 1, minWidth: 0 },
   label: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200, flexShrink: 0 },
   spin: { width: '72px', minWidth: '72px' },
@@ -90,13 +92,23 @@ export function StarterDialog({
   const styles = useStyles()
   const [url, setUrl] = useState(defaultUrl)
   const [tabs, setTabs] = useState(6)
+  const [proxies, setProxies] = useState('')
 
   useEffect(() => {
     if (open) {
       setUrl(defaultUrl)
       setTabs(6)
+      setProxies('')
     }
   }, [open, defaultUrl])
+
+  // M6 / D3 — the primary card now carries the proxy choice, so a proxy-armed
+  // user can't launch real-IP traffic before discovering Proxies. Blank = direct.
+  const submitSameUrl = (): void => {
+    if (!url.trim()) return
+    const lines = proxies.split('\n').map((l) => l.trim()).filter(Boolean)
+    onSameUrl(url, tabs, lines)
+  }
 
   const num = (data: SpinButtonOnChangeData): number | null => {
     const v = data.value ?? parseInt(data.displayValue ?? '', 10)
@@ -132,7 +144,7 @@ export function StarterDialog({
                     placeholder="example.com"
                     onChange={(_e, d) => setUrl(d.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && url.trim()) onSameUrl(url, tabs)
+                      if (e.key === 'Enter') submitSameUrl()
                     }}
                     input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
                   />
@@ -149,7 +161,21 @@ export function StarterDialog({
                       if (v !== null) setTabs(v)
                     }}
                   />
-                  <Button appearance="primary" disabled={!url.trim()} onClick={() => onSameUrl(url, tabs)}>
+                </div>
+                {/* M6 / D3 — proxy choice on the primary card; blank = direct */}
+                <Textarea
+                  value={proxies}
+                  placeholder="user:pass@host:port — one proxy per tab"
+                  aria-label="Proxies (one per tab, optional)"
+                  resize="vertical"
+                  textarea={{ style: { fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200 } }}
+                  onChange={(_e, d) => setProxies(d.value)}
+                />
+                <Text className={styles.desc}>
+                  One proxy per tab. Leave blank to connect directly — your real IP.
+                </Text>
+                <div className={styles.cardActions}>
+                  <Button appearance="primary" disabled={!url.trim()} onClick={submitSameUrl}>
                     Open
                   </Button>
                 </div>

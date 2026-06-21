@@ -677,12 +677,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [markOnboardingSeen]);
 
     const starterSameUrl = useCallback(
-        (url: string, tabs: number): void => {
+        (url: string, tabs: number, proxies: string[]): void => {
             markOnboardingSeen();
             setStarterOpen(false);
             void window.panoptly.showCells();
             setLaunchUrl(url);
-            handleLaunch(Array(Math.max(1, tabs)).fill(url), []);
+            // M6 — the starter now carries the proxy choice; proxies map one-per-tab
+            // (empty = an explicit direct launch the user opted into on the card).
+            handleLaunch(Array(Math.max(1, tabs)).fill(url), proxies);
         },
         [markOnboardingSeen, handleLaunch],
     );
