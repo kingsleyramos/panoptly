@@ -284,7 +284,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               menuButton={{ ...triggerProps, 'aria-label': 'More reload options' }}
               primaryActionButton={{
                 onClick: () => reload('normal'),
-                onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
+                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
                 title: navState?.isLoading ? 'Stop' : 'Reload',
                 'aria-label': navState?.isLoading ? 'Stop loading' : 'Reload',
               }}

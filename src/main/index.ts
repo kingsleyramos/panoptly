@@ -819,7 +819,7 @@ function emulationParams(
             screenPosition: 'mobile',
             screenSize: {width: 390, height: 844}, // iPhone 14 Pro
             viewPosition: {x: 0, y: 0},
-            screenScaleFactor: 0,
+            deviceScaleFactor: 0, // 0 = use the device default
             viewSize: {width: 0, height: 0},
             scale: 1,
         };
@@ -831,7 +831,7 @@ function emulationParams(
                 screenPosition: 'desktop',
                 screenSize: {width: vp.width, height: vp.height},
                 viewPosition: {x: 0, y: 0},
-                screenScaleFactor: 0,
+                deviceScaleFactor: 0, // 0 = use the device default
                 viewSize: {width: 0, height: 0},
                 scale: vp.scale,
             };
@@ -1960,7 +1960,7 @@ ipcMain.handle(
                             'localstorage',
                             'indexdb',
                             'serviceworkers',
-                            'caches',
+                            'cachestorage',
                         ],
                     });
                     wc.reloadIgnoringCache();
@@ -2650,7 +2650,7 @@ ipcMain.handle(
                         'localstorage',
                         'indexdb',
                         'serviceworkers',
-                        'caches',
+                        'cachestorage',
                     ],
                 });
                 wc.reloadIgnoringCache();
