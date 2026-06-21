@@ -179,6 +179,19 @@ interface ParkedCell {
 }
 
 let mainWindow: BrowserWindow | null = null;
+
+// N22 — single choke point for every renderer push. A queued event (a cell wc
+// event, a stats interval, or an IPC reply) can fire after the window/renderer is
+// torn down at quit; `mainWindow?.…` guards null but not *destroyed*, so the raw
+// send throws an uncaught "Object has been destroyed". Route all sends here so
+// none can throw during teardown. (Completes the C1 getSlotRects/pushNavState/
+// dom-ready guards, which missed the status-push sends.)
+function safeSend(channel: string, ...args: unknown[]): void {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+        safeSend(channel, ...args);
+    }
+}
+
 const activeCells = new Map<number, ActiveCell>();
 const parkedCells = new Map<string, ParkedCell>();
 const sessionCredentials = new Map<
@@ -285,7 +298,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         };
     }
 
-    mainWindow?.webContents.send(IPC.CELL_PROXY_VERIFIED, result);
+    safeSend(IPC.CELL_PROXY_VERIFIED, result);
 }
 
 // ── Pre-launch proxy health test (M13) ──────────────────────────────────────
@@ -401,7 +414,8 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
 
 /** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
 function getSoloViewBounds(): Electron.Rectangle | null {
-    if (!mainWindow) return null;
+    // N22 — getContentSize() throws on a destroyed window (twin of getSlotRects).
+    if (!mainWindow || mainWindow.isDestroyed()) return null;
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
@@ -455,7 +469,7 @@ function buildGridState(): GridStatePayload {
 }
 
 function pushGridState(): void {
-    mainWindow?.webContents.send(IPC.GRID_STATE_UPDATE, buildGridState());
+    safeSend(IPC.GRID_STATE_UPDATE, buildGridState());
     reconcileMirrorLeader(); // keep the mirror leader valid as cells change (Phase M)
 }
 
@@ -503,7 +517,7 @@ function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
         if (cell.view.webContents !== wc) return;
         cell.status = 'crashed';
         pushGridState();
-        mainWindow?.webContents.send(IPC.CELL_STATUS_UPDATE, {
+        safeSend(IPC.CELL_STATUS_UPDATE, {
             cellId: `cell-${cell.slotIndex}`,
             status: 'crashed',
         } as CellStatusUpdatePayload);
@@ -569,7 +583,7 @@ function pushParkedTray(): void {
             lastUrl: p.lastUrl,
         }),
     );
-    mainWindow?.webContents.send(IPC.PARKED_TRAY_UPDATE, {
+    safeSend(IPC.PARKED_TRAY_UPDATE, {
         cells,
     } as ParkedTrayPayload);
 }
@@ -580,7 +594,7 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
     // uncaught main-process exception. Bail if either is gone.
     if (wc.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
     const history = wc.navigationHistory;
-    mainWindow?.webContents.send(IPC.CELL_NAV_STATE, {
+    safeSend(IPC.CELL_NAV_STATE, {
         slotIndex,
         url: wc.getURL(),
         canGoBack: history.canGoBack(),
@@ -948,7 +962,7 @@ function sendAgentStateTo(wc: WebContents, slotIndex: number): void {
 
 /** Push mode + leader to the renderer (UI) and to every cell agent (role). */
 function pushMirrorState(): void {
-    mainWindow?.webContents.send(IPC.MIRROR_STATE, {
+    safeSend(IPC.MIRROR_STATE, {
         enabled: mirrorMode,
         leaderSlot: mirrorLeaderSlot,
     } as MirrorStatePayload);
@@ -1101,7 +1115,7 @@ function startStatsPolling(): void {
         );
         const ramMb =
             metrics.reduce((s, m) => s + m.memory.workingSetSize, 0) / 1024;
-        mainWindow?.webContents.send(IPC.STATS_UPDATE, {
+        safeSend(IPC.STATS_UPDATE, {
             cpuPercent,
             ramMb,
         } as StatsPayload);
@@ -1128,7 +1142,7 @@ function startStatsPolling(): void {
                 cpuPercent: m.cpu.percentCPUUsage,
             });
         }
-        mainWindow?.webContents.send(IPC.CELL_STATS_UPDATE, {
+        safeSend(IPC.CELL_STATS_UPDATE, {
             stats: cellStats,
         } as CellStatsPayload);
     }, 2000);
@@ -1242,7 +1256,7 @@ function restoreSessionFile(file: SessionFile): boolean {
     // A — if the restored file came from another machine (shared workspace), some
     // proxies will have a username but no keychain password; tell the renderer so
     // it can prompt to re-enter them. Empty list ⇒ the renderer shows nothing.
-    mainWindow?.webContents.send(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
+    safeSend(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
     return true;
 }
 
@@ -1389,7 +1403,7 @@ async function loadSession(): Promise<void> {
 
 /** Show the in-app user guide — the renderer opens it as a Fluent dialog. */
 function showHelp(): void {
-    mainWindow?.webContents.send('show-help');
+    safeSend('show-help');
 }
 
 let appMenu: Electron.Menu | null = null;
@@ -1409,7 +1423,7 @@ function startCellHoverPolling(): void {
             // crude bound check
             if (lastCellHover !== null) {
                 lastCellHover = null;
-                mainWindow.webContents.send(IPC.CELL_HOVER, {slotIndex: null});
+                safeSend(IPC.CELL_HOVER, {slotIndex: null});
             }
             return;
         }
@@ -1429,7 +1443,7 @@ function startCellHoverPolling(): void {
         }
         if (found !== lastCellHover) {
             lastCellHover = found;
-            mainWindow.webContents.send(IPC.CELL_HOVER, {slotIndex: found});
+            safeSend(IPC.CELL_HOVER, {slotIndex: found});
             if (throttleInactive) applyThrottling(); // shift full-rate to the hovered cell
         }
     }, 50);
@@ -1531,11 +1545,11 @@ function createWindow(): void {
     mainWindow.on('move', persistWindowBounds);
 
     mainWindow.on('maximize', () => {
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true);
+        safeSend(IPC.WINDOW_MAXIMIZED_CHANGE, true);
         persistWindowBounds();
     });
     mainWindow.on('unmaximize', () => {
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false);
+        safeSend(IPC.WINDOW_MAXIMIZED_CHANGE, false);
         persistWindowBounds();
     });
 
@@ -1566,16 +1580,16 @@ function createWindow(): void {
     mainWindow.webContents.on('did-finish-load', () => {
         pushGridState();
         pushParkedTray();
-        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+        safeSend(IPC.EMULATION_MODE_STATE, {
             mode: emulationMode,
         } as EmulationModeStatePayload);
-        mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
+        safeSend(IPC.VIEWPORT_STATE, {
             width: viewportWidth,
         } as ViewportStatePayload);
-        mainWindow?.webContents.send(IPC.LOCATION_STATE, {
+        safeSend(IPC.LOCATION_STATE, {
             locationId,
         } as LocationStatePayload);
-        mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
+        safeSend(IPC.THROTTLE_STATE, {
             enabled: throttleInactive,
         } as ThrottleStatePayload);
     });
@@ -1603,7 +1617,7 @@ function createWindow(): void {
                         {
                             label: 'Export CSV (all rows)',
                             click: () =>
-                                mainWindow?.webContents.send(
+                                safeSend(
                                     IPC.TRIGGER_EXPORT,
                                     'csv-all',
                                 ),
@@ -1611,7 +1625,7 @@ function createWindow(): void {
                         {
                             label: 'Export CSV (live only)',
                             click: () =>
-                                mainWindow?.webContents.send(
+                                safeSend(
                                     IPC.TRIGGER_EXPORT,
                                     'csv-live',
                                 ),
@@ -1619,7 +1633,7 @@ function createWindow(): void {
                         {
                             label: 'Export TSV (all rows)',
                             click: () =>
-                                mainWindow?.webContents.send(
+                                safeSend(
                                     IPC.TRIGGER_EXPORT,
                                     'tsv-all',
                                 ),
@@ -1627,7 +1641,7 @@ function createWindow(): void {
                         {
                             label: 'Export JSON (all rows)',
                             click: () =>
-                                mainWindow?.webContents.send(
+                                safeSend(
                                     IPC.TRIGGER_EXPORT,
                                     'json-all',
                                 ),
@@ -1637,7 +1651,7 @@ function createWindow(): void {
                             label: 'Copy IPs to Clipboard',
                             accelerator: 'CmdOrCtrl+Shift+I',
                             click: () =>
-                                mainWindow?.webContents.send(
+                                safeSend(
                                     IPC.TRIGGER_EXPORT,
                                     'copy-ips',
                                 ),
@@ -1645,7 +1659,7 @@ function createWindow(): void {
                         {
                             label: 'Copy as TSV (for spreadsheet)',
                             click: () =>
-                                mainWindow?.webContents.send(
+                                safeSend(
                                     IPC.TRIGGER_EXPORT,
                                     'copy-tsv',
                                 ),
@@ -1663,7 +1677,7 @@ function createWindow(): void {
                     label: 'Settings…',
                     accelerator: 'CmdOrCtrl+,',
                     click: () => {
-                        mainWindow?.webContents.send(IPC.OPEN_SETTINGS);
+                        safeSend(IPC.OPEN_SETTINGS);
                     },
                 },
             ],
@@ -1761,7 +1775,7 @@ function createWindow(): void {
                 {
                     label: 'Proxy Labels',
                     click: () => {
-                        mainWindow?.webContents.send(IPC.TOGGLE_PROXY_LABELS);
+                        safeSend(IPC.TOGGLE_PROXY_LABELS);
                     },
                 },
                 {type: 'separator'},
@@ -1842,7 +1856,7 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
 });
 
 function pushSoloState(): void {
-    mainWindow?.webContents.send(IPC.CELL_SOLO_STATE, {slotIndex: soloedSlot});
+    safeSend(IPC.CELL_SOLO_STATE, {slotIndex: soloedSlot});
 }
 
 /** Reset solo if the expanded cell is no longer live (closed/parked). */
@@ -2009,7 +2023,7 @@ async function maybeClearCookies(ses: Session): Promise<void> {
 
 async function launchOneCell(
     item: BatchLaunchItem,
-    event: Electron.IpcMainInvokeEvent,
+    _event: Electron.IpcMainInvokeEvent,
 ): Promise<void> {
     if (!mainWindow) return;
     const {slotIndex, proxyLine, url, reuseSession = false} = item;
@@ -2077,7 +2091,7 @@ async function launchOneCell(
     const wc = view.webContents;
     const pushStatus = (status: ActiveCell['status']): void => {
         cell.status = status;
-        event.sender.send(IPC.CELL_STATUS_UPDATE, {
+        safeSend(IPC.CELL_STATUS_UPDATE, {
             cellId,
             status,
         } as CellStatusUpdatePayload);
@@ -2265,7 +2279,7 @@ ipcMain.handle(
     (_e, args: SetEmulationModeArgs): void => {
         emulationMode = args.mode;
         applyEmulationToAll();
-        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+        safeSend(IPC.EMULATION_MODE_STATE, {
             mode: emulationMode,
         } as EmulationModeStatePayload);
     },
@@ -2276,7 +2290,7 @@ ipcMain.handle(
     (_e, args: SetViewportWidthArgs): void => {
         viewportWidth = clampViewportWidth(args.width);
         applyEmulationToAll();
-        mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
+        safeSend(IPC.VIEWPORT_STATE, {
             width: viewportWidth,
         } as ViewportStatePayload);
     },
@@ -2285,7 +2299,7 @@ ipcMain.handle(
 ipcMain.handle(IPC.SET_THROTTLE_INACTIVE, (_e, a: SetThrottleArgs): void => {
     throttleInactive = !!a.enabled;
     applyThrottling();
-    mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
+    safeSend(IPC.THROTTLE_STATE, {
         enabled: throttleInactive,
     } as ThrottleStatePayload);
 });
@@ -2367,7 +2381,7 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     // Geo spoof applies to live cells immediately; Accept-Language takes effect
     // on each cell's next request/reload (the header handler reads it live).
     for (const cell of activeCells.values()) injectGeo(cell.view.webContents);
-    mainWindow?.webContents.send(IPC.LOCATION_STATE, {
+    safeSend(IPC.LOCATION_STATE, {
         locationId,
     } as LocationStatePayload);
 });
@@ -2438,7 +2452,7 @@ ipcMain.handle(IPC.PARKED_DESTROY, (_e, a: ParkedDestroyArgs): void => {
 
 ipcMain.handle(
     IPC.CELL_LAUNCH,
-    async (event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
+    async (_event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
         if (!mainWindow) throw new Error('No main window');
         const {slotIndex, proxyLine, url, reuseSession = false} = args;
         const proxy = parseProxyLine(proxyLine);
@@ -2501,7 +2515,7 @@ ipcMain.handle(
         const wc = view.webContents;
         const pushStatus = (status: ActiveCell['status']): void => {
             cell.status = status;
-            event.sender.send(IPC.CELL_STATUS_UPDATE, {
+            safeSend(IPC.CELL_STATUS_UPDATE, {
                 cellId,
                 status,
             } as CellStatusUpdatePayload);
