@@ -350,7 +350,9 @@ ipcMain.handle(
 // ── Layout ────────────────────────────────────────────────────────────────
 
 function getSlotRects(): ReturnType<typeof computeLayout> {
-    if (!mainWindow) return [];
+    // N22 — getContentSize() throws on a destroyed window; the null check alone
+    // misses the destroyed-but-non-null case a queued teardown event can hit.
+    if (!mainWindow || mainWindow.isDestroyed()) return [];
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
@@ -561,6 +563,10 @@ function pushParkedTray(): void {
 }
 
 function pushNavState(slotIndex: number, wc: WebContents): void {
+    // N22 — a queued nav event can fire after the cell's wc (or the window) is
+    // torn down; reading navigationHistory/getURL on a destroyed wc throws an
+    // uncaught main-process exception. Bail if either is gone.
+    if (wc.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
     const history = wc.navigationHistory;
     mainWindow?.webContents.send(IPC.CELL_NAV_STATE, {
         slotIndex,
@@ -804,6 +810,9 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         return {action: 'deny'};
     });
     wc.on('dom-ready', () => {
+        // N22 — dom-ready can fire during teardown; bail before touching wc or
+        // computing layout (getCellViewBounds → getSlotRects) on a gone window.
+        if (wc.isDestroyed()) return;
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
