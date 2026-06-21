@@ -440,7 +440,9 @@ test('happy-path, failure and hover states (dark)', async () => {
 
     // NEW: Export / Share Workspace submenu (selective-export presets)
     await win.getByRole('menuitem', { name: /Export \/ Share Workspace/i }).hover()
-    await win.waitForTimeout(400)
+    // Wait for the nested submenu panel to actually appear before shooting
+    await win.getByRole('menuitem', { name: /Share-safe/i }).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    await win.waitForTimeout(150)
     await shot(win, {
       state: 'File ▸ Export / Share Workspace submenu — 3 selective-export presets',
       file: 'new-workspace-export-submenu.png',
@@ -608,7 +610,8 @@ test('happy-path, failure and hover states (dark)', async () => {
     {
       const tileBox = await soloTile.boundingBox()
       if (tileBox) {
-        await crop(win, { x: Math.max(0, tileBox.x + tileBox.width * 0.55), y: Math.max(0, tileBox.y), width: Math.min(tileBox.width * 0.45, 280), height: 46 }, {
+        // Crop from the right edge of the chrome strip (where IP badge + re-verify + controls live)
+        await crop(win, { x: Math.max(0, tileBox.x + tileBox.width - 320), y: Math.max(0, tileBox.y), width: 320, height: 46 }, {
           state: 'In-chrome per-cell re-verify button (shield-checkmark, close-up)',
           file: 'new-reverify-button-closeup.png',
           group: 'new-health',
@@ -948,11 +951,11 @@ test('workspace, proxy-pool, and missing-creds flows (dark)', async () => {
 
     // -- Workspaces submenu — with a saved workspace listed ──────────────────
     await toolbar(win).getByRole('button', { name: 'File', exact: true }).click()
-    await win.getByRole('menuitem', { name: /^Workspaces$/i }).hover().catch(async () => {
-      // Fluent menu label may be the trigger text
-      await win.getByRole('menuitem', { name: /Workspaces/i }).first().hover()
-    })
-    await win.waitForTimeout(400)
+    await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'visible' })
+    await win.getByRole('menuitem', { name: /Workspaces/i }).first().hover()
+    // Wait for the nested submenu panel to actually appear before shooting
+    await win.locator('.fui-MenuPopover').nth(1).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    await win.waitForTimeout(150)
     await shot(win, {
       state: 'File ▸ Workspaces submenu — saved workspace listed',
       file: 'new-workspaces-submenu-saved.png',
@@ -969,6 +972,8 @@ test('workspace, proxy-pool, and missing-creds flows (dark)', async () => {
       clicks: 1,
       reachedBy: 'Nested submenu.',
     })
+    // Close the Workspaces submenu, then close the File menu (two Escapes)
+    await win.keyboard.press('Escape')
     await win.keyboard.press('Escape')
     await win.waitForTimeout(300)
 
@@ -978,9 +983,14 @@ test('workspace, proxy-pool, and missing-creds flows (dark)', async () => {
       for (const w of list) await window.panoptly.workspace.delete(w.id)
     })
     await win.waitForTimeout(200)
+    // Confirm the menu is fully closed before re-opening
+    await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {})
     await toolbar(win).getByRole('button', { name: 'File', exact: true }).click()
+    await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'visible' })
     await win.getByRole('menuitem', { name: /Workspaces/i }).first().hover()
-    await win.waitForTimeout(400)
+    // Wait for the nested submenu panel to actually appear
+    await win.locator('.fui-MenuPopover').nth(1).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    await win.waitForTimeout(150)
     await shot(win, {
       state: 'File ▸ Workspaces submenu — empty state (no saved workspaces)',
       file: 'new-workspaces-submenu-empty.png',
