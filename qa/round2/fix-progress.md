@@ -22,8 +22,8 @@ continuing.
 | **C2** | Security hardening | HARDENING | B1, M7, M8, N19, N21, N22 | ✅ done |
 | **C3** | Failure-truth & proxy-recovery UX | FIX | M4, M5, M12, M6, N2, N23 | ✅ done |
 | **TC** | tsc cleanup + `typecheck` gate (interleaved — **must be done this wave**, per user) | FIX (tooling) | latent tsc errors, skipLibCheck, `npm run typecheck` | ✅ done |
-| **C4** | Workspace persistence model (D2) | FIX | M9, M10, N38 | ⬜ not started ← **NEXT** |
-| **C5** | Throttle removal (D7) | FIX (removal) | M14, N18, N39 | ⬜ not started |
+| **C4** | Workspace persistence model (D2) — **scope grew to a feature** w/ the user | FIX→FEATURE | M9, M10, N38 (+ Save/Save As, two export modals, IP/Geo split, per-column filters) | ✅ done |
+| **C5** | Throttle removal (D7) | FIX (removal) | M14, N18, N39 | ⬜ not started ← **NEXT** |
 | **C6** | Settings & menu structure | FIX | N5, N10, N12 (D5), N11, N13, N30, N31, N45 | ⬜ not started |
 | **C7** | Terminology & naming | FIX | M13, N28, N29, N32, N33, N34, N36, N37 | ⬜ not started |
 | **C8** | Launch bar, proxy entry & batch scope | FIX | M2 (D11), M3, N6, N7, N8, N43 | ⬜ not started |
@@ -131,12 +131,51 @@ Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → 
 - **Verified:** `npm run typecheck` clean; unit 354/354; emulation + chrome-and-bulk + smoke E2E green.
 - **Going forward:** run `npm run typecheck` as a gate alongside `npm run test:run`.
 
+### C4 — Workspace persistence model ✅ (grew into a feature with the user)
+- **Branch:** `qa-round2-fix-workspace-model`. **Chained off `qa-round2-fix-typecheck`** (`a11d692`).
+  **Pushed** (origin matches). **This is the new chain-tip.**
+- **Scope note:** started as the FIX for M9/M10/N38 (collapse the competing Save-Session /
+  Export-Share / named-Workspace paths) but the user iterated it live into a **feature**: standard
+  Save/Save As document model, two **selection modals** (Export Workspace fields · Export Results
+  columns+format), the IP/Geo **table-column split**, and **per-column filters**. Many AskUserQuestion
+  rounds settled the design — see the commits.
+- **Commits (5):**
+  - `ca99fca` — split the table's combined **IP / Geo** column into **Exit IP** + **Location** (both
+    optional → auto-appear in View ▸ Table toggles).
+  - `339792f` — **one workspace persistence model**: File menu = New session / Workspaces ▸ / **Save**
+    (Ctrl+S) / **Save As…** (Ctrl+Shift+S) / **Export Workspace…** / **Open Workspace…** (Ctrl+O) /
+    **Export Results…** / Quit, all from a shared label source so the native menu can't drift (N38).
+    Save/Save As document model in main (a bound current file; Save writes it silently, Save As
+    prompts, Open binds, New session clears). **Export Workspace…** modal (field checkboxes + tooltips
+    + summary → main prompts for destination). **Export Results…** modal (column checkboxes + format
+    CSV/TSV/JSON + only-live + tooltips → save to file; **clipboard dropped** — a full table is too
+    large; the legacy `export:trigger` IPC is kept, translated to a spec, so credential-safety E2E is
+    unchanged). Help guide + E2E doc specs updated. New shared `menuCommands.ts`.
+  - `c82ee0d` — README updated (Workspaces / Exporting / table columns / shortcuts).
+  - `5a3f169` — **per-column filters**: split the combined IP/GEO filter into **Exit IP** + **Location**,
+    add a **Proxy** filter (filter set now lines up with the columns); fixed a pre-existing missing
+    `filterGeo` dep on the tableRows memo.
+- **Product calls (flag if any need changing):** dropped the old **"Copy IPs to clipboard"** quick
+  action (folds into the clipboard removal — trivial to re-add); **kept** the in-app Workspaces named
+  quick-reopen alongside the file commands; named the results export **"Export Results…"**.
+- **Verified (on the user's Windows box):** unit **377/377**; functional E2E **~75 affected/adjacent
+  specs green, 0 fail** (export · workspace · session · isolation · url-column · cell-edit · a11y ·
+  smoke · chrome-and-bulk · stores · resilience · auto-restore · missing-creds · parked · teardown ·
+  ux-screens-round2); **visual 3/3 green — baselines unchanged** (the empty-table column split stays
+  within the 0.01 tolerance, so `--update-snapshots` rewrote nothing).
+- **tsc note:** this Windows box is **missing `electron.d.ts`** (no `types` field; pre-existing — 107
+  baseline errors), so `npm run typecheck` can't be clean here; C4 adds **0 real type errors** (the one
+  extra is the same `_e` implicit-any noise as the ~40 existing IPC handlers). On the Linux env where
+  electron's types resolve, it's clean. **Validate typecheck there.**
+
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-typecheck` @ `b6cd5b5` (TC cleanup, chained off
-  `qa-round2-fix-failure-truth` @ `b82291c`).
-- **Next cluster:** **C4 — Workspace persistence model (D2, FIX)** → M9, M10, N38. Branch it as
-  `qa-round2-fix-<slug>` **off `qa-round2-fix-typecheck`** (the chain-tip).
+- **Chain-tip branch:** `qa-round2-fix-workspace-model` (C4 feature, chained off
+  `qa-round2-fix-typecheck` @ `a11d692`).
+- **Next cluster:** **C5 — Throttle removal (D7, FIX/removal)** → M14, N18, N39. Branch it as
+  `qa-round2-fix-<slug>` **off `qa-round2-fix-workspace-model`** (the chain-tip). D7 = cut the throttle
+  entirely (View toggle, toolbar toggle, setting, indicator, per-cell CDP debugger-attach); this moots
+  M14 + N39.
 
 ## Working agreements (a fresh chat MUST follow these exactly)
 
