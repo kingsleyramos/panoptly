@@ -227,6 +227,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
     const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
+    // N23 — no OS credential store on this machine; surfaced in the missing-creds
+    // dialog (where re-entered passwords would otherwise silently fail to persist).
+    const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
@@ -483,13 +486,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
-    // N23 — surface otherwise-silent boot conditions once on mount: a settings
-    // file that was reset because it couldn't be read, and a missing OS
-    // credential store (proxy passwords won't persist).
+    // N23 — surface otherwise-silent boot conditions: a settings file that was
+    // reset because it couldn't be read (a one-time startup toast), and a missing
+    // OS credential store (held in state and shown contextually in the
+    // missing-creds dialog, not as a blocking startup toast).
     useEffect(() => {
         window.panoptly
             .getStartupNotices()
             .then((n) => {
+                setCredStoreUnavailable(n.credStoreUnavailable);
                 for (const t of startupNoticeToasts(n))
                     toast[t.kind](
                         t.message,
@@ -1101,7 +1106,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
 
                 {/* ── Re-enter proxy passwords after a shared-workspace open (A) ── */}
-                <MissingCredsDialog needs={credNeeds} onClose={() => setCredNeeds([])} />
+                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={() => setCredNeeds([])} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
                 <OpenUrlListDialog

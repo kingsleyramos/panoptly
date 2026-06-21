@@ -7,12 +7,12 @@ export interface StartupToast {
 }
 
 /**
- * N23 — map boot-time conditions to user-facing toasts. A corrupt settings file
- * is reset to defaults and a missing OS credential backend silently drops
- * password persistence; neither used to tell the user anything.
- *
- * Trademark (N33): never say "keychain" (Apple mark; on Windows it's the
- * Credential Manager) — say "system credential store".
+ * N23 — boot-time toasts. Only the settings-reset case is a true startup notice
+ * (rare, and it fires before any cells/parked dock exist, so it can't overlap
+ * UI). The "no credential store" case is surfaced contextually instead — where
+ * credentials are actually entered (MissingCredsDialog) — because an
+ * unconditional startup toast nagged on every launch of a keychain-less machine
+ * and, being a persistent overlay, blocked the bottom parked-cells dock.
  */
 export function startupNoticeToasts(n: StartupNotices): StartupToast[] {
   const out: StartupToast[] = []
@@ -20,13 +20,6 @@ export function startupNoticeToasts(n: StartupNotices): StartupToast[] {
     out.push({
       kind: 'warning',
       message: 'Your settings file was unreadable — starting with defaults.',
-    })
-  if (n.credStoreUnavailable)
-    out.push({
-      kind: 'warning',
-      message: 'Proxy passwords won’t be saved on this device.',
-      description:
-        'No system credential store is available, so any passwords you enter are kept only for this session.',
     })
   return out
 }

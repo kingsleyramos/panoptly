@@ -16,15 +16,16 @@ describe('startupNoticeToasts (N23 — surface silent boot conditions)', () => {
     expect(t[0].message).toMatch(/settings file was unreadable/i)
   })
 
-  it('warns that passwords won’t persist, using "system credential store" (never "keychain")', () => {
-    const t = startupNoticeToasts({ settingsReset: false, credStoreUnavailable: true })
-    expect(t).toHaveLength(1)
-    const text = (t[0].message + ' ' + (t[0].description ?? '')).toLowerCase()
-    expect(text).toContain('system credential store')
-    expect(text).not.toContain('keychain') // N33 — Apple trademark, wrong on Windows
+  // The "no credential store" case is intentionally NOT a startup toast (it
+  // nagged every launch + blocked the bottom dock); it's surfaced in the
+  // MissingCredsDialog instead. So it adds nothing to the startup toasts.
+  it('does not emit a startup toast for a missing credential store', () => {
+    expect(startupNoticeToasts({ settingsReset: false, credStoreUnavailable: true })).toEqual([])
   })
 
-  it('surfaces both notices at once', () => {
-    expect(startupNoticeToasts({ settingsReset: true, credStoreUnavailable: true })).toHaveLength(2)
+  it('emits only the settings-reset toast when both conditions hold', () => {
+    const t = startupNoticeToasts({ settingsReset: true, credStoreUnavailable: true })
+    expect(t).toHaveLength(1)
+    expect(t[0].message).toMatch(/settings file was unreadable/i)
   })
 })
