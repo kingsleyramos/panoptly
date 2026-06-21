@@ -169,6 +169,10 @@ interface ActiveCell {
     // Last main-frame navigation failure (did-fail-load), cleared on the next
     // successful load. Surfaced per-cell so the user sees *why* a page didn't load.
     loadError?: {code: number; description: string};
+    // N2 — HTTP status of the latest top-level navigation's FINAL response, used
+    // to flag a page that "loaded" but is actually an error (e.g. a proxy 502/504
+    // error page or a server 4xx/5xx). Reset on each new navigation.
+    mainFrameStatus?: number;
 }
 
 interface ParkedCell {
@@ -494,13 +498,43 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
         // reads cell.loadError). A flaky proxy that fails-then-recovers must end
         // up consistent: page shown, no error, status live.
         removeCellErrorPage(wc);
+        cell.mainFrameStatus = undefined;
         if (cell.loadError) {
             cell.loadError = undefined;
             pushGridState();
         }
     };
+    // N2 — record the top-level navigation's FINAL HTTP status. onCompleted fires
+    // only for the response that actually committed (redirects go through
+    // onBeforeRedirect, never onCompleted), so this can't false-flag a redirect.
+    // `wc.session` is this cell's own partition; re-running on relaunch replaces
+    // the prior listener (Electron allows one per event per session).
+    wc.session.webRequest.onCompleted({urls: ['*://*/*']}, (details) => {
+        if (cell.view.webContents !== wc) return; // stale listener after a relaunch
+        if (details.resourceType === 'mainFrame') cell.mainFrameStatus = details.statusCode;
+    });
     wc.on('did-start-loading', clear);
-    wc.on('did-finish-load', clear);
+    wc.on('did-finish-load', () => {
+        // A page can "finish loading" and still be an HTTP error — a proxy 502/504
+        // error page, or a server 4xx/5xx — which the did-fail-load path never sees
+        // (a document *did* load). Mark those failed instead of letting the launch
+        // path's inline `did-finish-load → live` stand (this handler is wired AFTER
+        // it, so it has the last word). N2: a cell that didn't reach its page must
+        // read as failed in the status row, not as a healthy 'live'.
+        const s = cell.mainFrameStatus;
+        if (typeof s === 'number' && s >= 400) {
+            cell.loadError = {code: s, description: `HTTP ${s}`};
+            cell.status = 'dead';
+            pushGridState();
+            safeSend(IPC.CELL_STATUS_UPDATE, {
+                cellId: `cell-${cell.slotIndex}`,
+                status: 'dead',
+            } as CellStatusUpdatePayload);
+            showCellErrorPage(wc, wc.getURL(), s, `HTTP ${s}`);
+        } else {
+            clear();
+        }
+    });
     wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
         // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
         if (errorCode === -3 || isMainFrame === false) return;
