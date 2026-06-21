@@ -41,7 +41,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onSetLocation: vi.fn(),
     isMaximized: false,
     stats: { cpuPercent: 0, ramMb: 0 },
-    statusCounts: { live: 0, loading: 0, dead: 0, proxyDead: 0 },
+    statusCounts: { live: 0, loading: 0, dead: 0, crashed: 0, proxyDead: 0 },
     openMenu: null,
     onMenuOpenChange: vi.fn(),
     switchMenu: vi.fn(),
@@ -93,6 +93,20 @@ describe('AppShell — always-visible bulk cluster (#23)', () => {
   it('reflects the muted state as Unmute', () => {
     render(<AppShell {...makeProps({ liveCount: 4, anyMuted: true })} />)
     expect(screen.getByRole('button', { name: /unmute all cells/i })).toBeTruthy()
+  })
+})
+
+// M4 — a crashed renderer is invisible in a 20–30-cell batch unless the toolbar
+// headlines it; surface a danger "N crashed" badge alongside live/loading/dead.
+describe('AppShell — crashed-cell headline badge (M4)', () => {
+  it('shows a "N crashed" badge when cells have crashed', () => {
+    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, dead: 0, crashed: 3, proxyDead: 0 } })} />)
+    expect(screen.getByText('3 crashed')).toBeTruthy()
+  })
+
+  it('shows no crashed badge when nothing crashed', () => {
+    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, dead: 0, crashed: 0, proxyDead: 0 } })} />)
+    expect(screen.queryByText(/crashed/i)).toBeNull()
   })
 })
 

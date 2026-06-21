@@ -46,7 +46,7 @@ import {
     defaultTableColumnPrefs,
 } from './config/tableColumns';
 import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy} from './lib/launchPlan';
-import {countProxyDead} from './lib/cellStatus';
+import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import {StarterDialog} from './surfaces/StarterDialog';
@@ -507,6 +507,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         loading: liveCells.filter((c) => c.status === 'loading').length,
         dead: liveCells.filter((c) => c.status === 'dead' || c.status === 'error')
             .length,
+        // M4 — a crashed renderer is its own headline (distinct from a failed
+        // load); a crashed cell keeps state='live' but status='crashed'.
+        crashed: countCrashed(liveCells),
         // #14 — proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
     };

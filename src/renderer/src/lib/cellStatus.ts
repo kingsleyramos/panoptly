@@ -28,6 +28,7 @@ import {
   DismissCircle12Filled,
   type FluentIcon,
 } from '@fluentui/react-icons'
+import type { CellStatus } from '../../../shared/types'
 
 /**
  * Fluent-token color per browser status, shared by the config table's Browser
@@ -71,4 +72,16 @@ export function countProxyDead(
   proxyVerified: ReadonlyMap<number, { dead: boolean }>,
 ): number {
   return liveCells.filter((c) => proxyVerified.get(c.slotIndex)?.dead === true).length
+}
+
+/**
+ * M4 — count of live cells whose renderer crashed. A crashed cell keeps
+ * `state === 'live'` (the WebContentsView stays mounted) but its `status` flips
+ * to 'crashed'; without a toolbar headline this is invisible in a 20–30-cell
+ * batch. Separate from the "N dead" (failed-load) and "N proxy-dead" counts.
+ */
+export function countCrashed(
+  liveCells: ReadonlyArray<{ status: CellStatus }>,
+): number {
+  return liveCells.filter((c) => c.status === 'crashed').length
 }

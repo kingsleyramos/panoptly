@@ -188,6 +188,11 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   }
 
   const isDead = proxyVerified?.dead === true
+  // M4 — a crashed renderer makes any prior proxy verification stale. Keep the
+  // last-known exit IP visible but neutralized ("last verified"), never a healthy
+  // green badge that reads as all-clear on a dead cell.
+  const crashed = browserStatus === 'crashed'
+  const ipStale = crashed && !!proxyVerified && !isDead
   const ipLabel = proxyVerified && !isDead
     ? [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')
     : proxyVerified ? getProxyErrorLabel(proxyVerified)
@@ -196,7 +201,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   const proxyTitle = proxyVerified
     ? isDead
       ? getProxyErrorMessage(proxyVerified)
-      : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
+      : ipStale
+        ? `Last verified ${proxyVerified.ip} · ${proxyVerified.geo} — this cell crashed; relaunch to re-check`
+        : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
     : 'Verifying proxy…'
 
   // Browser-status dot — identical key/colors/tooltip to the table's Browser
@@ -218,7 +225,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       style={{ height: CELL_CHROME_HEIGHT }}
       className={mergeClasses(
         styles.chrome,
-        isDead && styles.chromeDead,
+        // M4 — danger-weight the strip for a crashed renderer too, not only a
+        // dead proxy, so a crash is unmistakable in a dense grid.
+        (isDead || crashed) && styles.chromeDead,
         // #35 — no muted tint: Background3Hover vs Background3 is imperceptible.
         // The brand-coloured mute icon is the reliable "muted" signal.
       )}
@@ -265,6 +274,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <SplitButton
               appearance="subtle"
               size="small"
+              // M4 — a crashed renderer can't reload; greying the control points
+              // the user at the inline Relaunch (which mints a fresh wc) instead.
+              disabled={crashed}
               menuButton={{ ...triggerProps, 'aria-label': 'More reload options' }}
               primaryActionButton={{
                 onClick: () => reload('normal'),
@@ -351,16 +363,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <button
               className={mergeClasses(
                 styles.ipBtn,
-                isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
+                isDead ? styles.ipDead : (proxyVerified && !crashed) ? styles.ipOk : styles.ipPending,
               )}
               onClick={() => {
-                if (!proxyVerified || isDead) return
+                // M4 — don't copy a stale IP from a crashed cell as if verified.
+                if (!proxyVerified || isDead || crashed) return
                 navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
               }}
             >
               {isDead
                 ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
-                : proxyVerified
+                : (proxyVerified && !crashed)
                   ? <Wifi1Regular style={{ fontSize: '16px' }} />
                   : null}
               {/* #6 — show the short failure reason (Timed out / Auth failed / …)

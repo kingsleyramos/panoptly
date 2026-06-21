@@ -149,6 +149,23 @@ describe('CellChrome', () => {
       fireEvent.click(relaunch)
       expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '1.2.3.4:8080', 'https://example.com', false)
     })
+
+    // M4 — a crashed renderer can't reload, and its last verified IP is stale.
+    // Disable the Reload control (Relaunch is the recovery) and demote the green
+    // "verified" IP badge to a neutral "last verified" so it can't read as healthy.
+    it('disables the Reload control when crashed', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} browserStatus="crashed" hasProxy proxyRaw="1.2.3.4:8080" />)
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
+    })
+
+    it('demotes a stale verified IP badge to neutral "last verified" (no copy)', () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, writable: true })
+      render(<CellChrome slotIndex={2} navState={defaultNav} browserStatus="crashed" proxyVerified={verifiedProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      const ipBadge = screen.getByRole('button', { name: /last verified/i })
+      fireEvent.click(ipBadge)
+      expect(writeText).not.toHaveBeenCalled()
+    })
   })
 
   // #27 — re-verify a single cell's proxy without relaunching it. Available
