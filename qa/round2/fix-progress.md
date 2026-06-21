@@ -20,8 +20,8 @@ continuing.
 |---|---|---|---|---|
 | **C1** | Regression fixes | FIX | M1, M17 | ✅ done |
 | **C2** | Security hardening | HARDENING | B1, M7, M8, N19, N21, N22 | ✅ done |
-| **C3** | Failure-truth & proxy-recovery UX | FIX | M4, M5, M12, M6, N2, N23 | ⬜ not started ← **NEXT** |
-| **C4** | Workspace persistence model (D2) | FIX | M9, M10, N38 | ⬜ not started |
+| **C3** | Failure-truth & proxy-recovery UX | FIX | M4, M5, M12, M6, N2, N23 | ✅ done |
+| **C4** | Workspace persistence model (D2) | FIX | M9, M10, N38 | ⬜ not started ← **NEXT** |
 | **C5** | Throttle removal (D7) | FIX (removal) | M14, N18, N39 | ⬜ not started |
 | **C6** | Settings & menu structure | FIX | N5, N10, N12 (D5), N11, N13, N30, N31, N45 | ⬜ not started |
 | **C7** | Terminology & naming | FIX | M13, N28, N29, N32, N33, N34, N36, N37 | ⬜ not started |
@@ -78,11 +78,45 @@ Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → 
 - **Verified:** unit 332/332; functional E2E **89/89**, zero teardown dialogs / uncaught exceptions
   across the suite's app teardowns.
 
+### C3 — Failure-truth & proxy-recovery UX ✅
+- **Branch:** `qa-round2-fix-failure-truth` (tip `49fcccf`). **Chained off `85d7b2f`** (the handoff-doc
+  commit, which sits on `qa-round2-fix-security` @ `8f89b57`). This is the current chain-tip.
+- **What changed (commits):**
+  - `cef515e` M4 — toolbar **"N crashed"** badge (`countCrashed`, separate from live/loading/dead/
+    proxy-dead); crashed cell chrome is danger-weighted, its Reload is disabled (Relaunch recovers),
+    and the stale verified-IP badge is demoted to neutral "last verified".
+  - `fd11cdd` M12 — a live cell's pending proxy edit is now applyable in place: label "Edited —
+    **relaunch to apply**", an Enter hint on the proxy field, and an inline Relaunch on the edited row.
+  - `7acd20c` N23 (part 1) — `STARTUP_NOTICES` pull channel (settings-reset + credential-store
+    detection); settings-reset startup toast; pure `startupNoticeToasts` mapper.
+  - `92eb2e0` M5 — dead-proxy recovery in place: inline Relaunch + Edit-proxy on the failed cell
+    (Re-verify already existed) + new `ProxyEditDialog` (pre-filled, Save relaunches through the new
+    proxy). No table trip.
+  - `cc93684` M6 (D3) — StarterDialog primary card now carries proxy entry + an explicit "leave blank
+    to connect directly — your real IP" cue; proxies thread through `onSameUrl`→`handleLaunch`.
+  - `49fcccf` N23 (part 2, follow-up) — the credential-store notice was moved OFF the startup path
+    (an unconditional toast nagged every keychain-less launch AND, as a persistent overlay, blocked
+    the bottom parked-cells dock — broke the ux-screens E2E wherever it was positioned). It's now
+    surfaced in the **MissingCredsDialog** (where re-entered passwords would actually fail to persist).
+- **N2 — investigated, NO code change (recommend accepting / optional follow-up).** The symptom only
+  bites when a cell routes through a proxy that returns an *error page* (502/504) for a dead target —
+  which Chromium *loads successfully*, so there's no failure to flag (and the cell legitimately shows
+  a page). Direct dead URLs already surface as `dead` (real error codes via `wireLoadErrorCapture`).
+  A `loadURL.catch` fix proved unreliable (no rejection in the proxy-error-page case) and a robust
+  nav-lifecycle fix risks false "dead" flags on redirects — beyond a minimal FIX. Left documented as
+  a known limitation in `resilience.spec.ts` (records + flags it).
+- **Verified:** unit **354/354**; functional E2E **97/97** (95 passes + the 2 documented `test.fail`
+  sentinels N15/M18 failing-as-expected). Zero new tsc errors introduced (see open items).
+- **⚠️ Visual baselines NOT regenerated** — this session ran on **Linux**; the `visual` suite is
+  Windows-baselined (`-win32`) and can't be validated here. C3 changed UI (crashed badge, dead-cell
+  recovery buttons, edited-row Relaunch, StarterDialog proxy textarea, MissingCreds warning line), so
+  the baselines need `npm run test:visual:update` **on Windows** + committing the regenerated PNGs.
+
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-security` @ `8f89b57` (also on origin).
-- **Next cluster:** **C3 — Failure-truth & proxy-recovery UX (FIX)**. Branch it as
-  `qa-round2-fix-<slug>` **off `qa-round2-fix-security`** (the chain-tip).
+- **Chain-tip branch:** `qa-round2-fix-failure-truth` @ `49fcccf` (chained off `85d7b2f`).
+- **Next cluster:** **C4 — Workspace persistence model (D2, FIX)** → M9, M10, N38. Branch it as
+  `qa-round2-fix-<slug>` **off `qa-round2-fix-failure-truth`** (the chain-tip).
 
 ## Working agreements (a fresh chat MUST follow these exactly)
 
@@ -117,14 +151,24 @@ version). If you must fix a bad commit, prefer a **new follow-up commit**, not a
 
 ## In flight / open items
 
+- **Branch strategy (confirmed by user):** continue the `qa-round2-fix-<slug>` per-cluster chain
+  (the user picked this over committing onto the session's `claude/*` branch). C3 =
+  `qa-round2-fix-failure-truth`; C4 branches off it.
+- **N2 needs a product call:** accept the documented no-fix (recommended) OR commission a heavier
+  nav-lifecycle fix as a standalone follow-up (see the C3 detail above for why a quick fix is unsafe).
+- **Visual baselines stale for C3's UI changes** — regenerate on Windows (`npm run test:visual:update`)
+  and commit the PNGs. Cannot be done on this Linux box.
+- **Pre-existing tsc errors at the tip (NOT introduced by C3):** `tsc --noEmit` reports 1 in
+  `tsconfig.web.json` (`CellChrome.tsx` reload `onContextMenu (e)` implicit-any) and 4 in
+  `tsconfig.node.json` (`index.ts` `screenScaleFactor` ×2, `clearStorageData 'caches'` ×2). tsc is
+  **not** in the test pipeline (vitest transpiles, build uses esbuild), so these never gated the suite.
+  All confirmed present on the clean chain tip via stash+tsc. Optional one-pass cleanup if desired.
 - **Pending design proposals:** none written yet. **C12 (grid keyboard nav) and C13 (memory governor)
-  each need a short design proposal sent to the user for OK *before* building** — not reached yet
-  (they're in Phase 4).
-- **Unpushed branches:** none. Both C1 (`qa-round2-fix-regressions`) and C2 (`qa-round2-fix-security`)
-  are on origin and match local.
-- **Open question:** confirm C3 (failure-truth UX) is the intended next cluster vs. jumping to the
-  workspace/IA cluster (C4) — see the "next" note above.
-- **Working tree:** clean at `8f89b57`. Build is current; `out/` reflects the chain-tip.
+  each need a short design proposal sent to the user for OK *before* building** (Phase 4).
+- **Standing user agreement:** if a better solution than the planned direction turns up for any item,
+  flag it with reasoning for a quick approve/deny before diverging (applied to N2 this cluster).
+- **Unpushed branches:** none expected — `qa-round2-fix-failure-truth` pushed at C3 end.
+- **Working tree:** clean at `49fcccf`. Build is current; `out/` reflects the chain-tip.
 
 ## Pointers
 
