@@ -83,10 +83,7 @@ into a rejected `invoke`; the real risks below are **data loss** and **silent fa
 
 | Severity | Effort | Confidence | Finding | Detail |
 |---|---|---|---|---|
-| high | M | high | Renderer crash is undetected — no error state, no relaunch | After forcefully crashing a cell's renderer, the cell still reports status='live' (stale) — there is no render-process-gone / 'crashed' / 'unresponsive' listener anywhere in src/, so a crashed cell shows a blank native view with no error overlay and no relaunch affordance. The app itself does not freeze and other cells are unaffected (good), but the dead cell is indistinguishable from a healthy one in grid state. |
-| high | M | high | Malformed session restore destroys the working grid (data loss) | restoreSessionFile() (src/main/index.ts:1034) calls destroyAllActive() + clears parked/creds BEFORE it dereferences file.layout.columnWeights (1041). A malformed version:1 file (e.g. layout:null) therefore tears down 2 live cell(s) and THEN throws, leaving an empty grid (0 cells) — the working session is lost with no confirmation or undo. Validate the file (and clone layout/cells) before mutating live state. Related: loadSession()'s JSON.parse (1138) is also uncaught, though dialog-gated. |
 | medium | M | medium | A cell whose page fails to load still shows as healthy (live) | Navigating a live cell to an unreachable destination (DNS failure / refused / reset, all tested) leaves it status='live' with no loadError — the wireLoadErrorCapture/did-fail-load 'dead' path (src/main/index.ts:446) doesn't fire for these client-side navigation failures (refused surfaces as ERR_ABORTED -3, which is intentionally ignored). Proxy-verification failures DO surface (the red badge), but a user who navigates a live cell to a dead URL sees the stale prior page with no error — the cell is indistinguishable from a healthy one. Proxy-routed load failures at launch are unaffected (those carry proxy error codes). |
-| medium | S | high | Failed Save fails silently (no error surfaced) | saveSession() (src/main/index.ts:1097) awaits writeFile (1123) with no try/catch and no dialog.showErrorBox — when the write fails (disk full / read-only / bad path) the SESSION_SAVE invoke rejects but the user sees nothing, so they may believe the session was saved when it was not. The in-memory grid is NOT mutated by save (no data loss — that half is fine), but the silent failure is a data-trust risk. Wrap the write in try/catch and surface an error dialog. |
 
 ### Observations
 
@@ -94,7 +91,7 @@ into a rejected `invoke`; the real risks below are **data loss** and **silent fa
 |---|---|---|---|
 | Renderer crash | forcefullyCrashRenderer on cell 0 | injected=true, app responsive=true | PASS |
 | Renderer crash | (other cell) | survivor cell status='live' | PASS |
-| Renderer crash | (crashed cell) | crashed cell status='live' (no error/relaunch offered) | FAIL |
+| Renderer crash | (crashed cell) | crashed cell status='crashed' | PASS |
 | Proxy mid-session | (baseline) | proxy alive → verify dead=false | PASS |
 | Proxy mid-session | proxy process closed | verify dead=true errorType='network'; app responsive=true | PASS |
 | Proxy mid-session | relaunch with restored proxy | verify dead=false → recovered | PASS |
@@ -103,10 +100,10 @@ into a rejected `invoke`; the real risks below are **data loss** and **silent fa
 | Network outage | endpoint restored → verify all cells | 3/3 cells reachable → recovered | PASS |
 | Failed page load | navigate live cell to unreachable URL (DNS fail) | cell status='live' | FAIL |
 | Malformed restore | null / {} / string / number | app responsive & grid intact (2 cells) across 4 payloads = true | PASS |
-| Malformed restore | {version:1, layout:null} | app responsive=true; live cells 2 → 0 (GRID WIPED) | FAIL |
+| Malformed restore | {version:1, layout:null} | app responsive=true; live cells 2 → 2 | PASS |
 | Old-schema restore | version:0 and version:2 files | restore returned false/false; grid 1→1; responsive=true | PASS |
 | Save disk failure | writeFile ENOENT (unwritable path) | app responsive=true; grid 2→2 (intact=true) | PASS |
-| Save disk failure | (error surfaced to user?) | 0 error dialog(s) shown | FAIL |
+| Save disk failure | (error surfaced to user?) | 1 error dialog(s) shown | PASS |
 
 ### Notes
 
