@@ -58,7 +58,7 @@ Legend: 🟢 Automated · 🟡 Manual · ⚪ Skip
 | 2.1.3 Save same name overwrites | 🟡 | localStorage workspace-list semantics |
 | 2.1.4 Named list persists restart | 🟡 | localStorage + restart |
 | 2.2.1 Setting exists, off by default | 🟡 | Settings UI. ⚠️ **Stale plan:** README + code default is `restoreOnStartup: true`; plan says "off" (see Discrepancy 1) |
-| 2.2.2 ON → restored cells come back parked / dormant | 🟢❌ | `auto-restore.spec.ts` asserts the **documented parked** behavior, marked `test.fail()` — current code relaunches **live** (probable regression, see Discrepancy 2) |
+| 2.2.2 ON → restored cells come back parked / dormant | 🟢 | `auto-restore.spec.ts` asserts the **documented parked** behavior — **fixed in #13** (startup restore routes through `restoreSessionFile`, parked); the live-relaunch regression is resolved and the `test.fail()` marker retired (see Discrepancy 2) |
 | 2.2.3 OFF → starts empty | 🟢 | `auto-restore.spec.ts` |
 | 2.2.4 Toggle persists restart | 🟡 | Setting persistence across restart |
 
@@ -118,24 +118,27 @@ Legend: 🟢 Automated · 🟡 Manual · ⚪ Skip
 | Edit URL + Enter navigates the live cell | `cell-edit.spec.ts` |
 | Advanced-table URL column populates after batch launch | `url-column.spec.ts` |
 
-## Discrepancies surfaced — flagged, app not changed
+## Discrepancies surfaced — refreshed for Round 2
 
-1. **2.2.1 — stale plan (no action).** QA_PLAN says auto-restore is "off by
-   default", but both the README ("**On by default** so an accidental close is
-   recoverable", README §"Restore last session on startup") and the code
-   (`DEFAULT_APP_SETTINGS.restoreOnStartup = true`, `src/shared/constants.ts`)
-   say **on**. README and code agree → the QA plan text is stale.
+> Round 1 raised two discrepancies here; this section is kept current as a living
+> doc. **#2 is now resolved** by a Round 1 fix (#13); **#1 stands** — a stale line
+> in QA_PLAN, no app action. Round 2 regression sweep:
+> [round2/regression-report.md](round2/regression-report.md).
 
-2. **2.2.2 — probable regression (needs product decision).** The README is
-   explicit and reasoned: with the setting on, restored cells come back
-   **"parked / dormant — nothing auto-navigates or spends proxy bandwidth until
-   you relaunch them"** (README §"Restore last session on startup", lines
-   384–385), and QA-2.2.2 agrees ("returns **parked**; nothing auto-navigates").
-   The current M19 implementation relaunches the last grid **live** (renderer-
-   driven; commit "auto-restore relaunches the last grid LIVE"), which contradicts
-   both docs and defeats the stated no-auto-bandwidth rationale — so this reads as
-   a **regression**, not stale docs. `auto-restore.spec.ts` now asserts the
-   **documented parked** behavior and is marked `test.fail()`: the suite stays
-   green, the assertion stays correct, and it auto-flags (as an unexpected pass) if
-   the behavior is ever restored. App code untouched pending a product decision on
-   live-vs-parked.
+1. **2.2.1 — stale plan (still open, no app action).** QA_PLAN says auto-restore
+   is "off by default", but both the README ("**On by default** so an accidental
+   close is recoverable", README §"Restore last session on startup") and the code
+   (`DEFAULT_APP_SETTINGS.restoreOnStartup = true`, `src/shared/constants.ts:51`)
+   say **on**. README and code agree → the QA plan text is stale. Re-verified in
+   Round 2: unchanged. The fix is a one-line QA_PLAN edit, not an app change.
+
+2. **2.2.2 — RESOLVED (was a regression; fixed in #13).** The README is explicit:
+   with the setting on, restored cells come back **"parked / dormant — nothing
+   auto-navigates or spends proxy bandwidth until you relaunch them"** (README
+   §"Restore last session on startup"), and QA-2.2.2 agrees. Round 1 found M19
+   relaunching the last grid **live**, contradicting both docs. **#13 fixed it:**
+   startup auto-restore now routes through `restoreSessionFile`, so cells come back
+   **parked** (`readLastSession` → renderer remount, `src/main/index.ts:1221-1235`).
+   `auto-restore.spec.ts` is now a **normal passing assertion** of the parked state
+   — the `test.fail()` marker was retired during the #13 fix, so there was nothing
+   for Round 2 to convert. Confirmed green in the Round 2 sweep.
