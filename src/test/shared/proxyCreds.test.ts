@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { credKey, redactRaw, redactProxy, proxyHasSecret, proxyNeedsCred } from '../../shared/proxyCreds'
+import { credKey, redactRaw, redactProxy, redactProxyLine, proxyHasSecret, proxyNeedsCred } from '../../shared/proxyCreds'
 import type { ProxyConfig } from '../../shared/types'
 
 const authed: ProxyConfig = {
@@ -48,6 +48,25 @@ describe('redactProxy', () => {
   })
   it('passes through undefined', () => {
     expect(redactProxy(undefined)).toBeUndefined()
+  })
+})
+
+describe('redactProxyLine (M7 — pool .txt/.csv export must not write a password)', () => {
+  it('drops the password from every credentialed format, keeps the identity', () => {
+    expect(redactProxyLine('user:s3cret@1.2.3.4:8080')).toBe('user@1.2.3.4:8080')
+    expect(redactProxyLine('1.2.3.4:8080:user:s3cret')).toBe('user@1.2.3.4:8080')
+    expect(redactProxyLine('socks5://user:s3cret@1.2.3.4:1080')).toBe('socks5://user@1.2.3.4:1080')
+  })
+  it('leaves password-free and pass-through lines unchanged', () => {
+    expect(redactProxyLine('5.6.7.8:9000')).toBe('5.6.7.8:9000') // no creds
+    expect(redactProxyLine('user@1.2.3.4:8080')).toBe('user@1.2.3.4:8080') // already redacted
+    expect(redactProxyLine('# a comment')).toBe('# a comment') // unparseable → passthrough
+    expect(redactProxyLine('not a proxy')).toBe('not a proxy')
+  })
+  it('never emits the secret for any credentialed input', () => {
+    for (const line of ['user:s3cret@1.2.3.4:8080', '1.2.3.4:8080:user:s3cret', 'socks5://u:s3cret@h:1']) {
+      expect(redactProxyLine(line)).not.toContain('s3cret')
+    }
   })
 })
 
