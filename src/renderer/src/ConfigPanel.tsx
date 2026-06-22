@@ -212,6 +212,7 @@ export default function ConfigPanel({
     const [applyLoading, setApplyLoading] = useState(false);
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
+    const overlayColumns = useCellOverlay();
     // N6 — the filtered scope is computed later (it needs tableRows); mirror it into
     // refs so handleCloseAll (defined here) reads the current value on click.
     const scopedSlotsRef = useRef<number[]>([]);
@@ -718,6 +719,9 @@ export default function ConfigPanel({
                 <ConfigToolbar
                     toolbarRef={toolbarRef}
                     compact={compactBatchActions}
+                    tableColumns={tableColumns}
+                    onTableColumnsChange={onTableColumnsChange}
+                    overlayColumns={overlayColumns}
                     importProxyText={importProxyText}
                     onImportProxyText={setImportProxyText}
                     applyProxyImport={applyProxyImport}

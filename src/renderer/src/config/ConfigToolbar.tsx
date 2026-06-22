@@ -30,6 +30,8 @@ import {
 import type { ReloadMode } from '../../../shared/types'
 import { ProxyPoolBar } from './ProxyPoolBar'
 import { NumberedTextarea } from './NumberedTextarea'
+import { ColumnsPopover } from './ColumnsPopover'
+import type { TableColumnPrefs } from '../lib/uiState'
 
 interface FilterState {
   values: string[]
@@ -64,6 +66,10 @@ export interface ConfigToolbarProps {
   /** N6 — live cells the batch actions will hit (filtered subset, or all live). */
   scopedLiveCount: number
   totalSlots: number
+  /** Columns popover (show/hide + reorder) — one discoverable home. */
+  tableColumns: TableColumnPrefs
+  onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>
+  overlayColumns: (open: boolean) => void
   validCount: number
   invalidCount: number
   // batch actions
@@ -220,6 +226,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
     toolbarRef, compact, importProxyText, onImportProxyText, applyProxyImport, overlayProxy,
     importUrlText, onImportUrlText, applyUrlImport, overlayUrl,
     filterProxy, filterIp, filterGeo, filterProxyStatus, filterUrl, filterBrowserStatus, clearAllFilters, anyFilterActive,
+    tableColumns, onTableColumnsChange, overlayColumns,
     shownCount, scopedLiveCount, totalSlots, validCount, invalidCount,
     liveCellCount, anyMuted, onMuteAllToggle, onVerifyAll, onReloadAll, onRelaunchAll,
     onRelaunchDead, deadCount,
@@ -255,6 +262,9 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
       {anyFilterActive && (
         <Button className={styles.clearBtn} size="small" appearance="transparent" onClick={clearAllFilters}>clear</Button>
       )}
+
+      <div className={styles.vdiv} />
+      <ColumnsPopover prefs={tableColumns} onChange={onTableColumnsChange} onOpenChange={overlayColumns} />
 
       <div className={styles.grow} />
 
