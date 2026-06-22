@@ -139,7 +139,7 @@ export function StarterDialog({
           </DialogTitle>
           <DialogContent>
             <Text className={styles.sub}>
-              Open many isolated browsers in one window — proxies optional.
+              Open many isolated browsers in one window. Proxies optional.
             </Text>
 
             <div className={styles.cards}>
@@ -177,14 +177,14 @@ export function StarterDialog({
                 {/* M6 / D3 — proxy choice on the primary card; blank = direct */}
                 <Textarea
                   value={proxies}
-                  placeholder="user:pass@host:port — one proxy per tab"
+                  placeholder="user:pass@host:port (one per tab)"
                   aria-label="Proxies (one per tab, optional)"
                   resize="vertical"
                   textarea={{ style: { fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200 } }}
                   onChange={(_e, d) => setProxies(d.value)}
                 />
                 <Text className={styles.desc}>
-                  One proxy per tab. Leave blank to connect directly — your real IP.
+                  One proxy per tab. Leave blank to connect directly (your real IP).
                 </Text>
                 <div className={styles.cardActions}>
                   <Button appearance="primary" disabled={!url.trim()} onClick={submitSameUrl}>
@@ -202,7 +202,7 @@ export function StarterDialog({
                   <Text weight="semibold">A list of URLs</Text>
                   <ChevronRight20Regular className={styles.chevronEnd} />
                 </span>
-                <Text className={styles.desc}>Paste many sites — one per tab.</Text>
+                <Text className={styles.desc}>Paste many sites, one per tab.</Text>
               </button>
 
               {/* Advanced: URLs × proxies */}

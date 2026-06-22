@@ -52,7 +52,7 @@ export function ProxyEditDialog({ open, slotIndex, currentProxy, onApply, onClos
     <Dialog open={open} onOpenChange={(_e, d) => { if (!d.open) onClose() }}>
       <DialogSurface className={styles.surface}>
         <DialogBody>
-          <DialogTitle>Edit proxy — cell {slotIndex + 1}</DialogTitle>
+          <DialogTitle>Edit proxy (cell {slotIndex + 1})</DialogTitle>
           <DialogContent>
             <Field
               label="Proxy"

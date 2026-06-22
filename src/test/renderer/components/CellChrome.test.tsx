@@ -230,7 +230,7 @@ describe('CellChrome', () => {
       render(<CellChrome slotIndex={0} navState={defaultNav} />)
       fireEvent.click(screen.getByRole('button', { name: /more reload options/i }))
       expect(screen.getByText('Hard reload (ignore cache)')).toBeTruthy()
-      expect(screen.getByText('Relaunch — fresh session')).toBeTruthy()
+      expect(screen.getByText('Relaunch (fresh session)')).toBeTruthy()
     })
   })
 

@@ -333,7 +333,7 @@ function ReloadAction({
                             )
                         }
                     >
-                        Relaunch — fresh session
+                        Relaunch (fresh session)
                     </MenuItem>
                     <MenuItem
                         onClick={() =>
@@ -345,7 +345,7 @@ function ReloadAction({
                             )
                         }
                     >
-                        Relaunch — reuse session
+                        Relaunch (reuse session)
                     </MenuItem>
                 </MenuList>
             </MenuPopover>
@@ -446,7 +446,7 @@ export function proxyStatusLabelFor(p: {
     deadLabel: string;
 }): string {
     if (!p.hasProxy) return 'No proxy';
-    if (p.edited) return p.proxyValid ? 'Edited — relaunch to apply' : 'Invalid format';
+    if (p.edited) return p.proxyValid ? 'Edited, relaunch to apply' : 'Invalid format';
     if (p.verified) return p.dead ? p.deadLabel : 'Verified';
     return p.live ? 'Checking…' : '—';
 }
@@ -925,7 +925,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     placeholder='Nickname…'
                                                     aria-label={`Cell ${i + 1} proxy label`}
                                                     className={styles.cellInput}
-                                                    title='Optional label for this proxy — shown in the cell grid'
+                                                    title='Optional label for this proxy (shown in the cell grid)'
                                                     onChange={(_e, d) =>
                                                         setLabelValues(
                                                             (prev) => {
@@ -948,7 +948,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             <Tooltip
                                                 content={
                                                     parsedProxy && !proxyValid
-                                                        ? 'Invalid proxy format — expected user:pass@host:port or host:port:user:pass'
+                                                        ? 'Invalid proxy format: expected user:pass@host:port or host:port:user:pass'
                                                         : ''
                                                 }
                                                 relationship='description'
@@ -1031,8 +1031,8 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                 !ipCopyable
                                                     ? ''
                                                     : isRealIp
-                                                      ? 'Your real IP — no proxy on this cell. Click to copy.'
-                                                      : 'Proxy exit IP — click to copy'
+                                                      ? 'Your real IP: no proxy on this cell. Click to copy.'
+                                                      : 'Proxy exit IP (click to copy)'
                                             }
                                             relationship='label'
                                             visible={ipCopyable ? undefined : false}

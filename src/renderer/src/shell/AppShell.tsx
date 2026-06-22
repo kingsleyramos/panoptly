@@ -354,7 +354,7 @@ function ViewportPicker({
     >
       <MenuTrigger disableButtonEnhancement>
         <Tooltip
-          content="Viewport (all cells + new launches) — render at a target width, scaled to fit (Auto = cell width)"
+          content="Viewport (all cells + new launches): render at a target width, scaled to fit (Auto = cell width)"
           relationship="label"
         >
           <Button size="small" appearance={active ? 'primary' : 'subtle'} style={{ minWidth: '52px' }}>
@@ -364,7 +364,7 @@ function ViewportPicker({
       </MenuTrigger>
       <MenuPopover>
         <MenuList>
-          <MenuItemRadio name="vp" value="0">Auto — fit cell</MenuItemRadio>
+          <MenuItemRadio name="vp" value="0">Auto (fit cell)</MenuItemRadio>
           {VIEWPORT_PRESETS.map((w) => (
             <MenuItemRadio key={w} name="vp" value={String(w)}>{w}px desktop</MenuItemRadio>
           ))}
@@ -413,7 +413,7 @@ function LocationPicker({
     >
       <MenuTrigger disableButtonEnhancement>
         <Tooltip
-          content="Location (all cells + new launches) — spoof browser geolocation + locale (IP geo still follows the proxy)"
+          content="Location (all cells + new launches): spoof browser geolocation + locale (IP geo still follows the proxy)"
           relationship="label"
         >
           <Button
@@ -690,7 +690,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             {/* M4 — a crashed renderer can't recover with Reload; headline it as a
                 strong (filled) danger badge so it isn't lost in a large batch. */}
             {statusCounts.crashed > 0 && (
-              <Tooltip content={`${statusCounts.crashed} cell(s) whose renderer crashed — relaunch to recover`} relationship="label">
+              <Tooltip content={`${statusCounts.crashed} cell(s) whose renderer crashed (relaunch to recover)`} relationship="label">
                 <Badge appearance="filled" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.crashed} crashed</Badge>
               </Tooltip>
             )}
@@ -735,10 +735,10 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Tooltip
             content={
               mirrorEnabled
-                ? `Mirror mode on — leader: cell ${mirrorLeaderSlot !== null ? mirrorLeaderSlot + 1 : '—'}. Click to exit.`
+                ? `Mirror mode on, leader: cell ${mirrorLeaderSlot !== null ? mirrorLeaderSlot + 1 : '—'}. Click to exit.`
                 : liveCount < 2
-                  ? 'Mirror mode — needs at least 2 live cells (also in the View menu)'
-                  : 'Mirror mode — one cursor drives every cell (also in the View menu)'
+                  ? 'Mirror mode: needs at least 2 live cells (also in the View menu)'
+                  : 'Mirror mode: one cursor drives every cell (also in the View menu)'
             }
             relationship="label"
           >
@@ -754,20 +754,20 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Tooltip>
           {/* P7 — always render the broadcast Back/Forward (disabled off Mirror)
               so toggling Mirror doesn't reflow the device cluster to the right. */}
-          <Tooltip content={mirrorEnabled ? 'Back — all cells' : 'Back — all cells (Mirror mode only)'} relationship="label">
+          <Tooltip content={mirrorEnabled ? 'Back (all cells)' : 'Back, all cells (Mirror mode only)'} relationship="label">
             <Button size="small" appearance="subtle" disabled={!mirrorEnabled} icon={<ArrowLeft20Regular />} onClick={() => onMirrorNav('back')} aria-label="Mirror back to all cells" />
           </Tooltip>
-          <Tooltip content={mirrorEnabled ? 'Forward — all cells' : 'Forward — all cells (Mirror mode only)'} relationship="label">
+          <Tooltip content={mirrorEnabled ? 'Forward (all cells)' : 'Forward, all cells (Mirror mode only)'} relationship="label">
             <Button size="small" appearance="subtle" disabled={!mirrorEnabled} icon={<ArrowRight20Regular />} onClick={() => onMirrorNav('forward')} aria-label="Mirror forward to all cells" />
           </Tooltip>
           <div className={styles.divider} />
           {/* N34 — these apply to every live cell AND seed new launches; the
               tooltips say so. A cell with a per-cell override (⋯ menu) keeps it. */}
-          <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile on all cells — click to clear' : 'Force mobile rendering on all cells (and new launches)'} relationship="label">
+          <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile on all cells (click to clear)' : 'Force mobile rendering on all cells (and new launches)'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
               onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering on all cells" />
           </Tooltip>
-          <Tooltip content={emulationMode === 'desktop' ? 'Forcing desktop on all cells — click to clear' : 'Force desktop rendering on all cells (and new launches)'} relationship="label">
+          <Tooltip content={emulationMode === 'desktop' ? 'Forcing desktop on all cells (click to clear)' : 'Force desktop rendering on all cells (and new launches)'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'desktop'} icon={<Desktop20Regular />}
               onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering on all cells" />
           </Tooltip>
@@ -808,7 +808,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         <Input
           className={styles.urlInput}
           size="small"
-          placeholder="URL — e.g. example.com"
+          placeholder="URL (e.g. example.com)"
           aria-label="Launch URL (broadcast to every cell)"
           value={launchUrl}
           onChange={(_e, d) => onLaunchUrlChange(d.value)}
@@ -821,7 +821,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             explicit, and the toolbar shows just the R×C button. */}
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
-            <Tooltip content="Grid layout — cell count, rows × cols, and presets" relationship="label">
+            <Tooltip content="Grid layout: cell count, rows × cols, and presets" relationship="label">
               <Button size="small" appearance="subtle" icon={<Grid20Regular />}>{rows}×{cols}</Button>
             </Tooltip>
           </PopoverTrigger>
@@ -857,7 +857,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                       icon={<Checkmark16Regular style={{ opacity: isActive ? 1 : 0 }} />}
                       onClick={() => setGridSize(p.rows, p.cols)}
                     >
-                      {p.label} — {p.description}
+                      {p.label}: {p.description}
                       <Text className={styles.label}>{right}</Text>
                     </Button>
                   )
@@ -873,7 +873,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             opening Advanced. */}
         <Popover withArrow trapFocus onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
           <PopoverTrigger disableButtonEnhancement>
-            <Tooltip content="Quick proxies — paste, save/load a pool, or test (optional)" relationship="label">
+            <Tooltip content="Quick proxies: paste, save/load a pool, or test (optional)" relationship="label">
               <Button size="small" appearance="subtle" icon={<PlugConnected20Regular />}>
                 {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
               </Button>
@@ -891,7 +891,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
               />
               <Text size={200} className={styles.popHint}>
-                Optional. One per line — line 1 → cell 1. A single proxy applies to every cell.
+                Optional. One per line, line 1 → cell 1. A single proxy applies to every cell.
               </Text>
               <ProxyPoolBar text={proxyText} onText={onProxyTextChange} />
             </div>

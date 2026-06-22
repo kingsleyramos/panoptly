@@ -277,7 +277,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       data-slot={index}
       data-live={isLive ? 'true' : 'false'}
       role="group"
-      aria-label={`Cell ${index + 1}${isLive ? ` — ${browserStatus ?? 'live'}` : ' — empty'}`}
+      aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
@@ -362,7 +362,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
           </button>
           {showHint && (
             <Text size={200} className={styles.hint}>
-              Type a URL above and click Launch — or click the + in any cell
+              Type a URL above and click Launch, or click the + in any cell
             </Text>
           )}
         </div>

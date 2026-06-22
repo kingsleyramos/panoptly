@@ -80,7 +80,7 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
           <DialogTitle>Export Results</DialogTitle>
           <DialogContent>
             <Text size={200} className={styles.summary}>
-              Exports a table of each cell&apos;s exit IP, location and status — the
+              Exports a table of each cell&apos;s exit IP, location and status: the
               {' '}{selectedColumns.length} ticked column{selectedColumns.length === 1 ? '' : 's'}
               {' '}as a {format.toUpperCase()} file.
             </Text>
@@ -101,7 +101,7 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
               <Checkbox
                 checked={liveOnly}
                 onChange={(_e, d) => setLiveOnly(!!d.checked)}
-                label={<InfoLabel info="Skip empty slots — only export cells that have launched.">Only live cells</InfoLabel>}
+                label={<InfoLabel info="Skip empty slots: only export cells that have launched.">Only live cells</InfoLabel>}
               />
             </div>
 

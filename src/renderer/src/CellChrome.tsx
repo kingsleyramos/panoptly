@@ -216,8 +216,8 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
     ? isDead
       ? getProxyErrorMessage(proxyVerified)
       : ipStale
-        ? `Last verified ${proxyVerified.ip} · ${proxyVerified.geo} — this cell crashed; relaunch to re-check`
-        : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
+        ? `Last verified ${proxyVerified.ip} · ${proxyVerified.geo}: this cell crashed; relaunch to re-check`
+        : `${proxyVerified.ip} · ${proxyVerified.geo} (click to copy)`
     : 'Verifying proxy…'
 
   // Browser-status dot — identical key/colors/tooltip to the table's Browser
@@ -231,7 +231,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
     : STATUS_TOKEN[browserKey] ?? STATUS_TOKEN.idle
   const BrowserStatusIcon = STATUS_ICON[browserKey] ?? STATUS_ICON.idle
   const browserDesc = isDead
-    ? 'Proxy down — browser status not meaningful'
+    ? 'Proxy down: browser status not meaningful'
     : browserStatusTip(browserKey, loadError)
 
   return (
@@ -311,10 +311,10 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <MenuItem onClick={() => reload('clear-all')}>Hard reload + clear all site data</MenuItem>
             <MenuDivider />
             <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
-              Relaunch — fresh session
+              Relaunch (fresh session)
             </MenuItem>
             <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', true)}>
-              Relaunch — reuse session
+              Relaunch (reuse session)
             </MenuItem>
           </MenuList>
         </MenuPopover>
@@ -340,7 +340,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
 
       {/* #5 — a crashed renderer can't reload; offer an inline Relaunch (fresh wc) */}
       {browserStatus === 'crashed' && (
-        <Tooltip content="This cell crashed — relaunch it" relationship="label">
+        <Tooltip content="This cell crashed; relaunch it" relationship="label">
           <Button
             appearance="subtle"
             size="small"
@@ -375,7 +375,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           REAL detected IP in amber (it's exposed), not just "—". */}
       {!hasProxy ? (
         proxyVerified?.direct && proxyVerified.ip && !crashed ? (
-          <Tooltip content={`Your real IP — no proxy on this cell. Click to copy.`} relationship="label">
+          <Tooltip content={`Your real IP: no proxy on this cell. Click to copy.`} relationship="label">
             <button
               className={mergeClasses(styles.ipBtn, styles.ipReal)}
               onClick={() => navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})}
@@ -419,7 +419,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               whenever a proxy is set (it's the chrome "✓" the docs promise),
               not only after a failure. N44 — a sync glyph marks this as the
               re-verify ACTION, distinct from the shield STATUS in the badge. */}
-          <Tooltip content={isDead ? 'Retry — re-verify this proxy' : 'Re-verify this proxy'} relationship="label">
+          <Tooltip content={isDead ? 'Retry: re-verify this proxy' : 'Re-verify this proxy'} relationship="label">
             <Button
               appearance="subtle"
               size="small"

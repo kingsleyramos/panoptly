@@ -1117,7 +1117,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight}}
                     role="group"
-                    aria-label="Cell grid — use arrow keys to move between cells"
+                    aria-label="Cell grid, use arrow keys to move between cells"
                 >
                     {(soloedSlot !== null &&
                     cellMap.get(soloedSlot)?.state === 'live'

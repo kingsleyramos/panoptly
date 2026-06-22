@@ -65,8 +65,8 @@ describe('proxyStatusLabelFor (#15 — edited proxy clears stale "Verified")', (
     expect(proxyStatusLabelFor({ ...base, verified: true })).toBe('Verified')
   })
 
-  it('replaces stale "Verified" with "Edited — relaunch to apply" once the field is edited', () => {
-    expect(proxyStatusLabelFor({ ...base, verified: true, edited: true })).toBe('Edited — relaunch to apply')
+  it('replaces stale "Verified" with "Edited, relaunch to apply" once the field is edited', () => {
+    expect(proxyStatusLabelFor({ ...base, verified: true, edited: true })).toBe('Edited, relaunch to apply')
   })
 
   it('shows "Invalid format" when the edited value no longer parses', () => {
@@ -104,7 +104,7 @@ describe('M12 — edited live row applies in place', () => {
   it('labels the pending edit with the remedy and offers an inline Relaunch that applies it', () => {
     const commitProxy = vi.fn()
     renderTable({ rows: [editedLive], commitProxy })
-    expect(screen.getByText('Edited — relaunch to apply')).toBeTruthy()
+    expect(screen.getByText('Edited, relaunch to apply')).toBeTruthy()
     const relaunch = screen.getByRole('button', { name: /apply the edited proxy/i })
     fireEvent.click(relaunch)
     expect(commitProxy).toHaveBeenCalledWith(0, '1.2.3.4:8080')

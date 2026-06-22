@@ -27,9 +27,9 @@ export interface ExportPresetMeta {
  * Passwords are never written to any file regardless of preset.
  */
 export const EXPORT_PRESETS: ExportPresetMeta[] = [
-  { id: 'share', label: 'Share-safe (layout + URLs)', description: 'Layout + URLs only — no proxy endpoints or passwords leave your machine' },
-  { id: 'full', label: 'Whole setup', description: 'Layout, URLs, and proxy endpoints — passwords are never included' },
-  { id: 'proxies', label: 'Proxies only', description: 'Just the proxy endpoints (host:port) — a reusable set; no passwords' },
+  { id: 'share', label: 'Share-safe (layout + URLs)', description: 'Layout and URLs only; no proxy endpoints or passwords leave your machine' },
+  { id: 'full', label: 'Whole setup', description: 'Layout, URLs, and proxy endpoints; passwords are never included' },
+  { id: 'proxies', label: 'Proxies only', description: 'Just the proxy endpoints (host:port): a reusable set, no passwords' },
 ]
 
 /** Apply a preset to the full snapshot, returning a new SessionFile to write. */
