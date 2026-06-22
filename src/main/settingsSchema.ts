@@ -35,6 +35,9 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (typeof o.clearCookiesOnLaunch === 'boolean') out.clearCookiesOnLaunch = o.clearCookiesOnLaunch
   if (typeof o.blockImages === 'boolean') out.blockImages = o.blockImages
   if (typeof o.restoreOnStartup === 'boolean') out.restoreOnStartup = o.restoreOnStartup
+  if (typeof o.crashAutoRecover === 'boolean') out.crashAutoRecover = o.crashAutoRecover
+  if (Number.isFinite(o.crashMaxRetries)) out.crashMaxRetries = clampInt(o.crashMaxRetries as number, 0, 10)
+  if (Number.isFinite(o.crashRetryDelayMs)) out.crashRetryDelayMs = clampInt(o.crashRetryDelayMs as number, 0, 60000)
   if (typeof o.onboardingSeen === 'boolean') out.onboardingSeen = o.onboardingSeen
   return out
 }

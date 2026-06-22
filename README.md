@@ -268,6 +268,13 @@ empty ──launch──▶ live ──shrink grid──▶ parked
 - **Park (auto on shrink)** — session preserved; cell suspended and listed in the parked tray
 - **Restore** — brought back from the parked tray into an empty slot
 
+If a cell's browser process **crashes**, Panoptly auto-recovers it: it reloads the
+renderer automatically with a growing delay between tries (default up to 2 retries,
+starting at 3 s and doubling), so a one-off crash heals itself instead of leaving a
+dead tile. A hard crash loop stops retrying after the limit, leaving the cell crashed
+for a manual relaunch. Configure or disable this in **Settings → Performance →
+Auto-recover crashed cells**.
+
 ---
 
 ## Parked cells tray

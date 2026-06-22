@@ -49,5 +49,8 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   clearCookiesOnLaunch: false,
   blockImages: false,
   restoreOnStartup: true, // recover the last grid after an accidental close
+  crashAutoRecover: true, // D8 — auto-reload a crashed cell by default
+  crashMaxRetries: 2, // up to 2 auto-reloads before leaving it crashed
+  crashRetryDelayMs: 3000, // 3s, then 6s, then give up (backoff)
   onboardingSeen: false,
 };

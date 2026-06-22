@@ -24,6 +24,12 @@ export interface AppSettings {
   blockImages: boolean
   /** Reopen the last session's arrangement (parked) on next launch (M19). */
   restoreOnStartup: boolean
+  /** D8/N17 — auto-reload a crashed cell (ON by default), bounded by the retries. */
+  crashAutoRecover: boolean
+  /** Max auto-reload attempts before leaving a cell crashed (avoids a crash loop). */
+  crashMaxRetries: number
+  /** Base delay before the first auto-reload; doubles each subsequent attempt (backoff). */
+  crashRetryDelayMs: number
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
 }

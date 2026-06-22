@@ -552,7 +552,38 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
 // cell keeps reporting a stale 'live' and shows a blank native view with no way
 // back; mark it 'crashed' so the chrome surfaces the state + a Relaunch. Wired on
 // every cell-creation path (launch / relaunch / remount).
+// D8/N17 — auto-recover a crashed cell by reloading its renderer, bounded by
+// `crashMaxRetries` with exponential backoff (so a hard-crashing page can't loop
+// forever). Per-slot attempt count: reset when a fresh wc is wired (a manual
+// relaunch / new launch / remount) and on a successful load.
+const crashRetries = new Map<number, number>();
+
+function maybeAutoRecover(wc: WebContents, cell: ActiveCell): void {
+    const s = getSettings();
+    if (!s.crashAutoRecover) return;
+    const attempts = crashRetries.get(cell.slotIndex) ?? 0;
+    if (attempts >= s.crashMaxRetries) return;
+    crashRetries.set(cell.slotIndex, attempts + 1);
+    const delay = s.crashRetryDelayMs * Math.pow(2, attempts); // 3s → 6s → …
+    setTimeout(() => {
+        // Bail if the slot was relaunched onto a new wc, or closed/destroyed.
+        if (cell.view.webContents !== wc || wc.isDestroyed()) return;
+        if (cell.status !== 'crashed') return; // already recovered some other way
+        try {
+            cell.status = 'loading';
+            safeSend(IPC.CELL_STATUS_UPDATE, {
+                cellId: `cell-${cell.slotIndex}`,
+                status: 'loading',
+            } as CellStatusUpdatePayload);
+            wc.reload();
+        } catch {
+            /* renderer not reloadable in this state — leave it crashed */
+        }
+    }, delay);
+}
+
 function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
+    crashRetries.delete(cell.slotIndex); // fresh wc → fresh retry budget
     const markCrashed = (): void => {
         // Ignore a stale listener if the slot was already relaunched onto a new wc.
         if (cell.view.webContents !== wc) return;
@@ -562,6 +593,7 @@ function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
             cellId: `cell-${cell.slotIndex}`,
             status: 'crashed',
         } as CellStatusUpdatePayload);
+        maybeAutoRecover(wc, cell);
     };
     wc.on('render-process-gone', markCrashed);
     wc.on('unresponsive', markCrashed);
