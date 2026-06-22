@@ -37,9 +37,14 @@ continuing.
 | **C16** | Perf polish | FIX | N1, P1, P2, P3 | ⬜ not started |
 | **C17** | Theming & visual polish | FIX | P4, P5, P6 (D12), P7, P8, P9, P10, P11, P13, P14, P15, P17, P18 | ⬜ not started |
 | **C18** | Stale docs (D13) | FIX | DOC1, DOC2 | ⬜ not started |
+| **C19** | Dense grid & cell-chrome (cont. — deferred from C9) | FIX | M11 (D4), N35, N44, P16 | ⬜ not started |
+| **C20** | Batch scope & proxy entry (cont. — deferred from C8) | FIX | N6, N7 | ⬜ not started |
+| **C21** | Menu occlusion & grid a11y (cont. — deferred from C6/C10) | FIX | N5, N27 | ⬜ not started |
 
 Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → **C10–C11** a11y →
-**C12–C15** features → **C16–C18** polish.
+**C12–C15** features → **C16–C18** polish → **C19–C21** follow-ups (items intentionally deferred from
+the C6–C10 batch as moderate-to-large; each is its own chunk — responsive cell-chrome, DataGrid swap,
+filter-scoped batch, proxy-surface unify, menu occlusion, grid-divider separators).
 
 > ⚠️ **Note on "next":** the end-of-C2 chat message mislabeled C3 as "the workspace/IA cluster."
 > That was a slip. Per the agreed cluster list, **C3 = Failure-truth & proxy-recovery UX**; the
@@ -223,9 +228,9 @@ the cumulative renames). All pushed.
 - **Next cluster:** **C11 — Contrast & color (FIX)** → M15, M16, N3, N14, N41, N42. Branch off
   `qa-round2-fix-a11y-semantics`. ⚠️ Several are 🔬 (re-sample the glyph core, verify on-hover contrast)
   — and contrast work changes the **visual baselines**, so plan a Windows `test:visual:update`.
-- **Deferred from C6–C10 (worth a sweep later):** N5 (menu occlusion), N6 (filter-scoped batch), N7
-  (proxy-surface unify), M11/D4 (responsive dense cell chrome + Cell-label toggle), N35 (status-icon in
-  table/badges), N44 (verified-badge glyph), P16 (DataGrid), N27 (grid-divider separators).
+- **Deferred from C6–C10 → now tracked as clusters C19–C21:** **C19** dense grid/chrome (M11/D4, N35,
+  N44, P16), **C20** batch scope & proxy entry (N6, N7), **C21** menu occlusion & grid a11y (N5, N27).
+  Pick them up after the C12–C15 features / C16–C18 polish, or sooner if prioritised.
 
 ## Working agreements (a fresh chat MUST follow these exactly)
 
