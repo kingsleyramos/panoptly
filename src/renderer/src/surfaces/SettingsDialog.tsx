@@ -255,7 +255,7 @@ export function SettingsDialog({
             {tab === 'verification' && (
               <div className={styles.section}>
                 <Field
-                  label={<InfoLabel info="Endpoint fetched through each cell's proxy to detect its exit IP and location. It must return JSON containing an 'ip' field (e.g. ipapi.co/json). Shown as the IP/geo badge on each cell.">IP Echo URL</InfoLabel>}
+                  label={<InfoLabel info="Endpoint fetched through each cell's proxy to detect its exit IP and location. It must return JSON containing an 'ip' field (e.g. ipapi.co/json). Shown as the exit-IP badge on each cell.">Proxy verification URL</InfoLabel>}
                 >
                   <Input
                     value={draft.ipEchoUrl}

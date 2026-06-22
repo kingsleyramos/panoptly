@@ -19,7 +19,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 describe('StarterDialog', () => {
   it('shows the three on-ramps', () => {
     setup()
-    expect(screen.getByText('Same URL across tabs')).toBeTruthy()
+    expect(screen.getByText('Same URL across cells')).toBeTruthy()
     expect(screen.getByText('A list of URLs')).toBeTruthy()
     expect(screen.getByText('Advanced: URLs × proxies')).toBeTruthy()
   })
@@ -75,14 +75,14 @@ describe('StarterDialog', () => {
     expect(screen.getByRole('button', { name: 'Start blank' })).toBeTruthy()
   })
 
-  // a11y `label` — the tabs SpinButton must have an accessible name.
-  it('gives the tabs spin control an accessible name', () => {
+  // a11y `label` — the cells SpinButton must have an accessible name.
+  it('gives the cells spin control an accessible name', () => {
     setup()
-    expect(screen.getByRole('spinbutton', { name: /number of tabs/i })).toBeTruthy()
+    expect(screen.getByRole('spinbutton', { name: /number of cells/i })).toBeTruthy()
   })
 
   it('renders nothing when closed', () => {
     setup({ open: false })
-    expect(screen.queryByText('Same URL across tabs')).toBeNull()
+    expect(screen.queryByText('Same URL across cells')).toBeNull()
   })
 })

@@ -86,14 +86,14 @@ Open the **Proxies ▾** popover — in the **launch bar** (quick path) or the *
 | **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` (or `.csv`) — proxy **passwords are stripped**, so the file is safe to share and still re-imports cleanly |
 | **Test** | Probe each proxy **before launching** — spins a throwaway session per proxy and reports ✓ exit-IP · latency or ✗ reason (auth / timeout / unreachable) |
 
-When cells are already running, **Reload / Relaunch ▾ → Relaunch dead proxies**
-re-launches only the cells whose proxy is currently unreachable.
+When cells are already running, **Reload / Relaunch ▾ → Relaunch cells with failed proxies**
+re-launches only the cells whose proxy currently failed (auth / timeout / unreachable).
 
 Pools are de-duplicated on save and persist between sessions in a main-owned
 store (`%APPDATA%\Panoptly\proxy-pools.json`), so a vetted set (e.g. *US
 Residential*, *Client A Datacenter*) is one click away the next time you launch a
 grid. A saved pool stores the proxy **endpoint** only — any password is moved
-into the OS keychain and re-attached on launch, so the pool file never holds a
+into the OS credential store and re-attached on launch, so the pool file never holds a
 credential. (Pools from an older build are migrated into this store on first run.)
 
 ---
@@ -160,7 +160,7 @@ The left edge of each cell shows a **3 px status bar** and a **dot badge**:
 
 ## Proxy verification
 
-On launch, each cell automatically fetches the **IP Echo URL** (default: `https://ipapi.co/json/`) through its own proxy session to confirm the proxy works and reveal the real exit IP.
+On launch, each cell automatically fetches the **Proxy verification URL** (default: `https://ipapi.co/json/`) through its own proxy session to confirm the proxy works and reveal the real exit IP.
 
 If verification fails, the error is categorised:
 
@@ -171,7 +171,7 @@ If verification fails, the error is categorised:
 | **HTTP error** | Proxy connected but returned a non-OK status |
 | **Unreachable** | Connection refused or DNS failure — check host:port |
 
-Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the IP Echo URL in the **⚙ Settings** popover.
+Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the Proxy verification URL in the **⚙ Settings** popover.
 
 > **Fail-closed.** If a proxy line is set but can't be parsed, the cell **fails closed** — it never browses on your real IP. The session is routed so every request fails until you fix the proxy, rather than silently falling back to a direct connection. (Launching a cell with *no* proxy is a separate, deliberate choice and browses directly.)
 
@@ -259,14 +259,14 @@ copy-to-clipboard, since a full table can be large.
 ```
 empty ──launch──▶ live ──shrink grid──▶ parked
   ▲                 │                      │
-  └──close──────────┘◀──grow / remount─────┘
+  └──close──────────┘◀──grow / restore─────┘
 ```
 
 - **Close (✕)** — destroys the cell and session completely
 - **Relaunch → Fresh** — clean in-memory session (no cookies, no cache)
 - **Relaunch → Reuse** — recreates the browser on the existing `persist:` session
 - **Park (auto on shrink)** — session preserved; cell suspended and listed in the parked tray
-- **Remount** — restored from the parked tray into an empty slot
+- **Restore** — brought back from the parked tray into an empty slot
 
 ---
 
@@ -274,9 +274,9 @@ empty ──launch──▶ live ──shrink grid──▶ parked
 
 When the grid shrinks, excess cells are parked (session preserved). A tray at the bottom of the window lists them:
 
-- **↩ Remount** — restore into the original slot (or first available empty slot)
+- **↩ Restore** — bring back into the original slot (or first available empty slot)
 - **🗑 Destroy** — permanently close the session. Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
-- Growing the grid back auto-remounts parked cells at their original slots
+- Growing the grid back auto-restores parked cells at their original slots
 
 ---
 
@@ -391,11 +391,11 @@ field to leave it out. Export… then asks where to save a
 `*.panoptly-workspace.json` file.
 
 > **Proxy passwords are never written to any workspace file.** They are stored in
-> the OS keychain (Electron `safeStorage`) and re-attached by `host:port:user`
+> the OS credential store (Electron `safeStorage`) and re-attached by `host:port:user`
 > when the cell relaunches. A saved/shared file therefore carries the proxy
 > endpoint but not the secret; opening it on the same machine re-hydrates the
 > password automatically, on another machine you'll be prompted to re-enter it.
-> (Older files that still embed a password are migrated into the keychain on first
+> (Older files that still embed a password are migrated into the credential store on first
 > load.)
 
 If parked cells exist, a confirmation dialog appears before saving (non-lossy).
@@ -464,7 +464,7 @@ Architecture constraints (enforced throughout):
 - Main process owns every `WebContentsView` and `Session` — renderer sends intents over IPC only
 - One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
 - Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
-- Proxy passwords stay in the **main** process: encrypted at rest in the OS keychain (`safeStorage`), never written to session/workspace files and never sent across IPC to the renderer (the renderer sees `host:port` + label only)
+- Proxy passwords stay in the **main** process: encrypted at rest in the OS credential store (`safeStorage`), never written to session/workspace files and never sent across IPC to the renderer (the renderer sees `host:port` + label only)
 - All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
 - A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
 

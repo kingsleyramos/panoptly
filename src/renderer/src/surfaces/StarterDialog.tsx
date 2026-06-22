@@ -135,7 +135,7 @@ export function StarterDialog({
               <div className={styles.card}>
                 <span className={styles.head}>
                   <Rocket20Regular />
-                  <Text weight="semibold">Same URL across tabs</Text>
+                  <Text weight="semibold">Same URL across cells</Text>
                 </span>
                 <div className={styles.row}>
                   <Input
@@ -148,10 +148,10 @@ export function StarterDialog({
                     }}
                     input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
                   />
-                  <Text className={styles.label}>Tabs</Text>
+                  <Text className={styles.label}>Cells</Text>
                   <SpinButton
                     className={styles.spin}
-                    aria-label="Number of tabs"
+                    aria-label="Number of cells"
                     min={1}
                     max={600}
                     value={tabs}

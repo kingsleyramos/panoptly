@@ -334,7 +334,7 @@ function ViewportPicker({
     >
       <MenuTrigger disableButtonEnhancement>
         <Tooltip
-          content="Viewport — render cells at a target width, scaled to fit (Auto = cell width)"
+          content="Viewport (all cells + new launches) — render at a target width, scaled to fit (Auto = cell width)"
           relationship="label"
         >
           <Button size="small" appearance={active ? 'primary' : 'subtle'} style={{ minWidth: '52px' }}>
@@ -393,7 +393,7 @@ function LocationPicker({
     >
       <MenuTrigger disableButtonEnhancement>
         <Tooltip
-          content="Location — spoof browser geolocation + locale (IP geo still follows the proxy)"
+          content="Location (all cells + new launches) — spoof browser geolocation + locale (IP geo still follows the proxy)"
           relationship="label"
         >
           <Button
@@ -633,8 +633,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
             )}
             {/* #14 — proxy-health is its own headline signal, separate from browser-load. */}
             {statusCounts.proxyDead > 0 && (
-              <Tooltip content={`${statusCounts.proxyDead} cell(s) running through a dead/unreachable proxy`} relationship="label">
-                <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy-dead</Badge>
+              <Tooltip content={`${statusCounts.proxyDead} cell(s) whose proxy failed (auth / timeout / unreachable)`} relationship="label">
+                <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy failures</Badge>
               </Tooltip>
             )}
           </div>
@@ -700,13 +700,15 @@ export function AppShell(props: AppShellProps): JSX.Element {
             </>
           )}
           <div className={styles.divider} />
-          <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile — click to clear' : 'Force mobile rendering'} relationship="label">
+          {/* N34 — these apply to every live cell AND seed new launches; the
+              tooltips say so. A cell with a per-cell override (⋯ menu) keeps it. */}
+          <Tooltip content={emulationMode === 'mobile' ? 'Forcing mobile on all cells — click to clear' : 'Force mobile rendering on all cells (and new launches)'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'mobile'} icon={<Phone20Regular />}
-              onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering" />
+              onClick={() => onSetEmulationMode(emulationMode === 'mobile' ? 'off' : 'mobile')} aria-label="Force mobile rendering on all cells" />
           </Tooltip>
-          <Tooltip content={emulationMode === 'desktop' ? 'Forcing desktop — click to clear' : 'Force desktop rendering'} relationship="label">
+          <Tooltip content={emulationMode === 'desktop' ? 'Forcing desktop on all cells — click to clear' : 'Force desktop rendering on all cells (and new launches)'} relationship="label">
             <ToggleButton size="small" appearance="subtle" checked={emulationMode === 'desktop'} icon={<Desktop20Regular />}
-              onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering" />
+              onClick={() => onSetEmulationMode(emulationMode === 'desktop' ? 'off' : 'desktop')} aria-label="Force desktop rendering on all cells" />
           </Tooltip>
           <ViewportPicker viewportWidth={viewportWidth} onChange={onSetViewportWidth} />
           <LocationPicker locationId={locationId} onChange={onSetLocation} />

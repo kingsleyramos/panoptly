@@ -91,7 +91,7 @@ describe('ParkedTray', () => {
   it('calls parked.remount with originalSlotIndex when slot is empty', () => {
     render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
     openManage()
-    fireEvent.click(screen.getByRole('button', { name: /Remount/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Restore/ }))
     expect(mockPanoptly.parked.remount).toHaveBeenCalledWith('persist:cell-3', 3)
   })
 
