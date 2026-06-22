@@ -34,6 +34,11 @@ const useStyles = makeStyles({
     touchAction: 'none',
     borderRadius: tokens.borderRadiusSmall,
     ':hover': { backgroundColor: tokens.colorBrandBackground },
+    // N27 — keyboard-focusable separator: show a focus ring (it's otherwise invisible).
+    ':focus-visible': {
+      outline: `2px solid ${tokens.colorStrokeFocus2}`,
+      backgroundColor: tokens.colorBrandBackground,
+    },
   },
   hHandle: {
     position: 'absolute',
@@ -43,6 +48,10 @@ const useStyles = makeStyles({
     touchAction: 'none',
     borderRadius: tokens.borderRadiusSmall,
     ':hover': { backgroundColor: tokens.colorBrandBackground },
+    ':focus-visible': {
+      outline: `2px solid ${tokens.colorStrokeFocus2}`,
+      backgroundColor: tokens.colorBrandBackground,
+    },
   },
 })
 
@@ -106,6 +115,18 @@ export function GridResizers(props: GridResizersProps): JSX.Element | null {
     drag.current = null
   }
 
+  // N27 — keyboard resize: shift weight between the two adjacent cells by a fixed
+  // step (same weight units the drag uses), mirroring the table-column #40 pattern.
+  const colTotal = colWeights.reduce((a, b) => a + b, 0)
+  const rowTotal = rowWeights.reduce((a, b) => a + b, 0)
+  const nudge = (axis: 'col' | 'row', index: number, deltaFrac: number): void => {
+    if (axis === 'col') onColWeights(shiftWeights(colWeights, index, deltaFrac))
+    else onRowWeights(shiftWeights(rowWeights, index, deltaFrac))
+  }
+  const KB_STEP = 0.02 // 2% of the axis per arrow press
+  const pct = (w: number[], i: number, total: number): number =>
+    total > 0 ? Math.round((w[i] / total) * 100) : 0
+
   return (
     <>
       {Array.from({ length: cols - 1 }, (_, k) => {
@@ -115,9 +136,21 @@ export function GridResizers(props: GridResizersProps): JSX.Element | null {
             key={`c${k}`}
             className={styles.vHandle}
             style={{ left: x - 4, top: gridTop, height: gridBottom - gridTop }}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={`Resize columns ${k + 1} / ${k + 2} (arrow keys)`}
+            aria-valuenow={pct(colWeights, k, colTotal)}
+            aria-valuemin={15}
+            aria-valuemax={85}
+            tabIndex={0}
+            title="Drag (or focus + ← →) to resize"
             onPointerDown={(e) => begin('col', k, e.clientX, colWeights, e)}
             onPointerMove={onMove}
             onPointerUp={end}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') { e.preventDefault(); nudge('col', k, -KB_STEP) }
+              else if (e.key === 'ArrowRight') { e.preventDefault(); nudge('col', k, KB_STEP) }
+            }}
           />
         )
       })}
@@ -128,9 +161,21 @@ export function GridResizers(props: GridResizersProps): JSX.Element | null {
             key={`r${r}`}
             className={styles.hHandle}
             style={{ top: y - 4, left: gridLeft, width: gridRight - gridLeft }}
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={`Resize rows ${r + 1} / ${r + 2} (arrow keys)`}
+            aria-valuenow={pct(rowWeights, r, rowTotal)}
+            aria-valuemin={15}
+            aria-valuemax={85}
+            tabIndex={0}
+            title="Drag (or focus + ↑ ↓) to resize"
             onPointerDown={(e) => begin('row', r, e.clientY, rowWeights, e)}
             onPointerMove={onMove}
             onPointerUp={end}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp') { e.preventDefault(); nudge('row', r, -KB_STEP) }
+              else if (e.key === 'ArrowDown') { e.preventDefault(); nudge('row', r, KB_STEP) }
+            }}
           />
         )
       })}

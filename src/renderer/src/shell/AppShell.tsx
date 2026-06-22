@@ -163,6 +163,9 @@ const useStyles = makeStyles({
   },
   logoAccent: { color: tokens.colorBrandForeground1 },
   menuBar: { display: 'flex', alignItems: 'center', height: '100%' },
+  // N5 — opaque, strongly-elevated dropdown surface so a menu can't render behind
+  // the launch-bar URL input that sits just below the menu bar.
+  menuSurface: { zIndex: 1000, backgroundColor: tokens.colorNeutralBackground1 },
   menuTrigger: {
     height: '100%',
     paddingLeft: tokens.spacingHorizontalM,
@@ -295,7 +298,14 @@ function MenuBarButton({
   children: React.ReactNode
 }): JSX.Element {
   return (
-    <Menu open={openMenu === id} onOpenChange={(_e, d) => onMenuOpenChange(id, d.open)}>
+    // N5 — drop the dropdown a few px below the menu bar (clears the launch-bar
+    // input's top border) and give the surface an opaque, strongly-elevated
+    // className so its first item can't render behind the URL input below.
+    <Menu
+      open={openMenu === id}
+      onOpenChange={(_e, d) => onMenuOpenChange(id, d.open)}
+      positioning={{ align: 'start', offset: { mainAxis: 4 } }}
+    >
       <MenuTrigger disableButtonEnhancement>
         <button
           className={mergeClasses(
@@ -308,7 +318,7 @@ function MenuBarButton({
           {label}
         </button>
       </MenuTrigger>
-      <MenuPopover>{children}</MenuPopover>
+      <MenuPopover className={styles.menuSurface}>{children}</MenuPopover>
     </Menu>
   )
 }
