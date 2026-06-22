@@ -59,6 +59,13 @@ const useStyles = makeStyles({
     transitionDuration: tokens.durationNormal,
     transitionTimingFunction: tokens.curveEasyEase,
     zIndex: 1,
+    // C12 — the roving-tabindex tile shows its focus ring ONLY on real keyboard
+    // focus (:focus-visible), never just because it's the default tab stop.
+    ':focus-visible': {
+      outline: `2px solid ${tokens.colorStrokeFocus2}`,
+      outlineOffset: '-2px',
+      zIndex: 4,
+    },
   },
   live: { backgroundColor: tokens.colorNeutralBackground1 },
   empty: {
@@ -86,13 +93,6 @@ const useStyles = makeStyles({
     // stays distinct from the solid brand leader ring.
     outline: `2px dashed ${tokens.colorNeutralStrokeAccessible}`,
     outlineOffset: '-2px',
-  },
-  // C12 — keyboard focus ring for grid arrow-nav (distinct from hover/mirror; wins
-  // via mergeClasses order). The focus token is the standard Fluent focus stroke.
-  kbFocused: {
-    outline: `2px solid ${tokens.colorStrokeFocus2}`,
-    outlineOffset: '-2px',
-    zIndex: 4,
   },
   // #43 — three overlays share the top edge; give each an explicit, non-
   // overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
@@ -254,8 +254,12 @@ export function CellTile(props: CellTileProps): JSX.Element {
 
   // C12 — roving tabindex: pull DOM focus to the tile when it becomes the grid's
   // current cell (so arrow-nav and "focus cell N" actually move the focus ring).
+  // Skip the initial mount so the grid never *steals* focus on app load — slot 0
+  // is only the default tab stop; focus moves there once the user navigates.
   const rootRef = React.useRef<HTMLDivElement>(null)
+  const mountedRef = React.useRef(false)
   React.useEffect(() => {
+    if (!mountedRef.current) { mountedRef.current = true; return }
     if (isFocused && rootRef.current && document.activeElement !== rootRef.current) {
       rootRef.current.focus()
     }
@@ -280,7 +284,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
         isLive ? styles.live : styles.empty,
         isHovered && styles.selected,
         mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
-        isFocused && styles.kbFocused,
       )}
     >
       {isLive ? (
