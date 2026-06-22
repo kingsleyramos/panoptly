@@ -7,6 +7,7 @@ import {
   Text,
   Label,
   Spinner,
+  Tooltip,
   Popover,
   PopoverTrigger,
   PopoverSurface,
