@@ -11,7 +11,9 @@ import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
-import {ProxyTable} from './config/ProxyTable';
+// C24 POC branch — render the DataGrid version (drop-in, same props). Swap back
+// to ./config/ProxyTable to compare against the keeper.
+import {ProxyTableGrid as ProxyTable} from './config/ProxyTableGrid';
 import {ConfigToolbar} from './config/ConfigToolbar';
 import type {TableColumnPrefs} from './lib/uiState';
 

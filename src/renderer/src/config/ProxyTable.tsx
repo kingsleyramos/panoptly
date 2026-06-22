@@ -77,7 +77,7 @@ export interface ConfigRow {
     loadError?: { code: number; description: string };
 }
 
-interface ProxyTableProps {
+export interface ProxyTableProps {
     rows: ConfigRow[];
     totalSlots: number;
     sortCol: SortCol;
