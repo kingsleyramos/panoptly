@@ -182,7 +182,9 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
   },
   hint: {
-    color: tokens.colorNeutralForeground4,
+    // P8 — Foreground4 is watermark-tier (it read as disabled/decorative); the
+    // empty-cell hint is real guidance, so lift it to Foreground3.
+    color: tokens.colorNeutralForeground3,
     textAlign: 'center',
     maxWidth: '80%',
     lineHeight: tokens.lineHeightBase200,

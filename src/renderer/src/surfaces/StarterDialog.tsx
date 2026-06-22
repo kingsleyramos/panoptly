@@ -15,7 +15,7 @@ import {
   tokens,
   type SpinButtonOnChangeData,
 } from '@fluentui/react-components'
-import { Rocket20Regular, AppsList20Regular, Grid20Regular, ChevronRight20Regular } from '@fluentui/react-icons'
+import { Rocket20Regular, AppsList20Regular, Grid20Regular, ChevronRight20Regular, Dismiss20Regular } from '@fluentui/react-icons'
 
 export interface StarterDialogProps {
   open: boolean
@@ -124,7 +124,19 @@ export function StarterDialog({
     >
       <DialogSurface className={styles.surface}>
         <DialogBody>
-          <DialogTitle>Welcome to Panoptly</DialogTitle>
+          {/* P8 — a visible dismiss (X) alongside the existing Esc/backdrop close. */}
+          <DialogTitle
+            action={
+              <Button
+                appearance="subtle"
+                aria-label="Close"
+                icon={<Dismiss20Regular />}
+                onClick={onDismiss}
+              />
+            }
+          >
+            Welcome to Panoptly
+          </DialogTitle>
           <DialogContent>
             <Text className={styles.sub}>
               Open many isolated browsers in one window — proxies optional.
@@ -183,11 +195,12 @@ export function StarterDialog({
 
               {/* A list of URLs (no proxy) */}
               <button className={mergeClasses(styles.card, styles.cardClickable)} onClick={onUrlList}>
+                {/* P9 — dropped the "no proxy needed" tag: it implied the other
+                    cards REQUIRE a proxy, contradicting "proxies optional" above. */}
                 <span className={styles.head}>
                   <AppsList20Regular />
                   <Text weight="semibold">A list of URLs</Text>
-                  <span className={styles.tag}>no proxy needed</span>
-                  <ChevronRight20Regular className={styles.chevron} />
+                  <ChevronRight20Regular className={styles.chevronEnd} />
                 </span>
                 <Text className={styles.desc}>Paste many sites — one per tab.</Text>
               </button>

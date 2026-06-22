@@ -7,6 +7,7 @@ import {
     dialog,
     Menu,
     screen,
+    shell,
 } from 'electron';
 import type {WebContents, Session} from 'electron';
 import {join} from 'path';
@@ -2252,8 +2253,10 @@ ipcMain.handle(IPC.CELLS_UNMUTE_ALL, (): void => {
 
 ipcMain.handle(
     IPC.EXPORT_RESULTS,
-    async (_e, args: ExportResultsArgs): Promise<boolean> => {
-        if (!mainWindow) return false;
+    // P4 — return the saved path (not just a boolean) so the renderer can show it
+    // + offer "Show in folder". null = the user cancelled the save dialog.
+    async (_e, args: ExportResultsArgs): Promise<string | null> => {
+        if (!mainWindow) return null;
         const {filePath} = await dialog.showSaveDialog(mainWindow, {
             title: 'Export Results',
             defaultPath: join(app.getPath('downloads'), args.filename),
@@ -2265,11 +2268,16 @@ ipcMain.handle(
                 {name: 'All Files', extensions: ['*']},
             ],
         });
-        if (!filePath) return false;
+        if (!filePath) return null;
         await writeFile(filePath, args.content, 'utf-8');
-        return true;
+        return filePath;
     },
 );
+
+// P4 — reveal an exported file in the OS file manager (from the success toast).
+ipcMain.handle(IPC.REVEAL_PATH, (_e, p: string): void => {
+    if (p) shell.showItemInFolder(p);
+});
 
 // Renderer calls this on mount so it gets current state even if it missed the
 // did-finish-load push (which fires before React effects register listeners).

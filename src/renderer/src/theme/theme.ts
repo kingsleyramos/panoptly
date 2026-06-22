@@ -47,6 +47,11 @@ export const panoptlyLightTheme: Theme = createLightTheme(panoptlyBrand)
 export const panoptlyDarkTheme: Theme = {
   ...createDarkTheme(panoptlyBrand),
   colorStatusDangerForeground1: '#E57E85',
+  // P13 — Fluent's dark success foreground (#54b054) is 5.34:1 on the resting row
+  // (#292929) but dips to 4.31:1 on the lighter hover row (#383838), failing AA for
+  // the "Verified" text. #5EBA5E clears 4.5:1 on the hover surface (~4.83:1) and
+  // stays comfortably above on resting rows + the cell-chrome verified badge.
+  colorStatusSuccessForeground1: '#5EBA5E',
 }
 
 export type ThemeMode = 'dark' | 'light'

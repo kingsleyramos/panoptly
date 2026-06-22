@@ -43,7 +43,8 @@ const api = {
   showCells: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_SHOW),
 
   // Export results to a file via native save dialog
-  exportResults: (args: ExportResultsArgs): Promise<boolean> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
+  exportResults: (args: ExportResultsArgs): Promise<string | null> => ipcRenderer.invoke(IPC.EXPORT_RESULTS, args),
+  revealPath: (path: string): Promise<void> => ipcRenderer.invoke(IPC.REVEAL_PATH, path),
 
   // N23 — boot-time notices (settings reset / no credential store), pulled once on mount
   getStartupNotices: (): Promise<StartupNotices> => ipcRenderer.invoke(IPC.STARTUP_NOTICES),
