@@ -27,7 +27,7 @@ async function setAdvanced(h: Harness, open: boolean): Promise<void> {
   const table = h.win.locator('[aria-label="Proxy slots"]')
   const isOpen = await table.isVisible().catch(() => false)
   if (isOpen !== open) {
-    await h.win.getByTestId('toolbar').locator('button:has-text("Advanced")').click().catch(() => {})
+    await h.win.getByTestId('toolbar').getByTestId('advanced-toggle').click().catch(() => {})
     if (open) await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
     else await table.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
   }
@@ -124,9 +124,9 @@ for (const theme of THEMES) {
       await win.locator('.fui-PopoverSurface').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
       await win.waitForTimeout(150)
 
-      // Settings dialog (General)
-      await win.getByTestId('toolbar').getByRole('button', { name: 'Edit', exact: true }).click()
-      await win.getByRole('menuitem', { name: /Settings/ }).click()
+      // Settings dialog (General) — opened via the toolbar gear (Settings moved
+      // out of the now-removed Edit menu into File; the gear is the direct path).
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Settings' }).click()
       await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
       await win.waitForTimeout(300)
       await parkMouse(h)

@@ -20,7 +20,7 @@ async function setAdvanced(h: Harness, open: boolean): Promise<void> {
   const table = h.win.locator('[aria-label="Proxy slots"]')
   const isOpen = await table.isVisible().catch(() => false)
   if (isOpen !== open) {
-    await h.win.getByTestId('toolbar').locator('button:has-text("Advanced")').click().catch(() => {})
+    await h.win.getByTestId('toolbar').getByTestId('advanced-toggle').click().catch(() => {})
     if (open) await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
     else await table.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
   }
@@ -80,8 +80,7 @@ async function auditSeededStates(h: Harness, theme: Theme): Promise<void> {
     await h.win.keyboard.press('Escape')
   })
   await step('settings-dialog', async () => {
-    await h.win.getByTestId('toolbar').getByRole('button', { name: 'Edit', exact: true }).click()
-    await h.win.getByRole('menuitem', { name: /Settings/ }).click()
+    await h.win.getByTestId('toolbar').getByRole('button', { name: 'Settings' }).click()
     await h.win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
     await h.win.waitForTimeout(200)
     await audit(h, 'settings-dialog', theme)

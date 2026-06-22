@@ -21,7 +21,7 @@ const setGrid = (h: Harness, r: number, c: number): Promise<void> =>
 async function openAdvanced(h: Harness): Promise<void> {
   const table = h.win.locator('[aria-label="Proxy slots"]')
   if (!(await table.isVisible().catch(() => false))) {
-    await h.win.getByTestId('toolbar').locator('button:has-text("Advanced")').click().catch(() => {})
+    await h.win.getByTestId('toolbar').getByTestId('advanced-toggle').click().catch(() => {})
     await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
   }
 }
@@ -94,10 +94,10 @@ test('NEW (#A1): table resize separators must expose aria-valuenow', async () =>
   }
 })
 
-// NEW (experience): the per-cell chrome status dot is role="img" + tabIndex={0},
-// i.e. a non-actionable tab stop on every live cell — the same tedium #30 cleared
-// in the table, still present per-cell. Assert the desired state (not a tab stop).
-test.fail('NEW (#E-tabstop): cell-chrome status dot must not be a tab stop', async () => {
+// N15 (FIXED) — the per-cell chrome status dot dropped its tabIndex={0}, so it's
+// no longer a non-actionable tab stop on every live cell (the same tedium #30
+// cleared in the table). Now a normal passing assertion (was a flag-on-fix test.fail).
+test('#E-tabstop (N15): cell-chrome status dot is not a tab stop', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
   try {
@@ -114,11 +114,10 @@ test.fail('NEW (#E-tabstop): cell-chrome status dot must not be a tab stop', asy
 })
 
 // ── 3) New surface: Help dialog (F1/menu) — NOT covered by the a11y.spec sweep ─
-// NEW serious `scrollable-region-focusable`: the Help dialog's long scrollable
-// content region (.fui-DialogContent) takes no tabindex, so a keyboard-only user
-// can't scroll it (WCAG 2.1.1). Assert the corrected (axe-clean) state → flags
-// on fix. The short SettingsDialog audited in a11y.spec.ts is unaffected.
-test.fail('NEW (#A4): Help dialog scrollable region must be keyboard-accessible', async () => {
+// M18 (FIXED) — the Help dialog's long scrollable content region got tabIndex=0 +
+// a name, so a keyboard-only user can scroll it (WCAG 2.1.1). Now a normal passing
+// assertion (was a flag-on-fix test.fail).
+test('#A4 (M18): Help dialog scrollable region is keyboard-accessible', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
   try {

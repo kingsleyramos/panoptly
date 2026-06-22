@@ -24,12 +24,12 @@ continuing.
 | **TC** | tsc cleanup + `typecheck` gate (interleaved — **must be done this wave**, per user) | FIX (tooling) | latent tsc errors, skipLibCheck, `npm run typecheck` | ✅ done |
 | **C4** | Workspace persistence model (D2) — **scope grew to a feature** w/ the user | FIX→FEATURE | M9, M10, N38 (+ Save/Save As, two export modals, IP/Geo split, per-column filters) | ✅ done |
 | **C5** | Throttle removal (D7) | FIX (removal) | M14, N18, N39 | ✅ done |
-| **C6** | Settings & menu structure | FIX | N5, N10, N12 (D5), N11, N13, N30, N31, N45 | ⬜ not started ← **NEXT** |
-| **C7** | Terminology & naming | FIX | M13, N28, N29, N32, N33, N34, N36, N37 | ⬜ not started |
-| **C8** | Launch bar, proxy entry & batch scope | FIX | M2 (D11), M3, N6, N7, N8, N43 | ⬜ not started |
-| **C9** | Dense grid & cell-chrome | FIX | M11 (D4), N35, N40, N44, P12, P16 | ⬜ not started |
-| **C10** | A11y semantics & keyboard | FIX | M18, M19, N4, N15, N16, N27 | ⬜ not started |
-| **C11** | Contrast & color | FIX | M15, M16, N3, N14, N41, N42 | ⬜ not started |
+| **C6** | Settings & menu structure | FIX | N10, N12(D5), N11, N13, N30, N31, N45 ✓; **N5 deferred** | ✅ done |
+| **C7** | Terminology & naming | FIX | M13, N28, N29, N32, N33, N34, N36, N37 | ✅ done |
+| **C8** | Launch bar, proxy entry & batch scope | FIX | M2(D11), M3, N8, N43 ✓; **N6, N7 deferred** | ✅ done |
+| **C9** | Dense grid & cell-chrome | FIX | N40, P12 ✓; **M11(D4), N35, N44, P16 deferred** | ✅ done |
+| **C10** | A11y semantics & keyboard | FIX | M18, M19, N4, N15, N16 ✓; **N27 deferred** | ✅ done |
+| **C11** | Contrast & color | FIX | M15, M16, N3, N14, N41, N42 | ⬜ not started ← **NEXT** |
 | **C12** | Grid keyboard nav (D10) | FEATURE (design-first) | N25, N26 | ⬜ not started |
 | **C13** | Memory governor (D6) | FEATURE (design-first, phased) | N20 | ⬜ not started |
 | **C14** | Crash auto-recovery (D8) | FEATURE | N17 (pairs with M4) | ⬜ not started |
@@ -185,14 +185,47 @@ Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → 
   **visual 3/3 green** (removing one toolbar button stayed within the 0.01 tolerance). tsc: only the 3
   pre-existing electron-decls errors (no new ones).
 
+### C6–C10 — batch (user asked for "the next 5 C's") ✅
+Five chained branches, each off the previous, **unit + typecheck green per cluster**, then ONE
+consolidated build + E2E + visual-regen pass at the end (more efficient than 5 separate E2E runs for
+the cumulative renames). All pushed.
+- **C6 `qa-round2-fix-settings-ia`** (`fa5f0af`, off C5): Settings tabs → General / Sessions & Privacy /
+  Performance / Verification, with clear-cookies a forced-on sub-option in Fresh mode (N10/N12/D5); Edit
+  menu folded into File (N13); Grid → **Cells** (bulk) + **Layout** (presets) (N11, native too); the
+  "Advanced" toggle → **"Per-cell setup"** + `data-testid="advanced-toggle"` (N31); reload labels one
+  joiner + named scope (N30). **N5 (menu occlusion) deferred** — needs visual repro.
+- **C7 `qa-round2-fix-terminology`** (`d1bcdc3`): tabs→cells (M13); "Relaunch dead proxies"→"…cells with
+  failed proxies" + "N proxy-dead"→"N proxy failures" (N28); Partition→Profile, Remount→Restore (N29);
+  "IP Echo URL"→"Proxy verification URL" (N32); user-facing keychain→credential store (N33); emulation
+  scope tooltips (N34); mirror "Lead"→"Take lead" (N36); no user-facing "Co-pilot" left (N37).
+- **C8 `qa-round2-fix-launch-bar`** (`3ddee26`): "Launch all" stays in its fixed slot in every state,
+  in-table button is a secondary duplicate, slash gone (M2/D11); Mirror gets a View-menu entry (M3
+  partial); proxy field placeholder teaches `user:pass@host:port` (N8); pool save shows "N lines · M
+  unique" (N43). **N6 (filter-scoped batch) + N7 (proxy-surface unify) deferred.**
+- **C9 `qa-round2-fix-dense-grid`** (`408c5ad`): distinct idle (filled) vs empty (hollow) status dots
+  (P12); "Expand to fill" drops "(solo)" + **Esc exits solo** (N40). **M11/D4, N35, N44, P16 deferred**
+  (moderate-to-large).
+- **C10 `qa-round2-fix-a11y-semantics`** (`1fd3fbd`): dropped the status-dot tab stop (N15); Help scroll
+  region keyboard-focusable (M18); View toggles → role=menuitemcheckbox + aria-checked (N4); real
+  aria-labels on the name inputs (N16); status-count row is aria-live (M19). **N27 deferred.**
+- **Validation (consolidated, on the C10 branch):** built clean; **unit 377/377** each cluster;
+  **functional E2E green** (smoke · a11y(+round2) · credential-safety · chrome-and-bulk · url-column ·
+  cell-edit · stores · session · parked · missing-creds · proxy-launch) after fixing the renamed
+  selectors (`advanced-toggle` testid, Edit→gear for Settings, "Launch all", the N15/M18 axe
+  `test.fail` sentinels flipped to passing); **visual regenerated** — only `settings-dialog`
+  {dark,light}-win32 moved (the General tab lost rows), everything else within tolerance. tsc: only the
+  pre-existing electron-decls noise.
+
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-throttle-removal` (C5, chained off the C4 tip on
-  `qa-round2-fix-workspace-model`).
-- **Next cluster:** **C6 — Settings & menu structure (FIX)** → N5, N10, N12 (D5), N11, N13, N30, N31,
-  N45. Branch it as `qa-round2-fix-<slug>` **off `qa-round2-fix-throttle-removal`** (the chain-tip).
-  Note D5 (N12 cookie precedence) folds into the N10 Settings restructure (General / Sessions & Privacy
-  / Performance / Verification) — see decisions.md.
+- **Chain-tip branch:** `qa-round2-fix-a11y-semantics` (C10, end of the C6→C10 chain off the C5 tip).
+  The E2E selector fixes + the 2 regenerated visual baselines + this doc live on the C10 branch.
+- **Next cluster:** **C11 — Contrast & color (FIX)** → M15, M16, N3, N14, N41, N42. Branch off
+  `qa-round2-fix-a11y-semantics`. ⚠️ Several are 🔬 (re-sample the glyph core, verify on-hover contrast)
+  — and contrast work changes the **visual baselines**, so plan a Windows `test:visual:update`.
+- **Deferred from C6–C10 (worth a sweep later):** N5 (menu occlusion), N6 (filter-scoped batch), N7
+  (proxy-surface unify), M11/D4 (responsive dense cell chrome + Cell-label toggle), N35 (status-icon in
+  table/badges), N44 (verified-badge glyph), P16 (DataGrid), N27 (grid-divider separators).
 
 ## Working agreements (a fresh chat MUST follow these exactly)
 
