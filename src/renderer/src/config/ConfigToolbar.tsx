@@ -5,7 +5,6 @@ import {
   Button,
   MenuButton,
   Text,
-  Textarea,
   Label,
   Spinner,
   Popover,
@@ -30,6 +29,7 @@ import {
 } from '@fluentui/react-icons'
 import type { ReloadMode } from '../../../shared/types'
 import { ProxyPoolBar } from './ProxyPoolBar'
+import { NumberedTextarea } from './NumberedTextarea'
 
 interface FilterState {
   values: string[]
@@ -61,6 +61,8 @@ export interface ConfigToolbarProps {
   anyFilterActive: boolean
   // counts
   shownCount: number
+  /** N6 — live cells the batch actions will hit (filtered subset, or all live). */
+  scopedLiveCount: number
   totalSlots: number
   validCount: number
   invalidCount: number
@@ -113,39 +115,6 @@ const useStyles = makeStyles({
   importSurface: { width: '600px', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
   hint: { color: tokens.colorNeutralForeground3 },
   // Numbered textarea
-  nt: {
-    display: 'flex',
-    height: '176px',
-    overflow: 'hidden',
-    borderRadius: tokens.borderRadiusMedium,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
-  },
-  ntNums: {
-    flexShrink: 0,
-    userSelect: 'none',
-    overflow: 'hidden',
-    backgroundColor: tokens.colorNeutralBackground3,
-    paddingLeft: tokens.spacingHorizontalS,
-    paddingRight: tokens.spacingHorizontalS,
-    paddingTop: tokens.spacingVerticalS,
-    textAlign: 'right',
-    color: tokens.colorNeutralForeground4,
-    minWidth: '28px',
-    lineHeight: '18px',
-  },
-  ntArea: {
-    flex: 1,
-    minWidth: 0,
-    '& textarea': {
-      fontFamily: tokens.fontFamilyMonospace,
-      fontSize: tokens.fontSizeBase200, // #53 — Fluent ramp (12px)
-      lineHeight: '18px',
-      whiteSpace: 'pre',
-      overflowX: 'auto',
-    },
-  },
   counts: { fontSize: tokens.fontSizeBase200, flexShrink: 0, fontVariantNumeric: 'tabular-nums' },
   ok: { color: tokens.colorStatusSuccessForeground1 },
   bad: { color: tokens.colorStatusDangerForeground1 },
@@ -162,35 +131,6 @@ const useStyles = makeStyles({
   },
 })
 
-function NumberedTextarea({ value, onChange, placeholder, styles }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; styles: ReturnType<typeof useStyles>
-}): JSX.Element {
-  const areaRef = React.useRef<HTMLTextAreaElement>(null)
-  const numsRef = React.useRef<HTMLDivElement>(null)
-  const lineCount = Math.max(value.split('\n').length, 8)
-  const syncScroll = (): void => {
-    if (areaRef.current && numsRef.current) numsRef.current.scrollTop = areaRef.current.scrollTop
-  }
-  return (
-    <div className={styles.nt}>
-      <div ref={numsRef} className={styles.ntNums}>
-        {/* #12 — 1-based gutter: line 1 → cell 1 (matches the table "#" column). */}
-        {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}
-      </div>
-      <Textarea
-        ref={areaRef}
-        className={styles.ntArea}
-        appearance="filled-darker"
-        value={value}
-        placeholder={placeholder}
-        onChange={(_e, d) => onChange(d.value)}
-        onScroll={syncScroll}
-        resize="none"
-      />
-    </div>
-  )
-}
-
 function ImportPopover({ label, hint, text, onText, onApply, onOpenChange, placeholder, styles, extra }: {
   label: string; hint: string; text: string; onText: (v: string) => void; onApply: () => void
   onOpenChange: (o: boolean) => void; placeholder: string; styles: ReturnType<typeof useStyles>
@@ -205,7 +145,7 @@ function ImportPopover({ label, hint, text, onText, onApply, onOpenChange, place
         <div className={styles.importSurface}>
           <Label weight="semibold">{label}</Label>
           <Text size={200} className={styles.hint}>{hint}</Text>
-          <NumberedTextarea value={text} onChange={onText} placeholder={placeholder} styles={styles} />
+          <NumberedTextarea value={text} onChange={onText} placeholder={placeholder} ariaLabel={`${label} (one per line, line 1 → cell 1)`} />
           {extra}
           <Button size="small" appearance="primary" onClick={onApply}>Apply to Table</Button>
         </div>
@@ -230,8 +170,15 @@ export function filterLabel(f: { values: string[] }, placeholder: string, maxLen
 }
 
 /** Close-All button label. #26 — the armed state names the count about to close. */
-export function closeAllLabel(confirm: boolean, liveCount: number): string {
-  return confirm ? `Confirm Close (${liveCount})` : 'Close All'
+export function closeAllLabel(
+  confirm: boolean,
+  liveCount: number,
+  filterActive = false,
+  scopedCount = liveCount,
+): string {
+  // N6 — confirm + label reflect the cells actually targeted (the filtered subset).
+  if (confirm) return `Confirm Close (${scopedCount})`
+  return filterActive ? `Close ${scopedCount} filtered` : 'Close All'
 }
 
 function FilterMenu({ f, placeholder, maxLen }: { f: FilterState; placeholder: string; maxLen?: number }): JSX.Element {
@@ -273,13 +220,18 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
     toolbarRef, compact, importProxyText, onImportProxyText, applyProxyImport, overlayProxy,
     importUrlText, onImportUrlText, applyUrlImport, overlayUrl,
     filterProxy, filterIp, filterGeo, filterProxyStatus, filterUrl, filterBrowserStatus, clearAllFilters, anyFilterActive,
-    shownCount, totalSlots, validCount, invalidCount,
+    shownCount, scopedLiveCount, totalSlots, validCount, invalidCount,
     liveCellCount, anyMuted, onMuteAllToggle, onVerifyAll, onReloadAll, onRelaunchAll,
     onRelaunchDead, deadCount,
     onCloseAll, closeAllConfirm, setCloseAllConfirm, overlayReloadAll, onApplyAll, applyLoading,
   } = props
 
-  const noLive = liveCellCount === 0
+  // N6 — batch actions are disabled when nothing is in scope (no live cells, or a
+  // filter that shows none) and their labels reflect the filtered scope.
+  const noLive = scopedLiveCount === 0
+  const scopeSuffix = anyFilterActive ? `${scopedLiveCount} filtered` : 'All'
+  const muteLabel = `${anyMuted ? 'Unmute' : 'Mute'} ${scopeSuffix}`
+  const verifyLabel = `Verify ${scopeSuffix}`
 
   return (
     <div ref={toolbarRef} className={styles.toolbar}>
@@ -325,8 +277,8 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
           </MenuTrigger>
           <MenuPopover>
             <MenuList>
-              <MenuItem icon={anyMuted ? <Speaker216Regular /> : <SpeakerMute16Regular />} onClick={onMuteAllToggle}>{anyMuted ? 'Unmute All' : 'Mute All'}</MenuItem>
-              <MenuItem icon={<ShieldCheckmark16Regular />} onClick={onVerifyAll}>Verify All</MenuItem>
+              <MenuItem icon={anyMuted ? <Speaker216Regular /> : <SpeakerMute16Regular />} onClick={onMuteAllToggle}>{muteLabel}</MenuItem>
+              <MenuItem icon={<ShieldCheckmark16Regular />} onClick={onVerifyAll}>{verifyLabel}</MenuItem>
               <MenuDivider />
               {RELOAD_MODES.map(([mode, label]) => (
                 <MenuItem key={mode} icon={<ArrowClockwise16Regular />} onClick={() => onReloadAll(mode, label)}>{label}</MenuItem>
@@ -336,7 +288,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
               <MenuItem icon={<ArrowClockwise16Regular />} onClick={() => onRelaunchAll(true)}>Relaunch All — reuse session</MenuItem>
               <MenuItem icon={<Warning16Regular />} disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch cells with failed proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
               <MenuDivider />
-              <MenuItem icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />} onClick={onCloseAll}>{closeAllLabel(closeAllConfirm, liveCellCount)}</MenuItem>
+              <MenuItem icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />} onClick={onCloseAll}>{closeAllLabel(closeAllConfirm, liveCellCount, anyFilterActive, scopedLiveCount)}</MenuItem>
             </MenuList>
           </MenuPopover>
         </Menu>
@@ -344,9 +296,9 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
         <>
           <Button size="small" appearance="subtle" disabled={noLive}
             icon={anyMuted ? <Speaker216Regular /> : <SpeakerMute16Regular />} onClick={onMuteAllToggle}>
-            {anyMuted ? 'Unmute All' : 'Mute All'}
+            {muteLabel}
           </Button>
-          <Button size="small" appearance="subtle" disabled={noLive} icon={<ShieldCheckmark16Regular />} onClick={onVerifyAll}>Verify All</Button>
+          <Button size="small" appearance="subtle" disabled={noLive} icon={<ShieldCheckmark16Regular />} onClick={onVerifyAll}>{verifyLabel}</Button>
           <Menu onOpenChange={(_e, d) => overlayReloadAll(d.open)}>
             <MenuTrigger disableButtonEnhancement>
               <MenuButton size="small" appearance="subtle" disabled={noLive} icon={<ArrowClockwise16Regular />}>Reload / Relaunch</MenuButton>
@@ -367,7 +319,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
             className={closeAllConfirm ? styles.closeArmed : undefined}
             icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />}
             onClick={onCloseAll} onBlur={() => setCloseAllConfirm(false)}>
-            {closeAllLabel(closeAllConfirm, liveCellCount)}
+            {closeAllLabel(closeAllConfirm, liveCellCount, anyFilterActive, scopedLiveCount)}
           </Button>
         </>
       )}

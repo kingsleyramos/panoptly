@@ -29,4 +29,10 @@ describe('closeAllLabel (#26 — armed Confirm-Close names the count)', () => {
   it('reads "Confirm Close (N)" when armed', () => {
     expect(closeAllLabel(true, 12)).toBe('Confirm Close (12)')
   })
+
+  // N6 — with a filter active, label + confirm count reflect the filtered scope.
+  it('names the filtered scope when a filter is active', () => {
+    expect(closeAllLabel(false, 12, true, 3)).toBe('Close 3 filtered')
+    expect(closeAllLabel(true, 12, true, 3)).toBe('Confirm Close (3)')
+  })
 })

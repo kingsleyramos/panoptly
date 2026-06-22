@@ -199,6 +199,11 @@ Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A
 | Mute all / Unmute all | — | Toolbar toggle (next to CPU · RAM) — also on the **Cells** menu |
 | Export Results | — | File ▸ **Export Results…** — pick columns + format, save to file |
 
+When a **table filter** is active, the Advanced table's batch actions scope to the
+**shown** cells and say so (e.g. **Verify 3 filtered**, **Close 3 filtered**); with
+no filter they target every live cell (**Verify All**). They're disabled when the
+filter shows nothing.
+
 ### Keyboard: moving around the grid
 
 The grid is keyboard-navigable. **Tab** into it once, then use the **arrow keys**

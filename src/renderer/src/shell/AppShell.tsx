@@ -9,7 +9,6 @@ import {
   Text,
   Badge,
   Input,
-  Textarea,
   SpinButton,
   Menu,
   MenuTrigger,
@@ -57,6 +56,7 @@ import { WorkspacesMenu } from './WorkspacesMenu'
 import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
 import { FILE_MENU } from '../../../shared/menuCommands'
 import { ProxyPoolBar } from '../config/ProxyPoolBar'
+import { NumberedTextarea } from '../config/NumberedTextarea'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode } from '../../../shared/types'
@@ -859,17 +859,16 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <PopoverSurface>
             <div className={styles.proxyPop}>
               <Text className={styles.label}>Quick proxies</Text>
-              <Textarea
-                className={styles.proxyTextarea}
+              {/* N7 — same NumberedTextarea + scope framing as the Advanced import
+                  popover (one source of truth; the gutter teaches line 1 → cell 1). */}
+              <NumberedTextarea
                 value={proxyText}
-                aria-label="Quick proxy list (one per line)"
+                onChange={onProxyTextChange}
+                ariaLabel="Quick proxy list (one per line, line 1 → cell 1)"
                 placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
-                onChange={(_e, d) => onProxyTextChange(d.value)}
-                textarea={{ rows: 5, style: { fontFamily: tokens.fontFamilyMonospace } }}
-                resize="both"
               />
               <Text size={200} className={styles.popHint}>
-                Optional. Paired to cells in order — a single proxy applies to all.
+                Optional. One per line — line 1 → cell 1. A single proxy applies to every cell.
               </Text>
               <ProxyPoolBar text={proxyText} onText={onProxyTextChange} />
             </div>
