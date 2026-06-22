@@ -246,14 +246,24 @@ the cumulative renames). All pushed.
 
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-memory-governor` (C13, end of the C11→C14→C12→C13 chain). This
-  doc lives on it.
+- **Chain-tip branch:** `qa-round2-fix-memory-governor` (tip `1060d40`, end of the C11→C14→C12→C13
+  chain). This doc lives on it.
 - **Next cluster:** **C15 — Parked bulk actions (D9/N24, FEATURE)**, branch off
   `qa-round2-fix-memory-governor`. (Or revisit the design-first/deferred items.)
-- **Validation owed:** C11–C13 kept **unit green** (377→381) + typecheck clean each cluster, but the
-  consolidated **build + functional E2E + visual regen** has not been re-run since C10. Run it before
-  C15 lands (the C12 focus ring only shows under keyboard focus, so visual should be unchanged; the
-  Performance-tab governor controls don't appear in any captured baseline).
+- **Validation DONE (consolidated, `1060d40`):** build clean; **unit 381**; typecheck clean (only the
+  pre-existing electron-decls noise); **functional E2E green** (smoke · a11y(+round2) · ux-screens(+round2)
+  · chrome-and-bulk · cell-edit · parked · session · workspace-roundtrip · stores · credential-safety ·
+  missing-creds · proxy-launch · url-column · auto-restore · resilience); **visual regression green** —
+  **no baseline drift** (C11 contrast within the 0.01 tolerance; the C12 ring is `:focus-visible`-only).
+  Two fixes landed here: the C12 focus ring was made `:focus-visible`-driven (it was an always-on ring
+  on slot 0 that also stole focus on load), and the ux-screens specs' View-menu gate was switched to
+  `menuitemcheckbox` (N4 role change, latent since C10). ⚠️ Watch-out: `npm run build` on this box can
+  serve a **stale cached bundle** (same `index-*.js` hash) — `rm -rf out` before a visual regen, or the
+  screenshots reflect old code.
+- **Not maintained per-cluster (by project norm):** the `qa/round2/ux-screens/` walkthrough PNGs (one-time
+  capture at `d5e57fa`) and the auto-generated `qa/*-findings.md` are regenerated as a side effect of
+  running those specs — reverted, not committed. (FYI: re-running the a11y spec now reports **29→10** axe
+  occurrences, reflecting the C10–C12 a11y work — refresh + commit deliberately if you want it recorded.)
 - **Deferred → tracked as clusters C19–C22:** **C19** dense grid/chrome (M11/D4, N35, N44, P16),
   **C20** batch scope & proxy entry (N6, N7), **C21** menu occlusion & grid a11y (N5, N27),
   **C22** memory-governor Phase 2 (RAM-budget + system-% triggers + Parked-menu deep-link).
