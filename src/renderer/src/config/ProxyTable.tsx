@@ -41,6 +41,7 @@ import {
     TABLE_COLUMNS as COLUMNS,
 } from './tableColumns';
 import { browserStatusTip, proxyStatusTip } from '../lib/loadErrors';
+import { describeLoadError } from '../../../shared/loadErrorCatalog';
 import { STATUS_TOKEN } from '../lib/cellStatus';
 import {
     getProxyErrorLabel,
@@ -817,9 +818,15 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         const proxyValid = parsedProxy?.valid ?? false;
                         // #15 — once edited, the stale IP must not read as the
                         // verified exit IP. Exit IP and Location are separate
-                        // columns now (C4), so compute each independently.
+                        // columns now (C4), so compute each independently. An edited
+                        // live cell reads "pending" (verifies on relaunch) rather
+                        // than a bare blank, so the column is never just empty.
                         const ipDisplay =
-                            v && !v.dead && !edited && v.ip ? v.ip : '—';
+                            v && !v.dead && !edited && v.ip
+                                ? v.ip
+                                : edited && live
+                                  ? 'pending'
+                                  : '—';
                         const geoDisplay =
                             v && !v.dead && !edited && v.geo ? v.geo : '—';
                         const proxyStatusLabel = proxyStatusLabelFor({
@@ -851,11 +858,21 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         const rawBrowser = live ? (status ?? 'idle') : 'empty';
                         const dotColor =
                             STATUS_TOKEN[rawBrowser] ?? STATUS_TOKEN.empty;
-                        const browserLabel =
+                        const browserKey =
                             rawBrowser === 'dead' ? 'error' : rawBrowser;
+                        // (A) single-column model — show the specific outcome
+                        // (HTTP 404 / DNS error / Refused) instead of a bare "error",
+                        // from the shared catalog. Full reason is in the tooltip.
+                        const browserLabel =
+                            browserKey === 'error' && row.loadError
+                                ? describeLoadError(
+                                      row.loadError.code,
+                                      row.loadError.description,
+                                  ).short
+                                : browserKey;
                         // Hover descriptions for both status columns (all states).
                         const browserTip = browserStatusTip(
-                            browserLabel,
+                            browserKey,
                             row.loadError,
                         );
                         const proxyTip = proxyStatusTip({
