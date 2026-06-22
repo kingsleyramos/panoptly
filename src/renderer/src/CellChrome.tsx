@@ -23,7 +23,6 @@ import {
   ArrowSync16Regular,
   Edit16Regular,
   Dismiss16Regular,
-  Wifi1Regular,
   ShieldProhibitedRegular,
   ShieldCheckmark16Regular,
   Speaker216Regular,
@@ -376,10 +375,13 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
                 navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
               }}
             >
+              {/* N44 — the proxy-health glyph is one shield family: prohibited when
+                  down, checkmark when verified (the old Wifi1 read as a network
+                  bars metaphor, not "verified proxy"). */}
               {isDead
                 ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
                 : (proxyVerified && !crashed)
-                  ? <Wifi1Regular style={{ fontSize: '16px' }} />
+                  ? <ShieldCheckmark16Regular style={{ fontSize: '16px' }} />
                   : null}
               {/* #6 — show the short failure reason (Timed out / Auth failed / …)
                   beside the shield, not just on hover. */}
@@ -388,14 +390,14 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           </Tooltip>
           {/* #27 — one-click re-verify for THIS cell, no relaunch. Available
               whenever a proxy is set (it's the chrome "✓" the docs promise),
-              not only after a failure. A shield-check glyph keeps it distinct
-              from the reload control's clockwise arrow. */}
+              not only after a failure. N44 — a sync glyph marks this as the
+              re-verify ACTION, distinct from the shield STATUS in the badge. */}
           <Tooltip content={isDead ? 'Retry — re-verify this proxy' : 'Re-verify this proxy'} relationship="label">
             <Button
               appearance="subtle"
               size="small"
               aria-label={isDead ? 'Retry proxy verification' : 'Re-verify proxy'}
-              icon={<ShieldCheckmark16Regular />}
+              icon={<ArrowSync16Regular />}
               onClick={() => window.panoptly.cell.verify(slotIndex)}
             />
           </Tooltip>

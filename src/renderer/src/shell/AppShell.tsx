@@ -35,6 +35,9 @@ import {
   Globe20Regular,
   AppsList20Regular,
   Checkmark16Regular,
+  CheckmarkCircle12Filled,
+  Circle12Filled,
+  DismissCircle12Filled,
   WeatherMoon16Regular,
   WeatherSunny16Regular,
   Phone20Regular,
@@ -645,34 +648,36 @@ export function AppShell(props: AppShellProps): JSX.Element {
             live → dead → crashed). Polite so it doesn't interrupt. */}
         {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.crashed + statusCounts.proxyDead > 0 && (
           <div className={styles.statusRow} style={noDrag} role="status" aria-live="polite">
+            {/* N35 — count badges carry the same STATUS_ICON glyph set as the grid
+                + table, so all three surfaces speak one status language. */}
             {statusCounts.live > 0 && (
               <Tooltip content={`${statusCounts.live} cell(s) fully loaded and running`} relationship="label">
-                <Badge appearance="tint" color="success" size="small">{statusCounts.live} live</Badge>
+                <Badge appearance="tint" color="success" size="small" icon={<CheckmarkCircle12Filled />}>{statusCounts.live} live</Badge>
               </Tooltip>
             )}
             {statusCounts.loading > 0 && (
               <Tooltip content={`${statusCounts.loading} cell(s) currently loading`} relationship="label">
                 {/* P13 — the tint warning badge under-contrasted (4.27:1); filled
                     clears AA (its foreground is on-brand against the fill). */}
-                <Badge appearance="filled" color="warning" size="small">{statusCounts.loading} loading</Badge>
+                <Badge appearance="filled" color="warning" size="small" icon={<Circle12Filled />}>{statusCounts.loading} loading</Badge>
               </Tooltip>
             )}
             {statusCounts.dead > 0 && (
               <Tooltip content={`${statusCounts.dead} cell(s) failed to load`} relationship="label">
-                <Badge appearance="tint" color="danger" size="small">{statusCounts.dead} dead</Badge>
+                <Badge appearance="tint" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.dead} dead</Badge>
               </Tooltip>
             )}
             {/* M4 — a crashed renderer can't recover with Reload; headline it as a
                 strong (filled) danger badge so it isn't lost in a large batch. */}
             {statusCounts.crashed > 0 && (
               <Tooltip content={`${statusCounts.crashed} cell(s) whose renderer crashed — relaunch to recover`} relationship="label">
-                <Badge appearance="filled" color="danger" size="small">{statusCounts.crashed} crashed</Badge>
+                <Badge appearance="filled" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.crashed} crashed</Badge>
               </Tooltip>
             )}
             {/* #14 — proxy-health is its own headline signal, separate from browser-load. */}
             {statusCounts.proxyDead > 0 && (
               <Tooltip content={`${statusCounts.proxyDead} cell(s) whose proxy failed (auth / timeout / unreachable)`} relationship="label">
-                <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy failures</Badge>
+                <Badge appearance="filled" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.proxyDead} proxy failures</Badge>
               </Tooltip>
             )}
           </div>
