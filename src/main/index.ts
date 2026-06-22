@@ -17,7 +17,6 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
-import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
@@ -79,8 +78,6 @@ import type {
     ProxyTestResult,
     ProxiesTestArgs,
     CellOverridePatch,
-    SetThrottleArgs,
-    ThrottleStatePayload,
     WorkspaceExportArgs,
     WorkspaceExportSelectionArgs,
     WorkspaceSaveArgs,
@@ -154,7 +151,6 @@ let locationId: string | null = null; // M8: spoof geolocation + locale to a bui
 // M14: per-cell overrides on top of the global emulation defaults, keyed by slot.
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
 const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number}>();
-let throttleInactive = false; // M15: when true, cap frame rate on non-active cells
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 // Phase M — Mirror / Co-pilot mode. Transient (never persisted across restart).
 let mirrorMode = false;
@@ -890,7 +886,6 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
-        applyThrottling(); // apply the cell's frame-rate cap once it's live
         if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent (Phase M)
     });
 }
@@ -905,76 +900,11 @@ function applyEmulationToAll(): void {
     layoutAllCells();
 }
 
-// ── Resource throttling (M15) ───────────────────────────────────────────────
-// When enabled, slow every cell except the active (hovered or soloed) one to cut
-// CPU/GPU load when many cells are live. Off by default; the active cell always
-// runs full-rate.
-//
-// #45 — `setFrameRate` only takes effect under offscreen rendering, so it did
-// nothing for our visible WebContentsViews (throttle-on vs -off measured within
-// noise). The lever that actually works on a visible renderer is the CDP
-// `Emulation.setCPUThrottlingRate` multiplier, applied via the per-cell
-// debugger. We keep the frame-rate/background hints too (harmless, and they help
-// any genuinely-backgrounded cell).
-const ACTIVE_FPS = 60;
-const IDLE_FPS = 8;
-
-// Slots whose debugger we've attached for CPU throttling, so we only attach once
-// and detach cleanly when a cell returns to full speed (freeing it for DevTools).
-const cpuThrottledSlots = new Set<number>();
-
-/** Apply (or clear) the CDP CPU-throttling multiplier for one cell. */
-function setCellCpuRate(cell: ActiveCell, rate: number): void {
-    const wc = cell.view.webContents;
-    if (wc.isDestroyed()) return;
-    const dbg = wc.debugger;
-    try {
-        if (rate > ACTIVE_CPU_RATE) {
-            if (!dbg.isAttached()) dbg.attach('1.3');
-            void dbg.sendCommand('Emulation.setCPUThrottlingRate', {rate});
-            cpuThrottledSlots.add(cell.slotIndex);
-        } else if (cpuThrottledSlots.has(cell.slotIndex) && dbg.isAttached()) {
-            // Restore full speed, then detach so the user can still open DevTools.
-            void dbg
-                .sendCommand('Emulation.setCPUThrottlingRate', {rate: ACTIVE_CPU_RATE})
-                .catch(() => {});
-            dbg.detach();
-            cpuThrottledSlots.delete(cell.slotIndex);
-        }
-    } catch {
-        // Debugger busy (e.g. DevTools already open) or unsupported — skip this
-        // cell; throttling is best-effort.
-        cpuThrottledSlots.delete(cell.slotIndex);
-    }
-}
-
-function applyThrottling(): void {
-    const active = soloedSlot !== null ? soloedSlot : lastCellHover;
-    const throttle = throttleInactive && !mirrorMode;
-    for (const cell of activeCells.values()) {
-        const wc = cell.view.webContents;
-        if (wc.isDestroyed()) continue;
-        const rate = throttleRateFor({
-            enabled: throttleInactive,
-            mirror: mirrorMode,
-            activeSlot: active,
-            cellSlot: cell.slotIndex,
-        });
-        setCellCpuRate(cell, rate);
-        try {
-            wc.setFrameRate(rate === ACTIVE_CPU_RATE ? ACTIVE_FPS : IDLE_FPS);
-            wc.setBackgroundThrottling(throttle);
-        } catch {
-            /* unsupported in current state — ignore */
-        }
-    }
-}
-
 // ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
 // One leader cell drives the others. The renderer paints the leader highlight /
 // follower badges / mode banner; nav actions broadcast to every live cell; and
 // (M17.2) the cell agents stream the leader's cursor for a gliding ghost on each
-// follower. Throttling pauses while mirroring so followers stay glassy.
+// follower.
 
 /** Reverse-lookup the slot index for a cell's webContents (agent IPC sender). */
 function slotForWebContents(wc: WebContents): number | null {
@@ -1034,7 +964,6 @@ function reconcileMirrorLeader(): void {
 function setMirrorMode(enabled: boolean): void {
     mirrorMode = enabled;
     mirrorLeaderSlot = enabled ? defaultLeaderSlot() : null;
-    applyThrottling(); // pause/resume the M15 cap for followers
     pushMirrorState();
 }
 
@@ -1526,7 +1455,6 @@ function startCellHoverPolling(): void {
         if (found !== lastCellHover) {
             lastCellHover = found;
             safeSend(IPC.CELL_HOVER, {slotIndex: found});
-            if (throttleInactive) applyThrottling(); // shift full-rate to the hovered cell
         }
     }, 50);
 }
@@ -1671,9 +1599,6 @@ function createWindow(): void {
         safeSend(IPC.LOCATION_STATE, {
             locationId,
         } as LocationStatePayload);
-        safeSend(IPC.THROTTLE_STATE, {
-            enabled: throttleInactive,
-        } as ThrottleStatePayload);
     });
     startStatsPolling();
 
@@ -1926,7 +1851,6 @@ ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
     soloedSlot =
         a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null;
     layoutAllCells();
-    applyThrottling(); // soloed cell becomes the active (full-rate) one
     pushSoloState();
 });
 
@@ -2370,13 +2294,6 @@ ipcMain.handle(
     },
 );
 
-ipcMain.handle(IPC.SET_THROTTLE_INACTIVE, (_e, a: SetThrottleArgs): void => {
-    throttleInactive = !!a.enabled;
-    applyThrottling();
-    safeSend(IPC.THROTTLE_STATE, {
-        enabled: throttleInactive,
-    } as ThrottleStatePayload);
-});
 
 // ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
 ipcMain.handle(IPC.MIRROR_SET_MODE, (_e, a: MirrorSetModeArgs): void => {

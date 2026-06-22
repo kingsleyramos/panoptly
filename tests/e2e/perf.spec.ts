@@ -19,7 +19,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   sample, sampleSeries, setGrid, launchBatch, launchCell, closeCell, closeAll,
-  reloadCell, setThrottle, liveCount, parkedCount, waitForLive, waitForLiveExact,
+  reloadCell, liveCount, parkedCount, waitForLive, waitForLiveExact,
   delay, slopeMbPerMin, maxRss, lastRss, meanLastRss, plateauRss, mainRss, typeCpu,
   startBusyServer, resetAcc, readAcc, pushMeasure, pushFinding, pushNote, fmtMb, pct,
   type Sample, type Finding, type MeasureRow,
@@ -304,61 +304,9 @@ test('close-all frees memory back toward baseline', async ({ electronApp, mainWi
   }
 })
 
-// ── 5) Throttle-inactive measurably lowers CPU/GPU ───────────────────────────
-test('throttle-inactive lowers CPU/GPU for non-hovered cells', async ({ electronApp, mainWindow, startProxy }) => {
-  test.setTimeout(180_000)
-  const busy = await startBusyServer()
-  const proxy = await startProxy('ok')
-  const N = 6
-  // With the cursor outside the grid, no cell is "active", so throttle caps every
-  // cell to 8 fps — the non-hovered case. Busy (canvas rAF) pages make it visible.
-  const cpuWindow = QUICK ? 9_000 : 18_000
-  const phaseCpu = async (): Promise<{ gpu: number; tab: number }> => {
-    const s = await sampleSeries(electronApp, cpuWindow, 3_000)
-    const use = s.slice(1) // drop warm-up reading
-    const avg = (f: (x: Sample) => number): number => use.reduce((a, x) => a + f(x), 0) / use.length
-    return { gpu: avg((x) => typeCpu(x, 'GPU')), tab: avg((x) => typeCpu(x, 'Tab')) }
-  }
-  try {
-    await setGrid(mainWindow, 2, 3)
-    await delay(400)
-    await launchBatch(mainWindow, Array.from({ length: N }, (_, i) => ({
-      slotIndex: i, proxyLine: proxy.hostPort, url: `${busy.busyUrl}${i}`,
-    })), 6, 0)
-    await waitForLive(mainWindow, N, 90_000)
-    await delay(SETTLE)
-
-    await setThrottle(mainWindow, false)
-    await delay(2_000)
-    const off = await phaseCpu()
-    await setThrottle(mainWindow, true)
-    await delay(2_000)
-    const on = await phaseCpu()
-
-    const offTotal = off.gpu + off.tab
-    const onTotal = on.gpu + on.tab
-    const reduction = offTotal > 0 ? 1 - onTotal / offTotal : 0
-    const gpuRed = off.gpu > 0 ? 1 - on.gpu / off.gpu : 0
-    const lowered = reduction >= 0.15
-
-    record('Throttle', 'GPU+renderer CPU, throttle OFF', `${offTotal.toFixed(0)}%`, 'INFO')
-    record('Throttle', 'GPU+renderer CPU, throttle ON', `${onTotal.toFixed(0)}%`, 'INFO')
-    record('Throttle', 'CPU reduction (on vs off)', `${(reduction * 100).toFixed(0)}%`, lowered ? 'PASS' : 'FAIL')
-    record('Throttle', 'GPU-only reduction', `${(gpuRed * 100).toFixed(0)}%`, 'INFO')
-
-    if (!lowered) flag({
-      title: 'Throttle-inactive does not measurably lower CPU/GPU',
-      severity: 'medium', effort: 'M', confidence: 'medium',
-      detail: `With throttle ON and no cell hovered (all 8 fps), GPU+renderer CPU fell only ${(reduction * 100).toFixed(0)}% over ${N} heavily-animating cells (GPU ${off.gpu.toFixed(0)}→${on.gpu.toFixed(0)}%, renderer ${off.tab.toFixed(0)}→${on.tab.toFixed(0)}%). A working 60→8 fps cap should cut per-frame raster ~7×; the near-flat renderer CPU suggests setFrameRate/setBackgroundThrottling has little effect on visible (non-occluded) WebContentsViews. Note: percentCPUUsage is noisy and the app's own 2 s stats timer also calls getAppMetrics — measurement caveat, hence medium confidence.`,
-    })
-
-    // Report-only: CPU is inherently noisy and the metric is indirect, so this does
-    // NOT hard-fail the suite (memory tests do). The verdict + finding carry the result.
-    console.log(`[throttle] off gpu=${off.gpu.toFixed(0)} tab=${off.tab.toFixed(0)} | on gpu=${on.gpu.toFixed(0)} tab=${on.tab.toFixed(0)} | reduction=${(reduction * 100).toFixed(0)}% (report-only)`)
-  } finally {
-    await busy.close()
-  }
-})
+// (D7 — the "throttle inactive cells" feature was removed; its perf measurement
+// test went with it. Three runs showed no measurable CPU win, which is why the
+// feature was cut.)
 
 // ── 6) Staggered launch waves don't spike past the steady-state ceiling ──────
 test('staggered launch waves do not spike memory past ceiling', async ({ electronApp, mainWindow, startProxy }) => {
@@ -515,8 +463,6 @@ test.afterAll(() => {
   md += `  series; "climbing" = last/plateau > 1.05 **and** tail slope > 1%/min of plateau.\n`
   md += `- **Leak (cycles):** same start/settled state each cycle; delta vs baseline must stay within\n`
   md += `  the leak tolerance; process-count drift catches orphaned renderers.\n`
-  md += `- **Throttle:** GPU+renderer \`percentCPUUsage\` averaged over a sampling window with\n`
-  md += `  throttle off vs on, cursor outside the grid (all cells inactive). CPU is inherently noisy.\n`
 
   const out = path.resolve(process.cwd(), 'qa', 'perf-findings.md')
   writeFileSync(out, md, 'utf-8')

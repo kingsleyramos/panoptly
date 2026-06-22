@@ -223,8 +223,7 @@ mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
 - **Nav broadcast.** Back / Forward (toolbar) and Reload All apply to every cell at
   once.
 - **Followers are input-locked.** While mirroring, clicks/scroll/keys on a follower
-  don't touch its page — a click just promotes it to leader. Resource throttling
-  pauses so followers stay perfectly smooth.
+  don't touch its page — a click just promotes it to leader.
 
 It mirrors **actions, not logins** — each cell keeps its own session, proxy, and
 identity, so the same gesture runs through every proxy at once. Followers pause
@@ -300,19 +299,11 @@ Muted cells continue playing internally — the audio is suppressed at the Chrom
 
 ## Resource management
 
-Running 20–30 live cells at once is heavy. **View → Throttle inactive cells**
-(off by default, persists) slows every cell *except* the one you're hovering (or
-the soloed cell), while the active cell stays full-rate. It applies a CPU
-multiplier to the idle renderers (the lever that actually works on visible cells,
-unlike a frame-rate cap, which Chromium only honours for offscreen rendering).
-This sharply cuts CPU/GPU use when you're observing a large grid rather than
-interacting with all of it. The
-toolbar always shows live **CPU · RAM**, and the optional per-cell **RAM/CPU**
-table columns break it down per slot.
-
-For the big-grid workflow, **Mute all** and **Throttle** are also surfaced as a
-compact, always-visible cluster next to **CPU · RAM** whenever cells are live —
-no need to open the Advanced table or the View menu.
+Running 20–30 live cells at once is heavy. The toolbar always shows live
+**CPU · RAM**, and the optional per-cell **RAM/CPU** table columns break it down
+per slot. For the big-grid workflow, **Mute all** is surfaced as a compact,
+always-visible control next to **CPU · RAM** whenever cells are live — no need to
+open the Advanced table or the View menu.
 
 ---
 

@@ -24,8 +24,6 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     columnToggles: [],
     onToggleColumn: vi.fn(),
     onResetTableColumns: vi.fn(),
-    throttleInactive: false,
-    onToggleThrottle: vi.fn(),
     anyMuted: false,
     onToggleMuteAll: vi.fn(),
     mirrorEnabled: false,
@@ -73,23 +71,25 @@ describe('AppShell — single primary launch (#7)', () => {
   })
 })
 
-// #23 — Mute-all and Throttle were buried (Advanced table / View menu only).
-// Surface them as an always-visible bulk cluster once cells are live.
+// #23 — Mute-all was buried (Advanced table / View menu only). Surface it as an
+// always-visible bulk cluster once cells are live. (D7 removed the Throttle
+// toggle that used to sit beside it.)
 describe('AppShell — always-visible bulk cluster (#23)', () => {
   it('hides the bulk cluster when there are no live cells', () => {
     render(<AppShell {...makeProps({ liveCount: 0 })} />)
     expect(screen.queryByRole('button', { name: /mute all cells/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /throttle inactive cells/i })).toBeNull()
   })
 
-  it('surfaces Mute-all and Throttle in the toolbar when cells are live', () => {
+  it('surfaces Mute-all in the toolbar when cells are live', () => {
     const onToggleMuteAll = vi.fn()
-    const onToggleThrottle = vi.fn()
-    render(<AppShell {...makeProps({ liveCount: 4, onToggleMuteAll, onToggleThrottle })} />)
+    render(<AppShell {...makeProps({ liveCount: 4, onToggleMuteAll })} />)
     fireEvent.click(screen.getByRole('button', { name: /mute all cells/i }))
-    fireEvent.click(screen.getByRole('button', { name: /throttle inactive cells/i }))
     expect(onToggleMuteAll).toHaveBeenCalled()
-    expect(onToggleThrottle).toHaveBeenCalled()
+  })
+
+  it('no longer offers a Throttle toggle (D7 removed it)', () => {
+    render(<AppShell {...makeProps({ liveCount: 4 })} />)
+    expect(screen.queryByRole('button', { name: /throttle/i })).toBeNull()
   })
 
   it('reflects the muted state as Unmute', () => {

@@ -14,7 +14,6 @@ import type {
   LocationStatePayload,
   ProxyTestResult,
   CellOverridePatch,
-  ThrottleStatePayload,
   MirrorStatePayload,
   MirrorNavArgs,
   ExportResultsArgs,
@@ -75,7 +74,6 @@ export interface PanoptlyAPI {
     setEmulationMode: (mode: EmulationMode) => Promise<void>
     setViewportWidth: (width: number) => Promise<void>
     setLocation: (locationId: string | null) => Promise<void>
-    setThrottleInactive: (enabled: boolean) => Promise<void>
   }
   mirror: {
     setMode: (enabled: boolean) => Promise<void>
@@ -124,7 +122,6 @@ export interface PanoptlyAPI {
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     locationState: (cb: (d: LocationStatePayload) => void) => () => void
-    throttleState: (cb: (d: ThrottleStatePayload) => void) => () => void
     mirrorState: (cb: (d: MirrorStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void

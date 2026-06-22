@@ -49,7 +49,6 @@ import {
   ArrowRight20Regular,
   Speaker220Regular,
   SpeakerMute20Regular,
-  Gauge20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
@@ -89,9 +88,7 @@ export interface AppShellProps {
   columnToggles: { id: string; label: string; visible: boolean }[]
   onToggleColumn: (id: string) => void
   onResetTableColumns: () => void
-  throttleInactive: boolean
-  onToggleThrottle: () => void
-  // Bulk cluster (#23) — always-visible Mute-all + Throttle for the big-grid workflow
+  // Bulk cluster (#23) — always-visible Mute-all for the big-grid workflow
   anyMuted: boolean
   onToggleMuteAll: () => void
   // Mirror / Co-pilot mode (Phase M)
@@ -443,8 +440,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     columnToggles,
     onToggleColumn,
     onResetTableColumns,
-    throttleInactive,
-    onToggleThrottle,
     anyMuted,
     onToggleMuteAll,
     mirrorEnabled,
@@ -567,7 +562,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
                   conditional icon) so checked + unchecked labels stay aligned. */}
               <MenuItem icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
-              <MenuItem icon={<Checkmark16Regular style={{ opacity: throttleInactive ? 1 : 0 }} />} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
@@ -643,9 +637,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </div>
         )}
 
-        {/* #23 — compact, always-visible bulk cluster for the 20–30-cell
-            workflow: Mute-all and Throttle, surfaced next to CPU/RAM instead of
-            buried in the Advanced table / View menu. Shown once cells are live. */}
+        {/* #23 — compact, always-visible Mute-all for the 20–30-cell workflow,
+            surfaced next to CPU/RAM instead of buried in the Advanced table /
+            View menu. Shown once cells are live. */}
         {liveCount > 0 && (
           <div className={styles.actions} style={noDrag}>
             <Tooltip content={anyMuted ? 'Unmute all cells' : 'Mute all cells'} relationship="label">
@@ -656,19 +650,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 icon={anyMuted ? <SpeakerMute20Regular /> : <Speaker220Regular />}
                 onClick={onToggleMuteAll}
                 aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-              />
-            </Tooltip>
-            <Tooltip
-              content={throttleInactive ? 'Throttling inactive cells — click to stop' : 'Throttle inactive cells (save CPU/GPU)'}
-              relationship="label"
-            >
-              <ToggleButton
-                size="small"
-                appearance="subtle"
-                checked={throttleInactive}
-                icon={<Gauge20Regular />}
-                onClick={onToggleThrottle}
-                aria-label="Throttle inactive cells"
               />
             </Tooltip>
             <div className={styles.divider} />

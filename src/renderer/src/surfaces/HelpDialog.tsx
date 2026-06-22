@@ -253,8 +253,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </Row>
               <Row styles={styles} label="View toggles">
                 Show proxy labels, toggle the per-cell browser bars, choose table
-                columns, <B>Throttle inactive cells</B> (slows non-active cells
-                via a CPU multiplier to save CPU/GPU), or enter fullscreen.
+                columns, or enter fullscreen.
               </Row>
               <Row styles={styles} label="Help → User Guide">
                 Opens this guide. <K>F1</K>
@@ -391,7 +390,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 </li>
                 <li>
                   <B>Followers are input-locked</B> while mirroring (a click just
-                  promotes them); throttling pauses so they stay smooth. It mirrors{' '}
+                  promotes them). It mirrors{' '}
                   <B>actions, not logins</B> — each cell keeps its own session/proxy.
                 </li>
               </ul>

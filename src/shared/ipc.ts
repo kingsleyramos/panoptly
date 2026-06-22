@@ -149,10 +149,6 @@ export const IPC = {
   // Per-cell override (viewport / zoom) on top of the global emulation defaults
   SET_CELL_OVERRIDE: 'cell:set-override',
 
-  // Resource throttling of inactive cells (renderer -> main / main -> renderer)
-  SET_THROTTLE_INACTIVE: 'throttle:set',
-  THROTTLE_STATE: 'throttle:state',
-
   // ── Mirror / Co-pilot mode (Phase M) ──────────────────────────────────────
   // Enter/exit the mode + choose the leader (renderer -> main, invoke)
   MIRROR_SET_MODE: 'mirror:set-mode',

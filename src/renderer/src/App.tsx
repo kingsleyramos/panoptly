@@ -32,8 +32,6 @@ import {
     setViewportWidth as persistViewportWidth,
     getLocationId,
     setLocationId as persistLocationId,
-    getThrottleInactive,
-    setThrottleInactive as persistThrottleInactive,
     getSavedLaunchUrl,
     persistLaunchUrl,
     getSavedProxyText,
@@ -210,8 +208,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
     // Global location override (M8). null = off. Main is runtime source of truth.
     const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
-    // Throttle inactive cells (M15). Main is runtime source of truth; persisted.
-    const [throttleInactive, setThrottleInactive] = useState<boolean>(() => getThrottleInactive());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Mirror / Co-pilot mode (Phase M) — transient mode state mirrored from main.
     const [mirror, setMirror] = useState<MirrorStatePayload>({
@@ -340,22 +336,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const onSetLocation = useCallback((id: string | null): void => {
         void window.panoptly.settings.setLocation(id);
     }, []);
-
-    // Throttle inactive cells: sync with main + persist; re-apply on mount.
-    useEffect(
-        () =>
-            window.panoptly.on.throttleState((d) => {
-                setThrottleInactive(d.enabled);
-                persistThrottleInactive(d.enabled);
-            }),
-        [],
-    );
-    useEffect(() => {
-        if (getThrottleInactive()) void window.panoptly.settings.setThrottleInactive(true);
-    }, []);
-    const onToggleThrottle = useCallback((): void => {
-        void window.panoptly.settings.setThrottleInactive(!throttleInactive);
-    }, [throttleInactive]);
 
     // Persist the launch bar so the current proxies + URL survive an accidental
     // close and come back on next launch (alongside the M19 grid auto-restore).
@@ -953,8 +933,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     columnToggles={columnToggles}
                     onToggleColumn={toggleTableColumn}
                     onResetTableColumns={resetTableColumns}
-                    throttleInactive={throttleInactive}
-                    onToggleThrottle={onToggleThrottle}
                     anyMuted={anyMuted}
                     onToggleMuteAll={() => {
                         if (anyMuted) {

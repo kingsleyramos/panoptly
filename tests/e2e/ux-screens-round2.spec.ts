@@ -15,7 +15,7 @@
  *   — In-chrome per-cell re-verify button (shield-checkmark beside IP badge)
  *   — Separated browser-live dot + proxy-verified badge close-up
  *   — Proxy-health count badge in toolbar status row ("N proxy-dead")
- *   — Always-visible bulk cluster (Mute-all + Throttle in row 1)
+ *   — Always-visible bulk cluster (Mute-all in row 1)
  *   — Settings → Verification tab
  *   — MissingCredsDialog (passwords needed after opening a shared workspace)
  *
@@ -470,7 +470,7 @@ test('happy-path, failure and hover states (dark)', async () => {
       group: 'happy-path',
       clickPath: 'Launch app → click "View" menu',
       clicks: 1,
-      reachedBy: 'Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Throttle inactive cells, Table columns submenu, theme toggle, Toggle Fullscreen).',
+      reachedBy: 'Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Table columns submenu, theme toggle, Toggle Fullscreen).',
     })
     await win.keyboard.press('Escape')
 
@@ -520,15 +520,15 @@ test('happy-path, failure and hover states (dark)', async () => {
       })
     }
 
-    // NEW: Always-visible bulk cluster in toolbar row 1 (Mute-all + Throttle) ---
+    // NEW: Always-visible bulk cluster in toolbar row 1 (Mute-all) ---
     // Visible when liveCount > 0; appears between the stats and the action cluster.
     await crop(win, { x: WIN_W - 500, y: 0, width: 400, height: 44 }, {
-      state: 'Always-visible bulk cluster — Mute-all + Throttle (close-up)',
+      state: 'Always-visible bulk cluster — Mute-all (close-up)',
       file: 'new-bulk-cluster-closeup.png',
       group: 'new-health',
       clickPath: 'Live grid (any cells running)',
       clicks: 0,
-      reachedBy: 'Auto-appears in toolbar row 1 once cells are live (#23 — always-on shortcut for the big-grid workflow). Mute-all toggle (speaker icon) + Throttle-inactive toggle (gauge icon), no menu needed.',
+      reachedBy: 'Auto-appears in toolbar row 1 once cells are live (#23 — always-on shortcut for the big-grid workflow). Mute-all toggle (speaker icon), no menu needed.',
     })
 
     // NEW: Proxy-dead count badge in toolbar ──────────────────────────────────

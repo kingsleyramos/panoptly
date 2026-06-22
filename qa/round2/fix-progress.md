@@ -23,8 +23,8 @@ continuing.
 | **C3** | Failure-truth & proxy-recovery UX | FIX | M4, M5, M12, M6, N2, N23 | ✅ done |
 | **TC** | tsc cleanup + `typecheck` gate (interleaved — **must be done this wave**, per user) | FIX (tooling) | latent tsc errors, skipLibCheck, `npm run typecheck` | ✅ done |
 | **C4** | Workspace persistence model (D2) — **scope grew to a feature** w/ the user | FIX→FEATURE | M9, M10, N38 (+ Save/Save As, two export modals, IP/Geo split, per-column filters) | ✅ done |
-| **C5** | Throttle removal (D7) | FIX (removal) | M14, N18, N39 | ⬜ not started ← **NEXT** |
-| **C6** | Settings & menu structure | FIX | N5, N10, N12 (D5), N11, N13, N30, N31, N45 | ⬜ not started |
+| **C5** | Throttle removal (D7) | FIX (removal) | M14, N18, N39 | ✅ done |
+| **C6** | Settings & menu structure | FIX | N5, N10, N12 (D5), N11, N13, N30, N31, N45 | ⬜ not started ← **NEXT** |
 | **C7** | Terminology & naming | FIX | M13, N28, N29, N32, N33, N34, N36, N37 | ⬜ not started |
 | **C8** | Launch bar, proxy entry & batch scope | FIX | M2 (D11), M3, N6, N7, N8, N43 | ⬜ not started |
 | **C9** | Dense grid & cell-chrome | FIX | M11 (D4), N35, N40, N44, P12, P16 | ⬜ not started |
@@ -169,14 +169,30 @@ Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → 
   extra is the same `_e` implicit-any noise as the ~40 existing IPC handlers). On the Linux env where
   electron's types resolve, it's clean. **Validate typecheck there.**
 
+### C5 — Throttle removal ✅
+- **Branch:** `qa-round2-fix-throttle-removal`. **Chained off `qa-round2-fix-workspace-model`** (the C4
+  tip). **Pushed.** **This is the new chain-tip.**
+- **What changed (D7 — cut the throttle entirely; moots M14 + N39):** deleted `shared/throttle.ts` +
+  its test; removed the per-cell **CDP debugger-attach** CPU-throttling mechanism in main
+  (`setCellCpuRate`/`applyThrottling`/`cpuThrottledSlots` + all 5 call sites: launch, mirror, solo,
+  hover, the IPC handler) and the `SET_THROTTLE_INACTIVE`/`THROTTLE_STATE` IPC + args; removed the
+  **View ▸ Throttle inactive cells** toggle and the always-visible **toolbar Throttle toggle** (Mute-all
+  stays); dropped the persisted `throttleInactive` uiState + the App state/effects; removed the perf
+  E2E throttle-measurement test + `setThrottle` helper; updated Help + README + ux-screens descriptions.
+- **Verified (Windows box):** unit **374/374** (the 4 throttle unit tests went with the feature); E2E
+  **~27 touched-path specs green** (smoke · mirror · emulation · a11y · chrome-and-bulk · mirror-overlap
+  · ux-screens-round2) + `perf.spec` parses clean (throttle test removed, memory/leak tests intact);
+  **visual 3/3 green** (removing one toolbar button stayed within the 0.01 tolerance). tsc: only the 3
+  pre-existing electron-decls errors (no new ones).
+
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-workspace-model` (C4 feature, chained off
-  `qa-round2-fix-typecheck` @ `a11d692`).
-- **Next cluster:** **C5 — Throttle removal (D7, FIX/removal)** → M14, N18, N39. Branch it as
-  `qa-round2-fix-<slug>` **off `qa-round2-fix-workspace-model`** (the chain-tip). D7 = cut the throttle
-  entirely (View toggle, toolbar toggle, setting, indicator, per-cell CDP debugger-attach); this moots
-  M14 + N39.
+- **Chain-tip branch:** `qa-round2-fix-throttle-removal` (C5, chained off the C4 tip on
+  `qa-round2-fix-workspace-model`).
+- **Next cluster:** **C6 — Settings & menu structure (FIX)** → N5, N10, N12 (D5), N11, N13, N30, N31,
+  N45. Branch it as `qa-round2-fix-<slug>` **off `qa-round2-fix-throttle-removal`** (the chain-tip).
+  Note D5 (N12 cookie precedence) folds into the N10 Settings restructure (General / Sessions & Privacy
+  / Performance / Verification) — see decisions.md.
 
 ## Working agreements (a fresh chat MUST follow these exactly)
 
