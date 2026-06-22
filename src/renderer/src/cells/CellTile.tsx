@@ -36,6 +36,12 @@ export interface CellTileProps {
   onHoverEnter: () => void
   onHoverLeave: () => void
   onLaunch: () => void
+  /** C12 — roving-tabindex keyboard nav: this tile is the current grid focus. */
+  isFocused: boolean
+  /** Sync the roving focus when this tile is focused (click / Tab into it). */
+  onFocus: () => void
+  /** Arrow / Home / End / accelerator keys, handled by the grid container. */
+  onKeyDown: (e: React.KeyboardEvent) => void
 }
 
 const useStyles = makeStyles({
@@ -80,6 +86,13 @@ const useStyles = makeStyles({
     // stays distinct from the solid brand leader ring.
     outline: `2px dashed ${tokens.colorNeutralStrokeAccessible}`,
     outlineOffset: '-2px',
+  },
+  // C12 — keyboard focus ring for grid arrow-nav (distinct from hover/mirror; wins
+  // via mergeClasses order). The focus token is the standard Fluent focus stroke.
+  kbFocused: {
+    outline: `2px solid ${tokens.colorStrokeFocus2}`,
+    outlineOffset: '-2px',
+    zIndex: 4,
   },
   // #43 — three overlays share the top edge; give each an explicit, non-
   // overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
@@ -234,17 +247,32 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
 
+  // C12 — roving tabindex: pull DOM focus to the tile when it becomes the grid's
+  // current cell (so arrow-nav and "focus cell N" actually move the focus ring).
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (isFocused && rootRef.current && document.activeElement !== rootRef.current) {
+      rootRef.current.focus()
+    }
+  }, [isFocused])
+
   return (
     <div
+      ref={rootRef}
       style={style}
       data-testid="cell-tile"
       data-slot={index}
       data-live={isLive ? 'true' : 'false'}
+      role="group"
+      aria-label={`Cell ${index + 1}${isLive ? ` — ${browserStatus ?? 'live'}` : ' — empty'}`}
+      tabIndex={isFocused ? 0 : -1}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
       className={mergeClasses(
@@ -252,6 +280,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
         isLive ? styles.live : styles.empty,
         isHovered && styles.selected,
         mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
+        isFocused && styles.kbFocused,
       )}
     >
       {isLive ? (

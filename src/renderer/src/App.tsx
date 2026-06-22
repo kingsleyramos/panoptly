@@ -209,6 +209,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Global location override (M8). null = off. Main is runtime source of truth.
     const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
+    // C12 — roving grid focus: which cell the keyboard arrow-nav currently targets.
+    const [focusedSlot, setFocusedSlot] = useState(0);
     // Mirror / Co-pilot mode (Phase M) — transient mode state mirrored from main.
     const [mirror, setMirror] = useState<MirrorStatePayload>({
         enabled: false,
@@ -372,6 +374,44 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [soloedSlot]);
+
+    // C12 / N25 — arrow-key navigation between grid cells (roving tabindex). The
+    // handler is given to every tile; functional setState keeps it stable.
+    const totalGridSlots = gridState.rows * gridState.cols;
+    const handleCellKeyDown = useCallback((e: React.KeyboardEvent): void => {
+        const cols = gridState.cols;
+        const total = gridState.rows * gridState.cols;
+        const move: Record<string, (s: number) => number> = {
+            ArrowRight: (s) => s + 1,
+            ArrowLeft: (s) => s - 1,
+            ArrowDown: (s) => s + cols,
+            ArrowUp: (s) => s - cols,
+            Home: () => 0,
+            End: () => total - 1,
+        };
+        const fn = move[e.key];
+        if (!fn) return;
+        e.preventDefault();
+        setFocusedSlot((s) => { const n = fn(s); return n >= 0 && n < total ? n : s; });
+    }, [gridState.rows, gridState.cols]);
+
+    // Keep the roving focus in range if the grid shrinks.
+    useEffect(() => {
+        setFocusedSlot((s) => (s >= totalGridSlots ? Math.max(0, totalGridSlots - 1) : s));
+    }, [totalGridSlots]);
+
+    // C12 / N25 — Alt+1–9 focuses a cell directly. (Verify/Reload-all keep their
+    // native Cells-menu accelerators; Mute-all gets one on the Cells menu below.)
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent): void => {
+            if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
+                const n = parseInt(e.key, 10) - 1;
+                if (n < gridState.rows * gridState.cols) { setFocusedSlot(n); e.preventDefault(); }
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [gridState.rows, gridState.cols]);
 
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
@@ -1049,9 +1089,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 )}
 
                 {/* ── Grid overlay ─────────────────────────────────────────── */}
+                {/* C12 / N25 — a labelled landmark for the cell grid; tiles use a
+                    roving tabindex so Tab enters once and arrow keys move between
+                    cells (handled per-tile via onKeyDown). */}
                 <div
                     className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight}}
+                    role="group"
+                    aria-label="Cell grid — use arrow keys to move between cells"
                 >
                     {(soloedSlot !== null &&
                     cellMap.get(soloedSlot)?.state === 'live'
@@ -1105,6 +1150,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onHoverEnter={() => setHoveredSlot(i)}
                                 onHoverLeave={() => setHoveredSlot(null)}
                                 onLaunch={() => launchSlot(i)}
+                                isFocused={focusedSlot === i}
+                                onFocus={() => setFocusedSlot(i)}
+                                onKeyDown={handleCellKeyDown}
                             />
                         );
                     })}

@@ -16,11 +16,32 @@ function renderTile(overrides: Partial<CellTileProps> = {}): { onLaunch: ReturnT
     onHoverEnter: vi.fn(),
     onHoverLeave: vi.fn(),
     onLaunch,
+    isFocused: false,
+    onFocus: vi.fn(),
+    onKeyDown: vi.fn(),
     ...overrides,
   }
   render(<CellTile {...props} />)
   return { onLaunch }
 }
+
+// C12 — roving tabindex grid nav: the tile is a focusable group; only the
+// current cell is a tab stop, and arrow keys bubble to the grid handler.
+describe('CellTile keyboard nav (C12)', () => {
+  it('is the tab stop + fires onKeyDown when it is the focused cell', () => {
+    const onKeyDown = vi.fn()
+    renderTile({ isFocused: true, onKeyDown })
+    const tile = screen.getByRole('group', { name: /cell 1/i })
+    expect(tile).toHaveAttribute('tabindex', '0')
+    fireEvent.keyDown(tile, { key: 'ArrowRight' })
+    expect(onKeyDown).toHaveBeenCalled()
+  })
+
+  it('is not a tab stop when it is not the focused cell', () => {
+    renderTile({ isFocused: false })
+    expect(screen.getByRole('group', { name: /cell 1/i })).toHaveAttribute('tabindex', '-1')
+  })
+})
 
 describe('CellTile empty slot launch affordance', () => {
   it('launches when the Launch button is clicked', () => {
