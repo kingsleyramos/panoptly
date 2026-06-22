@@ -46,7 +46,9 @@ const useStyles = makeStyles({
     boxSizing: 'border-box',
     overflow: 'hidden',
     borderRadius: tokens.borderRadiusMedium,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    // M16 — the cell is the core metaphor; its boundary must clear 3:1 non-text
+    // (Stroke2 was ~1.32:1 in light). Stroke1 is the visible, meaningful stroke.
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
     transitionProperty: 'box-shadow, border-color, background-color',
     transitionDuration: tokens.durationNormal,
     transitionTimingFunction: tokens.curveEasyEase,
@@ -73,7 +75,10 @@ const useStyles = makeStyles({
     zIndex: 3,
   },
   mirrorFollower: {
-    outline: `2px dashed ${tokens.colorNeutralStroke1}`,
+    // N41 — the dashed follower ring was colorNeutralStroke1 (~2.53:1 on the dark
+    // cell bg). StrokeAccessible clears the 3:1 non-text floor; still dashed so it
+    // stays distinct from the solid brand leader ring.
+    outline: `2px dashed ${tokens.colorNeutralStrokeAccessible}`,
     outlineOffset: '-2px',
   },
   // #43 — three overlays share the top edge; give each an explicit, non-
@@ -182,7 +187,9 @@ const useStyles = makeStyles({
     userSelect: 'none',
     maxWidth: '30%', // #43 — right zone
   },
-  mutedIcon: { color: tokens.colorBrandForeground2, fontSize: '12px' },
+  // N3 — drop brand from the muted icon (the speaker-mute shape already encodes
+  // it); brand blue was overloaded across too many signals.
+  mutedIcon: { color: tokens.colorNeutralForeground3, fontSize: '12px' },
   labelText: {
     fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontStyle: 'italic',
