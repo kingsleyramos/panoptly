@@ -1607,6 +1607,10 @@ function createWindow(): void {
     const winOpts: Electron.BrowserWindowConstructorOptions = {
         width: savedWindow.bounds?.width ?? 1400,
         height: savedWindow.bounds?.height ?? 900,
+        // Feedback #1 — a floor so the top chrome (menus · status · stats · the
+        // frameless min/max/close controls) can't be squeezed off the right edge.
+        minWidth: 820,
+        minHeight: 520,
         title: 'Panoptly',
         frame: false,
         // Start hidden and paint the dark app background so launch shows no white

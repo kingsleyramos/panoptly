@@ -946,8 +946,8 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     // say so (mirrors the URL field).
                                                     title={
                                                         live
-                                                            ? 'Press Enter to relaunch with this proxy'
-                                                            : 'Press Enter to launch with this proxy'
+                                                            ? 'Press Enter (or click away) to relaunch with this proxy'
+                                                            : 'Press Enter (or click away) to launch with this proxy'
                                                     }
                                                     className={mergeClasses(
                                                         styles.mono,
@@ -971,6 +971,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                                 i,
                                                                 rawProxy,
                                                             );
+                                                    }}
+                                                    // #2 — also apply on blur (click
+                                                    // away) when there's a pending,
+                                                    // valid edit, so it feels automatic
+                                                    // without relaunching per keystroke.
+                                                    onBlur={() => {
+                                                        if (edited && proxyValid)
+                                                            commitProxy(i, rawProxy);
                                                     }}
                                                     input={{
                                                         style: {
