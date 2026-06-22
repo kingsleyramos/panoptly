@@ -126,7 +126,7 @@ npm run dev
 
 | # | Step | Expected | P/F | Notes |
 |---|------|----------|-----|-------|
-| 2.2.1 | **Settings → General** | "Restore last session on startup" exists, **off by default** | | |
+| 2.2.1 | **Settings → General** | "Restore last session on startup" exists, **on by default** | | |
 | 2.2.2 | Turn it ON, arrange cells, quit, relaunch | Last arrangement returns **parked**; nothing auto-navigates | | |
 | 2.2.3 | With it OFF, quit + relaunch | Starts empty (snapshot still written, just not restored) | | |
 | 2.2.4 | Toggle persists across restart | Setting remembered | | |

@@ -57,7 +57,7 @@ Legend: 🟢 Automated · 🟡 Manual · ⚪ Skip
 | 2.1.2 Reopen returns arrangement (parked) | 🟢 | `session.spec.ts` (snapshot→restore round-trips layout + per-slot proxy/URL, parked) |
 | 2.1.3 Save same name overwrites | 🟡 | localStorage workspace-list semantics |
 | 2.1.4 Named list persists restart | 🟡 | localStorage + restart |
-| 2.2.1 Setting exists, off by default | 🟡 | Settings UI. ⚠️ **Stale plan:** README + code default is `restoreOnStartup: true`; plan says "off" (see Discrepancy 1) |
+| 2.2.1 Setting exists, on by default | 🟡 | Settings UI. Plan corrected in Round 2 (C18/DOC2) to match README + code (`restoreOnStartup: true`); see Discrepancy 1 (resolved) |
 | 2.2.2 ON → restored cells come back parked / dormant | 🟢 | `auto-restore.spec.ts` asserts the **documented parked** behavior — **fixed in #13** (startup restore routes through `restoreSessionFile`, parked); the live-relaunch regression is resolved and the `test.fail()` marker retired (see Discrepancy 2) |
 | 2.2.3 OFF → starts empty | 🟢 | `auto-restore.spec.ts` |
 | 2.2.4 Toggle persists restart | 🟡 | Setting persistence across restart |
@@ -121,16 +121,16 @@ Legend: 🟢 Automated · 🟡 Manual · ⚪ Skip
 ## Discrepancies surfaced — refreshed for Round 2
 
 > Round 1 raised two discrepancies here; this section is kept current as a living
-> doc. **#2 is now resolved** by a Round 1 fix (#13); **#1 stands** — a stale line
-> in QA_PLAN, no app action. Round 2 regression sweep:
+> doc. **Both are now resolved**: #2 by a Round 1 fix (#13); #1 by the Round 2
+> QA_PLAN edit (C18 / DOC2). Round 2 regression sweep:
 > [round2/regression-report.md](round2/regression-report.md).
 
-1. **2.2.1 — stale plan (still open, no app action).** QA_PLAN says auto-restore
-   is "off by default", but both the README ("**On by default** so an accidental
-   close is recoverable", README §"Restore last session on startup") and the code
-   (`DEFAULT_APP_SETTINGS.restoreOnStartup = true`, `src/shared/constants.ts:51`)
-   say **on**. README and code agree → the QA plan text is stale. Re-verified in
-   Round 2: unchanged. The fix is a one-line QA_PLAN edit, not an app change.
+1. **2.2.1 — RESOLVED (stale plan, fixed in Round 2 / C18 / DOC2).** QA_PLAN said
+   auto-restore is "off by default", but both the README ("**On by default** so an
+   accidental close is recoverable", README §"Restore last session on startup") and
+   the code (`DEFAULT_APP_SETTINGS.restoreOnStartup = true`,
+   `src/shared/constants.ts:51`) say **on**. The one-line QA_PLAN 2.2.1 edit now
+   reads "on by default", matching README + code. No app change was needed.
 
 2. **2.2.2 — RESOLVED (was a regression; fixed in #13).** The README is explicit:
    with the setting on, restored cells come back **"parked / dormant — nothing

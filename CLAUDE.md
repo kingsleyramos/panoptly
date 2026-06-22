@@ -85,13 +85,6 @@ automated / manual / skip; live-proxy + perceptual + OS cases live in
 per-cell over CDP; gate on real renderer signals (e.g. an input's `title` flipping to
 "Press Enter to navigate" once a slot is live), not arbitrary waits.
 
-**Known-failing by design:** [auto-restore.spec.ts](tests/e2e/auto-restore.spec.ts)'s "on
-startup → parked / dormant" test is marked `test.fail()`. The README + QA-2.2.2 say restored
-cells return **parked** ("nothing auto-navigates or spends proxy bandwidth"), but M19 relaunches
-them **live** — a **probable regression pending a product decision** (do NOT "fix" the test to
-match the live behavior). It asserts the documented behavior and auto-flags (unexpected pass)
-if the regression is repaired. Details in [qa/coverage-map.md](qa/coverage-map.md) → Discrepancies.
-
 ## `data-testid` conventions
 
 Fluent v9 / Griffel class names are generated and fragile — select by `data-testid`, added
