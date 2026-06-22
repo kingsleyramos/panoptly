@@ -354,7 +354,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 </li>
                 <li>
                   <B>Per-cell override</B> — a cell&apos;s <B>⋯</B> menu has{' '}
-                  <B>Cell viewport…</B> and <B>Cell zoom…</B> to override the global
+                  <B>Viewport…</B> and <B>Zoom…</B> to override the global
                   viewport / zoom for just that cell.
                 </li>
               </ul>

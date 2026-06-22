@@ -67,9 +67,9 @@ const useStyles = makeStyles({
   chrome: {
     display: 'flex',
     alignItems: 'center',
-    gap: '2px',
-    paddingLeft: '4px',
-    paddingRight: '4px',
+    gap: tokens.spacingHorizontalXXS,
+    paddingLeft: tokens.spacingHorizontalXS,
+    paddingRight: tokens.spacingHorizontalXS,
     flexShrink: 0,
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
     backgroundColor: tokens.colorNeutralBackground3,
@@ -83,8 +83,8 @@ const useStyles = makeStyles({
     // #34 — Foreground3 (matches other secondary strip text); Foreground4 made
     // the "no proxy configured" signal nearly invisible.
     color: tokens.colorNeutralForeground3,
-    paddingLeft: '4px',
-    paddingRight: '4px',
+    paddingLeft: tokens.spacingHorizontalXS,
+    paddingRight: tokens.spacingHorizontalXS,
     flexShrink: 0,
     userSelect: 'none',
     fontSize: tokens.fontSizeBase200,
@@ -92,13 +92,13 @@ const useStyles = makeStyles({
   ipBtn: {
     display: 'flex',
     alignItems: 'center',
-    gap: '4px',
+    gap: tokens.spacingHorizontalXS,
     flexShrink: 0,
     border: 'none',
     background: 'transparent',
     borderRadius: tokens.borderRadiusSmall,
-    paddingLeft: '4px',
-    paddingRight: '4px',
+    paddingLeft: tokens.spacingHorizontalXS,
+    paddingRight: tokens.spacingHorizontalXS,
     height: '22px',
     // #32 — the exit IP is the headline datum; let it flex up to ~40% (cap 320px)
     // and truncate the URL input first instead of clipping the IP at a fixed 110px.
@@ -125,8 +125,8 @@ const useStyles = makeStyles({
     display: 'inline-flex',
     alignItems: 'center',
     flexShrink: 0,
-    marginLeft: '2px',
-    marginRight: '2px',
+    marginLeft: tokens.spacingHorizontalXXS,
+    marginRight: tokens.spacingHorizontalXXS,
   },
   statusPulse: { animationName: { '50%': { opacity: 0.35 } }, animationDuration: '1s', animationIterationCount: 'infinite' },
   // #16 — the mirror leader/lead indicator lives INSIDE the chrome row (a flex

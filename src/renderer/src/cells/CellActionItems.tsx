@@ -72,7 +72,7 @@ export function CellActionItems({
       <MenuDivider />
       <Menu>
         <MenuTrigger disableButtonEnhancement>
-          <MenuItem>Cell viewport…</MenuItem>
+          <MenuItem>Viewport…</MenuItem>
         </MenuTrigger>
         <MenuPopover>
           <MenuList>
@@ -92,7 +92,7 @@ export function CellActionItems({
       </Menu>
       <Menu>
         <MenuTrigger disableButtonEnhancement>
-          <MenuItem>Cell zoom…</MenuItem>
+          <MenuItem>Zoom…</MenuItem>
         </MenuTrigger>
         <MenuPopover>
           <MenuList>

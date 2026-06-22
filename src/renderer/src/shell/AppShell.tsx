@@ -604,7 +604,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               </MenuItem>
               <MenuDivider />
               <MenuItem role="menuitemcheckbox" aria-checked={showProxyLabels} icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
-              <MenuItem role="menuitemcheckbox" aria-checked={chromeVisible} icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              <MenuItem role="menuitemcheckbox" aria-checked={chromeVisible} icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell address bars</MenuItem>
               {/* D4 — what each cell's chrome emphasizes; 'both' is the default. */}
               <Menu
                 checkedValues={{ cellLabel: [cellLabel] }}
@@ -650,7 +650,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               >
                 {themeMode === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
               </MenuItem>
-              <MenuItem onClick={() => window.panoptly.window.toggleFullScreen()}>Toggle Fullscreen</MenuItem>
+              <MenuItem onClick={() => window.panoptly.window.toggleFullScreen()}>Full screen</MenuItem>
             </MenuList>
           </MenuBarButton>
 
@@ -752,16 +752,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
               aria-label="Mirror mode"
             />
           </Tooltip>
-          {mirrorEnabled && (
-            <>
-              <Tooltip content="Back — all cells" relationship="label">
-                <Button size="small" appearance="subtle" icon={<ArrowLeft20Regular />} onClick={() => onMirrorNav('back')} aria-label="Mirror back to all cells" />
-              </Tooltip>
-              <Tooltip content="Forward — all cells" relationship="label">
-                <Button size="small" appearance="subtle" icon={<ArrowRight20Regular />} onClick={() => onMirrorNav('forward')} aria-label="Mirror forward to all cells" />
-              </Tooltip>
-            </>
-          )}
+          {/* P7 — always render the broadcast Back/Forward (disabled off Mirror)
+              so toggling Mirror doesn't reflow the device cluster to the right. */}
+          <Tooltip content={mirrorEnabled ? 'Back — all cells' : 'Back — all cells (Mirror mode only)'} relationship="label">
+            <Button size="small" appearance="subtle" disabled={!mirrorEnabled} icon={<ArrowLeft20Regular />} onClick={() => onMirrorNav('back')} aria-label="Mirror back to all cells" />
+          </Tooltip>
+          <Tooltip content={mirrorEnabled ? 'Forward — all cells' : 'Forward — all cells (Mirror mode only)'} relationship="label">
+            <Button size="small" appearance="subtle" disabled={!mirrorEnabled} icon={<ArrowRight20Regular />} onClick={() => onMirrorNav('forward')} aria-label="Mirror forward to all cells" />
+          </Tooltip>
           <div className={styles.divider} />
           {/* N34 — these apply to every live cell AND seed new launches; the
               tooltips say so. A cell with a per-cell override (⋯ menu) keeps it. */}
