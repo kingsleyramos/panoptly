@@ -272,10 +272,15 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
         <Text className={styles.counts} style={{ color: tokens.colorBrandForeground2 }}>{shownCount} of {totalSlots} slots</Text>
       )}
       {validCount > 0 && (
-        <Text className={styles.counts}>
-          <span className={styles.ok}>{validCount}✓</span>
-          {invalidCount > 0 && <span className={styles.bad}> {invalidCount}✗</span>}
-        </Text>
+        <Tooltip
+          relationship="label"
+          content={`Proxy format: ${validCount} line${validCount !== 1 ? 's' : ''} parse${validCount === 1 ? 's' : ''} as a valid proxy${invalidCount > 0 ? ` · ${invalidCount} invalid format` : ''}`}
+        >
+          <Text className={styles.counts}>
+            <span className={styles.ok}>{validCount}✓</span>
+            {invalidCount > 0 && <span className={styles.bad}> {invalidCount}✗</span>}
+          </Text>
+        </Tooltip>
       )}
 
       <div className={styles.vdiv} />
