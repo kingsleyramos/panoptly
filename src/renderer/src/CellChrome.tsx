@@ -310,7 +310,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         </MenuPopover>
       </Menu>
 
-      {/* Browser-status indicator — distinct shape + color per state (#16) */}
+      {/* Browser-status indicator — distinct shape + color per state (#16).
+          N15 — NOT a tab stop: a status indicator isn't actionable (30 wasted
+          stops at scale); the tooltip + role="img" still label it for AT. */}
       <Tooltip content={browserDesc} relationship="label">
         <span
           className={mergeClasses(
@@ -318,7 +320,6 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             browserKey === 'loading' && styles.statusPulse,
           )}
           style={{ color: browserColor }}
-          tabIndex={0}
           role="img"
           aria-label={`Browser status: ${browserKey}`}
           data-status={browserKey}

@@ -78,6 +78,7 @@ export function WorkspacesMenu(): JSX.Element {
               size="small"
               value={name}
               placeholder="Save current as…"
+              aria-label="New workspace name"
               onChange={(_e, d) => setName(d.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void onSave() }}
               style={{ width: '150px' }}
