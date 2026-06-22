@@ -41,6 +41,8 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (typeof o.memGovernorEnabled === 'boolean') out.memGovernorEnabled = o.memGovernorEnabled
   if (Number.isFinite(o.memMaxAwakeCells)) out.memMaxAwakeCells = clampInt(o.memMaxAwakeCells as number, 1, 600)
   if (Number.isFinite(o.memRamWarnMb)) out.memRamWarnMb = clampInt(o.memRamWarnMb as number, 0, 1000000)
+  if (Number.isFinite(o.memRamBudgetMb)) out.memRamBudgetMb = clampInt(o.memRamBudgetMb as number, 0, 1000000)
+  if (Number.isFinite(o.memSystemPct)) out.memSystemPct = clampInt(o.memSystemPct as number, 0, 100)
   if (typeof o.onboardingSeen === 'boolean') out.onboardingSeen = o.onboardingSeen
   return out
 }

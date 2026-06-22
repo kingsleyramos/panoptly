@@ -340,6 +340,15 @@ a toast when total app memory crosses a megabyte threshold you set (0 = off) —
 app memory is an approximate sum across processes, so treat it as "keep memory
 *around* this," not a hard ceiling.
 
+It also has two **pressure triggers** (both 0 = off): **Keep memory around (MB)**
+parks one cell at a time when total app RAM stays over the budget, and **Park above
+system memory %** does the same when the whole machine passes a threshold. Both are
+deliberately conservative — they act only after a sustained (~10 s) breach, park a
+single oldest cell, then wait out a cooldown before considering another, and they
+**never auto-restore** (you bring cells back from the tray when ready), so they
+can't flap. When the governor parks a cell you get a toast, and the parked tray has
+a ⚙ shortcut straight to these settings.
+
 ---
 
 ## Rendering emulation

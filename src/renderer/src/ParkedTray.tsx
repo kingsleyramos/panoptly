@@ -23,12 +23,14 @@ import {
   Button,
   Checkbox,
   Text,
+  Tooltip,
 } from '@fluentui/react-components'
 import {
   Dismiss24Regular,
   ArrowSync16Regular,
   Delete16Regular,
   Archive20Regular,
+  Settings20Regular,
 } from '@fluentui/react-icons'
 import { toast } from './toast/Toaster'
 import { shortPartition } from './lib/parked'
@@ -41,6 +43,8 @@ interface Props {
   cells: ParkedCellInfo[]
   totalSlots: number
   occupiedSlots: Set<number>
+  /** C22 — deep-link to Settings ▸ Performance (the memory governor section). */
+  onOpenMemorySettings?: () => void
 }
 
 const useStyles = makeStyles({
@@ -96,6 +100,7 @@ export default function ParkedTray({
   cells,
   totalSlots,
   occupiedSlots,
+  onOpenMemorySettings,
 }: Props): JSX.Element | null {
   const styles = useStyles()
   const [open, setOpen] = useState(false)
@@ -224,6 +229,19 @@ export default function ParkedTray({
             </Text>
           </MessageBarBody>
           <MessageBarActions>
+            {/* C22 — deep-link to the memory-governor settings (cells may be here
+                because the governor auto-parked them under memory pressure). */}
+            {onOpenMemorySettings && (
+              <Tooltip content="Memory governor settings" relationship="label">
+                <Button
+                  size="small"
+                  appearance="subtle"
+                  icon={<Settings20Regular />}
+                  aria-label="Memory governor settings"
+                  onClick={onOpenMemorySettings}
+                />
+              </Tooltip>
+            )}
             <Button
               size="small"
               appearance="primary"

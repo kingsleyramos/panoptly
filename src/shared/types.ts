@@ -36,6 +36,10 @@ export interface AppSettings {
   memMaxAwakeCells: number
   /** Warn (toast) when total app RAM crosses this many MB; 0 = off. */
   memRamWarnMb: number
+  /** D6 Phase 2 — soft total-app RAM budget (MB); auto-park to ease back under it. 0 = off. */
+  memRamBudgetMb: number
+  /** D6 Phase 2 — auto-park when system memory use exceeds this percent. 0 = off. */
+  memSystemPct: number
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
 }
@@ -204,10 +208,13 @@ export interface StatsPayload {
   ramMb: number
 }
 
-/** D6 — app RAM crossed the user's warning threshold (memRamWarnMb). */
+/** D6 — app RAM crossed the user's warning threshold (memRamWarnMb), or (Phase 2)
+ *  the governor auto-parked a cell to ease memory pressure. */
 export interface MemWarningPayload {
   ramMb: number
   thresholdMb: number
+  /** Phase 2 — set when the governor just parked a cell (vs a passive warning). */
+  autoParked?: boolean
 }
 
 /** Per-cell resource use, sampled from the cell's OS process via app.getAppMetrics(). */

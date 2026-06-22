@@ -230,6 +230,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setRowWeights(Array(gridState.rows).fill(1));
     }, [gridState.cols, gridState.rows]);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    // C22 — which Settings tab to open on (deep-link from the Parked tray → Performance).
+    const [settingsTab, setSettingsTab] = useState<'general' | 'performance'>('general');
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
     const [exportWsOpen, setExportWsOpen] = useState(false);
@@ -424,6 +426,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     const openSettings = useCallback(async () => {
         await window.panoptly.hideCells();
+        setSettingsTab('general'); // the gear always opens on General
         setSettingsOpen(true);
     }, []);
 
@@ -510,11 +513,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
     useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
-    // D6 — RAM-usage warning toast (the governor's customizable alert).
+    // D6 — RAM-usage alert. Phase 2 auto-park sends the same channel with a flag.
     useEffect(() => window.panoptly.on.memWarning((d) => {
-        toast.warning(
-            `High memory use: ${(d.ramMb / 1024).toFixed(1)} GB (past your ${(d.thresholdMb / 1024).toFixed(1)} GB warning). Consider parking some cells.`,
-        );
+        if (d.autoParked) {
+            toast.warning(
+                `Memory governor parked a cell to ease memory pressure (${(d.ramMb / 1024).toFixed(1)} GB). Restore it from the parked tray when ready.`,
+            );
+        } else {
+            toast.warning(
+                `High memory use: ${(d.ramMb / 1024).toFixed(1)} GB (past your ${(d.thresholdMb / 1024).toFixed(1)} GB warning). Consider parking some cells.`,
+            );
+        }
     }), []);
     useEffect(
         () =>
@@ -1192,6 +1201,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     cells={parkedCells}
                     totalSlots={gridState.rows * gridState.cols}
                     occupiedSlots={occupiedSlots}
+                    onOpenMemorySettings={() => { setSettingsTab('performance'); setSettingsOpen(true); }}
                 />
 
                 {/* ── Settings ─────────────────────────────────────────────── */}
@@ -1201,6 +1211,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
                     onSave={saveSettings}
                     onClose={closeSettings}
+                    initialTab={settingsTab}
                 />
 
                 {/* ── Export Workspace / Export Results modals (C4) ────────── */}

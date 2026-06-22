@@ -11,6 +11,7 @@ import {
 } from 'electron';
 import type {WebContents, Session} from 'electron';
 import {join} from 'path';
+import {totalmem, freemem} from 'os';
 import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
@@ -744,6 +745,45 @@ function enforceMemGovernor(): void {
     pushParkedTray();
 }
 
+// D6 Phase 2 — soft RAM-budget + system-pressure auto-park, driven by the 2s stats
+// tick. Anti-flap by design: park-only (the user restores from the tray), ONE cell
+// per action (oldest-launched), gated by a ~10s sustained breach + a ~25s cooldown
+// so a single GC spike or the lag after a park can't cause it to thrash.
+let memBreachStreak = 0;
+let lastGovernorParkAt = 0; // epoch ms (main may use Date.now())
+function governorPressureTick(ramMb: number): void {
+    const s = getSettings();
+    if (!s.memGovernorEnabled) return;
+    if (s.memRamBudgetMb <= 0 && s.memSystemPct <= 0) return; // Phase 2 triggers off
+    const sysTotal = totalmem();
+    const sysPct = sysTotal > 0 ? ((sysTotal - freemem()) / sysTotal) * 100 : 0;
+    const overBudget = s.memRamBudgetMb > 0 && ramMb > s.memRamBudgetMb;
+    const overSystem = s.memSystemPct > 0 && sysPct > s.memSystemPct;
+    if (!(overBudget || overSystem)) {
+        memBreachStreak = 0;
+        return;
+    }
+    memBreachStreak += 1;
+    if (memBreachStreak < 5) return; // ~10s sustained before acting (ignore spikes)
+    if (Date.now() - lastGovernorParkAt < 25000) return; // cooldown — let a park settle
+    const oldest = activeCells.keys().next().value as number | undefined;
+    if (oldest === undefined) {
+        memBreachStreak = 0;
+        return; // nothing left to park
+    }
+    parkCell(oldest);
+    layoutAllCells();
+    pushGridState();
+    pushParkedTray();
+    lastGovernorParkAt = Date.now();
+    memBreachStreak = 0; // require a fresh sustained breach before the next park
+    safeSend(IPC.MEM_WARNING, {
+        ramMb: Math.round(ramMb),
+        thresholdMb: overBudget ? s.memRamBudgetMb : Math.round(ramMb),
+        autoParked: true,
+    } as MemWarningPayload);
+}
+
 async function remountCell(
     partition: string,
     targetSlotIndex: number,
@@ -1170,6 +1210,9 @@ function startStatsPolling(): void {
         } else if (ramMb < warnMb * 0.9) {
             memWarnActive = false;
         }
+
+        // D6 Phase 2 — soft RAM-budget / system-pressure governor (this 2s tick).
+        governorPressureTick(ramMb);
 
         // Per-cell stats: map each cell's OS process to its metrics. Cells that
         // share a renderer process report that process's totals (Chromium may
