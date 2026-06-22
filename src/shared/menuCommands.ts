@@ -36,12 +36,19 @@ export const FILE_MENU = {
   exportWorkspace: 'Export Workspace…',
   openWorkspace: 'Open Workspace…',
   exportData: 'Export Results…',
+  /** Quick action — copy just the verified exit IPs (small, so clipboard is fine). */
+  copyIps: 'Copy exit IPs',
   quit: 'Quit',
   saveAccelerator: 'CmdOrCtrl+S',
   saveAsAccelerator: 'CmdOrCtrl+Shift+S',
   openAccelerator: 'CmdOrCtrl+O',
+  copyIpsAccelerator: 'CmdOrCtrl+Shift+I',
   /** Display hints for the renderer menu (native owns the real accelerators). */
   saveHint: 'Ctrl+S',
   saveAsHint: 'Ctrl+Shift+S',
   openHint: 'Ctrl+O',
+  copyIpsHint: 'Ctrl+Shift+I',
 } as const
+
+/** Token the native "Copy exit IPs" item sends over `export:trigger`. */
+export const COPY_IPS_TOKEN = 'copy-ips'

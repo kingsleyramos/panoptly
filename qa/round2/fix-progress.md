@@ -155,9 +155,10 @@ Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → 
   - `5a3f169` — **per-column filters**: split the combined IP/GEO filter into **Exit IP** + **Location**,
     add a **Proxy** filter (filter set now lines up with the columns); fixed a pre-existing missing
     `filterGeo` dep on the tableRows memo.
-- **Product calls (flag if any need changing):** dropped the old **"Copy IPs to clipboard"** quick
-  action (folds into the clipboard removal — trivial to re-add); **kept** the in-app Workspaces named
-  quick-reopen alongside the file commands; named the results export **"Export Results…"**.
+- **Product calls (user-confirmed):** **re-added "Copy exit IPs"** (Ctrl+Shift+I, File menu — IPs only,
+  so clipboard is fine; now works even with the Advanced panel closed, since App owns the verification
+  data — commit on this branch after the gate); **kept** the in-app Workspaces named quick-reopen; named
+  the results export **"Export Results…"**.
 - **Verified (on the user's Windows box):** unit **377/377**; functional E2E **~75 affected/adjacent
   specs green, 0 fail** (export · workspace · session · isolation · url-column · cell-edit · a11y ·
   smoke · chrome-and-bulk · stores · resilience · auto-restore · missing-creds · parked · teardown ·

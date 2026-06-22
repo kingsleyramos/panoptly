@@ -48,6 +48,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onOverlayOpenChange: vi.fn(),
     onExportWorkspace: vi.fn(),
     onExportResults: vi.fn(),
+    onCopyIps: vi.fn(),
     openSettings: vi.fn(),
     onNewSession: vi.fn(),
     themeMode: 'dark',
@@ -117,14 +118,22 @@ describe('AppShell — crashed-cell headline badge (M4)', () => {
 // Workspaces quick-reopen. The earlier "Save Workspace…", "Export / Share
 // Workspace" and "Export Data…" labels are gone.
 describe('AppShell — one workspace persistence model (C4)', () => {
-  it('shows Save, Save As…, Export Workspace…, Open Workspace…, Export Results…, Workspaces', () => {
+  it('shows Save, Save As…, Export Workspace…, Open Workspace…, Export Results…, Copy exit IPs, Workspaces', () => {
     render(<AppShell {...makeProps({ openMenu: 'file' })} />)
     expect(screen.getByText('Save')).toBeTruthy()
     expect(screen.getByText('Save As…')).toBeTruthy()
     expect(screen.getByText('Export Workspace…')).toBeTruthy()
     expect(screen.getByText('Open Workspace…')).toBeTruthy()
     expect(screen.getByText('Export Results…')).toBeTruthy()
+    expect(screen.getByText('Copy exit IPs')).toBeTruthy()
     expect(screen.getByText('Workspaces')).toBeTruthy()
+  })
+
+  it('copies exit IPs via callback', () => {
+    const onCopyIps = vi.fn()
+    render(<AppShell {...makeProps({ openMenu: 'file', onCopyIps })} />)
+    fireEvent.click(screen.getByText('Copy exit IPs'))
+    expect(onCopyIps).toHaveBeenCalled()
   })
 
   it('opens the export modals via callbacks (not direct IPC)', () => {

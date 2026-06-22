@@ -23,7 +23,7 @@ import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
-import {FILE_MENU} from '../shared/menuCommands';
+import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
 import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore';
@@ -1710,6 +1710,11 @@ function createWindow(): void {
                 {
                     label: FILE_MENU.exportData,
                     click: () => safeSend(IPC.OPEN_EXPORT_RESULTS),
+                },
+                {
+                    label: FILE_MENU.copyIps,
+                    accelerator: FILE_MENU.copyIpsAccelerator,
+                    click: () => safeSend(IPC.TRIGGER_EXPORT, COPY_IPS_TOKEN),
                 },
                 {type: 'separator'},
                 {role: 'quit'},

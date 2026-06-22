@@ -55,6 +55,7 @@ import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
 import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
 import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
+import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
@@ -777,15 +778,45 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         exportHandlerRef.current(spec);
     }, []);
 
-    // Legacy `export:trigger` tokens (native/test) → a full-column spec.
+    // "Copy exit IPs" quick action — small (IPs only), so clipboard is fine even
+    // though the full results table is save-to-file only. Read through a ref so the
+    // handler is stable (the native-menu IPC listener subscribes once). App owns the
+    // verification data, so this works whether or not the Advanced panel is open.
+    const copyIpsRef = useRef<{ slots: number[]; verified: Map<number, CellProxyVerifiedPayload> }>({
+        slots: [],
+        verified: new Map(),
+    });
+    copyIpsRef.current = { slots: liveCells.map((c) => c.slotIndex), verified: proxyVerified };
+
+    const handleCopyIps = useCallback((): void => {
+        const { slots, verified } = copyIpsRef.current;
+        const lines: string[] = [];
+        for (const slot of slots) {
+            const v = verified.get(slot);
+            if (v && !v.dead && v.ip) lines.push(`${v.ip}\t${v.geo}`);
+        }
+        if (lines.length === 0) {
+            toast.error('No verified IPs to copy');
+            return;
+        }
+        void navigator.clipboard.writeText(lines.join('\n')).catch(() => {});
+        toast.success(`Copied ${lines.length} IP${lines.length !== 1 ? 's' : ''} to clipboard`);
+    }, []);
+
+    // Legacy `export:trigger` tokens (native/test) → a full-column spec, plus the
+    // native "Copy exit IPs" item (copy-ips token).
     useEffect(
         () =>
             window.panoptly.on.triggerExport((f) => {
+                if (f === COPY_IPS_TOKEN) {
+                    handleCopyIps();
+                    return;
+                }
                 const fmt: ExportFormat = f as ExportFormat;
                 const format = fmt.startsWith('json') ? 'json' : fmt.startsWith('tsv') ? 'tsv' : 'csv';
                 handleExportResults({ columns: ALL_RESULT_COLUMNS, format, liveOnly: fmt === 'csv-live' });
             }),
-        [handleExportResults],
+        [handleExportResults, handleCopyIps],
     );
 
     // Native File menu → open the export modals (mirrors the renderer File menu).
@@ -948,6 +979,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onOverlayOpenChange={overlayPresets}
                     onExportWorkspace={() => setExportWsOpen(true)}
                     onExportResults={() => setExportResultsOpen(true)}
+                    onCopyIps={handleCopyIps}
                     openSettings={() => {
                         void openSettings();
                     }}

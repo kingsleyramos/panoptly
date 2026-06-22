@@ -120,6 +120,7 @@ export interface AppShellProps {
   // Actions
   onExportWorkspace: () => void
   onExportResults: () => void
+  onCopyIps: () => void
   openSettings: () => void
   onNewSession: () => void
   // Theme
@@ -466,6 +467,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onOverlayOpenChange,
     onExportWorkspace,
     onExportResults,
+    onCopyIps,
     openSettings,
     onNewSession,
     themeMode,
@@ -532,6 +534,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               </MenuItem>
               <MenuDivider />
               <MenuItem onClick={onExportResults}>{FILE_MENU.exportData}</MenuItem>
+              <MenuItem secondaryContent={FILE_MENU.copyIpsHint} onClick={onCopyIps}>{FILE_MENU.copyIps}</MenuItem>
               <MenuDivider />
               <MenuItem onClick={() => window.panoptly.window.close()}>{FILE_MENU.quit}</MenuItem>
             </MenuList>
