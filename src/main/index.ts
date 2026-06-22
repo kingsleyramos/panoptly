@@ -265,6 +265,9 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     let result: CellProxyVerifiedPayload;
+    // #7 — with no proxy configured, the session fetches the echo DIRECTLY, so a
+    // successful result is the user's REAL IP. Flag it so the UI can mark it.
+    const direct = !activeCells.get(slotIndex)?.proxy?.raw;
 
     try {
         const res = await Promise.race([
@@ -301,7 +304,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
                 '') as string;
             const city = (data['city'] ?? '') as string;
             const geo = [city, region, country].filter(Boolean).join(', ');
-            result = {slotIndex, ip, geo, dead: false};
+            result = {slotIndex, ip, geo, dead: false, direct};
         }
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

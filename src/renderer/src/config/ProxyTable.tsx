@@ -191,6 +191,12 @@ const useStyles = makeStyles({
         cursor: 'default',
         ':hover': {color: tokens.colorNeutralForeground3},
     },
+    // #7 — a real (no-proxy) IP is shown in warning amber so it reads as "exposed",
+    // distinct from a neutral proxy exit IP; stays amber on hover (it's a state, not a link).
+    ipReal: {
+        color: tokens.colorStatusWarningForeground1,
+        ':hover': {color: tokens.colorStatusWarningForeground1},
+    },
     statusLabel: {
         fontSize: tokens.fontSizeBase200,
         fontWeight: tokens.fontWeightSemibold,
@@ -998,10 +1004,19 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                     );
                                 case 'ip': {
                                     const ipCopyable = !!(v && !v.dead && !edited && v.ip);
+                                    // #7 — with no proxy, this is the user's REAL IP:
+                                    // amber + a distinct tooltip vs a proxy exit IP.
+                                    const isRealIp = ipCopyable && !!v?.direct;
                                     return (
                                     <TableCell key='ip'>
                                         <Tooltip
-                                            content={ipCopyable ? 'Exit IP — click to copy' : ''}
+                                            content={
+                                                !ipCopyable
+                                                    ? ''
+                                                    : isRealIp
+                                                      ? 'Your real IP — no proxy on this cell. Click to copy.'
+                                                      : 'Proxy exit IP — click to copy'
+                                            }
                                             relationship='label'
                                             visible={ipCopyable ? undefined : false}
                                         >
@@ -1009,6 +1024,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                 className={mergeClasses(
                                                     styles.ipBtn,
                                                     !ipCopyable && styles.ipBtnStatic,
+                                                    isRealIp && styles.ipReal,
                                                 )}
                                                 onClick={() =>
                                                     ipCopyable &&

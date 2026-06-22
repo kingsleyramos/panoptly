@@ -148,6 +148,9 @@ export interface CellProxyVerifiedPayload {
   ip: string
   geo: string
   dead: boolean
+  /** Feedback #7 — true when this cell has NO proxy, so `ip` is the user's REAL
+   *  (direct) IP, not a proxy exit IP. The UI marks it distinctly. */
+  direct?: boolean
   /** Categorised error type — only present when dead: true */
   errorType?:   ProxyErrorType
   /** Raw detail string (e.g. HTTP status, error message) */
