@@ -111,7 +111,7 @@ Open with the grid icon button in the toolbar. The panel is **resizable** — dr
 | **Mute All / Unmute All** | Toggle audio for every live cell at once |
 | **Close All** | Two-click confirmation; destroys all sessions |
 | **Export Results…** (File menu) | Opens a dialog — pick which columns + which format (CSV/TSV/JSON), then save the results table to a file |
-| **Apply All to Grid** | Launch / navigate all cells with the current proxy + URL configuration |
+| **Launch all** | Launch / navigate all cells with the current proxy + URL configuration (a secondary duplicate of the always-visible toolbar **Launch all**) |
 
 The table always shows **every grid slot** with inline-editable proxy and URL fields. Press **Enter** on a proxy to relaunch that cell with the new proxy; press **Enter** on a URL to navigate the live cell immediately.
 
@@ -472,7 +472,7 @@ Architecture constraints (enforced throughout):
 
 ## Staggered batch launch
 
-When **Quick Launch** or **Apply All to Grid** fires with many cells, Panoptly uses a staggered batch strategy instead of launching all sessions simultaneously:
+When **Launch all** fires with many cells, Panoptly uses a staggered batch strategy instead of launching all sessions simultaneously:
 
 ```
 concurrency = 5 cells per wave

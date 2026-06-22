@@ -90,7 +90,8 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
   const [testing, setTesting] = React.useState(false)
   const [results, setResults] = React.useState<ProxyTestResult[] | null>(null)
 
-  const currentLines = dedupeProxies(parseProxyFileText(text))
+  const rawLines = parseProxyFileText(text)
+  const currentLines = dedupeProxies(rawLines)
   const canSave = currentLines.length > 0
 
   const runTest = async (): Promise<void> => {
@@ -251,6 +252,12 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
               if (e.key === 'Escape') setSaving(false)
             }}
           />
+          {/* N43 — dedup is surprising ("2 lines → Save 1"); show both counts. */}
+          {rawLines.length !== currentLines.length && (
+            <Text size={200} style={{ color: tokens.colorNeutralForeground3, whiteSpace: 'nowrap' }}>
+              {rawLines.length} lines · {currentLines.length} unique
+            </Text>
+          )}
           <Button size="small" appearance="primary" disabled={!name.trim()} onClick={confirmSave}>
             Save {currentLines.length}
           </Button>

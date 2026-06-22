@@ -899,7 +899,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     size='small'
                                                     appearance='filled-darker'
                                                     value={rawProxy}
-                                                    placeholder='host:port…'
+                                                    placeholder='user:pass@host:port'
                                                     aria-label={`Cell ${i + 1} proxy`}
                                                     // M12 — a live cell keeps its
                                                     // launched proxy until relaunch;
