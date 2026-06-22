@@ -29,22 +29,29 @@ continuing.
 | **C8** | Launch bar, proxy entry & batch scope | FIX | M2(D11), M3, N8, N43 ✓; **N6, N7 deferred** | ✅ done |
 | **C9** | Dense grid & cell-chrome | FIX | N40, P12 ✓; **M11(D4), N35, N44, P16 deferred** | ✅ done |
 | **C10** | A11y semantics & keyboard | FIX | M18, M19, N4, N15, N16 ✓; **N27 deferred** | ✅ done |
-| **C11** | Contrast & color | FIX | M15, M16, N3, N14, N41, N42 | ⬜ not started ← **NEXT** |
-| **C12** | Grid keyboard nav (D10) | FEATURE (design-first) | N25, N26 | ⬜ not started |
-| **C13** | Memory governor (D6) | FEATURE (design-first, phased) | N20 | ⬜ not started |
-| **C14** | Crash auto-recovery (D8) | FEATURE | N17 (pairs with M4) | ⬜ not started |
-| **C15** | Parked bulk actions (D9) | FEATURE | N24 (+ N9 prereq) | ⬜ not started |
+| **C11** | Contrast & color | FIX | M16, N41, N3(muted) ✓; **M15, N14, N42, N3(rest) deferred** (need on-device contrast) | ✅ done |
+| **C12** | Grid keyboard nav (D10) | FEATURE | N25 ✓, N26 mostly ✓ (per-cell relaunch accel deferred) | ✅ done |
+| **C13** | Memory governor (D6) — **Phase 1** | FEATURE | N20 Phase 1 (max-N-awake + RAM warning); **Phase 2 → C22** | ✅ done |
+| **C14** | Crash auto-recovery (D8) | FEATURE | N17 (pairs with M4) | ✅ done |
+| **C15** | Parked bulk actions (D9) | FEATURE | N24 (+ N9 prereq) | ⬜ not started ← **NEXT** |
 | **C16** | Perf polish | FIX | N1, P1, P2, P3 | ⬜ not started |
 | **C17** | Theming & visual polish | FIX | P4, P5, P6 (D12), P7, P8, P9, P10, P11, P13, P14, P15, P17, P18 | ⬜ not started |
 | **C18** | Stale docs (D13) | FIX | DOC1, DOC2 | ⬜ not started |
 | **C19** | Dense grid & cell-chrome (cont. — deferred from C9) | FIX | M11 (D4), N35, N44, P16 | ⬜ not started |
 | **C20** | Batch scope & proxy entry (cont. — deferred from C8) | FIX | N6, N7 | ⬜ not started |
 | **C21** | Menu occlusion & grid a11y (cont. — deferred from C6/C10) | FIX | N5, N27 | ⬜ not started |
+| **C22** | Memory governor **Phase 2** (cont. — deferred from C13) | FEATURE | total-app RAM budget + system-% triggers + Parked-menu deep-link | ⬜ not started |
 
 Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → **C10–C11** a11y →
-**C12–C15** features → **C16–C18** polish → **C19–C21** follow-ups (items intentionally deferred from
-the C6–C10 batch as moderate-to-large; each is its own chunk — responsive cell-chrome, DataGrid swap,
-filter-scoped batch, proxy-surface unify, menu occlusion, grid-divider separators).
+**C12–C14** features → **C15** parked bulk → **C16–C18** polish → **C19–C22** follow-ups (items
+intentionally deferred: responsive cell-chrome, DataGrid swap, filter-scoped batch, proxy-surface unify,
+menu occlusion, grid-divider separators, **and the memory-governor Phase 2 RAM-budget/system-% triggers**).
+
+**Governor Phase 2 anti-flap recipe (for C22):** two watermarks (park at high, don't unpark until
+below a lower mark); require a *sustained* breach of a smoothed average (~10 s, not a single GC spike);
+~20–30 s cooldown after each action (parking frees memory with a lag); park one/few at a time then
+re-measure; prefer **park-only — no auto-unpark on RAM** (user restores manually), which removes the
+park↔unpark loop entirely.
 
 > ⚠️ **Note on "next":** the end-of-C2 chat message mislabeled C3 as "the workspace/IA cluster."
 > That was a slip. Per the agreed cluster list, **C3 = Failure-truth & proxy-recovery UX**; the
@@ -221,15 +228,35 @@ the cumulative renames). All pushed.
   {dark,light}-win32 moved (the General tab lost rows), everything else within tolerance. tsc: only the
   pre-existing electron-decls noise.
 
+- **C11 `qa-round2-fix-contrast` (`0310470`, off C10):** cell border StrokeAccessible (M16); dashed
+  follower ring → StrokeAccessible (N41); muted icon → NeutralForeground3 (N3 muted glyph). **M15, N14,
+  N42, and the rest of N3 deferred** — they need on-device contrast sampling (🔬), tracked for a later pass.
+- **C14 `qa-round2-fix-crash-recovery` (`1872238`, off C11):** crash auto-recovery (D8/N17) —
+  `render-process-gone`/`unresponsive` → `wc.reload()` with exponential backoff, bounded by
+  `crashMaxRetries`; settings on the Performance tab (`crashAutoRecover` default on / max-retries /
+  base-delay). (Built before C12/C13 since those were design-first.)
+- **C12 `qa-round2-fix-grid-keynav` (`14fc80d`, off C14):** grid keyboard nav (D10/N25+N26) — labelled
+  grid landmark (role=group), roving tabindex across tiles with a focus ring, arrow + Home/End nav,
+  Alt+1–9 jump-to-cell, focus auto-clamps on shrink; Mute-all surfaced on the Cells menu (N26). Per-cell
+  relaunch accelerator deferred.
+- **C13 `qa-round2-fix-memory-governor` (off C12) — Phase 1:** memory governor (D6/N20) — opt-in (off by
+  default); when `memGovernorEnabled`, a batch launch or a lowered cap auto-parks the excess
+  (oldest-launched first, park-only so it can't flap); customizable RAM-usage warning toast
+  (`memRamWarnMb`, 0=off) with re-arm hysteresis. Settings on the Performance tab. **Phase 2 → C22.**
+
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-a11y-semantics` (C10, end of the C6→C10 chain off the C5 tip).
-  The E2E selector fixes + the 2 regenerated visual baselines + this doc live on the C10 branch.
-- **Next cluster:** **C11 — Contrast & color (FIX)** → M15, M16, N3, N14, N41, N42. Branch off
-  `qa-round2-fix-a11y-semantics`. ⚠️ Several are 🔬 (re-sample the glyph core, verify on-hover contrast)
-  — and contrast work changes the **visual baselines**, so plan a Windows `test:visual:update`.
-- **Deferred from C6–C10 → now tracked as clusters C19–C21:** **C19** dense grid/chrome (M11/D4, N35,
-  N44, P16), **C20** batch scope & proxy entry (N6, N7), **C21** menu occlusion & grid a11y (N5, N27).
+- **Chain-tip branch:** `qa-round2-fix-memory-governor` (C13, end of the C11→C14→C12→C13 chain). This
+  doc lives on it.
+- **Next cluster:** **C15 — Parked bulk actions (D9/N24, FEATURE)**, branch off
+  `qa-round2-fix-memory-governor`. (Or revisit the design-first/deferred items.)
+- **Validation owed:** C11–C13 kept **unit green** (377→381) + typecheck clean each cluster, but the
+  consolidated **build + functional E2E + visual regen** has not been re-run since C10. Run it before
+  C15 lands (the C12 focus ring only shows under keyboard focus, so visual should be unchanged; the
+  Performance-tab governor controls don't appear in any captured baseline).
+- **Deferred → tracked as clusters C19–C22:** **C19** dense grid/chrome (M11/D4, N35, N44, P16),
+  **C20** batch scope & proxy entry (N6, N7), **C21** menu occlusion & grid a11y (N5, N27),
+  **C22** memory-governor Phase 2 (RAM-budget + system-% triggers + Parked-menu deep-link).
   Pick them up after the C12–C15 features / C16–C18 polish, or sooner if prioritised.
 
 ## Working agreements (a fresh chat MUST follow these exactly)

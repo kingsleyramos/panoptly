@@ -117,6 +117,7 @@ export interface PanoptlyAPI {
     gridStateUpdate: (cb: (d: GridStatePayload) => void) => () => void
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
+    memWarning: (cb: (d: import('../shared/types').MemWarningPayload) => void) => () => void
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void) => () => void
     proxyMissingCreds: (cb: (d: import('../shared/types').ProxyCredNeed[]) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void

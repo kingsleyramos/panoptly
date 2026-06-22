@@ -52,5 +52,8 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   crashAutoRecover: true, // D8 — auto-reload a crashed cell by default
   crashMaxRetries: 2, // up to 2 auto-reloads before leaving it crashed
   crashRetryDelayMs: 3000, // 3s, then 6s, then give up (backoff)
+  memGovernorEnabled: false, // D6 — opt-in
+  memMaxAwakeCells: 12, // cap awake cells when the governor is on
+  memRamWarnMb: 0, // 0 = no RAM warning
   onboardingSeen: false,
 };

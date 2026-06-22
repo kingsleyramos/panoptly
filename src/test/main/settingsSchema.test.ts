@@ -61,6 +61,12 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ crashRetryDelayMs: 999999 }).crashRetryDelayMs).toBe(60000)
   })
 
+  it('accepts the memory-governor settings, clamping the numbers (D6)', () => {
+    expect(sanitizeSettings({ memGovernorEnabled: true })).toEqual({ memGovernorEnabled: true })
+    expect(sanitizeSettings({ memMaxAwakeCells: 0 }).memMaxAwakeCells).toBe(1)
+    expect(sanitizeSettings({ memRamWarnMb: -5 }).memRamWarnMb).toBe(0)
+  })
+
   it('clamps numeric ranges', () => {
     expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
     expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)

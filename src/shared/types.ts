@@ -30,6 +30,12 @@ export interface AppSettings {
   crashMaxRetries: number
   /** Base delay before the first auto-reload; doubles each subsequent attempt (backoff). */
   crashRetryDelayMs: number
+  /** D6 — memory governor (Phase 1): cap awake cells + warn on RAM. Off by default. */
+  memGovernorEnabled: boolean
+  /** When the governor is on, auto-park the excess once live cells exceed this. */
+  memMaxAwakeCells: number
+  /** Warn (toast) when total app RAM crosses this many MB; 0 = off. */
+  memRamWarnMb: number
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
 }
@@ -193,6 +199,12 @@ export interface ParkedDestroyArgs { partition: string }
 export interface StatsPayload {
   cpuPercent: number
   ramMb: number
+}
+
+/** D6 — app RAM crossed the user's warning threshold (memRamWarnMb). */
+export interface MemWarningPayload {
+  ramMb: number
+  thresholdMb: number
 }
 
 /** Per-cell resource use, sampled from the cell's OS process via app.getAppMetrics(). */
