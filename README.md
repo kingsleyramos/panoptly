@@ -286,10 +286,15 @@ Auto-recover crashed cells**.
 
 ## Parked cells tray
 
-When the grid shrinks, excess cells are parked (session preserved). A tray at the bottom of the window lists them:
+When the grid shrinks, excess cells are parked (session preserved). Click **Manage**
+to open the tray, which lists them:
 
 - **↩ Restore** — bring back into the original slot (or first available empty slot)
-- **🗑 Destroy** — permanently close the session. Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
+- **🗑 Discard** — permanently delete the saved session (red, set apart from Restore).
+  Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
+- **Bulk actions** — tick the row checkboxes (or **select-all**) and use **Restore (N)** /
+  **Discard (N)** in the tray header; with nothing selected they read **Restore all** /
+  **Discard all**. A bulk Discard shares one Undo toast for the whole batch
 - Growing the grid back auto-restores parked cells at their original slots
 
 ---
