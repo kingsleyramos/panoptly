@@ -37,6 +37,11 @@ describe('sanitizeSettings', () => {
     ).toEqual({ disableWebRtc: false, clearCookiesOnLaunch: true, blockImages: true })
   })
 
+  it('accepts the proxy direct-fallback toggle (#9)', () => {
+    expect(sanitizeSettings({ proxyFallbackDirect: true })).toEqual({ proxyFallbackDirect: true })
+    expect(sanitizeSettings({ proxyFallbackDirect: 'yes' })).toEqual({})
+  })
+
   it('accepts the restore-on-startup boolean', () => {
     expect(sanitizeSettings({ restoreOnStartup: true })).toEqual({ restoreOnStartup: true })
     expect(sanitizeSettings({ restoreOnStartup: 'yes' })).toEqual({})

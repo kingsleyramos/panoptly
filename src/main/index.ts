@@ -121,11 +121,15 @@ const DEFAULT_ROWS = 2;
 // M16: build the Chromium proxyRules string, honouring an optional scheme.
 // Plain HTTP keeps the bare `host:port` form; socks5/socks4/https get a prefix
 // (socks5 resolves DNS remotely, which avoids a local DNS leak).
-function proxyRulesFor(p: ProxyConfig): string {
+function proxyRulesFor(p: ProxyConfig, allowDirectFallback = false): string {
     const scheme = p.scheme ?? 'http';
-    return scheme === 'http'
-        ? `${p.host}:${p.port}`
-        : `${scheme}://${p.host}:${p.port}`;
+    const base =
+        scheme === 'http'
+            ? `${p.host}:${p.port}`
+            : `${scheme}://${p.host}:${p.port}`;
+    // #9 — opt-in only: a trailing `,direct` makes Chromium fall back to a DIRECT
+    // connection when the proxy fails. OFF by default keeps the cell fail-closed.
+    return allowDirectFallback ? `${base},direct` : base;
 }
 
 // B1 — fail-closed proxy config for a cell whose proxy was SPECIFIED but won't
@@ -329,7 +333,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
         .slice(2, 8)}`;
     const ses = electronSession.fromPartition(partition);
     try {
-        await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
+        await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
         rememberProxyCreds(partition, proxy);
 
         const started = Date.now();
@@ -2178,7 +2182,7 @@ async function launchOneCell(
     // activeCells, so a concurrent relaunch-storm orphans renderers (#M1). The prior
     // occupant's teardown already wiped this name before it was handed back.
     if (proxy.valid) {
-        await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
+        await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
         rememberProxyCreds(partition, proxy);
     } else if ((proxyLine ?? '').trim()) {
         // B1 — proxy specified but unparseable: fail closed, never the real IP.
@@ -2630,7 +2634,7 @@ ipcMain.handle(
         // concurrent relaunch-storm orphans renderers (#M1). The prior occupant's
         // teardown already wiped this name before it was handed back.
         if (proxy.valid) {
-            await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
+            await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
             rememberProxyCreds(partition, proxy);
         } else if ((proxyLine ?? '').trim()) {
             // B1 — proxy specified but unparseable: fail closed, never the real IP.

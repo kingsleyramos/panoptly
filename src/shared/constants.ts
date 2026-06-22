@@ -46,6 +46,7 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
   disableWebRtc: true,
+  proxyFallbackDirect: false, // #9 — fail-closed by default; no direct fallback
   clearCookiesOnLaunch: false,
   blockImages: false,
   restoreOnStartup: true, // recover the last grid after an accidental close

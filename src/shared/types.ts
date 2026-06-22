@@ -18,6 +18,10 @@ export interface AppSettings {
   launchDelayMs: number
   /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
   disableWebRtc: boolean
+  /** Feedback #9 — if a cell's proxy fails, fall back to a DIRECT connection.
+   *  OFF by default: the app stays strictly fail-closed (a failed proxy blocks,
+   *  never egresses on the real IP). Opt-in for users who want a direct fallback. */
+  proxyFallbackDirect: boolean
   /** Start every launch with no cookies. */
   clearCookiesOnLaunch: boolean
   /** Block image/media requests for speed (matters at 20–30 cells). */

@@ -32,6 +32,7 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (Number.isFinite(o.launchConcurrency)) out.launchConcurrency = clampInt(o.launchConcurrency as number, 1, 50)
   if (Number.isFinite(o.launchDelayMs)) out.launchDelayMs = clampInt(o.launchDelayMs as number, 0, 10000)
   if (typeof o.disableWebRtc === 'boolean') out.disableWebRtc = o.disableWebRtc
+  if (typeof o.proxyFallbackDirect === 'boolean') out.proxyFallbackDirect = o.proxyFallbackDirect
   if (typeof o.clearCookiesOnLaunch === 'boolean') out.clearCookiesOnLaunch = o.clearCookiesOnLaunch
   if (typeof o.blockImages === 'boolean') out.blockImages = o.blockImages
   if (typeof o.restoreOnStartup === 'boolean') out.restoreOnStartup = o.restoreOnStartup
