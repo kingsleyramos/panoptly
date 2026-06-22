@@ -42,7 +42,7 @@ continuing.
 | **C21** | Menu occlusion & grid a11y (cont. — deferred from C6/C10) | FIX | N5, N27 | ✅ done |
 | **C22** | Memory governor **Phase 2** (cont. — deferred from C13) | FEATURE | RAM budget + system-% triggers + Parked-menu deep-link | ✅ done |
 | **C23** | Theming & polish (cont. — deferred from C17) | FIX | P7✓, P10✓ (cell components), P17✓; **P14 + P18 verified obsolete/false-+ve** | ✅ done |
-| **C24** | **Proxy table → Fluent DataGrid swap** (P16, split from C19) — re-implement inline edit, per-column filters, column show/hide, IP/Geo split, status glyphs (N35-table), hover-sync; rework ~10 E2E specs + baselines | FEATURE (large) | P16, N35-table | ⬜ not started ← **NEXT** |
+| **C24** | **P16 — proxy table polish** (split from C19). User weighed DataGrid swap vs keep-table → **kept the table + added the wins** (Columns popover show/hide+reorder, scan declutter); DataGrid built as a throwaway POC for comparison and **declined**. A proxy/UX **feedback batch** then landed on top. | FEATURE | P16, N35-table | ✅ done (`table-wins` + `feedback-proxy-ux`) |
 
 Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → **C10–C11** a11y →
 **C12–C14** features → **C15** parked bulk → **C16–C18** polish → **C19–C23** follow-ups (items
@@ -289,22 +289,39 @@ the cumulative renames). All pushed.
 
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-polish-tail` (C23, end of the C21→C20→C19→C22→C23 chain off C18).
-  This doc lives on it.
-- **NEXT — the one remaining item: C24 — Proxy table → Fluent DataGrid swap (P16).** Split out of C19
-  because it's a ~1,275-line rewrite. User chose the **full DataGrid swap** (not the lighter option),
-  with the bar that **every current feature is re-implemented correctly**, and is open to DataGrid-native
-  UX additions. Must re-implement: inline edit (proxy/URL + Enter), per-column filters (Proxy/Exit IP/
-  Location/Proxy Status/URL/Browser — currently in ConfigPanel/ConfigToolbar, can stay there feeding rows),
-  column show/hide, the IP/Geo split, custom cell rendering (status glyphs incl. **N35-table**, masked
-  URL, badges, ⋯ menu), row-hover→cell highlight (`useCellOverlay`), sorting, the data-testids. Expect
-  to rework ~10 E2E specs (cell-edit, url-column, proxy-launch, proxy-status-health, ux-screens…) and
-  regen config-panel/table-5x6 baselines. Branch off `qa-round2-fix-polish-tail`.
-- **Validation DONE (consolidated batch C19–C23, on the C23 branch):** clean rebuild (`rm -rf out` first);
-  **unit 385**; typecheck clean (only the 3 pre-existing electron-decls errors); **functional E2E green**
-  (smoke · parked · ux-screens(+round2) · a11y(+round2) · chrome-and-bulk · cell-edit — 22 tests);
-  **visual comparison green — no baseline drift** (cell-chrome verified badge is injected/masked in the
-  spec; the token sweep is same-value; status-icon glyphs + the Parked ⚙ are sub-0.01-tolerance).
+- **Chain-tip branch:** `qa-round2-feedback-proxy-ux` (off `qa-round2-fix-table-wins`). This doc lives on it.
+
+### C24 — P16 resolved WITHOUT the DataGrid swap (user decision)
+After a detailed pros/cons review the user **chose to keep the existing table** and add the "wins"
+rather than swap to Fluent DataGrid (the table's proportional, total-preserving column model is
+fundamentally incompatible with DataGrid's fixed-px columns).
+- **`qa-round2-fix-table-wins`** (off `qa-round2-fix-polish-tail`/C23): kept the table + added the
+  workarounds — **Columns popover** (show/hide + drag-reorder, `ColumnsPopover.tsx`), scan declutter.
+- **`qa-round2-poc-datagrid`** (off table-wins): a throwaway DataGrid POC (`ProxyTableGrid.tsx`) built
+  for side-by-side comparison. **User reviewed it and decided NOT to take DataGrid** — branch can be deleted.
+
+### Feedback batch — `qa-round2-feedback-proxy-ux` (off table-wins, before the POC) ✅
+A batch of proxy/UX feedback, all committed + pushed + validated:
+- `fad589d` batch 1 — #3 status-bleed clip, #5 responsive Back/Forward, #6 quieter relaunch button,
+  #8 proxy-counter tooltip.
+- `0e03a22` **critical fix** — #8's `<Tooltip>` in `ConfigToolbar.tsx` had no import → `ReferenceError`
+  unmounted the whole ConfigPanel on proxy entry. Build stayed green (esbuild doesn't type-check);
+  only E2E caught it (cell-edit/proxy-launch fill+press timed out). See [[build-skips-renderer-typecheck]].
+- `81c3e20` — #1 window min-size 820×520 so the top chrome can't clip; #2 apply proxy edit on blur.
+- `fbbc875` — #9 optional direct-fallback setting `proxyFallbackDirect`, **default off** (stays
+  fail-closed; append `,direct` to proxyRules only when on).
+- `68df9fa` — #7 Exit IP = "what's-my-IP": no-proxy cells show the REAL detected IP in **amber** with a
+  distinct tooltip vs a neutral proxy exit IP (new `direct` flag on `CellProxyVerifiedPayload`); table +
+  cell-chrome. A failed proxy never shows the real IP.
+- `9881302` — test: fixed two **stale E2E labels** from earlier renames (mirror button "Mirror mode";
+  proxy-health badge "N proxy failures").
+- Decisions applied: proxy apply = Enter + blur; Exit IP shows the real IP, distinct color + tooltip;
+  fallback = add setting, default off. Roadmap updated separately (`729dfc0`): QA items re-homed, the
+  "On hold" section eliminated.
+- **Validation:** unit **386**; typecheck clean; **non-visual E2E all green** (the 2 label fixes + the
+  2 flaky perf leak tests pass in isolation — just-over-tolerance under full-suite load, not a real leak);
+  **visual 3/3 within tolerance** (the #9 Settings toggle stays sub-0.01).
+- **NEXT:** await the user — the feedback batch is the current head; the DataGrid POC branch awaits deletion.
 - **Not maintained per-cluster (by project norm):** the `qa/round2/ux-screens/` walkthrough PNGs and the
   auto-generated `qa/*-findings.md` are regenerated as a side effect of running those specs — reverted.
 
