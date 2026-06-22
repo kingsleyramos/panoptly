@@ -58,7 +58,10 @@ export const STATUS_ICON: Record<string, FluentIcon> = {
   error: DismissCircle12Filled,
   dead: DismissCircle12Filled,
   crashed: DismissCircle12Filled,
-  idle: Circle12Regular,
+  // P12 — idle and empty were the same hollow ring with a near-identical color.
+  // Give them distinct shapes: a launched-but-blank cell is "present" (filled
+  // neutral dot), an empty slot is "absent" (hollow ring).
+  idle: Circle12Filled,
   empty: Circle12Regular,
 }
 
