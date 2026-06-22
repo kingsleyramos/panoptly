@@ -20,7 +20,7 @@ import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
-import {resolveProxyCreds, setProxyCred, isCredStoreAvailable} from './credStore';
+import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
@@ -847,6 +847,9 @@ function destroyAllActive(): void {
 // restriction and is set immediately, before the first request goes out.
 const frameReady = new WeakSet<WebContents>();
 const deviceEmulated = new WeakSet<WebContents>();
+// P1 — last-applied emulation params per cell, so a resize tick can skip the
+// (expensive) enableDeviceEmulation call when nothing actually changed.
+const lastEmuSig = new WeakMap<WebContents, string>();
 
 function emulationUserAgent(mode: EmulationMode): string {
     return mode === 'mobile' ? MOBILE_UA : mode === 'desktop' ? DESKTOP_UA : '';
@@ -909,11 +912,18 @@ function syncCellEmulation(
     const vw = ov?.viewportWidth ?? viewportWidth;
     const p = emulationParams(emulationMode, vw, b);
     if (p) {
-        wc.enableDeviceEmulation(p);
-        deviceEmulated.add(wc);
+        // P1 — only re-emulate when the computed params changed (a drag fires
+        // layoutAllCells every ~8 ms; most ticks don't change the size class).
+        const sig = JSON.stringify(p);
+        if (lastEmuSig.get(wc) !== sig) {
+            wc.enableDeviceEmulation(p);
+            deviceEmulated.add(wc);
+            lastEmuSig.set(wc, sig);
+        }
     } else if (deviceEmulated.has(wc)) {
         wc.disableDeviceEmulation();
         deviceEmulated.delete(wc);
+        lastEmuSig.delete(wc);
     }
 }
 
@@ -1487,7 +1497,17 @@ let appMenu: Electron.Menu | null = null;
 let cellHoverInterval: ReturnType<typeof setInterval> | null = null;
 let lastCellHover: number | null = -1; // -1 = uninitialized, null = no cell, n = slot index
 
+// P2 — pause the 20 Hz hover poll while the window is blurred/minimised (it can't
+// be hovered then), and resume on focus/restore. Idempotent start; safe stop.
+function stopCellHoverPolling(): void {
+    if (cellHoverInterval) {
+        clearInterval(cellHoverInterval);
+        cellHoverInterval = null;
+    }
+}
+
 function startCellHoverPolling(): void {
+    if (cellHoverInterval) return; // already running
     cellHoverInterval = setInterval(() => {
         if (!mainWindow) return;
         const cursor = screen.getCursorScreenPoint();
@@ -1637,9 +1657,17 @@ function createWindow(): void {
     });
 
     startCellHoverPolling();
+    // P2 — suspend the hover poll when the window can't be hovered.
+    mainWindow.on('blur', stopCellHoverPolling);
+    mainWindow.on('focus', startCellHoverPolling);
+    mainWindow.on('minimize', stopCellHoverPolling);
+    mainWindow.on('restore', startCellHoverPolling);
+    mainWindow.on('hide', stopCellHoverPolling);
+    mainWindow.on('show', startCellHoverPolling);
 
     // Clear stats interval when window is closed to prevent dangling timers
     mainWindow.on('closed', () => {
+        stopCellHoverPolling();
         if (statsIntervalId) {
             clearInterval(statsIntervalId);
             statsIntervalId = null;
@@ -2683,6 +2711,11 @@ app.whenReady().then(() => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
 });
+// N1 — make sure a coalesced credential write isn't lost on a fast exit.
+app.on('before-quit', () => {
+    flushCreds();
+});
 app.on('window-all-closed', () => {
+    flushCreds();
     if (process.platform !== 'darwin') app.quit();
 });

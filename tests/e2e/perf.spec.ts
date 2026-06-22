@@ -15,7 +15,9 @@
  *   PERF_CEILING=0.20       plateau ceiling headroom over warm total (20%)
  */
 import { test, expect } from './fixtures'
-import { writeFileSync } from 'node:fs'
+import { _electron } from '@playwright/test'
+import { writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import {
   sample, sampleSeries, setGrid, launchBatch, launchCell, closeCell, closeAll,
@@ -420,6 +422,64 @@ test('rapid concurrent launch/relaunch/close stays stable', async ({ electronApp
   } finally {
     await busy.close()
   }
+})
+
+// ── 8) Cold-launch instrumentation (P3) ──────────────────────────────────────
+// Previously untimed, so a launch regression was invisible. Boots a fresh app
+// (own userData, no CDP) and records t0 → first window → renderer API ready.
+// INFO-only with a generous sanity ceiling — absolute numbers are box-dependent,
+// but a hang or a catastrophic regression still trips the assertion.
+test('cold launch is instrumented (t0 → first window → API ready)', async () => {
+  test.setTimeout(120_000)
+  const COLD_CEILING_MS = Number(process.env.PERF_COLD_CEILING ?? 30_000)
+  const RUNS = QUICK ? 1 : 3
+  const bin = (() => {
+    const dist = path.join(process.cwd(), 'node_modules', 'electron', 'dist', 'electron.exe')
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    return existsSync(dist) ? dist : (require('electron') as unknown as string)
+  })()
+
+  const firstWindowMs: number[] = []
+  const apiReadyMs: number[] = []
+  for (let i = 0; i < RUNS; i++) {
+    const userDataDir = mkdtempSync(path.join(tmpdir(), 'panoptly-cold-'))
+    writeFileSync(
+      path.join(userDataDir, 'settings.json'),
+      JSON.stringify({ onboardingSeen: true, restoreOnStartup: false }),
+      'utf-8',
+    )
+    const env = { ...process.env } as Record<string, string>
+    delete env.ELECTRON_RUN_AS_NODE
+    env.PANOPTLY_USER_DATA = userDataDir
+    const t0 = Date.now()
+    const app = await _electron.launch({ executablePath: bin, cwd: process.cwd(), args: ['.'], env })
+    try {
+      const win = await app.firstWindow()
+      firstWindowMs.push(Date.now() - t0)
+      await win.waitForFunction(() => Boolean((window as Window & { panoptly?: unknown }).panoptly))
+      apiReadyMs.push(Date.now() - t0)
+    } finally {
+      await app.close()
+      rmSync(userDataDir, { recursive: true, force: true })
+    }
+  }
+
+  const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+  const fw = median(firstWindowMs)
+  const api = median(apiReadyMs)
+  record('Cold launch', `t0 → first window (median of ${RUNS})`, `${fw} ms`, 'INFO')
+  record('Cold launch', `t0 → renderer API ready (median of ${RUNS})`, `${api} ms`, 'INFO')
+  record('Cold launch', `Renderer mount (firstWindow → API)`, `${api - fw} ms`, 'INFO')
+  record('Cold launch', `API ready under ${(COLD_CEILING_MS / 1000).toFixed(0)}s ceiling`, `${api} ms`, api <= COLD_CEILING_MS ? 'PASS' : 'FAIL')
+
+  if (api > COLD_CEILING_MS) flag({
+    title: 'Cold launch exceeds the sanity ceiling',
+    severity: 'medium', effort: 'M', confidence: 'medium',
+    detail: `Renderer API ready ${api} ms after process start (median of ${RUNS}) — over the ${COLD_CEILING_MS} ms ceiling. First window at ${fw} ms.`,
+  })
+
+  console.log(`[cold] firstWindow=${fw}ms apiReady=${api}ms (runs=${firstWindowMs.join(',')} / ${apiReadyMs.join(',')})`)
+  expect(api, 'cold launch within sanity ceiling').toBeLessThanOrEqual(COLD_CEILING_MS)
 })
 
 // ── Write qa/perf-findings.md (from the on-disk accumulator) ─────────────────

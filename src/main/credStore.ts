@@ -56,6 +56,31 @@ function persist(): void {
   }
 }
 
+// N1 — `rememberCred` used to encrypt+write the whole blob on every call, so a
+// 1000-line credentialed import did ~1000 sync writes over a growing blob (≈O(n²),
+// ~3.75 s UI freeze). Coalesce a burst into a single write: update the cache now,
+// defer the encrypt+write to one `setImmediate` after the synchronous loop drains.
+let pendingPersist: ReturnType<typeof setImmediate> | null = null
+function schedulePersist(): void {
+  if (pendingPersist) return
+  pendingPersist = setImmediate(() => {
+    pendingPersist = null
+    persist()
+  })
+}
+
+/**
+ * Force any deferred write to disk now (call before quit so a coalesced burst
+ * can't be lost on a fast exit).
+ */
+export function flushCreds(): void {
+  if (pendingPersist) {
+    clearImmediate(pendingPersist)
+    pendingPersist = null
+  }
+  persist()
+}
+
 /** Store (or update) the secret for a proxy. No-op for credential-less proxies. */
 export function rememberCred(proxy: ProxyConfig): void {
   if (!proxy.valid || !proxy.username || !proxy.password) return
@@ -63,7 +88,7 @@ export function rememberCred(proxy: ProxyConfig): void {
   const k = credKey(proxy.host, proxy.port, proxy.username)
   if (s[k] === proxy.password) return // unchanged — skip the encrypt+write
   s[k] = proxy.password
-  persist()
+  schedulePersist()
 }
 
 /** Look up a stored secret by host:port:user. */
