@@ -1642,12 +1642,7 @@ function createWindow(): void {
                     click: () => safeSend(IPC.TRIGGER_EXPORT, COPY_IPS_TOKEN),
                 },
                 {type: 'separator'},
-                {role: 'quit'},
-            ],
-        },
-        {
-            label: 'Edit',
-            submenu: [
+                // N13 — Settings lives in File now (the Edit menu held only this).
                 {
                     label: 'Settings…',
                     accelerator: 'CmdOrCtrl+,',
@@ -1655,13 +1650,17 @@ function createWindow(): void {
                         safeSend(IPC.OPEN_SETTINGS);
                     },
                 },
+                {type: 'separator'},
+                {role: 'quit'},
             ],
         },
         {
-            label: 'Grid',
+            // N11 — bulk cell actions live under "Cells" (was "Grid"); presets move
+            // to "Layout" below, so the menus match the renderer.
+            label: 'Cells',
             submenu: [
                 {
-                    label: 'Verify All Proxies',
+                    label: 'Verify all proxies',
                     accelerator: 'CmdOrCtrl+Shift+E',
                     click: async () => {
                         const promises: Promise<void>[] = [];
@@ -1677,7 +1676,7 @@ function createWindow(): void {
                     },
                 },
                 {
-                    label: 'Reload All Cells',
+                    label: 'Reload all cells',
                     accelerator: 'CmdOrCtrl+Shift+R',
                     click: () => {
                         for (const cell of activeCells.values())
@@ -1685,14 +1684,18 @@ function createWindow(): void {
                     },
                 },
                 {
-                    label: 'Hard Reload All Cells',
+                    label: 'Hard reload all cells',
                     accelerator: 'CmdOrCtrl+Shift+F5',
                     click: () => {
                         for (const cell of activeCells.values())
                             cell.view.webContents.reloadIgnoringCache();
                     },
                 },
-                {type: 'separator'},
+            ],
+        },
+        {
+            label: 'Layout',
+            submenu: [
                 // Grid size presets — accessible from menu bar for keyboard-driven workflows
                 {
                     label: '1×1 Grid',

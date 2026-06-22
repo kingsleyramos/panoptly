@@ -61,7 +61,7 @@ import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode } from '../../../shared/types'
 
-export type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
+export type MenuId = 'file' | 'cells' | 'layout' | 'view' | 'help'
 
 export interface AppShellProps {
   // Grid size
@@ -531,22 +531,25 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuItem onClick={onExportResults}>{FILE_MENU.exportData}</MenuItem>
               <MenuItem secondaryContent={FILE_MENU.copyIpsHint} onClick={onCopyIps}>{FILE_MENU.copyIps}</MenuItem>
               <MenuDivider />
+              {/* N13 — the Edit menu held only "Settings…"; fold it into File. */}
+              <MenuItem secondaryContent="Ctrl+," onClick={openSettings}>Settings…</MenuItem>
+              <MenuDivider />
               <MenuItem onClick={() => window.panoptly.window.close()}>{FILE_MENU.quit}</MenuItem>
             </MenuList>
           </MenuBarButton>
 
-          <MenuBarButton id="edit" label="Edit" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
+          {/* N11 — bulk cell actions belong in a "Cells" menu, not under "Grid"
+              (which promises arrangement). The presets + reset live in "Layout". */}
+          <MenuBarButton id="cells" label="Cells" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem secondaryContent="Ctrl+," onClick={openSettings}>Settings…</MenuItem>
+              <MenuItem secondaryContent="Ctrl+Shift+E" onClick={() => window.panoptly.verifyAll()}>Verify all proxies</MenuItem>
+              <MenuItem secondaryContent="Ctrl+Shift+R" onClick={() => window.panoptly.reloadAll('normal')}>Reload all cells</MenuItem>
+              <MenuItem secondaryContent="Ctrl+Shift+F5" onClick={() => window.panoptly.reloadAll('hard')}>Hard reload all cells</MenuItem>
             </MenuList>
           </MenuBarButton>
 
-          <MenuBarButton id="grid" label="Grid" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
+          <MenuBarButton id="layout" label="Layout" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem secondaryContent="Ctrl+Shift+E" onClick={() => window.panoptly.verifyAll()}>Verify All Proxies</MenuItem>
-              <MenuItem secondaryContent="Ctrl+Shift+R" onClick={() => window.panoptly.reloadAll('normal')}>Reload All Cells</MenuItem>
-              <MenuItem onClick={() => window.panoptly.reloadAll('hard')}>Hard Reload All</MenuItem>
-              <MenuDivider />
               <MenuItem secondaryContent="Ctrl+1" onClick={() => setGridSize(1, 1)}>1×1 Grid</MenuItem>
               <MenuItem secondaryContent="Ctrl+2" onClick={() => setGridSize(2, 3)}>2×3 Grid (default)</MenuItem>
               <MenuItem secondaryContent="Ctrl+3" onClick={() => setGridSize(3, 4)}>3×4 Grid</MenuItem>
@@ -857,16 +860,18 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={styles.divider} />
 
-        {/* Advanced — the per-cell config table */}
-        <Tooltip content={panelOpen ? 'Hide the advanced table' : 'Advanced per-cell setup (proxies, URLs, labels)'} relationship="label">
+        {/* N31 — the per-cell config table. "Advanced" read as a difficulty level;
+            "Per-cell setup" names what it actually reveals. */}
+        <Tooltip content={panelOpen ? 'Hide the per-cell setup table' : 'Per-cell setup table (proxies, URLs, labels)'} relationship="label">
           <ToggleButton
             size="small"
             checked={panelOpen}
             appearance="subtle"
             icon={<AppsList20Regular />}
             onClick={togglePanel}
+            data-testid="advanced-toggle"
           >
-            Advanced
+            Per-cell setup
           </ToggleButton>
         </Tooltip>
       </div>

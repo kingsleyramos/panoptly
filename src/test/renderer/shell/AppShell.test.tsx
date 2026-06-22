@@ -154,6 +154,29 @@ describe('AppShell — one workspace persistence model (C4)', () => {
   })
 })
 
+// C6 — menu IA: the Edit menu (only "Settings…") folds into File; the "Grid"
+// menu splits into "Cells" (bulk actions) + "Layout" (presets). N11 / N13.
+describe('AppShell — menu structure (C6)', () => {
+  it('exposes Cells + Layout menus, not Edit/Grid', () => {
+    render(<AppShell {...makeProps()} />)
+    expect(screen.getByText('Cells')).toBeTruthy()
+    expect(screen.getByText('Layout')).toBeTruthy()
+    expect(screen.queryByText('Edit')).toBeNull()
+    expect(screen.queryByText('Grid')).toBeNull()
+  })
+
+  it('moves Settings… into the File menu', () => {
+    render(<AppShell {...makeProps({ openMenu: 'file' })} />)
+    expect(screen.getByText('Settings…')).toBeTruthy()
+  })
+
+  it('relabels the per-cell setup toggle (was "Advanced")', () => {
+    render(<AppShell {...makeProps({ liveCount: 0 })} />)
+    expect(screen.getByTestId('advanced-toggle')).toBeTruthy()
+    expect(screen.queryByText('Advanced')).toBeNull()
+  })
+})
+
 // #41 — there were two parallel cell-count models in the always-visible toolbar:
 // a standalone "Tabs" spinner and the R×C grid popover, with no visible link.
 // The Tabs spinner is folded into the grid popover; the toolbar now exposes one

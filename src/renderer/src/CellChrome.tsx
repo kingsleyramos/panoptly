@@ -298,7 +298,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <MenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</MenuItem>
             <MenuDivider />
             <MenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</MenuItem>
-            <MenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</MenuItem>
+            <MenuItem onClick={() => reload('clear-all')}>Hard reload + clear all site data</MenuItem>
             <MenuDivider />
             <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
               Relaunch — fresh session

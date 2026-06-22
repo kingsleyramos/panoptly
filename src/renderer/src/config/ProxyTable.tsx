@@ -303,7 +303,7 @@ function ReloadAction({
                             window.panoptly.cell.reload(slotIndex, 'clear-all')
                         }
                     >
-                        Clear all &amp; reload
+                        Hard reload + clear all site data
                     </MenuItem>
                     <MenuDivider />
                     <MenuItem

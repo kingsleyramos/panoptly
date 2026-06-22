@@ -46,6 +46,13 @@ const useStyles = makeStyles({
   },
   row: { display: 'flex', gap: tokens.spacingHorizontalL },
   grow: { flex: 1 },
+  // Indented sub-option (clear-cookies under session mode) — D5.
+  subOption: {
+    marginLeft: tokens.spacingHorizontalXL,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalXS,
+  },
   hint: {
     display: 'block',
     marginTop: tokens.spacingVerticalS,
@@ -56,7 +63,7 @@ const useStyles = makeStyles({
   spin: { width: '100%' },
 })
 
-type TabValue = 'general' | 'privacy' | 'verification'
+type TabValue = 'general' | 'sessions' | 'performance' | 'verification'
 
 /**
  * App settings, tabbed. The dialog owns an editable draft seeded from the
@@ -104,15 +111,16 @@ export function SettingsDialog({
           <DialogContent className={styles.body}>
             <TabList selectedValue={tab} onTabSelect={(_e, d) => setTab(d.value as TabValue)}>
               <Tab value="general">General</Tab>
-              <Tab value="privacy">Privacy &amp; perf</Tab>
+              <Tab value="sessions">Sessions &amp; Privacy</Tab>
+              <Tab value="performance">Performance</Tab>
               <Tab value="verification">Verification</Tab>
             </TabList>
 
             {tab === 'general' && (
               <div className={styles.section}>
                 <Field
-                  label={<InfoLabel info="Pre-fills the URL bar each time you start a new session. Leave blank to start with an empty bar.">Default URL</InfoLabel>}
-                  hint="Pre-fills the launch bar for new sessions."
+                  label={<InfoLabel info="Pre-fills the URL bar each time you start fresh. Leave blank to start with an empty bar.">Default URL</InfoLabel>}
+                  hint="Pre-fills the launch bar for a new grid."
                 >
                   <Input
                     value={draft.defaultUrl}
@@ -123,7 +131,7 @@ export function SettingsDialog({
 
                 <div className={styles.row}>
                   <Field
-                    label={<InfoLabel info="Number of grid rows a new session opens with. You can still resize the grid anytime from the toolbar.">Default rows</InfoLabel>}
+                    label={<InfoLabel info="Number of grid rows a new grid opens with. You can still resize the grid anytime from the toolbar.">Default rows</InfoLabel>}
                     className={styles.grow}
                   >
                     <SpinButton
@@ -136,7 +144,7 @@ export function SettingsDialog({
                     />
                   </Field>
                   <Field
-                    label={<InfoLabel info="Number of grid columns a new session opens with. You can still resize the grid anytime from the toolbar.">Default columns</InfoLabel>}
+                    label={<InfoLabel info="Number of grid columns a new grid opens with. You can still resize the grid anytime from the toolbar.">Default columns</InfoLabel>}
                     className={styles.grow}
                   >
                     <SpinButton
@@ -150,9 +158,21 @@ export function SettingsDialog({
                   </Field>
                 </div>
 
+                <Switch
+                  checked={draft.restoreOnStartup}
+                  onChange={(_e, d) => set('restoreOnStartup', d.checked)}
+                  label={<InfoLabel info="When Panoptly starts, reopen the cells from your last workspace — brought back parked (dormant) so nothing auto-loads or burns proxy bandwidth until you relaunch them.">Restore last workspace on startup</InfoLabel>}
+                />
+              </div>
+            )}
+
+            {tab === 'sessions' && (
+              <div className={styles.section}>
+                {/* N12 / D5 — cookie behaviour lives in ONE group, with clear-cookies
+                    as a sub-option of the session mode (no contradictory combos). */}
                 <Field
-                  label={<InfoLabel info="Persistent keeps cookies and logins between launches (each proxy slot reuses its own session). Fresh starts every launch from a clean, cookie-free session — good for testing as a brand-new visitor.">Default session mode</InfoLabel>}
-                  hint="Fresh = a clean session each launch; Persistent = keep cookies between launches."
+                  label={<InfoLabel info="Persistent keeps cookies and logins between launches (each proxy slot reuses its own cookie store). Fresh starts every launch from a clean, cookie-free store — good for testing as a brand-new visitor.">Default session mode</InfoLabel>}
+                  hint="A cell's cookie store. Fresh = clean each launch; Persistent = keep cookies between launches."
                 >
                   <RadioGroup
                     layout="horizontal"
@@ -163,7 +183,32 @@ export function SettingsDialog({
                     <Radio value="fresh" label="Fresh" />
                   </RadioGroup>
                 </Field>
+                <div className={styles.subOption}>
+                  <Switch
+                    // Fresh mode already wipes cookies each launch, so the toggle is
+                    // forced-on + disabled there — eliminating the contradictory
+                    // "Fresh + don't clear" combo (D5).
+                    checked={draft.defaultSessionMode === 'fresh' ? true : draft.clearCookiesOnLaunch}
+                    disabled={draft.defaultSessionMode === 'fresh'}
+                    onChange={(_e, d) => set('clearCookiesOnLaunch', d.checked)}
+                    label={<InfoLabel info="Wipes cookies before each launch so no logged-in state or tracking carries over. Fresh mode already does this every launch, so it's only a choice in Persistent mode.">Clear cookies before every launch</InfoLabel>}
+                  />
+                  {draft.defaultSessionMode === 'fresh' && (
+                    <Text size={200} className={styles.hint}>
+                      Fresh mode always starts from a clean cookie store — switch to Persistent to keep cookies between launches.
+                    </Text>
+                  )}
+                </div>
+                <Switch
+                  checked={draft.disableWebRtc}
+                  onChange={(_e, d) => set('disableWebRtc', d.checked)}
+                  label={<InfoLabel info="WebRTC can reveal your real IP address even when traffic goes through a proxy. Turning this on blocks that leak so cells only expose the proxy's IP.">Disable WebRTC (prevents real-IP leak around the proxy)</InfoLabel>}
+                />
+              </div>
+            )}
 
+            {tab === 'performance' && (
+              <div className={styles.section}>
                 <div className={styles.row}>
                   <Field
                     label={<InfoLabel info="How many cells begin loading at the same time. Lower this if your proxies or network get overwhelmed when launching many cells at once.">Launch concurrency</InfoLabel>}
@@ -195,35 +240,14 @@ export function SettingsDialog({
                     />
                   </Field>
                 </div>
-
-                <Switch
-                  checked={draft.restoreOnStartup}
-                  onChange={(_e, d) => set('restoreOnStartup', d.checked)}
-                  label={<InfoLabel info="When Panoptly starts, reopen the cells from your last session — brought back parked (dormant) so nothing auto-loads or burns proxy bandwidth until you relaunch them.">Restore last session on startup</InfoLabel>}
-                />
-              </div>
-            )}
-
-            {tab === 'privacy' && (
-              <div className={styles.section}>
-                <Switch
-                  checked={draft.disableWebRtc}
-                  onChange={(_e, d) => set('disableWebRtc', d.checked)}
-                  label={<InfoLabel info="WebRTC can reveal your real IP address even when traffic goes through a proxy. Turning this on blocks that leak so cells only expose the proxy's IP.">Disable WebRTC (prevents real-IP leak around the proxy)</InfoLabel>}
-                />
-                <Switch
-                  checked={draft.clearCookiesOnLaunch}
-                  onChange={(_e, d) => set('clearCookiesOnLaunch', d.checked)}
-                  label={<InfoLabel info="Wipes cookies before each launch so no logged-in state or tracking carries over between runs. Note: persistent session mode still re-creates its store fresh each launch when this is on.">Clear cookies on every launch</InfoLabel>}
-                />
                 <Switch
                   checked={draft.blockImages}
                   onChange={(_e, d) => set('blockImages', d.checked)}
                   label={<InfoLabel info="Skips downloading images and video so pages load faster and use less memory and bandwidth — useful when running many cells. Takes effect on the next request.">Block images & media for speed</InfoLabel>}
                 />
                 <Text size={200} className={styles.hint}>
-                  Applied to each cell at launch. Image/media blocking takes effect on the
-                  next request, so a reload may be needed for already-open cells.
+                  Image/media blocking takes effect on the next request, so a reload may be
+                  needed for already-open cells.
                 </Text>
               </div>
             )}

@@ -86,7 +86,7 @@ const RELOAD_MODES: ReadonlyArray<readonly [ReloadMode, string]> = [
   ['normal', 'Reload'],
   ['hard', 'Hard reload (ignore cache)'],
   ['hard-clear-cookies', 'Hard reload + clear cookies'],
-  ['clear-all', 'Clear all & reload'],
+  ['clear-all', 'Hard reload + clear all site data'],
 ]
 
 const useStyles = makeStyles({
