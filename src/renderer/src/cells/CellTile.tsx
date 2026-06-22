@@ -42,6 +42,8 @@ export interface CellTileProps {
   onFocus: () => void
   /** Arrow / Home / End / accelerator keys, handled by the grid container. */
   onKeyDown: (e: React.KeyboardEvent) => void
+  /** D4 — what the cell chrome emphasizes (View ▸ Cell label). */
+  cellLabel?: import('../../../shared/types').CellLabelMode
 }
 
 const useStyles = makeStyles({
@@ -249,7 +251,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
@@ -339,6 +341,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               mirroring={mirroring}
               isLeader={isLeader}
               onMakeLeader={onMakeLeader}
+              cellLabel={cellLabel}
             />
           )}
         </>

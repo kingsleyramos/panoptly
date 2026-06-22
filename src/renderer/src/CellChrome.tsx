@@ -36,7 +36,7 @@ import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessag
 import { STATUS_TOKEN, STATUS_ICON } from './lib/cellStatus'
 import { browserStatusTip } from './lib/loadErrors'
 import { CELL_CHROME_HEIGHT } from '../../shared/constants'
-import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, CellLabelMode, ReloadMode } from '../../shared/types'
 
 interface Props {
   slotIndex: number
@@ -58,6 +58,9 @@ interface Props {
   isLeader?: boolean
   /** Promote this cell to mirror leader. */
   onMakeLeader?: () => void
+  /** D4 — what to emphasize: 'url' (URL bar, IP glyph only), 'exitip' (exit IP,
+   *  no URL bar), or 'both' (default). Lets dense grids drop chrome they don't need. */
+  cellLabel?: CellLabelMode
 }
 
 const useStyles = makeStyles({
@@ -157,7 +160,11 @@ const useStyles = makeStyles({
   },
 })
 
-export default function CellChrome({ slotIndex, navState, proxyVerified, browserStatus, loadError, muted = false, hasProxy = false, proxyRaw, soloed = false, mirroring = false, isLeader = false, onMakeLeader }: Props): JSX.Element {
+export default function CellChrome({ slotIndex, navState, proxyVerified, browserStatus, loadError, muted = false, hasProxy = false, proxyRaw, soloed = false, mirroring = false, isLeader = false, onMakeLeader, cellLabel = 'both' }: Props): JSX.Element {
+  // D4 — emphasis modes: 'url' drops the exit-IP text (glyph stays as status),
+  // 'exitip' drops the URL bar so the exit IP gets the room (dense grids).
+  const showUrl = cellLabel !== 'exitip'
+  const showIpText = cellLabel !== 'url'
   const styles = useStyles()
   const [urlInput, setUrlInput] = useState(navState?.url ?? '')
   const [focused, setFocused] = useState(false)
@@ -344,19 +351,21 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         </Tooltip>
       )}
 
-      {/* URL bar */}
-      <Input
-        className={styles.urlInput}
-        size="small"
-        appearance="filled-darker"
-        value={urlInput}
-        placeholder="URL"
-        onChange={(_e, d) => setUrlInput(d.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
-        onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
-        input={{ style: { fontSize: tokens.fontSizeBase200 } }}
-      />
+      {/* URL bar — hidden in 'exitip' label mode (D4) to free room for the IP */}
+      {showUrl && (
+        <Input
+          className={styles.urlInput}
+          size="small"
+          appearance="filled-darker"
+          value={urlInput}
+          placeholder="URL"
+          onChange={(_e, d) => setUrlInput(d.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); if (navState?.url) setUrlInput(navState.url) }}
+          onKeyDown={(e) => { if (e.key === 'Enter') commitUrl() }}
+          input={{ style: { fontSize: tokens.fontSizeBase200 } }}
+        />
+      )}
 
       {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}
       {!hasProxy ? (
@@ -384,8 +393,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
                   ? <ShieldCheckmark16Regular style={{ fontSize: '16px' }} />
                   : null}
               {/* #6 — show the short failure reason (Timed out / Auth failed / …)
-                  beside the shield, not just on hover. */}
-              <span className={styles.ipText}>{ipLabel}</span>
+                  beside the shield, not just on hover. D4 — 'url' mode drops the
+                  text, keeping just the shield glyph as a compact status. */}
+              {showIpText && <span className={styles.ipText}>{ipLabel}</span>}
             </button>
           </Tooltip>
           {/* #27 — one-click re-verify for THIS cell, no relaunch. Available

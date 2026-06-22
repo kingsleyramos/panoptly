@@ -62,7 +62,7 @@ import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import { NumberedTextarea } from '../config/NumberedTextarea'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ThemeMode } from '../theme/theme'
-import type { EmulationMode } from '../../../shared/types'
+import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 
 export type MenuId = 'file' | 'cells' | 'layout' | 'view' | 'help'
 
@@ -85,6 +85,8 @@ export interface AppShellProps {
   // View toggles
   showProxyLabels: boolean
   onToggleProxyLabels: () => void
+  cellLabel: CellLabelMode
+  onSetCellLabel: (mode: CellLabelMode) => void
   chromeVisible: boolean
   onToggleChrome: () => void
   /** Optional config-table columns for the View ▸ Table toggle list. */
@@ -453,6 +455,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     togglePanel,
     showProxyLabels,
     onToggleProxyLabels,
+    cellLabel,
+    onSetCellLabel,
     chromeVisible,
     onToggleChrome,
     columnToggles,
@@ -601,6 +605,22 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuDivider />
               <MenuItem role="menuitemcheckbox" aria-checked={showProxyLabels} icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem role="menuitemcheckbox" aria-checked={chromeVisible} icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              {/* D4 — what each cell's chrome emphasizes; 'both' is the default. */}
+              <Menu
+                checkedValues={{ cellLabel: [cellLabel] }}
+                onCheckedValueChange={(_e, d) => onSetCellLabel((d.checkedItems[0] as CellLabelMode) ?? 'both')}
+              >
+                <MenuTrigger disableButtonEnhancement>
+                  <MenuItem>Cell label</MenuItem>
+                </MenuTrigger>
+                <MenuPopover>
+                  <MenuList>
+                    <MenuItemRadio name="cellLabel" value="url">URL</MenuItemRadio>
+                    <MenuItemRadio name="cellLabel" value="exitip">Exit IP</MenuItemRadio>
+                    <MenuItemRadio name="cellLabel" value="both">Both</MenuItemRadio>
+                  </MenuList>
+                </MenuPopover>
+              </Menu>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
