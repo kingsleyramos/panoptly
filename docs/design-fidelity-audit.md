@@ -111,7 +111,8 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 3. **3px left status bar** — ✅ DROP (remove bar + the `CELL_STATUS_BAR_WIDTH` left inset).
 4. **Park button / session badge** — ✅ ADD the capability (manual park IPC + control; Fresh/Persistent session badge).
 5. **Header actions (minimal text-icons vs buttons+overflow)** — still open; resolve when rebuilding the cell header.
-6. **Launch flow** — still open; needs a focused side-by-side before changing.
+6. **Launch flow** — ✅ RESOLVED + built (`design-refresh/07c-launch-import-restructure`): toolbar `Launch ▾` opens the Import sheet directly (no popover); `OpenUrlListDialog` → `ImportSheet.tsx` ("Launch from list") per the `docs/design` bundle. Open sub-item: **"same URL across all cells" broadcast has no toolbar home** now (both onboarding launch cards route to the Import sheet) — decide where it lives.
+7. **Verify proxies before launch (Import sheet)** — owner asked for a "Verify / Test proxies" button in the Import sheet, then **DEFERRED (2026-06-23, excluded for now)**. *No backend work needed when revisited:* `IPC.PROXIES_TEST` (`window.panoptly.testProxies(lines)` → `testProxyLine`) already returns per-line `{ ok, ip, geo, latencyMs, error }` (geo = city/region/country fetched through the proxy via the IP-echo, bounded 5-concurrent). A Verify button would call it, fill the preview's **GEO** column with the real geo, and flag dead rows, before "Launch N cells" — also resolving the Import preview's GEO `—` (currently unknown pre-launch). Per-cell nickname adoption (decision #1) is likewise planned-but-deferred, so the preview's **LABEL** is shown-not-yet-assigned.
 
 ## Suggested priority (owner to confirm)
 1. ~~Cells~~ — ✅ realigned (`cf0024f`).
