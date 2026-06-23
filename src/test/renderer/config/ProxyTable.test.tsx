@@ -118,7 +118,7 @@ describe('M12 — edited live row applies in place', () => {
   it('hints that Enter relaunches the live cell with the edited proxy', () => {
     renderTable({ rows: [editedLive] })
     const input = screen.getByLabelText('Cell 1 proxy') as HTMLInputElement
-    expect(input.title).toMatch(/Enter to relaunch/i)
+    expect(input.title).toMatch(/Enter.*to relaunch/i)
   })
 })
 

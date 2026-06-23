@@ -23,6 +23,7 @@ import {
   ArrowSync16Regular,
   Edit16Regular,
   Dismiss16Regular,
+  Globe16Regular,
   ShieldProhibitedRegular,
   ShieldCheckmark16Regular,
   Speaker216Regular,
@@ -118,6 +119,9 @@ const useStyles = makeStyles({
   },
   ipDead: { color: tokens.colorStatusDangerForeground1, cursor: 'default' },
   ipPending: { color: tokens.colorNeutralForeground3, cursor: 'default' },
+  // #7 — the real (no-proxy) IP is amber to read as "exposed", distinct from the
+  // green/neutral proxy exit IP.
+  ipReal: { color: tokens.colorStatusWarningForeground1 },
   mutedBtn: { color: tokens.colorBrandForeground1 },
   // Browser-status indicator — a distinct shape per state (#16) in the status
   // color, so it reads without relying on color alone.
@@ -367,9 +371,22 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
         />
       )}
 
-      {/* IP / geo badge — click to copy IP; "—" when no proxy configured */}
+      {/* IP / geo badge — click to copy IP. #7 — with no proxy, show the user's
+          REAL detected IP in amber (it's exposed), not just "—". */}
       {!hasProxy ? (
-        <span className={styles.none}>—</span>
+        proxyVerified?.direct && proxyVerified.ip && !crashed ? (
+          <Tooltip content={`Your real IP — no proxy on this cell. Click to copy.`} relationship="label">
+            <button
+              className={mergeClasses(styles.ipBtn, styles.ipReal)}
+              onClick={() => navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})}
+            >
+              <Globe16Regular style={{ fontSize: '16px' }} />
+              {showIpText && <span className={styles.ipText}>{proxyVerified.ip}</span>}
+            </button>
+          </Tooltip>
+        ) : (
+          <span className={styles.none}>—</span>
+        )
       ) : (
         <>
           <Tooltip content={proxyTitle} relationship="label">

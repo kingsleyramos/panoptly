@@ -61,7 +61,7 @@ test.describe('Mirror / Co-pilot mode', () => {
     mainWindow,
     cells,
   }) => {
-    const btn = mainWindow.getByRole('button', { name: 'Mirror / Co-pilot mode' })
+    const btn = mainWindow.getByRole('button', { name: 'Mirror mode' })
     await expect(btn).toBeDisabled()
 
     await setGridSize(mainWindow, 1, 2)

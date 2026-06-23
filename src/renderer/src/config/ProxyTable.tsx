@@ -191,12 +191,26 @@ const useStyles = makeStyles({
         cursor: 'default',
         ':hover': {color: tokens.colorNeutralForeground3},
     },
+    // #7 — a real (no-proxy) IP is shown in warning amber so it reads as "exposed",
+    // distinct from a neutral proxy exit IP; stays amber on hover (it's a state, not a link).
+    ipReal: {
+        color: tokens.colorStatusWarningForeground1,
+        ':hover': {color: tokens.colorStatusWarningForeground1},
+    },
     statusLabel: {
         fontSize: tokens.fontSizeBase200,
         fontWeight: tokens.fontWeightSemibold,
         whiteSpace: 'nowrap',
+        // #3 — truncate within the cell instead of bleeding into the URL column at
+        // narrow widths; the relaunch button stays (flex-shrink:0), the label clips.
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        minWidth: 0,
+        flexShrink: 1,
     },
-    statusRow: {display: 'flex', alignItems: 'center', gap: '6px'},
+    // #3 — clip the row to the column so neither the status text nor the relaunch
+    // button can overlap the adjacent URL field.
+    statusRow: {display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden'},
     statusDot: {
         width: '8px',
         height: '8px',
@@ -345,12 +359,15 @@ function RowActionsMenu({
     verification,
     navUrl,
     soloed,
+    includeNav,
 }: {
     slotIndex: number;
     rawProxy: string;
     verification?: CellProxyVerifiedPayload;
     navUrl: string;
     soloed: boolean;
+    /** Include Back/Forward here only when they don't fit inline (#5). */
+    includeNav: boolean;
 }): JSX.Element {
     const [open, setOpen] = React.useState(false);
     const overlay = useCellOverlay();
@@ -372,21 +389,25 @@ function RowActionsMenu({
             </MenuTrigger>
             <MenuPopover>
                 <MenuList>
-                    {/* P16 — Back/Forward moved here from the row's action strip to
-                        cut the per-row control count (they're secondary nav). */}
-                    <MenuItem
-                        icon={<ChevronLeft16Regular />}
-                        onClick={() => window.panoptly.cell.navigateBack(slotIndex)}
-                    >
-                        Back
-                    </MenuItem>
-                    <MenuItem
-                        icon={<ChevronRight16Regular />}
-                        onClick={() => window.panoptly.cell.navigateForward(slotIndex)}
-                    >
-                        Forward
-                    </MenuItem>
-                    <MenuDivider />
+                    {/* #5 — Back/Forward live here only when the column is too narrow
+                        to show them inline; otherwise they're inline in the strip. */}
+                    {includeNav && (
+                        <>
+                            <MenuItem
+                                icon={<ChevronLeft16Regular />}
+                                onClick={() => window.panoptly.cell.navigateBack(slotIndex)}
+                            >
+                                Back
+                            </MenuItem>
+                            <MenuItem
+                                icon={<ChevronRight16Regular />}
+                                onClick={() => window.panoptly.cell.navigateForward(slotIndex)}
+                            >
+                                Forward
+                            </MenuItem>
+                            <MenuDivider />
+                        </>
+                    )}
                     <CellActionItems
                         slotIndex={slotIndex}
                         proxyRaw={rawProxy}
@@ -520,6 +541,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
         (sum, c) => (c.id === 'num' ? sum : sum + weightOf(c.id)),
         0,
     );
+    // Feedback #5 — show Back/Forward inline in the Actions cell when the column is
+    // wide enough for all six controls; otherwise fold them into the ⋯ menu. ~180px
+    // ≈ six 28px buttons + gaps.
+    const actionsPx =
+        tableW > 0 && flexTotal > 0
+            ? (weightOf('actions') / flexTotal) * Math.max(0, tableW - NUM_WIDTH)
+            : weightOf('actions');
+    const actionsWide = actionsPx >= 180;
 
     const startResize = (
         leftId: ColId,
@@ -923,8 +952,8 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     // say so (mirrors the URL field).
                                                     title={
                                                         live
-                                                            ? 'Press Enter to relaunch with this proxy'
-                                                            : 'Press Enter to launch with this proxy'
+                                                            ? 'Press Enter (or click away) to relaunch with this proxy'
+                                                            : 'Press Enter (or click away) to launch with this proxy'
                                                     }
                                                     className={mergeClasses(
                                                         styles.mono,
@@ -949,6 +978,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                                 rawProxy,
                                                             );
                                                     }}
+                                                    // #2 — also apply on blur (click
+                                                    // away) when there's a pending,
+                                                    // valid edit, so it feels automatic
+                                                    // without relaunching per keystroke.
+                                                    onBlur={() => {
+                                                        if (edited && proxyValid)
+                                                            commitProxy(i, rawProxy);
+                                                    }}
                                                     input={{
                                                         style: {
                                                             fontSize:
@@ -967,10 +1004,19 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                     );
                                 case 'ip': {
                                     const ipCopyable = !!(v && !v.dead && !edited && v.ip);
+                                    // #7 — with no proxy, this is the user's REAL IP:
+                                    // amber + a distinct tooltip vs a proxy exit IP.
+                                    const isRealIp = ipCopyable && !!v?.direct;
                                     return (
                                     <TableCell key='ip'>
                                         <Tooltip
-                                            content={ipCopyable ? 'Exit IP — click to copy' : ''}
+                                            content={
+                                                !ipCopyable
+                                                    ? ''
+                                                    : isRealIp
+                                                      ? 'Your real IP — no proxy on this cell. Click to copy.'
+                                                      : 'Proxy exit IP — click to copy'
+                                            }
                                             relationship='label'
                                             visible={ipCopyable ? undefined : false}
                                         >
@@ -978,6 +1024,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                 className={mergeClasses(
                                                     styles.ipBtn,
                                                     !ipCopyable && styles.ipBtnStatic,
+                                                    isRealIp && styles.ipReal,
                                                 )}
                                                 onClick={() =>
                                                     ipCopyable &&
@@ -1031,8 +1078,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                 not a hunt through the overflow menu. */}
                                             {live && edited && proxyValid && (
                                                 <Tooltip content='Relaunch this cell with the edited proxy' relationship='label'>
+                                                    {/* Quieter than primary-blue — the amber "Edited" label already
+                                                        signals the pending state; a column of blue buttons was loud. */}
                                                     <Button
-                                                        appearance='primary'
+                                                        appearance='secondary'
                                                         size='small'
                                                         icon={<ArrowClockwise16Regular />}
                                                         aria-label={`Relaunch cell ${i + 1} to apply the edited proxy`}
@@ -1152,7 +1201,22 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                         <div className={styles.actions}>
                                             {live ? (
                                                 <>
-                                                    {/* P16 — Back/Forward live in the ⋯ menu now (declutter). */}
+                                                    {/* #5 — Back/Forward inline when the column is wide enough,
+                                                        else folded into the ⋯ menu below. */}
+                                                    {actionsWide && (
+                                                        <>
+                                                            <Tooltip content='Back' relationship='label'>
+                                                                <Button appearance='subtle' size='small' icon={<ChevronLeft16Regular />}
+                                                                    aria-label={`Cell ${i + 1} back`}
+                                                                    onClick={() => window.panoptly.cell.navigateBack(i)} />
+                                                            </Tooltip>
+                                                            <Tooltip content='Forward' relationship='label'>
+                                                                <Button appearance='subtle' size='small' icon={<ChevronRight16Regular />}
+                                                                    aria-label={`Cell ${i + 1} forward`}
+                                                                    onClick={() => window.panoptly.cell.navigateForward(i)} />
+                                                            </Tooltip>
+                                                        </>
+                                                    )}
                                                     <ReloadAction
                                                         slotIndex={i}
                                                         isLoading={
@@ -1195,6 +1259,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                         soloed={
                                                             soloedSlot === i
                                                         }
+                                                        includeNav={!actionsWide}
                                                     />
                                                     <Tooltip
                                                         content='Close cell'

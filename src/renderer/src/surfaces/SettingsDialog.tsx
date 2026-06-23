@@ -210,6 +210,12 @@ export function SettingsDialog({
                   onChange={(_e, d) => set('disableWebRtc', d.checked)}
                   label={<InfoLabel info="WebRTC can reveal your real IP address even when traffic goes through a proxy. Turning this on blocks that leak so cells only expose the proxy's IP.">Disable WebRTC (prevents real-IP leak around the proxy)</InfoLabel>}
                 />
+                {/* #9 — fail-closed by default; opt in to a direct fallback. */}
+                <Switch
+                  checked={draft.proxyFallbackDirect}
+                  onChange={(_e, d) => set('proxyFallbackDirect', d.checked)}
+                  label={<InfoLabel info="OFF (default): if a cell's proxy fails, the cell stays fail-closed — the page can't load and never falls back to your real IP. ON: the cell falls back to a DIRECT (no-proxy) connection when the proxy fails — faster, but the page then egresses on your real IP.">Fall back to a direct connection if the proxy fails</InfoLabel>}
+                />
               </div>
             )}
 

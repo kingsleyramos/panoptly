@@ -103,9 +103,9 @@ test('browser-live and proxy-verified are independent — the toolbar counts pro
     expect(await cellStatus(mainWindow, 0), 'browser still reports live').toBe('live')
 
     // A working page through a dead proxy must surface BOTH: "1 live" (browser)
-    // AND "1 proxy-dead" (health), so it can't read as all-clear.
+    // AND "1 proxy failures" (health), so it can't read as all-clear.
     await expect(mainWindow.getByText('1 live')).toBeVisible()
-    await expect(mainWindow.getByText('1 proxy-dead')).toBeVisible()
+    await expect(mainWindow.getByText('1 proxy failures')).toBeVisible()
   } finally {
     await srv.close()
     await echo.close()

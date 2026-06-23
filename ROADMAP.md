@@ -73,11 +73,13 @@ the grid already _is_ the multi-instance view — which is why true multi-OS-win
   core #9 (per-cell viewport). _Follow-ups:_ per-cell **location/locale**,
   **free-form label**, **touch/DPR**, and **persistence** across restart (overrides
   are session-scoped for now). **Land the M26 toolbar consolidation with these.**
-- **M15 — Resource throttling of inactive cells. ✅ Shipped.** **View → Throttle
-  inactive cells** (off by default, persisted) caps the frame rate (`setFrameRate`
-  8 fps) and `setBackgroundThrottling(true)` on every cell except the active
-  (hovered/soloed) one, which stays 60 fps — re-applied on hover/solo/launch.
-  _Follow-up:_ full suspend (park-and-restore) of long-idle cells.
+- **M15 — Resource throttling of inactive cells. ❌ Removed (QA Round 2 / C5).**
+  Shipped, then cut: three measurement runs showed no meaningful CPU win for the
+  frame-rate cap + `setBackgroundThrottling`. **Superseded by the memory governor**
+  (Phase 2.9 / C13 + C22): opt-in auto-park of excess/idle cells under a max-awake
+  cap, a soft RAM budget, or system-memory pressure — which delivers the original
+  "full suspend of long-idle cells" follow-up via the parked-tray, park-only so it
+  can't flap.
 - **M16 — Proxy schemes (SOCKS5 / HTTPS). ✅ Shipped.** Optional
   `socks5://` / `socks4://` / `https://` / `http://` prefix on a proxy line →
   scheme-aware `proxyParser` (`ProxyConfig.scheme`, back-compat: absent = HTTP) →
@@ -206,12 +208,48 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
 - **Auto-handled:** per-navigation re-injection (preload), per-cell coordinate
   resolution, echo suppression, no DevTools conflict.
 
-## Phase 2.9 — QA + feedback gate _(before Phase 3)_
+## Phase 2.9 — QA + feedback gate _(before Phase 3)_ — ◐ in progress
 
-A full manual test pass over everything shipped in **Phase 0 / 1 / 2 / M**, then a
-feedback round to fix anything that feels off before starting the per-cell debugger
-infra. Plan + checklist: [`QA_PLAN.md`](QA_PLAN.md). Feedback fixes land here; once
-clear, proceed to Phase 3.
+A full test pass over everything shipped in **Phase 0 / 1 / 2 / M**, then a feedback
+round to fix anything that feels off before the per-cell debugger infra. Plan +
+checklist: [`QA_PLAN.md`](QA_PLAN.md). E2E + visual-regression harness built
+(`tests/e2e`, committed `-win32` baselines).
+
+**QA Round 2 — fix phase (chained `qa-round2-fix-*` branches), largely complete:**
+
+- **Failure-truth & fail-closed proxy (C1–C3).** Surface failed page loads via the
+  top-level HTTP status; recover/relaunch UX; no DIRECT fallback on an invalid proxy
+  (`FAILCLOSED_PROXY`). Typecheck gate (`tsc --noEmit` clean).
+- **Workspace model (C4).** Standard Save / Save As / Export Workspace (field
+  checkboxes; passwords never written) / Export Results (columns + CSV/TSV/JSON);
+  **Exit IP / Location split into separate, each-filterable columns**.
+- **Throttle removal (C5).** The M15 "throttle inactive cells" feature was cut — three
+  runs showed no measurable CPU win. Replaced by the **memory governor** (below).
+- **IA / terminology / a11y (C6–C12, C19–C21).** Settings tabs; tabs→cells wording;
+  always-visible "Launch all"; dense-grid status dots; dropped non-actionable tab
+  stops; **grid keyboard navigation** (roving tabindex + arrow-nav + Alt+1–9 — closes
+  the on-hold "keyboard grid navigation" deferral); menu-occlusion fix; keyboard grid
+  dividers.
+- **Contrast & visual polish (C11, C17, C23).** AA contrast on cell strokes / status
+  text / badges; preset active-marker; export "Show in folder"; mirror-toolbar no
+  longer reflows; microcopy batch; token sweep.
+- **Features (C13–C15, C22).** **Memory governor** (opt-in auto-park under a
+  cap / RAM budget / system-% pressure — the M15 "full suspend of long-idle cells"
+  follow-up); **crash auto-recovery**; parked-tray bulk actions + safer Discard.
+- **Batch scope & proxy entry (C20).** Batch actions scope to the active table filter;
+  **the two proxy-entry surfaces were reconciled** (shared numbered-gutter input —
+  closes the Phase-4 "reconcile proxy-entry surfaces" item).
+- **Perf + docs (C16, C18).** Import-freeze fix, resize re-sync skip, idle hover-poll
+  suspend, cold-launch instrumentation; stale-doc corrections.
+- **Dense table (C24).** Decided to **keep the proportional-width table** (not swap to
+  Fluent DataGrid — it caps at ~30 rows) and add the wins directly: a **Columns
+  popover** (show/hide + reorder in one place) + row-action declutter. A DataGrid +
+  workarounds proof-of-concept lives on a throwaway branch for comparison.
+
+**Remaining before the gate clears:** the current user-feedback round — proxy
+enforcement clarity (render nothing on a failed proxy; optional direct-fallback
+setting), top-bar responsiveness at narrow widths, column bleed at narrow widths,
+responsive Back/Forward, "what's-my-IP" exit-IP for the no-proxy case, badge tooltip.
 
 ## Phase 3 — Per-cell debugger infra + consumers
 
@@ -243,9 +281,14 @@ clear, proceed to Phase 3.
 - **M27 — Layout presets 2×2 / 3×3** _(small)_ — add the two square presets.
 - **M28 — Geocode free text** — type a real "city, state, country" instead of the
   built-in list (extends M8).
+- **M28.1 — Cell selection + bulk-cell actions** _(re-homed from On hold)_ —
+  multi-select cells in the grid and act on the selection (close / relaunch / mute).
+  The parked tray already has multi-select + bulk (C15) and the table batch actions
+  scope to the filter (C20); this extends selection to the live grid.
 - **Docs** _(no number)_ — deep settings explanations in the User Guide.
-- **Reconcile the two proxy-entry surfaces** _(no number)_ — Row-2 popover vs the
-  Config import; pick one canonical path.
+- **Reconcile the two proxy-entry surfaces. ✅ Done (QA Round 2 / C20).** The launch-bar
+  Quick-proxies popover and the Advanced import now share one numbered-gutter input
+  with parallel "line 1 → cell 1" copy — one canonical affordance.
 
 ## Phase 5 — Larger / lower priority
 
@@ -260,14 +303,13 @@ clear, proceed to Phase 3.
   Window; namespaced partitions. **Lowest priority:** the grid already delivers
   the multi-instance view, so this is a power-user extra and the riskiest rewrite.
 - **M33 — Free-form cell layout** — drag the border between two specific cells;
-  replaces the separable row/col weight model with a per-cell layout engine.
-
-## On hold _(parked by request)_
-
-- **M6 cell deferrals** — selection + bulk actions, keyboard grid navigation,
-  drag-to-move a cell.
-- **Screenshot capture** (single cell / whole grid) — `capturePage()` → PNG.
-- **Visual diff across cells** — depends on screenshot capture above.
+  replaces the separable row/col weight model with a per-cell layout engine. Also
+  absorbs the former on-hold **drag-to-move a cell** (reposition a cell in the grid).
+- **M34 — Screenshot capture** _(re-homed from On hold)_ — single cell / whole grid
+  via `capturePage()` → PNG; a natural slice of M30 observability (export the visual
+  state alongside the stats/IP snapshot).
+- **M35 — Visual diff across cells** _(re-homed from On hold)_ — compare cell
+  renders to spot per-proxy differences; builds on M34's capture.
 
 ---
 
@@ -290,8 +332,8 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | 8 | Saved workspaces (named, 1-click) | ◐ file Save/Load ✅; named → M18 |
 | 9 | Per-window viewport (mobile/tablet/desktop) | ◐ global ✅ (M12); per-cell → M14 |
 | 10 | Per-window labels | ◐ proxy nickname ✅; free-form → M14 |
-| 11 | Screenshot capture | ⏸ On hold |
-| 12 | Resource management (throttle inactive) _(non-negotiable)_ | ◐ park ✅; throttle → M15 |
+| 11 | Screenshot capture | → M34 (Phase 5) |
+| 12 | Resource management (throttle inactive) _(non-negotiable)_ | ✅ park + **memory governor** (auto-park under cap/RAM/system pressure); throttle (M15) removed — no measurable win |
 
 ## Advanced / phase-2 feature set
 
@@ -300,7 +342,7 @@ A product "window" = one **cell** in our grid, so most "per-window" items are
 | Sync interaction (typing + subset/group targeting) | ✅ typing (M17.5); subset/group targeting deferred |
 | Mirrored navigation | ✅ live back/forward/reload broadcast (M17.1) |
 | Device emulation (touch + DPR) | ◐ mobile touch ✅; DPR/touch toggle → M14 |
-| Visual diff | ⏸ On hold (behind screenshots) |
+| Visual diff | → M35 (Phase 5, behind M34 screenshots) |
 | Console / network error surfacing | M24 |
 | Fingerprint (UA/timezone/locale matched to proxy) | ◐ UA+locale ✅; timezone → M23; auto-match → M25 |
 | WebRTC / DNS leak protection | ✅ WebRTC; DNS → M16 |
