@@ -119,6 +119,7 @@ export interface PanoptlyAPI {
     cellStatusUpdate: (cb: (d: CellStatusUpdatePayload) => void) => () => void
     cellNavState: (cb: (d: CellNavStatePayload) => void) => () => void
     cellProxyVerified: (cb: (d: CellProxyVerifiedPayload) => void) => () => void
+    cellSelected: (cb: (slot: number) => void) => () => void
     gridStateUpdate: (cb: (d: GridStatePayload) => void) => () => void
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void) => () => void
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void

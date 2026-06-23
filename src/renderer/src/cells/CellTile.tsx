@@ -90,6 +90,15 @@ const useStyles = makeStyles({
     boxShadow: tokens.shadow8,
     zIndex: 2,
   },
+  // The live cell currently shown in the right Inspector (last-clicked /
+  // focused). Accent ring; the mirror rings below take precedence while
+  // mirroring so the brand "who's driving" ring still wins (see #42).
+  inspected: {
+    outline: '2px solid var(--accent)',
+    outlineOffset: '-2px',
+    boxShadow: tokens.shadow8,
+    zIndex: 2,
+  },
   // Mirror mode (Phase M): leader gets a solid brand ring; followers a subtler
   // dashed ring so the "who's driving" relationship reads at a glance.
   mirrorLeader: {
@@ -316,6 +325,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
         styles.tile,
         isLive ? styles.live : styles.empty,
         isHovered && styles.selected,
+        isLive && isFocused && styles.inspected,
         mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
       )}
     >

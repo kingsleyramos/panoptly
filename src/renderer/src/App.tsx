@@ -514,6 +514,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
+    // A press anywhere in a cell (incl. its native body, reported by the cell
+    // agent) selects that cell for the inspector.
+    useEffect(() => window.panoptly.on.cellSelected((slot) => setFocusedSlot(slot)), []);
+
     // Sync the restored panel state to the main process on mount.
     useEffect(() => {
         window.panoptly.panel.setHeight(

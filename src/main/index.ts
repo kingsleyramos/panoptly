@@ -2567,6 +2567,11 @@ ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {
     const slot = slotForWebContents(e.sender);
     if (slot !== null) setMirrorLeader(slot);
 });
+// A press inside a cell's web body → select that cell in the renderer's inspector.
+ipcMain.on(IPC.CELL_AGENT_CLICK, (e) => {
+    const slot = slotForWebContents(e.sender);
+    if (slot !== null) safeSend(IPC.CELL_SELECTED, slot);
+});
 // A freshly (re)injected agent asks for its current role (after a navigation).
 ipcMain.on(IPC.MIRROR_AGENT_READY, (e) => {
     const slot = slotForWebContents(e.sender);
