@@ -33,7 +33,6 @@ import type {ProxyPool} from '../shared/proxyPools';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
-    CELL_STATUS_BAR_WIDTH,
     CELL_FOOTER_HEIGHT,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_GRID_GAP,
@@ -438,15 +437,14 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     if (!rect) return null;
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
     const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
-    // Inset the always-visible 3px status bar on the left + a 1px border on the
-    // other edges, plus the header (top) and footer (bottom) when chrome is
-    // visible, so the React cell's bar / border / header / footer are never
-    // covered by the native WebContentsView.
-    const bar = CELL_STATUS_BAR_WIDTH;
+    // Inset a 1px right border + the header (top) and footer (bottom) when chrome
+    // is visible, so the React cell's border / header / footer are never covered
+    // by the native WebContentsView. (The 3px left status bar was dropped to match
+    // the design — no left inset now.)
     return {
-        x: rect.x + bar,
+        x: rect.x,
         y: rect.y + CHROME_HEIGHT + panelHeight + cch,
-        width: Math.max(0, rect.width - bar - 1),
+        width: Math.max(0, rect.width - 1),
         height: Math.max(0, rect.height - cch - cfh - 1),
     };
 }
@@ -462,11 +460,10 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
-    const bar = CELL_STATUS_BAR_WIDTH;
     return {
-        x: GRID_OUTER_PAD + sideInsetLeft + bar,
+        x: GRID_OUTER_PAD + sideInsetLeft,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
-        width: Math.max(0, areaW - bar - 1),
+        width: Math.max(0, areaW - 1),
         height: Math.max(0, areaH - cch - cfh - 1),
     };
 }
@@ -503,6 +500,7 @@ function buildGridState(): GridStatePayload {
             // main keeps the secret in the keychain.
             proxy: redactProxy(a?.proxy),
             muted: a?.muted ?? false,
+            persistent: a?.persistent ?? false,
             loadError: a?.loadError,
         });
     }
@@ -2323,6 +2321,14 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
     if (!cell) return;
     cell.view.webContents.setAudioMuted(args.muted);
     cell.muted = args.muted;
+    pushGridState();
+});
+
+// Manually park a live cell (the header park control) — suspend it to ~0 memory;
+// it reappears in the parked tray and can be restored. Reuses the governor's path.
+ipcMain.handle(IPC.CELL_PARK, (_e: unknown, slotIndex: number): void => {
+    if (!activeCells.has(slotIndex)) return;
+    parkCell(slotIndex);
     pushGridState();
 });
 

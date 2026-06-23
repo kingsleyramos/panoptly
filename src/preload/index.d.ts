@@ -57,6 +57,7 @@ export interface PanoptlyAPI {
     loadUrl: (slotIndex: number, url: string) => Promise<void>
     verify: (slotIndex: number) => Promise<void>
     setMuted: (slotIndex: number, muted: boolean) => Promise<void>
+    park: (slotIndex: number) => Promise<void>
     openDevTools: (slotIndex: number) => Promise<void>
     solo: (slotIndex: number | null) => Promise<void>
     setOverride: (patch: CellOverridePatch) => Promise<void>

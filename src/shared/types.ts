@@ -167,6 +167,8 @@ export interface CellInfo {
   label?: string    // proxy nickname if set at launch time
   proxy?: ProxyConfig
   muted?: boolean   // audio mute state
+  /** Session mode for the cell's chrome badge (persistent vs fresh cookie store). */
+  persistent?: boolean
   /** Last page-load failure (Chromium errorCode + description), if any. */
   loadError?: { code: number; description: string }
 }

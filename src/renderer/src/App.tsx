@@ -1283,6 +1283,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
                                 mobile={emulationMode === 'mobile'}
+                                persistent={info?.persistent}
                             />
                         );
                     })}

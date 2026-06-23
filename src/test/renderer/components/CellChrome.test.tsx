@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import CellChrome from '../../../renderer/src/CellChrome'
 import { mockPanoptly } from '../../setup'
@@ -11,23 +11,23 @@ const nav: CellNavStatePayload = {
   canGoForward: false,
   isLoading: false,
 }
-const verified: CellProxyVerifiedPayload = { slotIndex: 0, ip: '1.2.3.4', geo: 'Los Angeles', dead: false }
+const directVerified: CellProxyVerifiedPayload = { slotIndex: 0, ip: '9.9.9.9', geo: '', dead: false, direct: true }
 
 function base(over: Record<string, unknown> = {}): React.ComponentProps<typeof CellChrome> {
   return { slotIndex: 0, navState: nav, muted: false, hasProxy: false, ...over } as React.ComponentProps<typeof CellChrome>
 }
 
-describe('CellChrome (redesigned header)', () => {
-  it('renders the status dot, cell name, and core actions', () => {
+describe('CellChrome (realigned to the design)', () => {
+  it('renders the status dot, cell name, and the 5 minimal actions', () => {
     render(<CellChrome {...base({ browserStatus: 'live' })} />)
     expect(screen.getByRole('img', { name: /browser status: live/i })).toBeTruthy()
     expect(screen.getByText('example.com')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Close cell' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'More actions' })).toBeTruthy()
+    for (const name of ['Reload', 'Solo cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy()
+    }
   })
 
-  it('reload / mute / solo / close drive the per-cell IPC', () => {
+  it('reload / mute / solo / park / close drive the per-cell IPC', () => {
     render(<CellChrome {...base({ slotIndex: 2 })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(mockPanoptly.cell.reload).toHaveBeenCalledWith(2, 'normal')
@@ -35,34 +35,35 @@ describe('CellChrome (redesigned header)', () => {
     expect(mockPanoptly.cell.setMuted).toHaveBeenCalledWith(2, true)
     fireEvent.click(screen.getByRole('button', { name: 'Solo cell' }))
     expect(mockPanoptly.cell.solo).toHaveBeenCalledWith(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Park this cell' }))
+    expect(mockPanoptly.cell.park).toHaveBeenCalledWith(2)
     fireEvent.click(screen.getByRole('button', { name: 'Close cell' }))
     expect(mockPanoptly.cell.close).toHaveBeenCalledWith(2)
   })
 
-  it('disables Reload when the renderer crashed (Relaunch is the recovery)', () => {
+  it('disables Reload when the renderer crashed', () => {
     render(<CellChrome {...base({ browserStatus: 'crashed' })} />)
     expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
   })
 
-  it('offers a per-cell re-verify only when a proxy is set', () => {
-    const { rerender } = render(<CellChrome {...base({ slotIndex: 3, hasProxy: true, proxyVerified: verified })} />)
-    fireEvent.click(screen.getByRole('button', { name: /re-verify proxy/i }))
-    expect(mockPanoptly.cell.verify).toHaveBeenCalledWith(3)
-    rerender(<CellChrome {...base({ hasProxy: false })} />)
+  it('flags a real-IP leak: quiet for no-proxy, loud for a configured-but-direct cell', () => {
+    const { rerender } = render(<CellChrome {...base({ hasProxy: false, proxyVerified: directVerified })} />)
+    expect(screen.getByTitle(/no proxy/i)).toBeTruthy()
+    rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified })} />)
+    expect(screen.getByTitle(/leaking your real ip/i)).toBeTruthy()
+  })
+
+  it('shows the session badge (persistent vs fresh)', () => {
+    const { rerender } = render(<CellChrome {...base({ persistent: true })} />)
+    expect(screen.getByText('PERSIST')).toBeTruthy()
+    rerender(<CellChrome {...base({ persistent: false })} />)
+    expect(screen.getByText('FRESH')).toBeTruthy()
+  })
+
+  it('drops the off-design shield / overflow / LEADER controls', () => {
+    render(<CellChrome {...base({ hasProxy: true })} />)
     expect(screen.queryByRole('button', { name: /re-verify proxy/i })).toBeNull()
-  })
-
-  it('shows LEADER for the leader and a SYNC promote button for followers', () => {
-    const onMakeLeader = vi.fn()
-    const { rerender } = render(<CellChrome {...base({ mirroring: true, isLeader: true })} />)
-    expect(screen.getByText('LEADER')).toBeTruthy()
-    rerender(<CellChrome {...base({ slotIndex: 3, mirroring: true, isLeader: false, onMakeLeader })} />)
-    fireEvent.click(screen.getByRole('button', { name: /make cell 4 the mirror leader/i }))
-    expect(onMakeLeader).toHaveBeenCalled()
-  })
-
-  it('renders no mirror indicator when not mirroring', () => {
-    render(<CellChrome {...base({ mirroring: false })} />)
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
     expect(screen.queryByText('LEADER')).toBeNull()
   })
 })
