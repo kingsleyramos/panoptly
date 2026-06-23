@@ -1,0 +1,79 @@
+/* App-wide bottom status bar (governor · security · CPU/RAM). */
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  background: var(--chrome);
+  border-top: 1px solid var(--border);
+  color: var(--dim);
+  font: 11px/1 var(--font-ui);
+  z-index: 12;
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.govDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.num {
+  color: var(--text);
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+.relaunch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid rgba(255, 90, 82, 0.3);
+  border-radius: 5px;
+  background: rgba(255, 90, 82, 0.12);
+  color: #ff5a52;
+  font: 600 10.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.relaunch:hover {
+  background: rgba(255, 90, 82, 0.2);
+}
+.sec {
+  color: var(--faint);
+  font-size: 10px;
+}
+.spacer {
+  flex: 1;
+}
+.divider {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.strong {
+  color: var(--text);
+}
+.ramBar {
+  width: 52px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--canvas);
+  overflow: hidden;
+  display: inline-block;
+}
+.ramFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

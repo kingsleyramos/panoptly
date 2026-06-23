@@ -17,6 +17,9 @@ export const CELL_CHROME_HEIGHT = 34;
 /** Always-visible status bar on each cell's left edge (green/amber/red/blue). */
 export const CELL_STATUS_BAR_WIDTH = 3;
 
+/** Always-visible app-wide bottom status bar (governor · CPU · RAM). */
+export const STATUS_BAR_HEIGHT = 28;
+
 /** Per-cell footer strip (geo · exit IP · device) shown when chrome is visible. */
 export const CELL_FOOTER_HEIGHT = 26;
 

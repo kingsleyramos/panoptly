@@ -34,6 +34,7 @@ import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
     CELL_FOOTER_HEIGHT,
+    STATUS_BAR_HEIGHT,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_GRID_GAP,
     GRID_DRAG_HANDLE_HEIGHT,
@@ -421,7 +422,7 @@ function getSlotRects(): ReturnType<typeof computeLayout> {
         rowWeights,
         gap,
         w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
-        h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD,
+        h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT,
     );
     return rects.map((r) => ({
         x: r.x + GRID_OUTER_PAD + sideInsetLeft,
@@ -459,7 +460,7 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
     const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
-    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
+    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT;
     return {
         x: GRID_OUTER_PAD + sideInsetLeft,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,

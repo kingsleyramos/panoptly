@@ -16,6 +16,7 @@ import {
     DEFAULT_APP_SETTINGS,
     RAIL_WIDTH,
     INSPECTOR_WIDTH,
+    STATUS_BAR_HEIGHT,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
@@ -60,6 +61,7 @@ import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
 import {Inspector, InspectorReopenButton} from './shell/Inspector';
+import {BottomStatusBar} from './shell/BottomStatusBar';
 import {TableView} from './table/TableView';
 import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
@@ -529,7 +531,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // full-height (native cells pushed off-screen); in grid view it's 0. Tracks
     // window height so the cells stay off-screen across resizes.
     useEffect(() => {
-        window.panoptly.panel.setHeight(panelOpen ? Math.max(0, height - CHROME_HEIGHT) : 0);
+        window.panoptly.panel.setHeight(panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0);
     }, [panelOpen, height]);
 
     useEffect(
@@ -968,8 +970,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Table view is a full-area swap: the panel fills the whole content area,
     // which pushes the native cell views off-screen (no hideCells coordination
     // needed). panelHeightOverride / CONFIG_PANEL_HEIGHT are now vestigial.
-    const currentPanelHeight = panelOpen ? Math.max(0, height - CHROME_HEIGHT) : 0;
-    const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight;
+    const currentPanelHeight = panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0;
+    const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight - STATUS_BAR_HEIGHT;
     const gridTopOffset =
         (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
@@ -982,6 +984,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
 
     const slotRects = computeLayout(colW, rowW, gridState.gap, gridAreaW, gridAreaH);
+
+    // Bottom status bar data (governor awake/total + failed cells).
+    const liveCount = gridState.cells.filter((c) => c.state === 'live').length;
+    const failedSlots = gridState.cells
+        .filter((c) => c.status === 'dead' || c.status === 'error' || c.status === 'crashed')
+        .map((c) => c.slotIndex);
 
     // The right inspector reflects the focused (last-clicked) cell.
     const fInfo = cellMap.get(focusedSlot);
@@ -1102,7 +1110,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             position: 'absolute',
                             top: CHROME_HEIGHT,
                             left: 0,
-                            bottom: 0,
+                            bottom: STATUS_BAR_HEIGHT,
                             width: RAIL_WIDTH,
                             zIndex: 9,
                         }}
@@ -1134,7 +1142,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             position: 'absolute',
                             top: CHROME_HEIGHT,
                             right: 0,
-                            bottom: 0,
+                            bottom: STATUS_BAR_HEIGHT,
                             width: INSPECTOR_WIDTH,
                             zIndex: 9,
                         }}
@@ -1211,9 +1219,21 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* C12 / N25 — a labelled landmark for the cell grid; tiles use a
                     roving tabindex so Tab enters once and arrow keys move between
                     cells (handled per-tile via onKeyDown). */}
+                <BottomStatusBar
+                    stats={stats}
+                    live={liveCount}
+                    total={liveCount + parkedCells.length}
+                    failed={failedSlots.length}
+                    governorEnabled={appSettings.memGovernorEnabled}
+                    failClosed={!appSettings.proxyFallbackDirect}
+                    webrtcGuard={appSettings.disableWebRtc}
+                    ramBudgetMb={appSettings.memRamWarnMb}
+                    onRelaunchFailed={() => failedSlots.forEach((sl) => void window.panoptly.cell.reload(sl, 'normal'))}
+                />
+
                 <div
                     className={styles.gridOverlay}
-                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth}}
+                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: STATUS_BAR_HEIGHT}}
                     role="group"
                     aria-label="Cell grid, use arrow keys to move between cells"
                 >
