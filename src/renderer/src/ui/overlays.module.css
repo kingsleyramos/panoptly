@@ -1,0 +1,203 @@
+/* Overlays: Tooltip, Popover, Menu (dropdown), Dialog, Tabs.
+   Radix primitives handle focus/keyboard/portal; styling from design tokens.
+   Motion is intentionally subtle (a short fade); index.css neutralizes it under
+   prefers-reduced-motion. */
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes contentIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+/* ── Tooltip ────────────────────────────────────────────────────────────── */
+.tooltip {
+  z-index: 80;
+  max-width: 260px;
+  padding: 5px 9px;
+  background: var(--chrome2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: 12px/1.4 var(--font-ui);
+  animation: contentIn 0.1s ease;
+}
+.tooltipArrow {
+  fill: var(--chrome2);
+}
+
+/* ── Popover ────────────────────────────────────────────────────────────── */
+.popover {
+  z-index: 60;
+  min-width: 200px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  animation: contentIn 0.12s ease;
+}
+
+/* ── Menu (dropdown) ────────────────────────────────────────────────────── */
+.menuContent {
+  z-index: 60;
+  min-width: 184px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  animation: contentIn 0.12s ease;
+}
+.menuItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font: 13px/1 var(--font-ui);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.menuCheckItem {
+  padding-left: 26px;
+}
+.menuItem[data-highlighted] {
+  background: var(--btn);
+}
+.menuItem[data-disabled] {
+  color: var(--faint);
+  pointer-events: none;
+}
+.menuItemDanger {
+  color: var(--status-dead);
+}
+.menuItemDanger[data-highlighted] {
+  background: color-mix(in srgb, var(--status-dead) 14%, transparent);
+}
+.menuItemIndicator {
+  position: absolute;
+  left: 7px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+.menuRightSlot {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--faint);
+  font-size: 11px;
+}
+.menuSeparator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--borders);
+}
+.menuLabel {
+  padding: 6px 8px 4px;
+  color: var(--faint);
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* ── Dialog ─────────────────────────────────────────────────────────────── */
+.dialogOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  animation: overlayIn 0.12s ease;
+}
+.dialogContent {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  width: var(--dlg-w, 520px);
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+  transform: translate(-50%, -50%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  animation: contentIn 0.12s ease;
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 12px 13px 18px;
+  border-bottom: 1px solid var(--borders);
+}
+.dialogTitle {
+  margin: 0;
+  color: var(--text);
+  font: 600 15px/1.2 var(--font-ui);
+}
+.dialogDesc {
+  margin: 0;
+  padding: 12px 18px 0;
+  color: var(--dim);
+  font: 13px/1.5 var(--font-ui);
+}
+.dialogBody {
+  padding: 16px 18px;
+  overflow: auto;
+}
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--borders);
+}
+
+/* ── Tabs ───────────────────────────────────────────────────────────────── */
+.tabsList {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--borders);
+}
+.tabsTrigger {
+  height: 34px;
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font: 500 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+.tabsTrigger:hover {
+  color: var(--text);
+}
+.tabsTrigger[data-state='active'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.tabsTrigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tabsContent {
+  padding-top: 14px;
+  outline: none;
+}
