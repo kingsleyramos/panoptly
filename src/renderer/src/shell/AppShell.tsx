@@ -35,10 +35,8 @@ import {
 import { CHROME_HEIGHT, TOOLBAR_HEIGHT, VIEWBAR_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
-import { NumberedTextarea } from '../config/NumberedTextarea'
 import { FilterControl } from '../table/FilterControl'
 import type { TableFilter } from '../table/filter'
-import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 import s from './appshell.module.css'
@@ -57,12 +55,10 @@ export interface AppShellProps {
   onFilterText: (v: string) => void
   tableFilter: TableFilter
   onTableFilterChange: (f: TableFilter) => void
-  proxyText: string
-  launchUrl: string
-  onProxyTextChange: (v: string) => void
-  onLaunchUrlChange: (v: string) => void
-  quickLaunch: () => void
-  onOpenUrlList: () => void
+  /** Open the Import sheet ("Launch from list"). The Launch button is a launch
+   *  control, not a home for managing a list of URLs/proxies — that lives in the
+   *  Import overlay. */
+  onOpenImport: () => void
   panelOpen: boolean
   togglePanel: () => void
   showProxyLabels: boolean
@@ -350,12 +346,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onFilterText,
     tableFilter,
     onTableFilterChange,
-    proxyText,
-    launchUrl,
-    onProxyTextChange,
-    onLaunchUrlChange,
-    quickLaunch,
-    onOpenUrlList,
+    onOpenImport,
     panelOpen,
     togglePanel,
     showProxyLabels,
@@ -444,56 +435,22 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </MenuContent>
         </Menu>
 
-        {/* Launch — URL + proxies live in the dropdown (prototype model) */}
+        {/* Launch — opens the Import sheet ("Launch from list"). The Launch
+            button is a launch control, not a list manager (that lives in the
+            Import overlay). */}
         <div className={s.launchGroup} style={noDrag}>
-          <Tooltip content={`Launch (or navigate) all ${rows * cols} cells`}>
+          <Tooltip content="Launch cells from a list of URLs + proxies">
             <Button
               variant="primary"
               size="sm"
-              onClick={quickLaunch}
+              onClick={onOpenImport}
               data-testid="launch-button"
-              aria-label="Launch all cells"
+              aria-label="Launch from list"
+              iconRight={<ChevronDown size={13} style={{ opacity: 0.75 }} />}
             >
-              Launch all
+              Launch
             </Button>
           </Tooltip>
-          <Popover
-            onOpenChange={onOverlayOpenChange}
-            align="start"
-            trigger={
-              <IconButton variant="primary" size="sm" aria-label="Launch options (URL, proxies)">
-                <ChevronDown size={15} />
-              </IconButton>
-            }
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 360 }}>
-              <span className={s.dimLabel}>Launch URL (broadcast to every cell)</span>
-              <Input
-                mono
-                placeholder="example.com"
-                aria-label="Launch URL"
-                value={launchUrl}
-                onChange={(e) => onLaunchUrlChange(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
-              />
-              <span className={s.dimLabel}>Proxies (one per line, line 1 → cell 1)</span>
-              <NumberedTextarea
-                value={proxyText}
-                onChange={onProxyTextChange}
-                ariaLabel="Proxy list (one per line, line 1 → cell 1)"
-                placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
-              />
-              <ProxyPoolBar text={proxyText} onText={onProxyTextChange} />
-              <div style={{ display: 'flex', gap: 6 }}>
-                <Button variant="primary" size="sm" onClick={quickLaunch}>
-                  Launch all
-                </Button>
-                <Button variant="subtle" size="sm" onClick={onOpenUrlList}>
-                  Open a list of URLs…
-                </Button>
-              </div>
-            </div>
-          </Popover>
         </div>
 
         {/* Batch ops */}

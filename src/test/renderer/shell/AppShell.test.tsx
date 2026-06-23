@@ -15,12 +15,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onFilterText: vi.fn(),
     tableFilter: EMPTY_FILTER,
     onTableFilterChange: vi.fn(),
-    proxyText: '',
-    launchUrl: '',
-    onProxyTextChange: vi.fn(),
-    onLaunchUrlChange: vi.fn(),
-    quickLaunch: vi.fn(),
-    onOpenUrlList: vi.fn(),
+    onOpenImport: vi.fn(),
     panelOpen: false,
     togglePanel: vi.fn(),
     showProxyLabels: false,
@@ -72,11 +67,11 @@ describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
     expect(screen.getByTestId('launch-button')).toBeTruthy()
   })
 
-  it('launches from the toolbar URL', () => {
-    const quickLaunch = vi.fn()
-    render(<AppShell {...makeProps({ quickLaunch })} />)
+  it('opens the Import sheet from the Launch button', () => {
+    const onOpenImport = vi.fn()
+    render(<AppShell {...makeProps({ onOpenImport })} />)
     fireEvent.click(screen.getByTestId('launch-button'))
-    expect(quickLaunch).toHaveBeenCalled()
+    expect(onOpenImport).toHaveBeenCalled()
   })
 })
 
@@ -153,13 +148,15 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
     expect(openSettings).toHaveBeenCalled()
   })
 
-  it('shows the workspace name + a filter input, and no standalone Proxies button (prototype model)', () => {
+  it('shows the workspace name + a filter input; Launch opens the Import sheet (no list mgmt in the toolbar)', () => {
     render(<AppShell {...makeProps({ workspaceName: 'ops-pool-3' })} />)
     expect(screen.getByText('ops-pool-3')).toBeTruthy()
     expect(screen.getByPlaceholderText('Filter cells…')).toBeTruthy()
-    // URL + proxies now live in the Launch dropdown, not a toolbar Proxies button.
+    // The Launch button is a launch control that opens the Import sheet — URLs +
+    // proxies are managed there, not in a toolbar popover.
+    expect(screen.getByRole('button', { name: 'Launch from list' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Launch options (URL, proxies)' })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick proxies/i })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Launch options (URL, proxies)' })).toBeTruthy()
   })
 })
 

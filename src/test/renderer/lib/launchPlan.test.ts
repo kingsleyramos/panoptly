@@ -5,6 +5,8 @@ import {
   buildLaunchPlan,
   gridForCount,
   hasUsableProxy,
+  parseImportLines,
+  importGrid,
 } from '../../../renderer/src/lib/launchPlan'
 
 describe('normalizeUrl', () => {
@@ -100,5 +102,63 @@ describe('hasUsableProxy', () => {
   it('is true when at least one line parses to a valid proxy', () => {
     expect(hasUsableProxy(['user:pass@host:8080'])).toBe(true)
     expect(hasUsableProxy(['garbage', '1.2.3.4:8080'])).toBe(true)
+  })
+})
+
+// The Import sheet ("Launch from list") parses URL + optional proxy + optional
+// label per line into one cell each.
+describe('parseImportLines', () => {
+  it('parses URL + proxy + label into a row (the headline format)', () => {
+    const [row] = parseImportLines('https://site.com  socks5://user:pass@res-us.io:7001  persona-ny-01')
+    expect(row).toMatchObject({
+      url: 'https://site.com',
+      display: 'site.com',
+      proxyLine: 'socks5://user:pass@res-us.io:7001',
+      type: 'SOCKS5',
+      host: 'res-us.io',
+      label: 'persona-ny-01',
+    })
+  })
+
+  it('prepends https:// and strips the scheme for the URL column', () => {
+    const [row] = parseImportLines('marketplace.example/seller  http://dc.io:8080')
+    expect(row.url).toBe('https://marketplace.example/seller')
+    expect(row.display).toBe('marketplace.example/seller')
+    expect(row.type).toBe('HTTP')
+    expect(row.host).toBe('dc.io')
+  })
+
+  it('treats a non-proxy second token as the label (url label, no proxy)', () => {
+    const [row] = parseImportLines('https://site.com my-label')
+    expect(row.proxyLine).toBe('')
+    expect(row.type).toBe('')
+    expect(row.host).toBe('')
+    expect(row.label).toBe('my-label')
+  })
+
+  it('handles a bare URL (no proxy, no label)', () => {
+    expect(parseImportLines('site.com')).toEqual([
+      { url: 'https://site.com', display: 'site.com', proxyLine: '', type: '', host: '', label: '' },
+    ])
+  })
+
+  it('skips blank lines and lines with no URL', () => {
+    expect(parseImportLines('\n  \nsite.com\n\n')).toHaveLength(1)
+  })
+})
+
+describe('importGrid', () => {
+  const current = { rows: 4, cols: 4 } // 16 capacity
+
+  it('auto keeps the current grid when the count already fits (grow-only)', () => {
+    expect(importGrid(4, current, 'auto', { rows: 2, cols: 2 })).toEqual({ rows: 4, cols: 4 })
+  })
+
+  it('auto grows to a near-square fit when the count exceeds the current grid', () => {
+    expect(importGrid(20, current, 'auto', { rows: 2, cols: 2 })).toEqual(gridForCount(20))
+  })
+
+  it('manual uses the explicit rows × cols verbatim', () => {
+    expect(importGrid(50, current, 'manual', { rows: 3, cols: 5 })).toEqual({ rows: 3, cols: 5 })
   })
 })

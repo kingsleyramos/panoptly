@@ -46,11 +46,10 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy} from './lib/launchPlan';
+import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy, importGrid, type ImportRow, type ImportOptions} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
-import {parseProxyLine} from '../../shared/proxyParser';
-import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
+import {ImportSheet} from './surfaces/ImportSheet';
 import {StarterDialog} from './surfaces/StarterDialog';
 import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
 import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
@@ -161,10 +160,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Launch-bar state is persisted (uiState) so an accidental close keeps the
     // current proxies + URL — they come back on next launch (see effects below).
     const [proxyText, setProxyText] = useState(() => getSavedProxyText());
-    const [urlListOpen, setUrlListOpen] = useState(false);
-    const [launchUrl, setLaunchUrl] = useState(() =>
-        getSavedLaunchUrl('https://example.com'),
-    );
+    const [importOpen, setImportOpen] = useState(false);
+    // launchUrl is the per-slot click-to-launch URL (idle cell → launch); the
+    // Import sheet owns multi-cell launches. No toolbar editor for it now, so it
+    // keeps its persisted/default value.
+    const [launchUrl] = useState(() => getSavedLaunchUrl('https://example.com'));
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
     >(new Map());
@@ -673,76 +673,73 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
 
     // Unified launcher for the URL-first bar: pair URLs + proxies by index,
-    // auto-size the grid to fit, then navigate live cells / launch the rest as
-    // a staggered batch. Resizing first is safe — main processes the grid IPC
-    // before the launch batch, so the new slots exist by launch time.
-    const handleLaunch = useCallback(
-        (urls: string[], proxies: string[]): void => {
-            const items = buildLaunchPlan(urls, proxies);
-            if (items.length === 0) return;
-            urls.forEach((u) => pushRecentUrl(u));
+    // Launch from the Import sheet ("Launch from list"): pair each parsed line
+    // (URL + optional proxy) into its own cell and fire them as a staggered batch
+    // (the launch concurrency/delay from Settings). Grid mode sizes the grid —
+    // Auto and Expand grow to fit; Manual+Park fixes the grid and parks (doesn't
+    // launch) the cells over capacity. Resizing first is safe — main processes
+    // the grid IPC before the launch batch, so the new slots exist by launch time.
+    const handleImport = useCallback(
+        (importRows: ImportRow[], opts: ImportOptions): void => {
+            const count = importRows.length;
+            if (count === 0) return;
 
-            if (items.length > gridState.rows * gridState.cols) {
-                const g = gridForCount(items.length);
-                setGridSize(g.rows, g.cols);
+            const manualOverflow = opts.mode === 'manual' && count > opts.rows * opts.cols;
+            const grid =
+                manualOverflow && opts.overflow === 'expand'
+                    ? gridForCount(count)
+                    : importGrid(
+                          count,
+                          {rows: gridState.rows, cols: gridState.cols},
+                          opts.mode,
+                          {rows: opts.rows, cols: opts.cols},
+                      );
+            const cap = grid.rows * grid.cols;
+
+            let items = importRows;
+            if (count > cap) {
+                const over = count - cap;
+                items = items.slice(0, cap);
+                toast.warning(`${over} cell${over !== 1 ? 's' : ''} over capacity not launched`, {
+                    description: `The ${grid.rows}×${grid.cols} grid holds ${cap}. Choose “Expand grid” to launch them all.`,
+                });
             }
 
-            const batch: typeof items = [];
-            for (const item of items) {
-                const proxied = !!item.proxyLine && parseProxyLine(item.proxyLine).valid;
-                if (proxied) {
-                    batch.push(item);
-                } else {
-                    const state = cellMap.get(item.slotIndex)?.state;
-                    if (!state || state === 'empty') batch.push({...item, proxyLine: ''});
-                    else window.panoptly.cell.loadUrl(item.slotIndex, item.url); // navigate-only
-                }
-            }
+            setGridSize(grid.rows, grid.cols);
+            items.forEach((r) => pushRecentUrl(r.url));
 
-            if (batch.length > 0) {
+            const plan = buildLaunchPlan(
+                items.map((r) => r.url),
+                items.map((r) => r.proxyLine),
+            );
+            if (plan.length > 0) {
                 window.panoptly.launchBatch({
-                    items: batch,
+                    items: plan,
                     concurrency: appSettings.launchConcurrency,
                     delayMs: appSettings.launchDelayMs,
                 });
             }
+
+            // #19 — a no-proxy launch sends every cell out on the real IP; warn
+            // once per session (dismissible, never blocking).
+            const proxies = items.map((r) => r.proxyLine);
+            if (!hasUsableProxy(proxies) && !noProxyWarnedRef.current) {
+                noProxyWarnedRef.current = true;
+                toast.warning('Launched without a proxy', {
+                    description: 'Every cell uses your real IP. Add a proxy after each URL to route them.',
+                });
+            }
         },
-        [gridState.rows, gridState.cols, cellMap, appSettings, setGridSize],
+        [gridState.rows, gridState.cols, appSettings, setGridSize],
     );
 
-    // Launch from the bar: the URL goes into EVERY cell of the current grid by
-    // default (proxies paired by index where given; a single proxy applies to
-    // all). More proxies than cells auto-grows the grid via handleLaunch.
-    const quickLaunch = useCallback((): void => {
-        const count = Math.max(1, gridState.rows * gridState.cols);
-        const proxies = parseLines(proxyText);
-        handleLaunch(Array(count).fill(launchUrl), proxies);
-        // #19 — non-proxied launch is a click away; passively warn (once per
-        // session, dismissible — never a blocking confirm) that every cell will
-        // use the real IP. Suppressed once any proxy is configured.
-        if (!hasUsableProxy(proxies) && !noProxyWarnedRef.current) {
-            noProxyWarnedRef.current = true;
-            toast.warning('Launched without a proxy', {
-                description: 'Every cell uses your real IP. Add proxies in the Proxies popover to route them.',
-            });
-        }
-    }, [handleLaunch, launchUrl, proxyText, gridState.rows, gridState.cols]);
-
-    // Launch a pasted list of URLs (no proxies) — wired to "Open a list of URLs…".
-    const launchUrlList = useCallback(
-        (urls: string[]): void => {
-            handleLaunch(urls, []);
-        },
-        [handleLaunch],
-    );
-
-    const openUrlList = useCallback(async () => {
+    const openImport = useCallback(async () => {
         await window.panoptly.hideCells();
-        setUrlListOpen(true);
+        setImportOpen(true);
     }, []);
 
-    const closeUrlList = useCallback(() => {
-        setUrlListOpen(false);
+    const closeImport = useCallback(() => {
+        setImportOpen(false);
         void window.panoptly.showCells();
     }, []);
 
@@ -765,15 +762,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [markOnboardingSeen]);
 
     const starterSameUrl = useCallback((): void => {
-        // Design card 1 (quickBroadcast): close + guide the user to the toolbar.
-        dismissStarter();
-        toast.info('Enter a URL in the Launch dropdown, then Launch all to open it across every cell');
-    }, [dismissStarter]);
+        // Design cards 1 + 2 both open the Import sheet (handoff §7.1). A dedicated
+        // "same URL across all cells" broadcast has no home post-restructure — TODO.
+        markOnboardingSeen();
+        setStarterOpen(false);
+        setImportOpen(true); // cells already hidden by the starter
+    }, [markOnboardingSeen]);
 
     const starterUrlList = useCallback((): void => {
         markOnboardingSeen();
         setStarterOpen(false);
-        setUrlListOpen(true); // cells already hidden by the starter
+        setImportOpen(true); // cells already hidden by the starter
     }, [markOnboardingSeen]);
 
     const starterSetupProxies = useCallback((): void => {
@@ -1035,12 +1034,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onFilterText={setFilterText}
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
-                    proxyText={proxyText}
-                    launchUrl={launchUrl}
-                    onProxyTextChange={setProxyText}
-                    onLaunchUrlChange={setLaunchUrl}
-                    quickLaunch={quickLaunch}
-                    onOpenUrlList={() => void openUrlList()}
+                    onOpenImport={() => void openImport()}
                     panelOpen={panelOpen}
                     togglePanel={togglePanel}
                     showProxyLabels={showProxyLabels}
@@ -1344,10 +1338,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={() => setCredNeeds([])} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
-                <OpenUrlListDialog
-                    open={urlListOpen}
-                    onClose={closeUrlList}
-                    onLaunch={launchUrlList}
+                <ImportSheet
+                    open={importOpen}
+                    onClose={closeImport}
+                    gridRows={gridState.rows}
+                    gridCols={gridState.cols}
+                    onImport={handleImport}
                 />
 
                 {/* ── First-run starter ────────────────────────────────────── */}

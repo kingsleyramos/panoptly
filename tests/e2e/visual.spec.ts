@@ -120,15 +120,24 @@ for (const theme of THEMES) {
       await neutralize(h)
       await expect(win).toHaveScreenshot(`config-panel-${theme}.png`)
 
-      // Launch dropdown (URL + proxies) — the prototype's launch model
+      // Import sheet ("Launch from list") — the Launch button opens it. Seed a
+      // couple of lines so the parsed preview table + fit summary render.
       await setAdvanced(h, false)
-      await win.getByTestId('toolbar').getByRole('button', { name: 'Launch options (URL, proxies)' }).click()
-      await win.locator('textarea').first().waitFor({ state: 'visible', timeout: 5000 })
-      await win.waitForTimeout(250)
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Launch from list' }).click()
+      await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
+      await win
+        .getByRole('textbox', { name: 'Paste URLs and proxies, one cell per line' })
+        .fill(
+          [
+            'https://marketplace.example/seller  socks5://user:pass@res-us.gateway.io:7001  persona-ny-01',
+            'https://marketplace.example/seller  http://dc-eu.gateway.io:8080  persona-fra-01',
+          ].join('\n'),
+        )
+      await win.waitForTimeout(300)
       await parkMouse(h)
-      await expect(win).toHaveScreenshot(`launch-popover-${theme}.png`)
+      await expect(win).toHaveScreenshot(`import-sheet-${theme}.png`)
       await win.keyboard.press('Escape')
-      await win.locator('textarea').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+      await win.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
       await win.waitForTimeout(150)
 
       // Settings dialog (General) — opened via the toolbar gear (Settings moved
