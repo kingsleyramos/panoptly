@@ -1,0 +1,63 @@
+<!-- @dsCard group="Colors" viewport="700x130" subtitle="Five browser cell states — Live, Loading, Idle, Dead, Crashed" name="Status" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../styles.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; padding: 20px; }
+@keyframes pan-pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+</style>
+</head>
+<body>
+<div style="display:flex;gap:10px;">
+
+  <div style="flex:1;background:#1d2128;border:1.5px solid #33c46b;border-radius:9px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#33c46b;box-shadow:0 0 8px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
+      <span style="font-size:9px;font-weight:800;letter-spacing:.5px;color:#33c46b;font-family:'IBM Plex Mono',monospace;">LIVE</span>
+    </div>
+    <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#33c46b</div>
+    <div style="font-size:10px;color:#9aa3b1;line-height:1.4;">Active, healthy session running.</div>
+  </div>
+
+  <div style="flex:1;background:#1d2128;border:1.5px solid #f3a52a;border-radius:9px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#f3a52a;box-shadow:0 0 8px #f3a52a;flex:none;"></span>
+      <span style="font-size:9px;font-weight:800;letter-spacing:.5px;color:#f3a52a;font-family:'IBM Plex Mono',monospace;">LOADING</span>
+    </div>
+    <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#f3a52a</div>
+    <div style="font-size:10px;color:#9aa3b1;line-height:1.4;">Navigation or resource in progress.</div>
+  </div>
+
+  <div style="flex:1;background:#1d2128;border:1.5px solid #2a2f37;border-radius:9px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#7b8694;flex:none;"></span>
+      <span style="font-size:9px;font-weight:800;letter-spacing:.5px;color:#7b8694;font-family:'IBM Plex Mono',monospace;">IDLE</span>
+    </div>
+    <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#7b8694</div>
+    <div style="font-size:10px;color:#9aa3b1;line-height:1.4;">No active session; waiting.</div>
+  </div>
+
+  <div style="flex:1;background:#1d2128;border:1.5px solid #ff5a52;border-radius:9px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#ff5a52;box-shadow:0 0 8px #ff5a52;flex:none;"></span>
+      <span style="font-size:9px;font-weight:800;letter-spacing:.5px;color:#ff5a52;font-family:'IBM Plex Mono',monospace;">DEAD</span>
+    </div>
+    <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#ff5a52</div>
+    <div style="font-size:10px;color:#9aa3b1;line-height:1.4;">Connection failed, cell unreachable.</div>
+  </div>
+
+  <div style="flex:1;background:#1d2128;border:1.5px solid #cf5ce8;border-radius:9px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#cf5ce8;box-shadow:0 0 8px #cf5ce8;flex:none;"></span>
+      <span style="font-size:9px;font-weight:800;letter-spacing:.5px;color:#cf5ce8;font-family:'IBM Plex Mono',monospace;">CRASHED</span>
+    </div>
+    <div style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#cf5ce8</div>
+    <div style="font-size:10px;color:#9aa3b1;line-height:1.4;">Process crashed; auto-recovering.</div>
+  </div>
+
+</div>
+</body>
+</html>

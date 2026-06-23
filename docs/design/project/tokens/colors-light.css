@@ -1,0 +1,47 @@
+/*
+ * Panoptly — Light theme
+ *
+ * Activate by setting `data-theme="light"` on a root element, e.g.:
+ *     <html data-theme="light">  …  </html>
+ * or on any ancestor of the subtree you want themed.
+ *
+ * These selectors override the dark defaults declared on :root in colors.css.
+ * Only surfaces, borders, text, accent-fill alphas, and shadows change —
+ * the status palette (live/loading/idle/dead/crashed) and the accent hue
+ * (#3b9bff) are intentionally shared across both themes.
+ *
+ * Values mirror the product's built-in light theme exactly.
+ */
+[data-theme="light"] {
+  /* ─── Background Layers (lightest → for depth in light mode) ─── */
+  --color-bg-desktop:      linear-gradient(160deg, #dde1e9, #c6cbd6);  /* desktop backdrop */
+  --color-bg-deep:         #c6cbd6;   /* gradient terminus */
+  --color-bg-app:          #fafbfc;   /* page / browser-iframe background */
+  --color-canvas:          #dcdfe8;   /* content canvas, input background */
+  --color-surface-rail:    #f0f1f5;   /* left rail */
+  --color-surface-panel:   #f8f9fc;   /* right inspector panel, modal panels */
+  --color-surface-chrome:  #f6f7f9;   /* main app chrome, dropdown background */
+  --color-surface-cell:    #ffffff;   /* browser cell card background */
+  --color-surface-scope:   #eeeef2;   /* scope bar / second toolbar */
+  --color-surface-hover:   #f3f4f7;   /* hover state, cell header, table header */
+
+  /* ─── Borders ─── */
+  --color-border-subtle:   #dde0e8;   /* inner / low-contrast borders */
+  --color-border-default:  #c8ccd4;   /* primary borders throughout */
+
+  /* ─── Interactive Surfaces ─── */
+  --color-btn-bg:          #ffffff;   /* default button fill */
+  --color-btn-hover:       #e9ebf0;   /* button hover fill */
+
+  /* ─── Text Hierarchy ─── */
+  --color-text-primary:    #191d25;   /* headings, values, primary copy */
+  --color-text-secondary:  #4d5768;   /* labels, secondary copy */
+  --color-text-tertiary:   #8c95a4;   /* de-emphasized, placeholders, icon default */
+
+  /* ─── Accent fills (lighter alpha reads better on light surfaces) ─── */
+  --color-accent-soft:               rgba(59, 155, 255, 0.13);
+  --color-accent-soft-hover:         rgba(59, 155, 255, 0.20);
+
+  /* ─── Shadow (softer, layered for light mode) ─── */
+  --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+}

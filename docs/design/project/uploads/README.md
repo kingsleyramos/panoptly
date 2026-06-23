@@ -1,0 +1,600 @@
+# Panoptly
+
+A professional proxy-QA tool that displays a configurable grid of fully-functional, independently-proxied browsers in a single window. Load the same or different URLs through many proxies at once and interact with each cell by hand — full browser behaviour, fully isolated cookies and sessions per cell.
+
+Built for QA engineers, proxy testers, and marketing teams who need to verify proxy exit IPs and test websites across many different network identities simultaneously.
+
+---
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+```
+
+Requires **Node.js 20+** and **Windows Developer Mode** enabled (needed once to allow symlink creation during the first build).
+
+---
+
+## Build portable Windows .exe
+
+```bash
+npm run build:win
+```
+
+Output: `dist/Panoptly-<version>-portable.exe` — standalone, no installer, no admin rights required. Double-click to launch.
+
+---
+
+## The grid
+
+The window is divided into a **toolbar**, an optional **config panel**, and a **cell grid**.
+
+- Default layout is **2 rows × 3 columns** (6 cells). Change via the Rows / Cols inputs or the preset picker.
+- Each cell is a real Chromium browser with its own proxy, cookies, cache, and session — completely isolated.
+- Resizing the window reflows all cells instantly with no reload.
+
+### Grid presets (toolbar ▾ button)
+
+| Preset | Size | Use case |
+|--------|------|----------|
+| 1×1 | 1 cell | Focused single test |
+| 1×2 | 2 cells | Quick A/B comparison |
+| 2×2 | 4 cells | Small comparison grid |
+| **2×3** | **6 cells** | **Default** |
+| 3×4 | 12 cells | Standard QA spread |
+| 4×5 | 20 cells | Medium bulk test |
+| 5×6 | 30 cells | Large proxy batch |
+
+---
+
+## Proxy formats
+
+Paste one proxy per line in the Config panel. Two formats are accepted:
+
+```
+user:pass@host:port        # @ separator (recommended)
+host:port:user:pass        # colon-separated
+host:port                  # unauthenticated / direct connection
+```
+
+An optional **scheme prefix** selects the proxy protocol (default is HTTP):
+
+```
+socks5://user:pass@host:1080   # SOCKS5 (resolves DNS remotely — no DNS leak)
+socks4://host:1080
+https://host:8443
+http://host:8080               # explicit HTTP (same as no prefix)
+```
+
+Each row can also have an optional **label / nickname** (e.g. `US West - Residential`) shown on the grid cell and in the table for easy identification.
+
+Malformed lines are flagged per-row and skipped — they never fail the whole batch.
+
+---
+
+## Saved proxy pools
+
+Open the **Proxies ▾** popover — in the **launch bar** (quick path) or the **Config panel** (Advanced); both now carry the same pool controls — to manage reusable, named sets of proxies:
+
+| Control | Action |
+|---------|--------|
+| **Load (N)** | Pick a saved pool to drop its proxies into the import box |
+| **Save as…** | Name the current import box and store it as a pool (re-using a name overwrites it) |
+| **Import file…** | Read proxies from a `.txt` / `.csv` file (one per line; `#` and `//` lines are treated as comments) |
+| **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` (or `.csv`) — proxy **passwords are stripped**, so the file is safe to share and still re-imports cleanly |
+| **Test** | Probe each proxy **before launching** — spins a throwaway session per proxy and reports ✓ exit-IP · latency or ✗ reason (auth / timeout / unreachable) |
+
+When cells are already running, **Reload / Relaunch ▾ → Relaunch cells with failed proxies**
+re-launches only the cells whose proxy currently failed (auth / timeout / unreachable).
+
+Pools are de-duplicated on save and persist between sessions in a main-owned
+store (`%APPDATA%\Panoptly\proxy-pools.json`), so a vetted set (e.g. *US
+Residential*, *Client A Datacenter*) is one click away the next time you launch a
+grid. A saved pool stores the proxy **endpoint** only — any password is moved
+into the OS credential store and re-attached on launch, so the pool file never holds a
+credential. (Pools from an older build are migrated into this store on first run.)
+
+---
+
+## Config panel (☰ / Ctrl+`)
+
+Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge, or focus it and use the **arrow keys** (PageUp/Down for larger steps, Home/End for min/max). Column widths resize the same way — focus a column-border handle and press ←/→ (the column's width percentage is announced to screen readers as you adjust it).
+
+| Control | Action |
+|---------|--------|
+| **Proxies ▾** | Import a numbered list of proxies (one per line; line 1 → cell 1) |
+| **URLs ▾** | Import a numbered list of URLs |
+| **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
+| **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
+| **Mute All / Unmute All** | Toggle audio for every live cell at once |
+| **Close All** | Two-click confirmation; destroys all sessions |
+| **Export Results…** (File menu) | Opens a dialog — pick which columns + which format (CSV/TSV/JSON), then save the results table to a file |
+| **Launch all** | Launch / navigate all cells with the current proxy + URL configuration (a secondary duplicate of the always-visible toolbar **Launch all**) |
+
+The table always shows **every grid slot** with inline-editable proxy and URL fields. Press **Enter** on a proxy to relaunch that cell with the new proxy; press **Enter** on a URL to navigate the live cell immediately.
+
+### Table columns
+
+| Column | Notes |
+|--------|-------|
+| # | Slot index. Matches the `#N` label on each cell. Sortable. |
+| Proxy | Editable — nickname (amber, italic) on top; proxy line below |
+| Exit IP | Verified exit IP. Click to copy. |
+| Location | Geolocated city / country of the exit IP. |
+| Proxy Status | ● Verified · ● Timed out · ● Auth failed · ● Unreachable |
+| URL | Editable. Blue when live. |
+| Browser | ● live · ● loading · ● error · empty |
+| Actions | ← → ⟳ 🔊/🔇 ✕ for live cells; **+ Launch** for empty |
+
+Hover a table row to highlight the matching cell with an amber glow, and vice versa.
+
+---
+
+## Per-cell chrome
+
+Each live cell has a 32 px strip at the top:
+
+| Element | Action |
+|---------|--------|
+| ← → | Back / Forward |
+| ⟳ ▾ | Reload — dropdown for Hard / Hard+clear cookies / Clear all |
+| URL bar | Current page — edit and press Enter to navigate |
+| IP badge | Verified exit IP · location. Click to copy. Hover for actionable error detail on failure. |
+| 🔊 / 🔇 | Mute / Unmute audio for this cell |
+| ✓ | Re-verify this cell's proxy |
+| ↺ ▾ | Relaunch — **Fresh session** (clean) or **Reuse session** (keeps cookies) |
+| ✕ | Close cell (destroys session) |
+
+The left edge of each cell shows a **3 px status bar** and a **dot badge**:
+
+| Colour | Meaning |
+|--------|---------|
+| Green | Live and proxy verified |
+| Amber (pulsing) | Loading or verifying |
+| Red | Browser error or proxy unreachable |
+| Blue | Live but not yet verified |
+
+---
+
+## Proxy verification
+
+On launch, each cell automatically fetches the **Proxy verification URL** (default: `https://ipapi.co/json/`) through its own proxy session to confirm the proxy works and reveal the real exit IP.
+
+If verification fails, the error is categorised:
+
+| Error type | What it means |
+|-----------|---------------|
+| **Timed out** | Proxy is slow, overloaded, or blocking the endpoint |
+| **Auth failed** | HTTP 407/403 — check username / password |
+| **HTTP error** | Proxy connected but returned a non-OK status |
+| **Unreachable** | Connection refused or DNS failure — check host:port |
+
+Re-verify a single cell — without relaunching it — with the **shield ✓** button in that cell's chrome bar (or **Re-verify proxy** in the cell's ⋯ overflow menu), or **Verify All** `Ctrl+Shift+E` for every live cell at once. Change the Proxy verification URL in the **⚙ Settings** popover.
+
+> **Fail-closed.** If a proxy line is set but can't be parsed, the cell **fails closed** — it never browses on your real IP. The session is routed so every request fails until you fix the proxy, rather than silently falling back to a direct connection. (Launching a cell with *no* proxy is a separate, deliberate choice and browses directly.)
+
+---
+
+## Proxy labels
+
+Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A Datacenter`). Labels are:
+
+- Typed in the italic amber field above the proxy line in the Config table
+- Shown on the grid cell below the slot number
+- Included in CSV/JSON exports
+- Saved and restored in workspace files
+
+---
+
+## Batch operations
+
+| Action | Keyboard | Description |
+|--------|----------|-------------|
+| Quick Launch | — | Apply toolbar proxy + URL to every slot |
+| Verify All | `Ctrl+Shift+E` | Re-verify proxies on all live cells simultaneously |
+| Reload All | `Ctrl+Shift+R` | Normal reload all live cells |
+| Hard Reload All | `Ctrl+Shift+F5` | Reload ignoring cache |
+| Mute all / Unmute all | — | Toolbar toggle (next to CPU · RAM) — also on the **Cells** menu |
+| Export Results | — | File ▸ **Export Results…** — pick columns + format, save to file |
+
+When a **table filter** is active, the Advanced table's batch actions scope to the
+**shown** cells and say so (e.g. **Verify 3 filtered**, **Close 3 filtered**); with
+no filter they target every live cell (**Verify All**). They're disabled when the
+filter shows nothing.
+
+### Keyboard: moving around the grid
+
+The grid is keyboard-navigable. **Tab** into it once, then use the **arrow keys**
+(and **Home** / **End**) to move the focus ring between cells; **Alt + 1–9** jumps
+straight to that cell. The focused cell is the one your cell-level shortcuts act on.
+
+---
+
+## Mirror / Co-pilot mode
+
+Toggle the **cursor button** in the toolbar (needs ≥ 2 live cells) to enter Mirror
+mode — drive one cell and watch the rest follow. It's a *mode*, with rules:
+
+- **One leader, the rest follow.** The leader cell gets a solid ring + **LEADER**
+  pill; followers get a dashed ring. Click **Lead** on any follower (or click into
+  it) to hand it the wheel.
+- **Live cursor mirroring.** Move your mouse over the leader and a **ghost cursor
+  glides** across every follower in real time — smoothed per-cell so it never
+  stutters, mapped to each cell's own size so different viewports still line up.
+- **Live scroll mirroring.** Scroll the leader and every follower scrolls in sync —
+  streamed as a fraction of the scrollable range and eased per-cell, so different
+  content heights still track the same relative position smoothly.
+- **Click mirroring.** Click on the leader and every follower clicks the **same
+  element** — captured by a CSS-path locator (not pixels), re-resolved in each
+  cell's own layout, and delivered as a *trusted* input event so even sites that
+  ignore synthetic clicks respond.
+- **Typing mirroring.** Type into a field on the leader and the same text is typed
+  into the matching field in every follower, replayed as trusted keystrokes.
+- **Nav broadcast.** Back / Forward (toolbar) and Reload All apply to every cell at
+  once.
+- **Followers are input-locked.** While mirroring, clicks/scroll/keys on a follower
+  don't touch its page — a click just promotes it to leader.
+
+It mirrors **actions, not logins** — each cell keeps its own session, proxy, and
+identity, so the same gesture runs through every proxy at once. Followers pause
+their animation loop when idle, so it stays light even across many cells, and
+mirror mode exits automatically if fewer than two cells remain.
+
+**Current limits:** interactions inside **shadow DOM / iframes** and **IME /
+paste** aren't mirrored yet, and there's no subset targeting (all followers
+mirror). A click/keystroke that doesn't map to an element in a given cell is
+simply skipped there.
+
+---
+
+## Exporting results
+
+**File → Export Results…** opens a dialog where you choose exactly what to write,
+then saves the per-cell results table to a file:
+
+- **Columns** — a checkbox per column (Slot, Label, Proxy, Exit IP, Location, URL,
+  Browser status, Proxy status), each with a tooltip explaining it.
+- **Only live cells** — skip empty slots.
+- **Format** — **CSV**, **TSV** (paste straight into Google Sheets / Excel), or
+  **JSON** (a machine-readable array).
+
+Click **Save to file…** and pick a destination (default filename
+`panoptly-YYYY-MM-DD.{ext}`). Results are written to a file — there's no
+copy-to-clipboard, since a full table can be large.
+
+---
+
+## Cell lifecycle
+
+```
+empty ──launch──▶ live ──shrink grid──▶ parked
+  ▲                 │                      │
+  └──close──────────┘◀──grow / restore─────┘
+```
+
+- **Close (✕)** — destroys the cell and session completely
+- **Relaunch → Fresh** — clean in-memory session (no cookies, no cache)
+- **Relaunch → Reuse** — recreates the browser on the existing `persist:` session
+- **Park (auto on shrink)** — session preserved; cell suspended and listed in the parked tray
+- **Restore** — brought back from the parked tray into an empty slot
+
+If a cell's browser process **crashes**, Panoptly auto-recovers it: it reloads the
+renderer automatically with a growing delay between tries (default up to 2 retries,
+starting at 3 s and doubling), so a one-off crash heals itself instead of leaving a
+dead tile. A hard crash loop stops retrying after the limit, leaving the cell crashed
+for a manual relaunch. Configure or disable this in **Settings → Performance →
+Auto-recover crashed cells**.
+
+---
+
+## Parked cells tray
+
+When the grid shrinks, excess cells are parked (session preserved). Click **Manage**
+to open the tray, which lists them:
+
+- **↩ Restore** — bring back into the original slot (or first available empty slot)
+- **🗑 Discard** — permanently delete the saved session (red, set apart from Restore).
+  Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
+- **Bulk actions** — tick the row checkboxes (or **select-all**) and use **Restore (N)** /
+  **Discard (N)** in the tray header; with nothing selected they read **Restore all** /
+  **Discard all**. A bulk Discard shares one Undo toast for the whole batch
+- Growing the grid back auto-restores parked cells at their original slots
+
+---
+
+## Audio
+
+Each browser cell plays audio by default — Electron WebContentsViews are full Chromium renderers with standard Web Audio support.
+
+With many cells running simultaneously this can get loud. Per-cell and global mute controls are available everywhere:
+
+| Where | Control |
+|-------|---------|
+| Cell chrome | 🔊/🔇 button mutes/unmutes that cell |
+| Grid overlay | `VolumeX` badge appears next to the `#N` slot number when muted |
+| Config panel — Quick Actions | 🔊/🔇 button per table row |
+| Config panel — batch ops | **Mute All** / **Unmute All** smart toggle |
+
+Muted cells continue playing internally — the audio is suppressed at the Chromium level using `setAudioMuted()`. Unmuting restores audio instantly without reloading the page.
+
+---
+
+## Resource management
+
+Running 20–30 live cells at once is heavy. The toolbar always shows live
+**CPU · RAM**, and the optional per-cell **RAM/CPU** table columns break it down
+per slot. For the big-grid workflow, **Mute all** is surfaced as a compact,
+always-visible control next to **CPU · RAM** whenever cells are live — no need to
+open the Advanced table or the View menu.
+
+### Memory governor (optional)
+
+**Settings → Performance → Memory governor** is an opt-in safety valve for large
+grids (off by default). Turn it on and set **Max awake cells**: once a launch
+would push past that cap, the extra cells are **automatically parked** (suspended,
+~0 memory — restore them from the parked tray anytime). It only ever parks, never
+silently re-launches, so it can't thrash. Separately, **RAM-usage warning** shows
+a toast when total app memory crosses a megabyte threshold you set (0 = off) —
+app memory is an approximate sum across processes, so treat it as "keep memory
+*around* this," not a hard ceiling.
+
+It also has two **pressure triggers** (both 0 = off): **Keep memory around (MB)**
+parks one cell at a time when total app RAM stays over the budget, and **Park above
+system memory %** does the same when the whole machine passes a threshold. Both are
+deliberately conservative — they act only after a sustained (~10 s) breach, park a
+single oldest cell, then wait out a cooldown before considering another, and they
+**never auto-restore** (you bring cells back from the tray when ready), so they
+can't flap. When the governor parks a cell you get a toast, and the parked tray has
+a ⚙ shortcut straight to these settings.
+
+---
+
+## Rendering emulation
+
+The toolbar action cluster has three rendering controls that apply to every live
+cell (and to new cells launched while active):
+
+| Control | Effect |
+|---------|--------|
+| **📱 Mobile** | iPhone user-agent + 390 × 844 device metrics (`enableDeviceEmulation`) |
+| **🖥 Desktop** | Desktop user-agent (overrides a site's mobile redirect) |
+| **Viewport** (`Auto` / `1280` / `1440` / …) | Render the page at a target width and **scale it to fit** the cell |
+
+### Viewport emulation & scaling
+
+The **Viewport** picker decouples the *rendered viewport width* from the cell's
+pixel size — like the DevTools device toolbar:
+
+- **Auto** — the page uses the cell's own width (default).
+- **Preset / custom width** — the page lays out at, say, 1440 px and is scaled
+  down (`scale = cellWidth ÷ targetWidth`, capped at 1) so a full desktop layout
+  fits inside a small tile. Great for eyeballing how a site renders at desktop
+  widths across many proxies at once.
+
+The scale is recomputed automatically as cells resize. The chosen width is a
+global default and persists across restarts.
+
+**Per-cell override:** each cell's **⋯ overflow menu** has **Cell viewport…**
+(Inherit / Auto / preset width) and **Cell zoom…** (50–200%), so one cell can run
+a different viewport or zoom from the rest. (Per-cell location is planned.)
+
+---
+
+## Location override
+
+The **Location** picker (globe button) makes every cell *appear* to be somewhere
+else by overriding two browser signals:
+
+- **Geolocation** — `navigator.geolocation` is spoofed to the chosen city's
+  latitude / longitude (re-applied on every page load).
+- **Locale** — the `Accept-Language` header is set to a matching language tag
+  (e.g. `fr-FR` for Paris), taking effect on each cell's next request / reload.
+
+Pick from a built-in list of major cities, or **Off** for the real location.
+The choice is a global default and persists across restarts.
+
+> **Important:** this overrides the *browser* location signal only. **IP-based
+> geolocation still follows each cell's proxy exit IP.** For a fully consistent
+> "I'm in Tokyo" story, align the proxy, the location override, and (coming soon)
+> the timezone. Timezone overrides need a per-cell debugger that conflicts with
+> the cell's DevTools, so they're tracked as a follow-up.
+
+---
+
+## Workspaces (save · open · export)
+
+A **Workspace** is the one saved-arrangement concept — it replaces the old
+separate "Session", "Proxy pool", and "Workspace" ideas. Save it to a file with
+standard document commands, reopen it, or export a tailored copy to share.
+
+**Standard document commands** (File menu):
+
+| Command | Shortcut | Action |
+|---------|----------|--------|
+| **Save** | `Ctrl+S` | Write the whole workspace to the current file — prompts the first time, then re-saves silently (like any editor) |
+| **Save As…** | `Ctrl+Shift+S` | Write the whole workspace to a new file |
+| **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells come back **parked / dormant** in the tray; never auto-navigated |
+
+A saved workspace `.json` contains the grid layout (rows, cols, gap); per-slot
+proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, and session
+partition; and the mobile-emulation state.
+
+**File → Export Workspace…** opens a dialog to write a *tailored* copy to share —
+tick exactly which fields travel (each has a tooltip):
+
+| Field | Default |
+|-------|---------|
+| **Cell URLs** | on |
+| **Proxy endpoints** (`host:port`, never the password) | on |
+| **Mobile emulation** | on |
+
+The grid layout and cells always travel (so the file can be reopened); untick a
+field to leave it out. Export… then asks where to save a
+`*.panoptly-workspace.json` file.
+
+> **Proxy passwords are never written to any workspace file.** They are stored in
+> the OS credential store (Electron `safeStorage`) and re-attached by `host:port:user`
+> when the cell relaunches. A saved/shared file therefore carries the proxy
+> endpoint but not the secret; opening it on the same machine re-hydrates the
+> password automatically, on another machine you'll be prompted to re-enter it.
+> (Older files that still embed a password are migrated into the credential store on first
+> load.)
+
+If parked cells exist, a confirmation dialog appears before saving (non-lossy).
+
+**Default location:** `%APPDATA%\Panoptly\sessions\`
+
+If a save fails (disk full, read-only path) or a workspace file is corrupt or
+invalid, Panoptly shows an error dialog instead of failing silently — and a
+malformed file is rejected **before** the current grid is touched, so opening a
+bad file never wipes your working session.
+
+### Named workspaces (one-click)
+
+**File → Workspaces** saves the current arrangement under a name and reopens it in
+one click — no file dialog. It captures the same data as a saved Workspace (grid,
+per-cell proxy endpoints/URLs, layout) in a main-owned store
+(`%APPDATA%\Panoptly\workspaces.json`); restored cells come back **parked**, just
+like Open Workspace. Re-using a name overwrites that workspace. (Named workspaces
+from an older build are migrated into this store on first run.)
+
+### Restore last session on startup
+
+**Settings → General → Restore last session on startup** brings your last
+arrangement back automatically the next time Panoptly launches. On every exit the
+app snapshots the current grid (the same data as a saved workspace) to
+`%APPDATA%\Panoptly\last-session.json`; with the setting on, that snapshot is
+restored at startup. As with Open Workspace, cells come back **parked / dormant** —
+nothing auto-navigates or spends proxy bandwidth until you relaunch them. **On by
+default** so an accidental close is recoverable; turn it off in Settings. The
+launch bar's current URL + proxies are also remembered and restored.
+
+---
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+S` | Save workspace (current file) |
+| `Ctrl+Shift+S` | Save workspace as… |
+| `Ctrl+O` | Open workspace |
+| `Ctrl+Shift+E` | Verify all proxies |
+| `Ctrl+Shift+R` | Reload all cells |
+| `Ctrl+Shift+F5` | Hard reload all cells |
+| `Ctrl+1` | Switch to 1×1 grid |
+| `Ctrl+2` | Switch to 2×3 grid (default) |
+| `Ctrl+3` | Switch to 3×4 grid |
+| `Ctrl+6` | Switch to 5×6 grid (bulk) |
+| `F1` | Open user guide |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|-------|-----------|
+| Shell | Electron 36 |
+| Renderer | React 18 + TypeScript (strict) |
+| Build | electron-vite + Vite 6 |
+| UI components | Fluent UI v9 (`@fluentui/react-components`) + Griffel |
+| Icons | `@fluentui/react-icons` |
+| Toasts | Fluent `Toaster` |
+| Packaging | electron-builder — portable Windows `.exe` |
+
+Architecture constraints (enforced throughout):
+
+- Main process owns every `WebContentsView` and `Session` — renderer sends intents over IPC only
+- One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
+- Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
+- Proxy passwords stay in the **main** process: encrypted at rest in the OS credential store (`safeStorage`), never written to session/workspace files and never sent across IPC to the renderer (the renderer sees `host:port` + label only)
+- All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
+- A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
+
+---
+
+## Staggered batch launch
+
+When **Launch all** fires with many cells, Panoptly uses a staggered batch strategy instead of launching all sessions simultaneously:
+
+```
+concurrency = 5 cells per wave
+delay       = 300ms between waves
+
+t = 0ms:    launch slots 0-4  (5 sessions in parallel)
+t = 300ms:  launch slots 5-9
+t = 600ms:  launch slots 10-14  …and so on
+```
+
+**Why this matters:** launching 30 proxy sessions at t=0 can:
+- Trigger rate-limiting on shared proxy endpoints
+- Cause the IP echo verification to exhaust free API quotas
+- Spike memory as Chromium creates 30 new processes simultaneously
+
+Navigate-only operations (no proxy/session change) fire immediately — they don't create new sessions so staggering isn't needed.
+
+The concurrency and delay values are configurable in **Settings** (Launch) and persist with the settings store.
+
+---
+
+## Testing
+
+The project uses **Vitest** for unit tests and **React Testing Library** for component tests. No Electron runtime is required to run the suite.
+
+```bash
+npm run test          # watch mode (re-runs on file save)
+npm run test:run      # single pass (use in CI)
+npm run test:ui       # Vitest browser UI at localhost:51204
+npm run test:coverage # generate HTML coverage report in coverage/
+```
+
+### What is tested
+
+| File | Cases | Covers |
+|------|-------|--------|
+| `shared/proxyParser` | 25 | Both proxy formats, boundary ports, invalid input, whitespace trimming |
+| `shared/layout` | 17 | Even/uneven grids, gap math, custom weights, zero-dimension guards |
+| `renderer/lib/cellStatus` | 5 | Browser-status color map (distinct colors, transparent empty, red error) and error background tint |
+| `renderer/lib/exportData` | 21 | CSV RFC 4180 escaping, TSV tab replacement, JSON round-trip, liveOnly filter |
+| `renderer/lib/proxyErrorMessages` | 14 | Per-error-type labels and actionable messages |
+| `renderer/lib/gridPresets` | 8 | Structure integrity, ordering, no duplicates, one 'default' tag |
+| `renderer/components/CellChrome` | 20 | Render, URL bar, nav buttons, IP copy, mute toggle, close |
+| `renderer/components/ParkedTray` | 9 | Null on empty, count badge, expand/collapse, remount/destroy calls |
+
+### Test structure
+
+```
+src/test/
+  setup.ts                           # @testing-library/jest-dom + window.panoptly mock
+  shared/
+    proxyParser.test.ts
+    layout.test.ts
+  renderer/
+    lib/
+      cellStatus.test.ts
+      exportData.test.ts
+      proxyErrorMessages.test.ts
+      gridPresets.test.ts
+    components/
+      CellChrome.test.tsx
+      ParkedTray.test.tsx
+```
+
+### Performance tests
+
+`src/test/shared/layout.perf.test.ts` contains timing regression tests — `computeLayout` must complete a 300-cell (10×30) grid in under 5ms averaged over 100 runs. These run as part of the standard test suite.
+
+### What is not tested (yet)
+
+- **Electron main process IPC handlers** — require a live Electron runtime; suited for Playwright E2E tests in a future pass
+- **App.tsx / ConfigPanel** — large stateful components; planned once the component API stabilises
+- **Session save/load** — requires `fs` and `dialog` mocks; planned for integration tests
+
+---
+
+## Development notes
+
+**Developer Mode (Windows):** required once to allow symlink creation during `npm run build:win`. Enable in Settings → System → For Developers → Developer Mode.
+
+**`node_modules/electron/`** may be missing `package.json` if the install was interrupted. The build scripts regenerate it automatically; if you see `Cannot find module 'electron/package.json'`, run `node scripts/generate-icon.js` to trigger the fix.

@@ -1,0 +1,53 @@
+<!-- @dsCard group="Spacing" viewport="700x150" subtitle="Four keyframe animations — pulse, shimmer, spin, floaty" name="Motion" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../styles.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; padding: 20px; }
+@keyframes pan-pulse   { 0%,100%{opacity:1}50%{opacity:.3} }
+@keyframes pan-shimmer { 0%{transform:translateX(-120%)}100%{transform:translateX(260%)} }
+@keyframes pan-spin    { to{transform:rotate(360deg)} }
+@keyframes pan-floaty  { 0%,100%{transform:translate(0,0)}50%{transform:translate(7px,-6px)} }
+.col { flex:1;background:#1b1e24;border:1px solid #2a2f37;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;align-items:center;gap:12px; }
+.nm  { font-size:9px;font-weight:700;letter-spacing:.5px;color:#626b78; }
+.desc{ font-size:9px;color:#9aa3b1;text-align:center;line-height:1.4; }
+</style>
+</head>
+<body>
+<div style="display:flex;gap:8px;">
+
+  <div class="col">
+    <div class="nm">PAN-PULSE</div>
+    <div style="width:10px;height:10px;border-radius:50%;background:#33c46b;box-shadow:0 0 8px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;"></div>
+    <div class="desc">Live status dots, warning badges<br>1.6s ease-in-out</div>
+  </div>
+
+  <div class="col">
+    <div class="nm">PAN-SHIMMER</div>
+    <div style="width:100%;height:3px;background:#23272f;border-radius:2px;overflow:hidden;position:relative;">
+      <div style="position:absolute;top:0;bottom:0;width:38%;background:#f3a52a;animation:pan-shimmer 1.2s linear infinite;"></div>
+    </div>
+    <div class="desc">Loading progress bar sweep<br>1.2s linear</div>
+  </div>
+
+  <div class="col">
+    <div class="nm">PAN-SPIN</div>
+    <div style="width:20px;height:20px;border-radius:50%;border:2px solid #23272f;border-top-color:#f3a52a;animation:pan-spin .85s linear infinite;"></div>
+    <div class="desc">Loading spinner overlay<br>.85s linear</div>
+  </div>
+
+  <div class="col">
+    <div class="nm">PAN-FLOATY</div>
+    <div style="position:relative;width:24px;height:24px;display:flex;align-items:center;justify-content:center;animation:pan-floaty 3.4s ease-in-out infinite;">
+      <div style="width:11px;height:11px;border-radius:50%;background:#3b9bff;opacity:.55;"></div>
+      <div style="position:absolute;inset:-4px;border-radius:50%;border:1.5px solid #3b9bff;opacity:.4;"></div>
+    </div>
+    <div class="desc">Mirror follower indicator<br>3.4s ease-in-out</div>
+  </div>
+
+</div>
+</body>
+</html>

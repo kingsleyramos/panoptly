@@ -1,0 +1,53 @@
+<!-- @dsCard group="Spacing" viewport="700x150" subtitle="Component heights and panel widths" name="Components" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../styles.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; padding: 20px; }
+.section { margin-bottom:14px; }
+.label { font-size:9px;font-weight:700;letter-spacing:.5px;color:#626b78;margin-bottom:8px; }
+.row { display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap; }
+.chip { display:flex;flex-direction:column;align-items:center;gap:4px; }
+.tok { font-size:8.5px;font-family:'IBM Plex Mono',monospace;color:#626b78;white-space:nowrap; }
+.val { font-size:9px;font-family:'IBM Plex Mono',monospace;color:#9aa3b1;font-weight:600; }
+</style>
+</head>
+<body>
+<div class="section">
+  <div class="label">BUTTON HEIGHTS</div>
+  <div class="row" style="align-items:flex-end;">
+    <div class="chip">
+      <div style="height:26px;padding:0 12px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;display:flex;align-items:center;font-size:11px;color:#9aa3b1;white-space:nowrap;">Small</div>
+      <div class="tok">--h-btn-sm</div><div class="val">26px</div>
+    </div>
+    <div class="chip">
+      <div style="height:28px;padding:0 12px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;display:flex;align-items:center;font-size:11px;color:#e7ebf2;white-space:nowrap;">Default</div>
+      <div class="tok">--h-btn-md</div><div class="val">28px</div>
+    </div>
+    <div class="chip">
+      <div style="height:30px;padding:0 12px;border-radius:7px;border:1px solid #3b9bff;background:#3b9bff;display:flex;align-items:center;font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap;">Large</div>
+      <div class="tok">--h-btn-lg</div><div class="val">30px</div>
+    </div>
+    <div class="chip" style="margin-left:12px;">
+      <div style="height:52px;width:80px;background:#1b1e24;border:1px solid #2a2f37;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#626b78;">Toolbar</div>
+      <div class="tok">--h-toolbar</div><div class="val">52px</div>
+    </div>
+    <div class="chip">
+      <div style="height:37px;width:80px;background:#22262e;border:1px solid #2a2f37;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#626b78;">Scope bar</div>
+      <div class="tok">--h-scopebar</div><div class="val">37px</div>
+    </div>
+    <div class="chip" style="margin-left:12px;">
+      <div style="height:50px;width:56px;background:#1b1e24;border:1px solid #2a2f37;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8.5px;color:#626b78;text-align:center;line-height:1.3;">Rail<br>212px</div>
+      <div class="tok">--w-rail</div><div class="val">212px</div>
+    </div>
+    <div class="chip">
+      <div style="height:50px;width:68px;background:#181b20;border:1px solid #2a2f37;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8.5px;color:#626b78;text-align:center;line-height:1.3;">Inspector<br>304px</div>
+      <div class="tok">--w-inspector</div><div class="val">304px</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
