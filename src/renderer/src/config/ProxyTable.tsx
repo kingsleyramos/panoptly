@@ -77,7 +77,7 @@ export interface ConfigRow {
     loadError?: { code: number; description: string };
 }
 
-interface ProxyTableProps {
+export interface ProxyTableProps {
     rows: ConfigRow[];
     totalSlots: number;
     sortCol: SortCol;
@@ -372,6 +372,21 @@ function RowActionsMenu({
             </MenuTrigger>
             <MenuPopover>
                 <MenuList>
+                    {/* P16 — Back/Forward moved here from the row's action strip to
+                        cut the per-row control count (they're secondary nav). */}
+                    <MenuItem
+                        icon={<ChevronLeft16Regular />}
+                        onClick={() => window.panoptly.cell.navigateBack(slotIndex)}
+                    >
+                        Back
+                    </MenuItem>
+                    <MenuItem
+                        icon={<ChevronRight16Regular />}
+                        onClick={() => window.panoptly.cell.navigateForward(slotIndex)}
+                    >
+                        Forward
+                    </MenuItem>
+                    <MenuDivider />
                     <CellActionItems
                         slotIndex={slotIndex}
                         proxyRaw={rawProxy}
@@ -1137,40 +1152,7 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                         <div className={styles.actions}>
                                             {live ? (
                                                 <>
-                                                    <Tooltip
-                                                        content='Back'
-                                                        relationship='label'
-                                                    >
-                                                        <Button
-                                                            appearance='subtle'
-                                                            size='small'
-                                                            icon={
-                                                                <ChevronLeft16Regular />
-                                                            }
-                                                            onClick={() =>
-                                                                window.panoptly.cell.navigateBack(
-                                                                    i,
-                                                                )
-                                                            }
-                                                        />
-                                                    </Tooltip>
-                                                    <Tooltip
-                                                        content='Forward'
-                                                        relationship='label'
-                                                    >
-                                                        <Button
-                                                            appearance='subtle'
-                                                            size='small'
-                                                            icon={
-                                                                <ChevronRight16Regular />
-                                                            }
-                                                            onClick={() =>
-                                                                window.panoptly.cell.navigateForward(
-                                                                    i,
-                                                                )
-                                                            }
-                                                        />
-                                                    </Tooltip>
+                                                    {/* P16 — Back/Forward live in the ⋯ menu now (declutter). */}
                                                     <ReloadAction
                                                         slotIndex={i}
                                                         isLoading={

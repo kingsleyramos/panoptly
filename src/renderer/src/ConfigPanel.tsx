@@ -11,7 +11,9 @@ import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
-import {ProxyTable} from './config/ProxyTable';
+// C24 POC branch — render the DataGrid version (drop-in, same props). Swap back
+// to ./config/ProxyTable to compare against the keeper.
+import {ProxyTableGrid as ProxyTable} from './config/ProxyTableGrid';
 import {ConfigToolbar} from './config/ConfigToolbar';
 import type {TableColumnPrefs} from './lib/uiState';
 
@@ -212,6 +214,7 @@ export default function ConfigPanel({
     const [applyLoading, setApplyLoading] = useState(false);
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
+    const overlayColumns = useCellOverlay();
     // N6 — the filtered scope is computed later (it needs tableRows); mirror it into
     // refs so handleCloseAll (defined here) reads the current value on click.
     const scopedSlotsRef = useRef<number[]>([]);
@@ -718,6 +721,9 @@ export default function ConfigPanel({
                 <ConfigToolbar
                     toolbarRef={toolbarRef}
                     compact={compactBatchActions}
+                    tableColumns={tableColumns}
+                    onTableColumnsChange={onTableColumnsChange}
+                    overlayColumns={overlayColumns}
                     importProxyText={importProxyText}
                     onImportProxyText={setImportProxyText}
                     applyProxyImport={applyProxyImport}
