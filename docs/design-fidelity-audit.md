@@ -36,7 +36,12 @@ and the orphaned overflow actions (clear-cookies / DevTools) with no design home
 | Footer device badge (DSK/MOB) | not present | present | EXTRA | 🔎 |
 | Solo: nick / proxy in-place edit | `startSoloNickEdit` / `startSoloProxyEdit` | none | MISSING | ✅ |
 
-## B. Bottom status bar
+## B. Bottom status bar — ✅ REALIGNED (commit `34004e8`)
+
+Now app-wide (28px `STATUS_BAR_HEIGHT`): Gov X/Y awake + dot, Relaunch N failed,
+Fail-closed/open + WebRTC indicators, CPU/RAM + mini bar. Main insets the native
+cells by the bar height; rail/grid/inspector/table offset to match.
+
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
@@ -110,7 +115,7 @@ and the orphaned overflow actions (clear-cookies / DevTools) with no design home
 
 ## Suggested priority (owner to confirm)
 1. ~~Cells~~ — ✅ realigned (`cf0024f`).
-2. **App-wide bottom status bar** (governor "Gov X/Y awake" + "Relaunch N failed").
+2. ~~App-wide bottom status bar~~ ✅ done (`34004e8`).
 3. **Launch flow** reconciliation (needs a focused side-by-side).
 4. ~~Onboarding modal rebuild (2×2 grid)~~ ✅ done (`ad0e691`) · **inspector collapsible sections** (PROXY/PAGE/VER/EMUL/SESSION) still open.
 5. Rail geo actions · column visibility · selection-mode toggle.
