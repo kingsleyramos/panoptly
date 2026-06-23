@@ -33,19 +33,21 @@ continuing.
 | **C12** | Grid keyboard nav (D10) | FEATURE | N25 ✓, N26 mostly ✓ (per-cell relaunch accel deferred) | ✅ done |
 | **C13** | Memory governor (D6) — **Phase 1** | FEATURE | N20 Phase 1 (max-N-awake + RAM warning); **Phase 2 → C22** | ✅ done |
 | **C14** | Crash auto-recovery (D8) | FEATURE | N17 (pairs with M4) | ✅ done |
-| **C15** | Parked bulk actions (D9) | FEATURE | N24 (+ N9 prereq) | ⬜ not started ← **NEXT** |
-| **C16** | Perf polish | FIX | N1, P1, P2, P3 | ⬜ not started |
-| **C17** | Theming & visual polish | FIX | P4, P5, P6 (D12), P7, P8, P9, P10, P11, P13, P14, P15, P17, P18 | ⬜ not started |
-| **C18** | Stale docs (D13) | FIX | DOC1, DOC2 | ⬜ not started |
+| **C15** | Parked bulk actions (D9) | FEATURE | N24 + N9 (Discard rename, danger, undo) | ✅ done |
+| **C16** | Perf polish | FIX | N1, P1, P2, P3 | ✅ done |
+| **C17** | Theming & visual polish | FIX | P4, P5, P6✓, P8, P9, P11, P13, P15✓; **P7, P10, P14, P17, P18 → C23** | ✅ done |
+| **C18** | Stale docs (D13) | FIX | DOC1, DOC2 | ✅ done |
 | **C19** | Dense grid & cell-chrome (cont. — deferred from C9) | FIX | M11 (D4), N35, N44, P16 | ⬜ not started |
 | **C20** | Batch scope & proxy entry (cont. — deferred from C8) | FIX | N6, N7 | ⬜ not started |
 | **C21** | Menu occlusion & grid a11y (cont. — deferred from C6/C10) | FIX | N5, N27 | ⬜ not started |
 | **C22** | Memory governor **Phase 2** (cont. — deferred from C13) | FEATURE | total-app RAM budget + system-% triggers + Parked-menu deep-link | ⬜ not started |
+| **C23** | Theming & polish (cont. — deferred from C17) | FIX | P7 (mirror toolbar reflow), P10 (Fluent token-ramp mapping), P14 (modal scrim — verify; likely false +ve), P17 (microcopy batch), P18 (export preset names — contested) | ⬜ not started |
 
 Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → **C10–C11** a11y →
-**C12–C14** features → **C15** parked bulk → **C16–C18** polish → **C19–C22** follow-ups (items
+**C12–C14** features → **C15** parked bulk → **C16–C18** polish → **C19–C23** follow-ups (items
 intentionally deferred: responsive cell-chrome, DataGrid swap, filter-scoped batch, proxy-surface unify,
-menu occlusion, grid-divider separators, **and the memory-governor Phase 2 RAM-budget/system-% triggers**).
+menu occlusion, grid-divider separators, the memory-governor Phase 2 triggers, **and the C17 tail —
+mirror-toolbar reflow, token-ramp mapping, microcopy batch, contested preset names**).
 
 **Governor Phase 2 anti-flap recipe (for C22):** two watermarks (park at high, don't unpark until
 below a lower mark); require a *sustained* breach of a smoothed average (~10 s, not a single GC spike);
@@ -239,34 +241,53 @@ the cumulative renames). All pushed.
   grid landmark (role=group), roving tabindex across tiles with a focus ring, arrow + Home/End nav,
   Alt+1–9 jump-to-cell, focus auto-clamps on shrink; Mute-all surfaced on the Cells menu (N26). Per-cell
   relaunch accelerator deferred.
-- **C13 `qa-round2-fix-memory-governor` (off C12) — Phase 1:** memory governor (D6/N20) — opt-in (off by
-  default); when `memGovernorEnabled`, a batch launch or a lowered cap auto-parks the excess
-  (oldest-launched first, park-only so it can't flap); customizable RAM-usage warning toast
-  (`memRamWarnMb`, 0=off) with re-arm hysteresis. Settings on the Performance tab. **Phase 2 → C22.**
+- **C13 `qa-round2-fix-memory-governor` (`de02c1b`/`1060d40`, off C12) — Phase 1:** memory governor
+  (D6/N20) — opt-in (off by default); when `memGovernorEnabled`, a batch launch or a lowered cap
+  auto-parks the excess (oldest-launched first, park-only so it can't flap); customizable RAM-usage
+  warning toast (`memRamWarnMb`, 0=off) with re-arm hysteresis. Settings on the Performance tab. **Phase 2 → C22.**
+- **C15 `qa-round2-fix-parked-bulk` (`a58f0e4`, off C13):** parked-tray bulk actions (D9/N24) — row
+  multi-select + select-all, bulk "Restore all"/"Discard all" (or "(N)" when a selection exists; bulk
+  restore claims slots locally to avoid races). N9 — "Destroy"→"Discard" with danger color + a divider,
+  one undo toast covering the batch. Unit 384 (ParkedTray 12→15).
+- **C16 `qa-round2-fix-perf-polish` (`ed7e2aa`, off C15):** N1 — credential writes coalesced (one
+  setImmediate flush per burst + flush on quit) so a 1000-line import no longer freezes ~3.75 s. P1 —
+  resize skips redundant `enableDeviceEmulation` via a per-cell params signature. P2 — hover poll
+  suspends on blur/minimise/hide. P3 — cold-launch instrumentation in the perf spec (t0→firstWindow→API,
+  measured ~353/1121 ms here).
+- **C17 `qa-round2-fix-theming-polish` (`a1373dc`, off C16):** P13 contrast (success fg #54b054→#5EBA5E
+  for AA on the hover row; "N loading" badge → filled), P8 (hint Fg4→Fg3, StarterDialog X dismiss),
+  P9 (drop the "no proxy needed" tag), P11 (settings tab body min-height 300→440), P5 (preset popover:
+  real accelerators only + active marker), P4 (Export Results returns the path + "Show in folder" toast
+  action via new REVEAL_PATH). Verified already-resolved: **P6** (light-theme bar follows the theme),
+  **P15** (parked slot 1-based). **P7/P10/P14/P17/P18 → C23.**
+- **C18 `qa-round2-fix-stale-docs` (`26ce6e0`, off C17):** DOC1 — removed the false CLAUDE.md
+  "Known-failing by design" note (auto-restore was fixed in #13; the test is a normal passing assertion).
+  DOC2 — QA_PLAN 2.2.1 "off"→"on by default". Reconciled `qa/coverage-map.md` Discrepancy #1 as resolved.
 
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-memory-governor` (tip `1060d40`, end of the C11→C14→C12→C13
-  chain). This doc lives on it.
-- **Next cluster:** **C15 — Parked bulk actions (D9/N24, FEATURE)**, branch off
-  `qa-round2-fix-memory-governor`. (Or revisit the design-first/deferred items.)
-- **Validation DONE (consolidated, `1060d40`):** build clean; **unit 381**; typecheck clean (only the
-  pre-existing electron-decls noise); **functional E2E green** (smoke · a11y(+round2) · ux-screens(+round2)
-  · chrome-and-bulk · cell-edit · parked · session · workspace-roundtrip · stores · credential-safety ·
-  missing-creds · proxy-launch · url-column · auto-restore · resilience); **visual regression green** —
-  **no baseline drift** (C11 contrast within the 0.01 tolerance; the C12 ring is `:focus-visible`-only).
-  Two fixes landed here: the C12 focus ring was made `:focus-visible`-driven (it was an always-on ring
-  on slot 0 that also stole focus on load), and the ux-screens specs' View-menu gate was switched to
-  `menuitemcheckbox` (N4 role change, latent since C10). ⚠️ Watch-out: `npm run build` on this box can
-  serve a **stale cached bundle** (same `index-*.js` hash) — `rm -rf out` before a visual regen, or the
-  screenshots reflect old code.
+- **Chain-tip branch:** `qa-round2-fix-stale-docs` (C18, end of the C15→C16→C17→C18 chain off C13).
+  This doc + the regenerated visual baselines live on it.
+- **Next cluster:** **C19 — Dense grid & cell-chrome (M11/D4, N35, N44, P16)**, or any of the deferred
+  C20–C23. (No undeferred clusters remain in the original C1–C18 plan.)
+- **Validation DONE (consolidated batch C15–C18, on the C18 branch):** clean rebuild (`rm -rf out` first
+  — the stale-bundle gotcha); **unit 384**; typecheck clean (only the 3 pre-existing electron-decls
+  errors); **functional E2E green** (smoke · parked · ux-screens(+round2) · a11y(+round2) ·
+  chrome-and-bulk · credential-safety · session · cell-edit · missing-creds · the P3 cold-launch test);
+  **visual regenerated + comparison green** — 3 baselines moved (onboarding-light: StarterDialog X +
+  dropped tag; settings-dialog dark+light: P11 min-height). Other baselines stayed within the 0.01
+  tolerance. (The parked-tray visual state captures the dock/live grid, not the open drawer, so C15's
+  drawer changes are covered by the ParkedTray unit + `parked.spec`, not a baseline.) ⚠️ Note: some
+  `-win32` baselines still show the pre-C4 menu (Edit/Grid) but pass within tolerance — a cosmetic
+  staleness, not a regression; force-regenerate if you want them current.
 - **Not maintained per-cluster (by project norm):** the `qa/round2/ux-screens/` walkthrough PNGs (one-time
   capture at `d5e57fa`) and the auto-generated `qa/*-findings.md` are regenerated as a side effect of
-  running those specs — reverted, not committed. (FYI: re-running the a11y spec now reports **29→10** axe
-  occurrences, reflecting the C10–C12 a11y work — refresh + commit deliberately if you want it recorded.)
-- **Deferred → tracked as clusters C19–C22:** **C19** dense grid/chrome (M11/D4, N35, N44, P16),
+  running those specs — reverted, not committed.
+- **Deferred → tracked as clusters C19–C23:** **C19** dense grid/chrome (M11/D4, N35, N44, P16),
   **C20** batch scope & proxy entry (N6, N7), **C21** menu occlusion & grid a11y (N5, N27),
-  **C22** memory-governor Phase 2 (RAM-budget + system-% triggers + Parked-menu deep-link).
+  **C22** memory-governor Phase 2 (RAM-budget + system-% triggers + Parked-menu deep-link),
+  **C23** the C17 tail (P7 mirror-toolbar reflow, P10 token-ramp mapping, P14 scrim verify, P17 microcopy
+  batch, P18 contested preset names).
   Pick them up after the C12–C15 features / C16–C18 polish, or sooner if prioritised.
 
 ## Working agreements (a fresh chat MUST follow these exactly)
