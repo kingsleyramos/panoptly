@@ -7,14 +7,11 @@ import {
     useMemo,
 } from 'react';
 import {toast} from './toast/Toaster';
-import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
 // C24 POC branch — render the DataGrid version (drop-in, same props). Swap back
 // to ./config/ProxyTable to compare against the keeper.
-import {ProxyTableGrid as ProxyTable} from './config/ProxyTableGrid';
-import {ConfigToolbar} from './config/ConfigToolbar';
 import type {TableColumnPrefs} from './lib/uiState';
 
 // ExportFormat is defined once in the shared menu-command source (C4); import it
@@ -78,7 +75,7 @@ export default function ConfigPanel({
     launchConcurrency,
     launchDelayMs,
     onRegisterExport,
-}: Props): JSX.Element {
+}: Props): JSX.Element | null {
     const [proxyValues, setProxyValues] = useState<string[]>([]);
     const [labelValues, setLabelValues] = useState<string[]>([]); // per-slot proxy nicknames
     const [urlValues, setUrlValues] = useState<string[]>([]);
@@ -706,100 +703,8 @@ export default function ConfigPanel({
         );
     };
 
-    return (
-        <div
-            style={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                overflow: 'hidden',
-                backgroundColor: tokens.colorNeutralBackground1,
-                borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
-            }}
-        >
-                {/* ── Config toolbar (Fluent) ───────────────────────────── */}
-                <ConfigToolbar
-                    toolbarRef={toolbarRef}
-                    compact={compactBatchActions}
-                    tableColumns={tableColumns}
-                    onTableColumnsChange={onTableColumnsChange}
-                    overlayColumns={overlayColumns}
-                    importProxyText={importProxyText}
-                    onImportProxyText={setImportProxyText}
-                    applyProxyImport={applyProxyImport}
-                    overlayProxy={overlayProxy}
-                    importUrlText={importUrlText}
-                    onImportUrlText={setImportUrlText}
-                    applyUrlImport={applyUrlImport}
-                    overlayUrl={overlayUrl}
-                    filterProxy={{values: filterProxy, options: uniqueProxies, onChange: setFilterProxy, onOpenChange: overlayFilterProxyEndpoint}}
-                    filterIp={{values: filterIp, options: uniqueIps, onChange: setFilterIp, onOpenChange: overlayFilterIp}}
-                    filterGeo={{values: filterGeo, options: uniqueGeos, onChange: setFilterGeo, onOpenChange: overlayFilterGeo}}
-                    filterProxyStatus={{values: filterProxyStatus, options: uniqueProxyStatuses, onChange: setFilterProxyStatus, onOpenChange: overlayFilterProxy}}
-                    filterUrl={{values: filterUrl, options: uniqueUrls, onChange: setFilterUrl, onOpenChange: overlayFilterUrl}}
-                    filterBrowserStatus={{values: filterBrowserStatus, options: uniqueBrowserStatuses, onChange: setFilterBrowserStatus, onOpenChange: overlayFilterBrowser}}
-                    clearAllFilters={() => {
-                        setFilterProxyStatus([]);
-                        setFilterBrowserStatus([]);
-                        setFilterUrl([]);
-                        setFilterProxy([]);
-                        setFilterIp([]);
-                        setFilterGeo([]);
-                    }}
-                    anyFilterActive={anyFilterActive}
-                    shownCount={tableRows.length}
-                    scopedLiveCount={scopedLiveCount}
-                    totalSlots={totalSlots}
-                    validCount={validCount}
-                    invalidCount={invalidCount}
-                    liveCellCount={liveCellCount}
-                    anyMuted={anyMuted}
-                    onMuteAllToggle={handleMuteAllToggle}
-                    onVerifyAll={handleVerifyAll}
-                    onReloadAll={handleReloadAll}
-                    onRelaunchAll={handleRelaunchAll}
-                    onRelaunchDead={handleRelaunchDead}
-                    deadCount={deadRows.length}
-                    onCloseAll={handleCloseAll}
-                    closeAllConfirm={closeAllConfirm}
-                    setCloseAllConfirm={setCloseAllConfirm}
-                    overlayReloadAll={overlayReloadAll}
-                    onApplyAll={handleApplyAll}
-                    applyLoading={applyLoading}
-                />
-
-                {/* ── Proxy table (Fluent) ──────────────────────────────── */}
-                <ProxyTable
-                    rows={tableRows}
-                    totalSlots={totalSlots}
-                    sortCol={sortCol}
-                    sortDir={sortDir}
-                    onSort={toggleSort}
-                    hoveredSlot={hoveredSlot}
-                    onHoverSlot={onHoverSlot}
-                    showProxyLabels={showProxyLabels}
-                    setLabelValues={setLabelValues}
-                    setProxyValues={setProxyValues}
-                    setUrlValues={setUrlValues}
-                    scheduleVerify={scheduleVerify}
-                    commitProxy={commitProxy}
-                    commitUrl={commitUrl}
-                    urlEditing={urlEditing}
-                    setUrlEditing={setUrlEditing}
-                    onCloseCell={onCloseCell}
-                    soloedSlot={soloedSlot}
-                    cellStats={cellStats}
-                    tableColumns={tableColumns}
-                    onTableColumnsChange={onTableColumnsChange}
-                    onClearFilters={() => {
-                        setFilterProxyStatus([]);
-                        setFilterBrowserStatus([]);
-                        setFilterUrl([]);
-                        setFilterProxy([]);
-                        setFilterIp([]);
-                        setFilterGeo([]);
-                    }}
-                />
-            </div>
-    );
+    // Stage 8: ConfigPanel is now a side-effects-only component (the Fluent
+    // table UI was deleted); it stays mounted-hidden in App purely for the
+    // Export-results registration + the periodic proxy re-verify loop above.
+    return null;
 }

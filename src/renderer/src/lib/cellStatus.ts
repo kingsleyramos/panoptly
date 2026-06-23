@@ -20,50 +20,7 @@
  * overrode the live browser state.
  */
 
-import { tokens } from '@fluentui/react-components'
-import {
-  CheckmarkCircle12Filled,
-  Circle12Filled,
-  Circle12Regular,
-  DismissCircle12Filled,
-  type FluentIcon,
-} from '@fluentui/react-icons'
 import type { CellStatus } from '../../../shared/types'
-
-/**
- * Fluent-token color per browser status, shared by the config table's Browser
- * column AND the per-cell chrome dot so the two can never show different colors.
- * `dead` aliases `error` (a failed nav is displayed as "error").
- */
-export const STATUS_TOKEN: Record<string, string> = {
-  live: tokens.colorStatusSuccessForeground1,
-  loading: tokens.colorStatusWarningForeground1,
-  error: tokens.colorStatusDangerForeground1,
-  dead: tokens.colorStatusDangerForeground1,
-  crashed: tokens.colorStatusDangerForeground1,
-  // #42 — idle is "open, nothing loaded yet"; keep it neutral so brand stays
-  // reserved for the mirror-leader signal (and distinct from empty's Foreground4).
-  idle: tokens.colorNeutralForeground3,
-  empty: tokens.colorNeutralForeground4,
-}
-
-/**
- * #16 — a distinct SHAPE per browser status (on top of color) so status is
- * readable without relying on color alone. `loading` keeps a filled dot that the
- * caller pulses (motion is the non-color cue); the others are distinct glyphs.
- */
-export const STATUS_ICON: Record<string, FluentIcon> = {
-  live: CheckmarkCircle12Filled,
-  loading: Circle12Filled,
-  error: DismissCircle12Filled,
-  dead: DismissCircle12Filled,
-  crashed: DismissCircle12Filled,
-  // P12 — idle and empty were the same hollow ring with a near-identical color.
-  // Give them distinct shapes: a launched-but-blank cell is "present" (filled
-  // neutral dot), an empty slot is "absent" (hollow ring).
-  idle: Circle12Filled,
-  empty: Circle12Regular,
-}
 
 /**
  * Browser-status colour as a design-token CSS variable (custom design system),
