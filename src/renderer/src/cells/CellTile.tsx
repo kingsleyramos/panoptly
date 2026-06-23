@@ -51,6 +51,8 @@ export interface CellTileProps {
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
+  /** Select this cell for the inspector (click anywhere in the chrome). */
+  onSelect?: () => void
 }
 
 const useStyles = makeStyles({
@@ -258,7 +260,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, onSelect,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
@@ -306,6 +308,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
+      onClick={onSelect}
       onKeyDown={onKeyDown}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
