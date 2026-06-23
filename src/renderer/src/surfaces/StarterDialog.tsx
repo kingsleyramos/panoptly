@@ -1,21 +1,7 @@
 import { useEffect, useState } from 'react'
-import {
-  Dialog,
-  DialogSurface,
-  DialogBody,
-  DialogTitle,
-  DialogContent,
-  Button,
-  Input,
-  Textarea,
-  SpinButton,
-  Text,
-  makeStyles,
-  mergeClasses,
-  tokens,
-  type SpinButtonOnChangeData,
-} from '@fluentui/react-components'
-import { Rocket20Regular, AppsList20Regular, Grid20Regular, ChevronRight20Regular, Dismiss20Regular } from '@fluentui/react-icons'
+import { Rocket, List, LayoutGrid, ChevronRight } from 'lucide-react'
+import { Dialog, DialogContent, Button, Input, Textarea, cx } from '../ui'
+import s from './starter.module.css'
 
 export interface StarterDialogProps {
   open: boolean
@@ -30,52 +16,6 @@ export interface StarterDialogProps {
   onAdvanced: () => void
 }
 
-const useStyles = makeStyles({
-  surface: { maxWidth: '560px' },
-  sub: {
-    display: 'block',
-    marginBottom: tokens.spacingVerticalL,
-    color: tokens.colorNeutralForeground2,
-  },
-  cards: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalS,
-    padding: tokens.spacingVerticalM,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    textAlign: 'left',
-  },
-  cardClickable: {
-    cursor: 'pointer',
-    ':hover': {
-      backgroundColor: tokens.colorNeutralBackground1Hover,
-      border: `1px solid ${tokens.colorNeutralStroke1}`,
-    },
-    ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: '-2px' },
-  },
-  head: { display: 'inline-flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
-  // #52 — neutral caption, not brand-blue: brand blue here read as a clickable
-  // link but it's a static annotation. Only interactive elements carry brand.
-  tag: {
-    marginLeft: 'auto',
-    color: tokens.colorNeutralForeground3,
-    fontSize: tokens.fontSizeBase200,
-  },
-  // #31 — a visible "this is actionable" affordance on the clickable cards.
-  chevron: { color: tokens.colorNeutralForeground3, flexShrink: 0 },
-  chevronEnd: { marginLeft: 'auto', color: tokens.colorNeutralForeground3, flexShrink: 0 },
-  desc: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
-  row: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
-  cardActions: { display: 'flex', justifyContent: 'flex-end', marginTop: tokens.spacingVerticalXS },
-  url: { flex: 1, minWidth: 0 },
-  label: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200, flexShrink: 0 },
-  spin: { width: '72px', minWidth: '72px' },
-  footer: { display: 'flex', justifyContent: 'center', marginTop: tokens.spacingVerticalL },
-})
-
 /**
  * First-run starter — three on-ramps from "dead simple" to "power". Proxies are
  * explicitly optional (the middle card needs none). Shown once on first launch;
@@ -89,7 +29,6 @@ export function StarterDialog({
   onUrlList,
   onAdvanced,
 }: StarterDialogProps): JSX.Element {
-  const styles = useStyles()
   const [url, setUrl] = useState(defaultUrl)
   const [tabs, setTabs] = useState(6)
   const [proxies, setProxies] = useState('')
@@ -102,128 +41,89 @@ export function StarterDialog({
     }
   }, [open, defaultUrl])
 
-  // M6 / D3 — the primary card now carries the proxy choice, so a proxy-armed
-  // user can't launch real-IP traffic before discovering Proxies. Blank = direct.
+  // M6 / D3 — the primary card carries the proxy choice, so a proxy-armed user
+  // can't launch real-IP traffic before discovering Proxies. Blank = direct.
   const submitSameUrl = (): void => {
     if (!url.trim()) return
     const lines = proxies.split('\n').map((l) => l.trim()).filter(Boolean)
     onSameUrl(url, tabs, lines)
   }
 
-  const num = (data: SpinButtonOnChangeData): number | null => {
-    const v = data.value ?? parseInt(data.displayValue ?? '', 10)
-    return Number.isFinite(v) ? (v as number) : null
-  }
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(_e, d) => {
-        if (!d.open) onDismiss()
-      }}
-    >
-      <DialogSurface className={styles.surface}>
-        <DialogBody>
-          {/* P8 — a visible dismiss (X) alongside the existing Esc/backdrop close. */}
-          <DialogTitle
-            action={
-              <Button
-                appearance="subtle"
-                aria-label="Close"
-                icon={<Dismiss20Regular />}
-                onClick={onDismiss}
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onDismiss() }}>
+      <DialogContent title="Welcome to Panoptly" width={560}>
+        <span className={s.sub}>Open many isolated browsers in one window. Proxies optional.</span>
+
+        <div className={s.cards}>
+          {/* Same URL × N tabs */}
+          <div className={s.card}>
+            <span className={s.head}>
+              <Rocket size={18} />
+              Same URL across cells
+            </span>
+            <div className={s.row}>
+              <Input
+                className={s.url}
+                mono
+                value={url}
+                placeholder="example.com"
+                onChange={(e) => setUrl(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') submitSameUrl() }}
               />
-            }
-          >
-            Welcome to Panoptly
-          </DialogTitle>
-          <DialogContent>
-            <Text className={styles.sub}>
-              Open many isolated browsers in one window. Proxies optional.
-            </Text>
-
-            <div className={styles.cards}>
-              {/* Same URL × N tabs */}
-              <div className={styles.card}>
-                <span className={styles.head}>
-                  <Rocket20Regular />
-                  <Text weight="semibold">Same URL across cells</Text>
-                </span>
-                <div className={styles.row}>
-                  <Input
-                    className={styles.url}
-                    value={url}
-                    placeholder="example.com"
-                    onChange={(_e, d) => setUrl(d.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') submitSameUrl()
-                    }}
-                    input={{ style: { fontFamily: tokens.fontFamilyMonospace } }}
-                  />
-                  <Text className={styles.label}>Cells</Text>
-                  <SpinButton
-                    className={styles.spin}
-                    aria-label="Number of cells"
-                    min={1}
-                    max={600}
-                    value={tabs}
-                    displayValue={String(tabs)}
-                    onChange={(_e, data) => {
-                      const v = num(data)
-                      if (v !== null) setTabs(v)
-                    }}
-                  />
-                </div>
-                {/* M6 / D3 — proxy choice on the primary card; blank = direct */}
-                <Textarea
-                  value={proxies}
-                  placeholder="user:pass@host:port (one per tab)"
-                  aria-label="Proxies (one per tab, optional)"
-                  resize="vertical"
-                  textarea={{ style: { fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200 } }}
-                  onChange={(_e, d) => setProxies(d.value)}
-                />
-                <Text className={styles.desc}>
-                  One proxy per tab. Leave blank to connect directly (your real IP).
-                </Text>
-                <div className={styles.cardActions}>
-                  <Button appearance="primary" disabled={!url.trim()} onClick={submitSameUrl}>
-                    Open
-                  </Button>
-                </div>
-              </div>
-
-              {/* A list of URLs (no proxy) */}
-              <button className={mergeClasses(styles.card, styles.cardClickable)} onClick={onUrlList}>
-                {/* P9 — dropped the "no proxy needed" tag: it implied the other
-                    cards REQUIRE a proxy, contradicting "proxies optional" above. */}
-                <span className={styles.head}>
-                  <AppsList20Regular />
-                  <Text weight="semibold">A list of URLs</Text>
-                  <ChevronRight20Regular className={styles.chevronEnd} />
-                </span>
-                <Text className={styles.desc}>Paste many sites, one per tab.</Text>
-              </button>
-
-              {/* Advanced: URLs × proxies */}
-              <button className={mergeClasses(styles.card, styles.cardClickable)} onClick={onAdvanced}>
-                <span className={styles.head}>
-                  <Grid20Regular />
-                  <Text weight="semibold">Advanced: URLs × proxies</Text>
-                  <ChevronRight20Regular className={styles.chevronEnd} />
-                </span>
-                <Text className={styles.desc}>Pair proxies with URLs and customise per cell.</Text>
-              </button>
+              <span className={s.cellsLabel}>Cells</span>
+              <Input
+                className={s.cells}
+                mono
+                type="number"
+                aria-label="Number of cells"
+                min={1}
+                max={600}
+                value={String(tabs)}
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10)
+                  if (Number.isFinite(v)) setTabs(Math.max(1, Math.min(600, v)))
+                }}
+              />
             </div>
-
-            <div className={styles.footer}>
-              <Button appearance="subtle" onClick={onDismiss}>
-                Start blank
-              </Button>
+            <Textarea
+              mono
+              rows={2}
+              value={proxies}
+              placeholder="user:pass@host:port (one per tab)"
+              aria-label="Proxies (one per tab, optional)"
+              onChange={(e) => setProxies(e.target.value)}
+            />
+            <span className={s.desc}>One proxy per tab. Leave blank to connect directly (your real IP).</span>
+            <div className={s.cardActions}>
+              <Button variant="primary" disabled={!url.trim()} onClick={submitSameUrl}>Open</Button>
             </div>
-          </DialogContent>
-        </DialogBody>
-      </DialogSurface>
+          </div>
+
+          {/* A list of URLs (no proxy) */}
+          <button className={cx(s.card, s.cardClickable)} onClick={onUrlList}>
+            <span className={s.head}>
+              <List size={18} />
+              A list of URLs
+              <ChevronRight size={16} className={s.chevronEnd} />
+            </span>
+            <span className={s.desc}>Paste many sites, one per tab.</span>
+          </button>
+
+          {/* Advanced: URLs × proxies */}
+          <button className={cx(s.card, s.cardClickable)} onClick={onAdvanced}>
+            <span className={s.head}>
+              <LayoutGrid size={18} />
+              Advanced: URLs × proxies
+              <ChevronRight size={16} className={s.chevronEnd} />
+            </span>
+            <span className={s.desc}>Pair proxies with URLs and customise per cell.</span>
+          </button>
+        </div>
+
+        <div className={s.footer}>
+          <Button variant="subtle" onClick={onDismiss}>Start blank</Button>
+        </div>
+      </DialogContent>
     </Dialog>
   )
 }
