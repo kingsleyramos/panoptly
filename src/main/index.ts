@@ -17,11 +17,12 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, defaultWeights} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
-import {throttleRateFor, ACTIVE_CPU_RATE} from '../shared/throttle';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
-import {resolveProxyCreds, setProxyCred} from './credStore';
-import {applyExportPreset, WORKSPACE_EXT, type ExportPreset} from '../shared/workspaceExport';
+import {sanitizeWebUrl} from '../shared/urlSafety';
+import {resolveProxyCreds, setProxyCred, isCredStoreAvailable} from './credStore';
+import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
+import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
 import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore';
@@ -35,7 +36,7 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
 } from '../shared/constants';
-import {loadSettings, getSettings, setSettings} from './settingsStore';
+import {loadSettings, getSettings, setSettings, wasSettingsReset} from './settingsStore';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
 import type {
@@ -77,9 +78,8 @@ import type {
     ProxyTestResult,
     ProxiesTestArgs,
     CellOverridePatch,
-    SetThrottleArgs,
-    ThrottleStatePayload,
     WorkspaceExportArgs,
+    WorkspaceExportSelectionArgs,
     WorkspaceSaveArgs,
     WorkspaceDeleteArgs,
     PoolSaveArgs,
@@ -103,6 +103,7 @@ import type {
     CellSetMutedArgs,
     CellsLaunchBatchArgs,
     BatchLaunchItem,
+    StartupNotices,
 } from '../shared/types';
 
 // User-agent strings used when emulation is forced.
@@ -124,6 +125,17 @@ function proxyRulesFor(p: ProxyConfig): string {
         : `${scheme}://${p.host}:${p.port}`;
 }
 
+// B1 — fail-closed proxy config for a cell whose proxy was SPECIFIED but won't
+// parse. Route through a guaranteed-dead proxy (a closed loopback port) with the
+// implicit loopback bypass REMOVED (`<-loopback>`), so EVERY request fails rather
+// than silently falling back to DIRECT and egressing on the real IP. The cell
+// loads nothing and never verifies. (An empty proxy line is the separate,
+// deliberate "direct" case and is left untouched — the #19 passive warning.)
+const FAILCLOSED_PROXY = {
+    proxyRules: 'http://127.0.0.1:1',
+    proxyBypassRules: '<-loopback>',
+};
+
 // ── State ─────────────────────────────────────────────────────────────────
 
 let gridCols = DEFAULT_COLS;
@@ -139,7 +151,6 @@ let locationId: string | null = null; // M8: spoof geolocation + locale to a bui
 // M14: per-cell overrides on top of the global emulation defaults, keyed by slot.
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
 const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number}>();
-let throttleInactive = false; // M15: when true, cap frame rate on non-active cells
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 // Phase M — Mirror / Co-pilot mode. Transient (never persisted across restart).
 let mirrorMode = false;
@@ -156,6 +167,10 @@ interface ActiveCell {
     // Last main-frame navigation failure (did-fail-load), cleared on the next
     // successful load. Surfaced per-cell so the user sees *why* a page didn't load.
     loadError?: {code: number; description: string};
+    // N2 — HTTP status of the latest top-level navigation's FINAL response, used
+    // to flag a page that "loaded" but is actually an error (e.g. a proxy 502/504
+    // error page or a server 4xx/5xx). Reset on each new navigation.
+    mainFrameStatus?: number;
 }
 
 interface ParkedCell {
@@ -167,6 +182,27 @@ interface ParkedCell {
 }
 
 let mainWindow: BrowserWindow | null = null;
+
+// N22 — single choke point for every renderer push. A queued event (a cell wc
+// event, a stats interval, or an IPC reply) can fire after the window/renderer is
+// torn down at quit; `mainWindow?.…` guards null but not *destroyed*, so the raw
+// send throws an uncaught "Object has been destroyed". Route all sends here so
+// none can throw during teardown. (Completes the C1 getSlotRects/pushNavState/
+// dom-ready guards, which missed the status-push sends.)
+function safeSend(channel: string, ...args: unknown[]): void {
+    // This must NEVER throw — it runs from queued events during teardown. Check the
+    // window is alive BEFORE touching `.webContents` (the getter itself throws
+    // "Object has been destroyed" on a destroyed window), and wrap the whole thing
+    // so a window/renderer torn down between the check and the send can't escape.
+    try {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        const wc = mainWindow.webContents;
+        if (!wc.isDestroyed()) wc.send(channel, ...args);
+    } catch {
+        /* window/renderer gone mid-send — drop it */
+    }
+}
+
 const activeCells = new Map<number, ActiveCell>();
 const parkedCells = new Map<string, ParkedCell>();
 const sessionCredentials = new Map<
@@ -273,7 +309,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         };
     }
 
-    mainWindow?.webContents.send(IPC.CELL_PROXY_VERIFIED, result);
+    safeSend(IPC.CELL_PROXY_VERIFIED, result);
 }
 
 // ── Pre-launch proxy health test (M13) ──────────────────────────────────────
@@ -350,7 +386,9 @@ ipcMain.handle(
 // ── Layout ────────────────────────────────────────────────────────────────
 
 function getSlotRects(): ReturnType<typeof computeLayout> {
-    if (!mainWindow) return [];
+    // N22 — getContentSize() throws on a destroyed window; the null check alone
+    // misses the destroyed-but-non-null case a queued teardown event can hit.
+    if (!mainWindow || mainWindow.isDestroyed()) return [];
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
@@ -387,7 +425,8 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
 
 /** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
 function getSoloViewBounds(): Electron.Rectangle | null {
-    if (!mainWindow) return null;
+    // N22 — getContentSize() throws on a destroyed window (twin of getSlotRects).
+    if (!mainWindow || mainWindow.isDestroyed()) return null;
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
@@ -441,7 +480,7 @@ function buildGridState(): GridStatePayload {
 }
 
 function pushGridState(): void {
-    mainWindow?.webContents.send(IPC.GRID_STATE_UPDATE, buildGridState());
+    safeSend(IPC.GRID_STATE_UPDATE, buildGridState());
     reconcileMirrorLeader(); // keep the mirror leader valid as cells change (Phase M)
 }
 
@@ -457,13 +496,43 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
         // reads cell.loadError). A flaky proxy that fails-then-recovers must end
         // up consistent: page shown, no error, status live.
         removeCellErrorPage(wc);
+        cell.mainFrameStatus = undefined;
         if (cell.loadError) {
             cell.loadError = undefined;
             pushGridState();
         }
     };
+    // N2 — record the top-level navigation's FINAL HTTP status. onCompleted fires
+    // only for the response that actually committed (redirects go through
+    // onBeforeRedirect, never onCompleted), so this can't false-flag a redirect.
+    // `wc.session` is this cell's own partition; re-running on relaunch replaces
+    // the prior listener (Electron allows one per event per session).
+    wc.session.webRequest.onCompleted({urls: ['*://*/*']}, (details) => {
+        if (cell.view.webContents !== wc) return; // stale listener after a relaunch
+        if (details.resourceType === 'mainFrame') cell.mainFrameStatus = details.statusCode;
+    });
     wc.on('did-start-loading', clear);
-    wc.on('did-finish-load', clear);
+    wc.on('did-finish-load', () => {
+        // A page can "finish loading" and still be an HTTP error — a proxy 502/504
+        // error page, or a server 4xx/5xx — which the did-fail-load path never sees
+        // (a document *did* load). Mark those failed instead of letting the launch
+        // path's inline `did-finish-load → live` stand (this handler is wired AFTER
+        // it, so it has the last word). N2: a cell that didn't reach its page must
+        // read as failed in the status row, not as a healthy 'live'.
+        const s = cell.mainFrameStatus;
+        if (typeof s === 'number' && s >= 400) {
+            cell.loadError = {code: s, description: `HTTP ${s}`};
+            cell.status = 'dead';
+            pushGridState();
+            safeSend(IPC.CELL_STATUS_UPDATE, {
+                cellId: `cell-${cell.slotIndex}`,
+                status: 'dead',
+            } as CellStatusUpdatePayload);
+            showCellErrorPage(wc, wc.getURL(), s, `HTTP ${s}`);
+        } else {
+            clear();
+        }
+    });
     wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
         // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
         if (errorCode === -3 || isMainFrame === false) return;
@@ -489,7 +558,7 @@ function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
         if (cell.view.webContents !== wc) return;
         cell.status = 'crashed';
         pushGridState();
-        mainWindow?.webContents.send(IPC.CELL_STATUS_UPDATE, {
+        safeSend(IPC.CELL_STATUS_UPDATE, {
             cellId: `cell-${cell.slotIndex}`,
             status: 'crashed',
         } as CellStatusUpdatePayload);
@@ -555,14 +624,18 @@ function pushParkedTray(): void {
             lastUrl: p.lastUrl,
         }),
     );
-    mainWindow?.webContents.send(IPC.PARKED_TRAY_UPDATE, {
+    safeSend(IPC.PARKED_TRAY_UPDATE, {
         cells,
     } as ParkedTrayPayload);
 }
 
 function pushNavState(slotIndex: number, wc: WebContents): void {
+    // N22 — a queued nav event can fire after the cell's wc (or the window) is
+    // torn down; reading navigationHistory/getURL on a destroyed wc throws an
+    // uncaught main-process exception. Bail if either is gone.
+    if (wc.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
     const history = wc.navigationHistory;
-    mainWindow?.webContents.send(IPC.CELL_NAV_STATE, {
+    safeSend(IPC.CELL_NAV_STATE, {
         slotIndex,
         url: wc.getURL(),
         canGoBack: history.canGoBack(),
@@ -573,17 +646,35 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
 
 // ── Cell lifecycle helpers ────────────────────────────────────────────────
 
-// Free a torn-down cell's session. A non-reuse launch mints a unique partition
-// (`cell-<slot>-<ts>`) that Electron registers and never reclaims, so closing
-// the view alone left each launch's session cache + storage resident in the main
-// process — unbounded RSS growth across launch/close cycles (#4). Clear them on
-// teardown. Persistent (`persist:`) partitions are kept intentionally so a
-// reuse-launch (or remount) still finds its cookies — that path already leaks ~0.
+// Free a torn-down cell's session. Electron registers every partition passed to
+// fromPartition() and never reclaims the Session object, and clearStorageData()
+// empties the data but does NOT release that object. So the old per-launch unique
+// name (`cell-<slot>-<ts>`) minted a fresh, permanently-retained session every
+// launch — unbounded main-process RSS (#M1). The fix is to REUSE a bounded name
+// per slot (see freshCellPartition); this teardown then clears the reused
+// session's cache + storage so the next occupant of that name starts clean and no
+// data lingers. Persistent (`persist:`) partitions are kept intentionally so a
+// reuse-launch (or remount) still finds its cookies.
 function disposeCellSession(partition: string, persistent: boolean): void {
     if (persistent) return;
     const ses = electronSession.fromPartition(partition);
     void ses.clearCache().catch(() => {});
     void ses.clearStorageData().catch(() => {});
+}
+
+// Pick a bounded, reusable partition name for a non-persistent ("fresh") cell.
+// Reusing `cell-<slot>` across launch/close cycles caps the number of distinct
+// Session objects at the grid size instead of growing one per launch (#M1). A
+// name currently held by an active OR parked cell is skipped so a fresh launch
+// can never share another live/preserved cell's session — isolation is kept while
+// the common launch/close cycle (no parking) always reuses the single `cell-<slot>`.
+function freshCellPartition(slotIndex: number): string {
+    const inUse = new Set<string>();
+    for (const c of activeCells.values()) inUse.add(c.partition);
+    for (const p of parkedCells.keys()) inUse.add(p);
+    let name = `cell-${slotIndex}`;
+    for (let k = 1; inUse.has(name); k++) name = `cell-${slotIndex}-r${k}`;
+    return name;
 }
 
 function parkCell(slotIndex: number): void {
@@ -672,9 +763,12 @@ async function remountCell(
 
     applySessionHardening(ses, wc);
 
-    if (parked.lastUrl) {
+    // M8/S1 — defense-in-depth: only ever load an http(s)/about:blank target,
+    // even though restoreSessionFile already sanitized any imported url.
+    const safeLastUrl = sanitizeWebUrl(parked.lastUrl, '');
+    if (safeLastUrl) {
         cell.status = 'loading';
-        wc.loadURL(parked.lastUrl).catch(() => {
+        wc.loadURL(safeLastUrl).catch(() => {
             cell.status = 'dead';
             pushGridState();
         });
@@ -723,7 +817,7 @@ function emulationParams(
             screenPosition: 'mobile',
             screenSize: {width: 390, height: 844}, // iPhone 14 Pro
             viewPosition: {x: 0, y: 0},
-            screenScaleFactor: 0,
+            deviceScaleFactor: 0, // 0 = use the device default
             viewSize: {width: 0, height: 0},
             scale: 1,
         };
@@ -735,7 +829,7 @@ function emulationParams(
                 screenPosition: 'desktop',
                 screenSize: {width: vp.width, height: vp.height},
                 viewPosition: {x: 0, y: 0},
-                screenScaleFactor: 0,
+                deviceScaleFactor: 0, // 0 = use the device default
                 viewSize: {width: 0, height: 0},
                 scale: vp.scale,
             };
@@ -786,10 +880,12 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         return {action: 'deny'};
     });
     wc.on('dom-ready', () => {
+        // N22 — dom-ready can fire during teardown; bail before touching wc or
+        // computing layout (getCellViewBounds → getSlotRects) on a gone window.
+        if (wc.isDestroyed()) return;
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
-        applyThrottling(); // apply the cell's frame-rate cap once it's live
         if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent (Phase M)
     });
 }
@@ -804,76 +900,11 @@ function applyEmulationToAll(): void {
     layoutAllCells();
 }
 
-// ── Resource throttling (M15) ───────────────────────────────────────────────
-// When enabled, slow every cell except the active (hovered or soloed) one to cut
-// CPU/GPU load when many cells are live. Off by default; the active cell always
-// runs full-rate.
-//
-// #45 — `setFrameRate` only takes effect under offscreen rendering, so it did
-// nothing for our visible WebContentsViews (throttle-on vs -off measured within
-// noise). The lever that actually works on a visible renderer is the CDP
-// `Emulation.setCPUThrottlingRate` multiplier, applied via the per-cell
-// debugger. We keep the frame-rate/background hints too (harmless, and they help
-// any genuinely-backgrounded cell).
-const ACTIVE_FPS = 60;
-const IDLE_FPS = 8;
-
-// Slots whose debugger we've attached for CPU throttling, so we only attach once
-// and detach cleanly when a cell returns to full speed (freeing it for DevTools).
-const cpuThrottledSlots = new Set<number>();
-
-/** Apply (or clear) the CDP CPU-throttling multiplier for one cell. */
-function setCellCpuRate(cell: ActiveCell, rate: number): void {
-    const wc = cell.view.webContents;
-    if (wc.isDestroyed()) return;
-    const dbg = wc.debugger;
-    try {
-        if (rate > ACTIVE_CPU_RATE) {
-            if (!dbg.isAttached()) dbg.attach('1.3');
-            void dbg.sendCommand('Emulation.setCPUThrottlingRate', {rate});
-            cpuThrottledSlots.add(cell.slotIndex);
-        } else if (cpuThrottledSlots.has(cell.slotIndex) && dbg.isAttached()) {
-            // Restore full speed, then detach so the user can still open DevTools.
-            void dbg
-                .sendCommand('Emulation.setCPUThrottlingRate', {rate: ACTIVE_CPU_RATE})
-                .catch(() => {});
-            dbg.detach();
-            cpuThrottledSlots.delete(cell.slotIndex);
-        }
-    } catch {
-        // Debugger busy (e.g. DevTools already open) or unsupported — skip this
-        // cell; throttling is best-effort.
-        cpuThrottledSlots.delete(cell.slotIndex);
-    }
-}
-
-function applyThrottling(): void {
-    const active = soloedSlot !== null ? soloedSlot : lastCellHover;
-    const throttle = throttleInactive && !mirrorMode;
-    for (const cell of activeCells.values()) {
-        const wc = cell.view.webContents;
-        if (wc.isDestroyed()) continue;
-        const rate = throttleRateFor({
-            enabled: throttleInactive,
-            mirror: mirrorMode,
-            activeSlot: active,
-            cellSlot: cell.slotIndex,
-        });
-        setCellCpuRate(cell, rate);
-        try {
-            wc.setFrameRate(rate === ACTIVE_CPU_RATE ? ACTIVE_FPS : IDLE_FPS);
-            wc.setBackgroundThrottling(throttle);
-        } catch {
-            /* unsupported in current state — ignore */
-        }
-    }
-}
-
 // ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
 // One leader cell drives the others. The renderer paints the leader highlight /
 // follower badges / mode banner; nav actions broadcast to every live cell; and
 // (M17.2) the cell agents stream the leader's cursor for a gliding ghost on each
-// follower. Throttling pauses while mirroring so followers stay glassy.
+// follower.
 
 /** Reverse-lookup the slot index for a cell's webContents (agent IPC sender). */
 function slotForWebContents(wc: WebContents): number | null {
@@ -906,7 +937,7 @@ function sendAgentStateTo(wc: WebContents, slotIndex: number): void {
 
 /** Push mode + leader to the renderer (UI) and to every cell agent (role). */
 function pushMirrorState(): void {
-    mainWindow?.webContents.send(IPC.MIRROR_STATE, {
+    safeSend(IPC.MIRROR_STATE, {
         enabled: mirrorMode,
         leaderSlot: mirrorLeaderSlot,
     } as MirrorStatePayload);
@@ -933,7 +964,6 @@ function reconcileMirrorLeader(): void {
 function setMirrorMode(enabled: boolean): void {
     mirrorMode = enabled;
     mirrorLeaderSlot = enabled ? defaultLeaderSlot() : null;
-    applyThrottling(); // pause/resume the M15 cap for followers
     pushMirrorState();
 }
 
@@ -1059,7 +1089,7 @@ function startStatsPolling(): void {
         );
         const ramMb =
             metrics.reduce((s, m) => s + m.memory.workingSetSize, 0) / 1024;
-        mainWindow?.webContents.send(IPC.STATS_UPDATE, {
+        safeSend(IPC.STATS_UPDATE, {
             cpuPercent,
             ramMb,
         } as StatsPayload);
@@ -1086,7 +1116,7 @@ function startStatsPolling(): void {
                 cpuPercent: m.cpu.percentCPUUsage,
             });
         }
-        mainWindow?.webContents.send(IPC.CELL_STATS_UPDATE, {
+        safeSend(IPC.CELL_STATS_UPDATE, {
             stats: cellStats,
         } as CellStatsPayload);
     }, 2000);
@@ -1141,6 +1171,10 @@ function isValidSessionFile(file: unknown): file is SessionFile {
         Array.isArray(v) && v.length > 0 &&
         v.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
     if (!positiveFiniteArray(layout.columnWeights) || !positiveFiniteArray(layout.rowWeights)) return false;
+    // N21/H2 — clamp the grid: reject a hostile/garbage file claiming a grid bigger
+    // than the app supports (matches the GRID_SET_SIZE 30×20 bound) before it mints
+    // that many sessions/views.
+    if ((layout.columnWeights as unknown[]).length > 30 || (layout.rowWeights as unknown[]).length > 20) return false;
     if (!Array.isArray(f.cells)) return false;
     return true;
 }
@@ -1163,17 +1197,32 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     for (const c of file.cells) {
         if (c.state === 'empty') continue;
+        // N21/H2 — an imported cell is fully untrusted input. Drop a cell with a
+        // garbage slot index rather than minting a `cell-undefined` partition.
+        if (typeof c.slotIndex !== 'number' || !Number.isInteger(c.slotIndex) || c.slotIndex < 0)
+            continue;
         // A0 — migrate an old cleartext file's embedded password into the
         // keychain, or re-hydrate a redacted file's password from it (#3).
         resolveProxyCreds(c.proxy);
-        parkedCells.set(c.partition, {
-            partition: c.partition,
+        // N21/S3 — don't let an imported file force a disk-backed (`persist:`)
+        // session the user never opted into: a non-persistent cell must not carry
+        // a persist: partition. Remint to a fresh in-memory name in that case.
+        let partition =
+            typeof c.partition === 'string' && c.partition
+                ? c.partition
+                : `cell-${c.slotIndex}`;
+        if (!c.persistent && /^persist:/i.test(partition)) partition = `cell-${c.slotIndex}`;
+        // M8/S1 — a shared file's `url` is loaded verbatim on remount; allow only
+        // http(s)/about:blank, drop non-web schemes (file://, chrome://, …).
+        const lastUrl = sanitizeWebUrl(c.url, '') || undefined;
+        parkedCells.set(partition, {
+            partition,
             persistent: c.persistent,
             originalSlotIndex: c.slotIndex,
-            lastUrl: c.url,
+            lastUrl,
             proxy: c.proxy,
         });
-        rememberProxyCreds(c.partition, c.proxy);
+        rememberProxyCreds(partition, c.proxy);
     }
 
     pushGridState();
@@ -1181,7 +1230,7 @@ function restoreSessionFile(file: SessionFile): boolean {
     // A — if the restored file came from another machine (shared workspace), some
     // proxies will have a username but no keychain password; tell the renderer so
     // it can prompt to re-enter them. Empty list ⇒ the renderer shows nothing.
-    mainWindow?.webContents.send(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
+    safeSend(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
     return true;
 }
 
@@ -1234,10 +1283,39 @@ function readLastSession(): SessionFile | null {
     }
 }
 
+// The file the current workspace is bound to (set by Save As / Open). Standard
+// desktop document state: Save writes here silently, Save As rebinds it, New
+// session clears it (so the next Save prompts).
+let currentWorkspacePath: string | null = null;
+
+// Save (Ctrl+S): write the whole workspace to the current file, or fall through
+// to Save As the first time (no bound file yet).
 async function saveSession(): Promise<void> {
     if (!mainWindow) return;
+    if (!currentWorkspacePath) {
+        await saveSessionAs();
+        return;
+    }
+    // Surface write failures (disk full / read-only / bad path) instead of letting
+    // the invoke reject silently — the user could otherwise believe it saved when
+    // it did not (#9). The in-memory grid is untouched by save: no data loss.
+    try {
+        await writeFile(currentWorkspacePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+    } catch (err) {
+        dialog.showErrorBox(
+            'Save failed',
+            `Could not save the workspace file:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+}
 
-    // Non-lossy warning if parked cells exist (§7)
+// Save As (Ctrl+Shift+S): always prompt for a path, write the whole workspace,
+// and bind the current file to it. First Save routes here too.
+async function saveSessionAs(): Promise<void> {
+    if (!mainWindow) return;
+
+    // Non-lossy warning if parked cells exist (§7) — shown on the explicit dialog
+    // path (Save As / first Save), not on silent re-saves of a bound file.
     if (parkedCells.size > 0) {
         const n = parkedCells.size;
         const resp = dialog.showMessageBoxSync(mainWindow, {
@@ -1254,31 +1332,29 @@ async function saveSession(): Promise<void> {
     await mkdir(dir, {recursive: true});
 
     const {filePath} = await dialog.showSaveDialog(mainWindow, {
-        title: 'Save Session',
-        defaultPath: join(dir, 'session.json'),
-        filters: [{name: 'Panoptly Session', extensions: ['json']}],
+        title: 'Save Workspace As',
+        defaultPath: currentWorkspacePath ?? join(dir, 'workspace.json'),
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
     });
     if (!filePath) return;
 
-    // Surface write failures (disk full / read-only / bad path) instead of
-    // letting the SESSION_SAVE invoke reject silently — the user could otherwise
-    // believe the session was saved when it was not (#9). The in-memory grid is
-    // untouched by save, so there's no data loss, only a data-trust risk.
     try {
         await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+        currentWorkspacePath = filePath;
     } catch (err) {
         dialog.showErrorBox(
             'Save failed',
-            `Could not save the session file:\n${err instanceof Error ? err.message : String(err)}`,
+            `Could not save the workspace file:\n${err instanceof Error ? err.message : String(err)}`,
         );
     }
 }
 
 // Export the current arrangement as a shareable *.panoptly-workspace.json file.
-// A `preset` picks which non-secret fields travel (share-safe / whole / proxies);
-// proxy passwords were already stripped upstream (#3), so no export carries a
-// secret. Same surfaced-error handling as saveSession (#9).
-async function exportWorkspace(preset: ExportPreset): Promise<void> {
+// Proxy passwords were already stripped upstream (#3), so no export carries a
+// secret. Same surfaced-error handling as saveSession (#9). Two entry points:
+// a legacy `preset` (back-compat IPC) and a per-field `selection` (the Export
+// Workspace modal). Neither rebinds the current Save file — an export is a copy.
+async function writeWorkspaceExport(data: SessionFile): Promise<void> {
     if (!mainWindow) return;
     const dir = sessionsDir();
     await mkdir(dir, {recursive: true});
@@ -1288,7 +1364,6 @@ async function exportWorkspace(preset: ExportPreset): Promise<void> {
         filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
     });
     if (!filePath) return;
-    const data = applyExportPreset(buildSessionFile(), preset);
     try {
         await writeFile(filePath, JSON.stringify(data, null, 2), 'utf-8');
     } catch (err) {
@@ -1299,13 +1374,21 @@ async function exportWorkspace(preset: ExportPreset): Promise<void> {
     }
 }
 
+async function exportWorkspace(preset: ExportPreset): Promise<void> {
+    await writeWorkspaceExport(applyExportPreset(buildSessionFile(), preset));
+}
+
+async function exportWorkspaceSelection(selection: WorkspaceExportSelection): Promise<void> {
+    await writeWorkspaceExport(applyWorkspaceSelection(buildSessionFile(), selection));
+}
+
 async function loadSession(): Promise<void> {
     if (!mainWindow) return;
 
     const {filePaths} = await dialog.showOpenDialog(mainWindow, {
-        title: 'Load Session',
+        title: 'Open Workspace',
         defaultPath: sessionsDir(),
-        filters: [{name: 'Panoptly Session', extensions: ['json']}],
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
         properties: ['openFile'],
     });
     if (!filePaths || filePaths.length === 0) return;
@@ -1321,14 +1404,17 @@ async function loadSession(): Promise<void> {
     }
     if (!restoreSessionFile(file)) {
         dialog.showErrorBox('Load failed', 'The session file is invalid or uses an unsupported version.');
+        return;
     }
+    // Bind the opened file so a subsequent Save (Ctrl+S) writes back to it.
+    currentWorkspacePath = filePaths[0];
 }
 
 // ── Window ────────────────────────────────────────────────────────────────
 
 /** Show the in-app user guide — the renderer opens it as a Fluent dialog. */
 function showHelp(): void {
-    mainWindow?.webContents.send('show-help');
+    safeSend('show-help');
 }
 
 let appMenu: Electron.Menu | null = null;
@@ -1348,7 +1434,7 @@ function startCellHoverPolling(): void {
             // crude bound check
             if (lastCellHover !== null) {
                 lastCellHover = null;
-                mainWindow.webContents.send(IPC.CELL_HOVER, {slotIndex: null});
+                safeSend(IPC.CELL_HOVER, {slotIndex: null});
             }
             return;
         }
@@ -1368,8 +1454,7 @@ function startCellHoverPolling(): void {
         }
         if (found !== lastCellHover) {
             lastCellHover = found;
-            mainWindow.webContents.send(IPC.CELL_HOVER, {slotIndex: found});
-            if (throttleInactive) applyThrottling(); // shift full-rate to the hovered cell
+            safeSend(IPC.CELL_HOVER, {slotIndex: found});
         }
     }, 50);
 }
@@ -1470,11 +1555,11 @@ function createWindow(): void {
     mainWindow.on('move', persistWindowBounds);
 
     mainWindow.on('maximize', () => {
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, true);
+        safeSend(IPC.WINDOW_MAXIMIZED_CHANGE, true);
         persistWindowBounds();
     });
     mainWindow.on('unmaximize', () => {
-        mainWindow?.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGE, false);
+        safeSend(IPC.WINDOW_MAXIMIZED_CHANGE, false);
         persistWindowBounds();
     });
 
@@ -1505,18 +1590,15 @@ function createWindow(): void {
     mainWindow.webContents.on('did-finish-load', () => {
         pushGridState();
         pushParkedTray();
-        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+        safeSend(IPC.EMULATION_MODE_STATE, {
             mode: emulationMode,
         } as EmulationModeStatePayload);
-        mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
+        safeSend(IPC.VIEWPORT_STATE, {
             width: viewportWidth,
         } as ViewportStatePayload);
-        mainWindow?.webContents.send(IPC.LOCATION_STATE, {
+        safeSend(IPC.LOCATION_STATE, {
             locationId,
         } as LocationStatePayload);
-        mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
-            enabled: throttleInactive,
-        } as ThrottleStatePayload);
     });
     startStatsPolling();
 
@@ -1524,94 +1606,61 @@ function createWindow(): void {
     const menu = Menu.buildFromTemplate([
         {
             label: 'File',
+            // N38 — driven from the shared menu-command source so the native menu
+            // can't drift from the renderer File menu again. Standard document
+            // commands (Save / Save As / Open) own the accelerators; the two
+            // modal exports (Export Workspace / Export Results) are renderer
+            // dialogs, so the native items just ask the renderer to open them.
             submenu: [
                 {
-                    label: 'Save Session',
-                    accelerator: 'CmdOrCtrl+S',
+                    label: FILE_MENU.save,
+                    accelerator: FILE_MENU.saveAccelerator,
                     click: () => saveSession(),
                 },
                 {
-                    label: 'Load Session',
-                    accelerator: 'CmdOrCtrl+O',
+                    label: FILE_MENU.saveAs,
+                    accelerator: FILE_MENU.saveAsAccelerator,
+                    click: () => saveSessionAs(),
+                },
+                {
+                    label: FILE_MENU.exportWorkspace,
+                    click: () => safeSend(IPC.OPEN_EXPORT_WORKSPACE),
+                },
+                {
+                    label: FILE_MENU.openWorkspace,
+                    accelerator: FILE_MENU.openAccelerator,
                     click: () => loadSession(),
                 },
                 {type: 'separator'},
                 {
-                    label: 'Export',
-                    submenu: [
-                        {
-                            label: 'Export CSV (all rows)',
-                            click: () =>
-                                mainWindow?.webContents.send(
-                                    IPC.TRIGGER_EXPORT,
-                                    'csv-all',
-                                ),
-                        },
-                        {
-                            label: 'Export CSV (live only)',
-                            click: () =>
-                                mainWindow?.webContents.send(
-                                    IPC.TRIGGER_EXPORT,
-                                    'csv-live',
-                                ),
-                        },
-                        {
-                            label: 'Export TSV (all rows)',
-                            click: () =>
-                                mainWindow?.webContents.send(
-                                    IPC.TRIGGER_EXPORT,
-                                    'tsv-all',
-                                ),
-                        },
-                        {
-                            label: 'Export JSON (all rows)',
-                            click: () =>
-                                mainWindow?.webContents.send(
-                                    IPC.TRIGGER_EXPORT,
-                                    'json-all',
-                                ),
-                        },
-                        {type: 'separator'},
-                        {
-                            label: 'Copy IPs to Clipboard',
-                            accelerator: 'CmdOrCtrl+Shift+I',
-                            click: () =>
-                                mainWindow?.webContents.send(
-                                    IPC.TRIGGER_EXPORT,
-                                    'copy-ips',
-                                ),
-                        },
-                        {
-                            label: 'Copy as TSV (for spreadsheet)',
-                            click: () =>
-                                mainWindow?.webContents.send(
-                                    IPC.TRIGGER_EXPORT,
-                                    'copy-tsv',
-                                ),
-                        },
-                    ],
+                    label: FILE_MENU.exportData,
+                    click: () => safeSend(IPC.OPEN_EXPORT_RESULTS),
+                },
+                {
+                    label: FILE_MENU.copyIps,
+                    accelerator: FILE_MENU.copyIpsAccelerator,
+                    click: () => safeSend(IPC.TRIGGER_EXPORT, COPY_IPS_TOKEN),
+                },
+                {type: 'separator'},
+                // N13 — Settings lives in File now (the Edit menu held only this).
+                {
+                    label: 'Settings…',
+                    accelerator: 'CmdOrCtrl+,',
+                    click: () => {
+                        safeSend(IPC.OPEN_SETTINGS);
+                    },
                 },
                 {type: 'separator'},
                 {role: 'quit'},
             ],
         },
         {
-            label: 'Edit',
+            // N11 — bulk cell actions live under "Cells" (was "Grid"); presets move
+            // to "Layout" below, so the menus match the renderer.
+            label: 'Cells',
             submenu: [
                 {
-                    label: 'Settings…',
-                    accelerator: 'CmdOrCtrl+,',
-                    click: () => {
-                        mainWindow?.webContents.send(IPC.OPEN_SETTINGS);
-                    },
-                },
-            ],
-        },
-        {
-            label: 'Grid',
-            submenu: [
-                {
-                    label: 'Verify All Proxies',
+                    label: 'Verify all proxies',
                     accelerator: 'CmdOrCtrl+Shift+E',
                     click: async () => {
                         const promises: Promise<void>[] = [];
@@ -1627,7 +1676,7 @@ function createWindow(): void {
                     },
                 },
                 {
-                    label: 'Reload All Cells',
+                    label: 'Reload all cells',
                     accelerator: 'CmdOrCtrl+Shift+R',
                     click: () => {
                         for (const cell of activeCells.values())
@@ -1635,14 +1684,18 @@ function createWindow(): void {
                     },
                 },
                 {
-                    label: 'Hard Reload All Cells',
+                    label: 'Hard reload all cells',
                     accelerator: 'CmdOrCtrl+Shift+F5',
                     click: () => {
                         for (const cell of activeCells.values())
                             cell.view.webContents.reloadIgnoringCache();
                     },
                 },
-                {type: 'separator'},
+            ],
+        },
+        {
+            label: 'Layout',
+            submenu: [
                 // Grid size presets — accessible from menu bar for keyboard-driven workflows
                 {
                     label: '1×1 Grid',
@@ -1700,7 +1753,7 @@ function createWindow(): void {
                 {
                     label: 'Proxy Labels',
                     click: () => {
-                        mainWindow?.webContents.send(IPC.TOGGLE_PROXY_LABELS);
+                        safeSend(IPC.TOGGLE_PROXY_LABELS);
                     },
                 },
                 {type: 'separator'},
@@ -1781,7 +1834,7 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
 });
 
 function pushSoloState(): void {
-    mainWindow?.webContents.send(IPC.CELL_SOLO_STATE, {slotIndex: soloedSlot});
+    safeSend(IPC.CELL_SOLO_STATE, {slotIndex: soloedSlot});
 }
 
 /** Reset solo if the expanded cell is no longer live (closed/parked). */
@@ -1801,7 +1854,6 @@ ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
     soloedSlot =
         a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null;
     layoutAllCells();
-    applyThrottling(); // soloed cell becomes the active (full-rate) one
     pushSoloState();
 });
 
@@ -1842,7 +1894,7 @@ ipcMain.handle(
                             'localstorage',
                             'indexdb',
                             'serviceworkers',
-                            'caches',
+                            'cachestorage',
                         ],
                     });
                     wc.reloadIgnoringCache();
@@ -1948,7 +2000,7 @@ async function maybeClearCookies(ses: Session): Promise<void> {
 
 async function launchOneCell(
     item: BatchLaunchItem,
-    event: Electron.IpcMainInvokeEvent,
+    _event: Electron.IpcMainInvokeEvent,
 ): Promise<void> {
     if (!mainWindow) return;
     const {slotIndex, proxyLine, url, reuseSession = false} = item;
@@ -1958,25 +2010,36 @@ async function launchOneCell(
     // A0 — store a fresh secret in the keychain, or re-hydrate a redacted line's
     // password from it, so the login handler always has the creds (#3/#20).
     resolveProxyCreds(proxy);
-    const partition = reuseSession
-        ? `persist:cell-${slotIndex}`
-        : `cell-${slotIndex}-${Date.now()}`;
     const cellId = `cell-${slotIndex}`;
 
+    // Tear the previous occupant down BEFORE choosing this launch's partition so a
+    // non-reuse launch can reclaim the freed `cell-<slot>` name (bounded, #M1).
     const existing = activeCells.get(slotIndex);
     if (existing) {
         mainWindow.contentView.removeChildView(existing.view);
         existing.view.webContents.close();
-        // Relaunching mints a new partition unless reusing — free the old one (#4).
-        if (existing.partition !== partition) disposeCellSession(existing.partition, existing.persistent);
+        // Clear the old session's data (no-op for persistent — keeps its cookies).
+        disposeCellSession(existing.partition, existing.persistent);
         activeCells.delete(slotIndex);
         sessionCredentials.delete(existing.partition);
     }
 
+    const partition = reuseSession
+        ? `persist:cell-${slotIndex}`
+        : freshCellPartition(slotIndex);
+
     const ses = electronSession.fromPartition(partition);
+    // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
+    // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a storage+cache
+    // clear in the hot launch path widens the window between delete and set in
+    // activeCells, so a concurrent relaunch-storm orphans renderers (#M1). The prior
+    // occupant's teardown already wiped this name before it was handed back.
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
         rememberProxyCreds(partition, proxy);
+    } else if ((proxyLine ?? '').trim()) {
+        // B1 — proxy specified but unparseable: fail closed, never the real IP.
+        await ses.setProxy(FAILCLOSED_PROXY);
     }
 
     const view = new WebContentsView({
@@ -2005,7 +2068,7 @@ async function launchOneCell(
     const wc = view.webContents;
     const pushStatus = (status: ActiveCell['status']): void => {
         cell.status = status;
-        event.sender.send(IPC.CELL_STATUS_UPDATE, {
+        safeSend(IPC.CELL_STATUS_UPDATE, {
             cellId,
             status,
         } as CellStatusUpdatePayload);
@@ -2036,7 +2099,7 @@ async function launchOneCell(
     await maybeClearCookies(ses);
 
     pushStatus('loading');
-    wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
+    wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
     verifyProxy(slotIndex, ses);
 }
 
@@ -2144,8 +2207,16 @@ ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_e, a: PanelHeightArgs): void => {
 ipcMain.handle(IPC.SESSION_SAVE, async (): Promise<void> => {
     await saveSession();
 });
+ipcMain.handle(IPC.SESSION_SAVE_AS, async (): Promise<void> => {
+    await saveSessionAs();
+});
 ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => {
     await loadSession();
+});
+// C4: forget the bound Save file when the user starts a new session, so the next
+// Save prompts (Save As) rather than silently overwriting the previous file.
+ipcMain.handle(IPC.SESSION_NEW, (): void => {
+    currentWorkspacePath = null;
 });
 
 // M18: named workspaces — snapshot current state to data / restore from data.
@@ -2154,10 +2225,16 @@ ipcMain.handle(
     IPC.WORKSPACE_RESTORE,
     (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
 );
-// A: export the current workspace to a shareable file with a content preset.
+// A: export the current workspace to a shareable file with a content preset
+// (legacy/back-compat) or a per-field selection from the Export Workspace modal.
 ipcMain.handle(
     IPC.WORKSPACE_EXPORT,
     async (_e, a: WorkspaceExportArgs): Promise<void> => exportWorkspace(a.preset),
+);
+ipcMain.handle(
+    IPC.WORKSPACE_EXPORT_SELECTION,
+    async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
+        exportWorkspaceSelection(a.selection),
 );
 // A: main-owned named-workspace store (userData/workspaces.json).
 ipcMain.handle(IPC.WORKSPACE_LIST, (): Workspace[] => listWorkspaces());
@@ -2188,12 +2265,22 @@ ipcMain.handle(IPC.PROXY_SET_CRED, (_e, a: ProxySetCredArgs): void => {
 // M19: the renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
+// N23 — boot-time notices the renderer toasts once on first mount. getSettings()
+// ensures the (cached) settings load has run so the reset flag is populated.
+ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
+    getSettings();
+    return {
+        settingsReset: wasSettingsReset(),
+        credStoreUnavailable: !isCredStoreAvailable(),
+    };
+});
+
 ipcMain.handle(
     IPC.SET_EMULATION_MODE,
     (_e, args: SetEmulationModeArgs): void => {
         emulationMode = args.mode;
         applyEmulationToAll();
-        mainWindow?.webContents.send(IPC.EMULATION_MODE_STATE, {
+        safeSend(IPC.EMULATION_MODE_STATE, {
             mode: emulationMode,
         } as EmulationModeStatePayload);
     },
@@ -2204,19 +2291,12 @@ ipcMain.handle(
     (_e, args: SetViewportWidthArgs): void => {
         viewportWidth = clampViewportWidth(args.width);
         applyEmulationToAll();
-        mainWindow?.webContents.send(IPC.VIEWPORT_STATE, {
+        safeSend(IPC.VIEWPORT_STATE, {
             width: viewportWidth,
         } as ViewportStatePayload);
     },
 );
 
-ipcMain.handle(IPC.SET_THROTTLE_INACTIVE, (_e, a: SetThrottleArgs): void => {
-    throttleInactive = !!a.enabled;
-    applyThrottling();
-    mainWindow?.webContents.send(IPC.THROTTLE_STATE, {
-        enabled: throttleInactive,
-    } as ThrottleStatePayload);
-});
 
 // ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
 ipcMain.handle(IPC.MIRROR_SET_MODE, (_e, a: MirrorSetModeArgs): void => {
@@ -2295,7 +2375,7 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     // Geo spoof applies to live cells immediately; Accept-Language takes effect
     // on each cell's next request/reload (the header handler reads it live).
     for (const cell of activeCells.values()) injectGeo(cell.view.webContents);
-    mainWindow?.webContents.send(IPC.LOCATION_STATE, {
+    safeSend(IPC.LOCATION_STATE, {
         locationId,
     } as LocationStatePayload);
 });
@@ -2366,30 +2446,41 @@ ipcMain.handle(IPC.PARKED_DESTROY, (_e, a: ParkedDestroyArgs): void => {
 
 ipcMain.handle(
     IPC.CELL_LAUNCH,
-    async (event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
+    async (_event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
         if (!mainWindow) throw new Error('No main window');
         const {slotIndex, proxyLine, url, reuseSession = false} = args;
         const proxy = parseProxyLine(proxyLine);
         resolveProxyCreds(proxy); // A0 — keychain store/hydrate (#3/#20)
-        const partition = reuseSession
-            ? `persist:cell-${slotIndex}`
-            : `cell-${slotIndex}-${Date.now()}`;
         const cellId = `cell-${slotIndex}`;
 
+        // Tear the previous occupant down BEFORE choosing this launch's partition so
+        // a non-reuse launch can reclaim the freed `cell-<slot>` name (bounded, #M1).
         const existing = activeCells.get(slotIndex);
         if (existing) {
             mainWindow.contentView.removeChildView(existing.view);
             existing.view.webContents.close();
-            // Relaunching mints a new partition unless reusing — free the old one (#4).
-            if (existing.partition !== partition) disposeCellSession(existing.partition, existing.persistent);
+            // Clear the old session's data (no-op for persistent — keeps its cookies).
+            disposeCellSession(existing.partition, existing.persistent);
             activeCells.delete(slotIndex);
             sessionCredentials.delete(existing.partition);
         }
 
+        const partition = reuseSession
+            ? `persist:cell-${slotIndex}`
+            : freshCellPartition(slotIndex);
+
         const ses = electronSession.fromPartition(partition);
+        // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
+        // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a clear in
+        // the hot launch path widens the activeCells delete→set window, so a
+        // concurrent relaunch-storm orphans renderers (#M1). The prior occupant's
+        // teardown already wiped this name before it was handed back.
         if (proxy.valid) {
             await ses.setProxy({proxyRules: proxyRulesFor(proxy)});
             rememberProxyCreds(partition, proxy);
+        } else if ((proxyLine ?? '').trim()) {
+            // B1 — proxy specified but unparseable: fail closed, never the real IP.
+            await ses.setProxy(FAILCLOSED_PROXY);
         }
 
         const view = new WebContentsView({
@@ -2418,7 +2509,7 @@ ipcMain.handle(
         const wc = view.webContents;
         const pushStatus = (status: ActiveCell['status']): void => {
             cell.status = status;
-            event.sender.send(IPC.CELL_STATUS_UPDATE, {
+            safeSend(IPC.CELL_STATUS_UPDATE, {
                 cellId,
                 status,
             } as CellStatusUpdatePayload);
@@ -2452,7 +2543,7 @@ ipcMain.handle(
 
         pushStatus('loading');
         // No URL yet → blank page (an empty cell, not an error).
-        wc.loadURL(url || 'about:blank').catch(() => pushStatus('dead'));
+        wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
         return {cellId};
     },
@@ -2469,9 +2560,10 @@ ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_e, a: CellNavArgs): void => {
     if (history?.canGoForward()) history.goForward();
 });
 ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
+    // M8/S1 — every loadURL choke point only accepts http(s)/about:blank.
     activeCells
         .get(a.slotIndex)
-        ?.view.webContents.loadURL(a.url)
+        ?.view.webContents.loadURL(sanitizeWebUrl(a.url))
         .catch(() => {});
 });
 ipcMain.handle(
@@ -2499,7 +2591,7 @@ ipcMain.handle(
                         'localstorage',
                         'indexdb',
                         'serviceworkers',
-                        'caches',
+                        'cachestorage',
                     ],
                 });
                 wc.reloadIgnoringCache();

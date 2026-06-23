@@ -210,14 +210,16 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             </Section>
 
             <Section styles={styles} title="Menu Bar">
-              <Row styles={styles} label="File → Save / Open / Share Workspace">
+              <Row styles={styles} label="File → Save / Save As / Open Workspace">
                 A <B>Workspace</B> is the one saved-arrangement concept (it
-                replaces separate Session / Pool / Workspace). <B>Save Workspace</B>
-                (<K>Ctrl+S</K>) / <B>Open Workspace</B> (<K>Ctrl+O</K>) work
-                locally (cells return parked); <B>Export / Share Workspace</B>
-                writes a shareable file with a preset — <B>Share-safe</B>
-                (layout + URLs, no proxies), <B>Whole setup</B>, or
-                <B>Proxies only</B>. Proxy <B>passwords are never written to any
+                replaces the separate Session / Pool / Workspace ideas). Standard
+                document commands: <B>Save</B> (<K>Ctrl+S</K>) writes the whole
+                workspace to the current file (prompts the first time);{' '}
+                <B>Save As…</B> (<K>Ctrl+Shift+S</K>) writes a new file;{' '}
+                <B>Open Workspace…</B> (<K>Ctrl+O</K>) reads one back (cells return
+                parked). <B>Export Workspace…</B> opens a dialog to tick exactly
+                which fields travel (URLs, proxy endpoints, mobile emulation) into
+                a file to share. Proxy <B>passwords are never written to any
                 file</B> — they're kept in your OS keychain and re-attached on
                 relaunch. A failed save / bad file shows an error and never wipes
                 your current grid.
@@ -233,9 +235,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 remembers the launch bar's URL + proxies — so an accidental close is
                 recoverable. On by default; toggle in <B>Settings → General</B>.
               </Row>
-              <Row styles={styles} label="File → Export">
-                Export to CSV, TSV, or JSON, or copy IPs/data to the clipboard.{' '}
-                <K>Ctrl+Shift+I</K> copies IPs.
+              <Row styles={styles} label="File → Export Results">
+                Opens a dialog to pick which columns (exit IP, location, status, …)
+                and which format (<B>CSV</B>, <B>TSV</B>, or <B>JSON</B>) to write,
+                then saves the per-cell results table to a file.
               </Row>
               <Row styles={styles} label="Edit → Settings">
                 Configure the IP Echo URL used for proxy verification.{' '}
@@ -250,8 +253,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               </Row>
               <Row styles={styles} label="View toggles">
                 Show proxy labels, toggle the per-cell browser bars, choose table
-                columns, <B>Throttle inactive cells</B> (slows non-active cells
-                via a CPU multiplier to save CPU/GPU), or enter fullscreen.
+                columns, or enter fullscreen.
               </Row>
               <Row styles={styles} label="Help → User Guide">
                 Opens this guide. <K>F1</K>
@@ -388,7 +390,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 </li>
                 <li>
                   <B>Followers are input-locked</B> while mirroring (a click just
-                  promotes them); throttling pauses so they stay smooth. It mirrors{' '}
+                  promotes them). It mirrors{' '}
                   <B>actions, not logins</B> — each cell keeps its own session/proxy.
                 </li>
               </ul>

@@ -101,7 +101,7 @@ test('two cells on the SAME proxy still have separate cookie jars', async ({ ele
 
     record({ scenario: 'Same-proxy isolation', check: 'both cells use one proxy line; partitions still differ', observed: `proxy=${proxy.hostPort}; part0=${part0} part1=${part1} differ=${part0 !== part1}`, verdict: part0 !== part1 ? 'PASS' : 'FAIL' })
     record({ scenario: 'Same-proxy isolation', check: 'cell 1 cannot see cell 0 jar despite shared proxy', observed: `cell1 cookie='${s1.cookie}', jar=[${jar1.map((c) => c.name).join(',')}]`, verdict: leak ? 'FAIL' : 'PASS' })
-    pushNote('Partitions are keyed `cell-<slot>-<Date.now()>` (src/main/index.ts:1725-1727) — slot + launch timestamp, never the proxy — so cells sharing a proxy keep independent jars.')
+    pushNote('Partitions are keyed by slot (`cell-<slot>`, bounded/reused per #M1), never by the proxy — so two cells sharing a proxy still get distinct partitions (`cell-0` vs `cell-1`) and independent jars.')
 
     if (leak || part0 === part1) flag({
       title: 'Cells sharing a proxy share a cookie jar',
@@ -158,20 +158,28 @@ test('relaunch in a slot leaves no cookie/storage/cache residue', async ({ elect
     const stateResidue = /isoCookie|residue/.test(sNew.cookie) || sNew.ls !== null || sNew.ss !== null ||
       jarNew.some((c) => c.name === 'isoCookie' || c.name === 'residue')
     const cacheResidue = cacheWorks && hitsAfter === hitsPrimed // no new server hit ⇒ served from old cache
-    const freshPartition = partNew !== partOld
+    // #M1: a non-reuse relaunch now REUSES the bounded `cell-<slot>` partition
+    // (Electron never reclaims a Session object, so a unique name per launch leaked
+    // unbounded RSS). The guarantee is therefore "the reused partition is wiped",
+    // not "a new name appears" — the jar must carry none of the prior cell's cookies.
+    const wipedPartition = !jarNew.some((c) => c.name === 'isoCookie' || c.name === 'residue')
 
-    record({ scenario: 'Relaunch residue', check: 'fresh partition minted for the relaunched slot', observed: `old=${partOld} new=${partNew} fresh=${freshPartition}; oldJar=[${jarOld.map((c) => c.name).join(',')}]`, verdict: freshPartition ? 'PASS' : 'FAIL' })
+    record({ scenario: 'Relaunch residue', check: 'relaunched slot reuses a bounded partition, wiped clean', observed: `old=${partOld} new=${partNew} reuse=${partNew === partOld} wiped=${wipedPartition}; oldJar=[${jarOld.map((c) => c.name).join(',')}] newJar=[${jarNew.map((c) => c.name).join(',')}]`, verdict: wipedPartition ? 'PASS' : 'FAIL' })
     record({ scenario: 'Relaunch residue', check: 'no cookie/storage residue in relaunched cell', observed: `new cookie='${sNew.cookie}', ls=${JSON.stringify(sNew.ls)}, ss=${JSON.stringify(sNew.ss)}, jar=[${jarNew.map((c) => c.name).join(',')}]`, verdict: stateResidue ? 'FAIL' : 'PASS' })
     record({ scenario: 'Relaunch residue', check: 'no HTTP cache residue (new server hit on relaunch)', observed: `cacheWorks=${cacheWorks}; hits ${hitsPrimed}→${hitsAfter}; oldBody=${cacheBodyOld} newBody=${cacheBodyNew}`, verdict: !cacheWorks ? 'INFO' : cacheResidue ? 'FAIL' : 'PASS' })
 
-    if (stateResidue || cacheResidue || !freshPartition) flag({
+    if (stateResidue || cacheResidue || !wipedPartition) flag({
       title: 'Session residue survives close + relaunch in the same slot',
       severity: 'blocker', effort: 'M', confidence: 'high',
-      detail: `A cell relaunched in slot 0 saw residue from the prior cell: stateResidue=${stateResidue}, cacheResidue=${cacheResidue}, samePartition=${!freshPartition} (old=${partOld}, new=${partNew}). Closing a cell must not leave cookies/storage/cache reachable by the next occupant.`,
+      detail: `A cell relaunched in slot 0 saw residue from the prior cell: stateResidue=${stateResidue}, cacheResidue=${cacheResidue}, wipedPartition=${wipedPartition} (old=${partOld}, new=${partNew}). Closing/relaunching a cell must not leave cookies/storage/cache reachable by the next occupant — the reused partition must be wiped.`,
     })
 
-    console.log(`[iso3] fresh=${freshPartition} stateResidue=${stateResidue} cacheWorks=${cacheWorks} cacheResidue=${cacheResidue} hits ${hitsPrimed}->${hitsAfter}`)
-    expect(freshPartition, 'relaunch mints a new partition').toBe(true)
+    console.log(`[iso3] reuse=${partNew === partOld} wiped=${wipedPartition} stateResidue=${stateResidue} cacheWorks=${cacheWorks} cacheResidue=${cacheResidue} hits ${hitsPrimed}->${hitsAfter}`)
+    expect(wipedPartition, 'reused partition carries no prior-cell cookies').toBe(true)
+    // #M1 leak guard (cheap, deterministic): the relaunched partition must be the
+    // bounded per-slot name, never a unique-per-launch `cell-0-<timestamp>` (which
+    // accumulated one un-reclaimable Session object per launch → unbounded RSS).
+    expect(partNew, 'fresh partition is bounded per-slot, not unique-per-launch (#M1)').toMatch(/^cell-0(-r\d+)?$/)
     expect(stateResidue, 'no cookie/storage residue after relaunch').toBe(false)
     if (cacheWorks) expect(cacheResidue, 'no HTTP cache residue after relaunch').toBe(false)
   } finally {

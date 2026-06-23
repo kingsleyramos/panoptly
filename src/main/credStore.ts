@@ -21,6 +21,18 @@ function storePath(): string {
   return join(app.getPath('userData'), 'proxy-credentials.enc')
 }
 
+/**
+ * N23 — is an OS credential backend available? When false, passwords are kept
+ * in memory only (never written), so the renderer warns that they won't persist.
+ */
+export function isCredStoreAvailable(): boolean {
+  try {
+    return safeStorage.isEncryptionAvailable()
+  } catch {
+    return false
+  }
+}
+
 function load(): Record<string, string> {
   if (cache) return cache
   cache = {}

@@ -14,7 +14,6 @@ import type {
   LocationStatePayload,
   ProxyTestResult,
   CellOverridePatch,
-  ThrottleStatePayload,
   MirrorStatePayload,
   MirrorNavArgs,
   ExportResultsArgs,
@@ -31,6 +30,7 @@ export interface PanoptlyAPI {
   hideCells: () => Promise<void>
   showCells: () => Promise<void>
   exportResults: (args: ExportResultsArgs) => Promise<boolean>
+  getStartupNotices: () => Promise<import('../shared/types').StartupNotices>
   testProxies: (lines: string[]) => Promise<ProxyTestResult[]>
   setCellChromeVisible: (visible: boolean) => Promise<void>
   launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>
@@ -74,7 +74,6 @@ export interface PanoptlyAPI {
     setEmulationMode: (mode: EmulationMode) => Promise<void>
     setViewportWidth: (width: number) => Promise<void>
     setLocation: (locationId: string | null) => Promise<void>
-    setThrottleInactive: (enabled: boolean) => Promise<void>
   }
   mirror: {
     setMode: (enabled: boolean) => Promise<void>
@@ -83,10 +82,13 @@ export interface PanoptlyAPI {
   }
   session: {
     save: () => Promise<void>
+    saveAs: () => Promise<void>
     load: () => Promise<void>
+    newSession: () => Promise<void>
     snapshot: () => Promise<SessionFile>
     restore: (file: SessionFile) => Promise<boolean>
     exportWorkspace: (preset: import('../shared/workspaceExport').ExportPreset) => Promise<void>
+    exportWorkspaceSelection: (selection: import('../shared/workspaceExport').WorkspaceExportSelection) => Promise<void>
     getLast: () => Promise<SessionFile | null>
   }
   workspace: {
@@ -120,11 +122,12 @@ export interface PanoptlyAPI {
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     locationState: (cb: (d: LocationStatePayload) => void) => () => void
-    throttleState: (cb: (d: ThrottleStatePayload) => void) => () => void
     mirrorState: (cb: (d: MirrorStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void
+    openExportWorkspace: (cb: () => void) => () => void
+    openExportResults: (cb: () => void) => () => void
     toggleProxyLabels: (cb: () => void) => () => void
     cellHover: (cb: (d: { slotIndex: number | null }) => void) => () => void
     windowMaximizedChange: (cb: (maximized: boolean) => void) => () => void

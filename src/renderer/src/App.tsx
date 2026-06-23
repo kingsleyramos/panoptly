@@ -32,8 +32,6 @@ import {
     setViewportWidth as persistViewportWidth,
     getLocationId,
     setLocationId as persistLocationId,
-    getThrottleInactive,
-    setThrottleInactive as persistThrottleInactive,
     getSavedLaunchUrl,
     persistLaunchUrl,
     getSavedProxyText,
@@ -46,11 +44,16 @@ import {
     defaultTableColumnPrefs,
 } from './config/tableColumns';
 import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy} from './lib/launchPlan';
-import {countProxyDead} from './lib/cellStatus';
+import {countProxyDead, countCrashed} from './lib/cellStatus';
+import {startupNoticeToasts} from './lib/startupNotices';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {OpenUrlListDialog} from './surfaces/OpenUrlListDialog';
 import {StarterDialog} from './surfaces/StarterDialog';
 import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
+import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
+import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
+import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
+import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import ParkedTray from './ParkedTray';
@@ -205,8 +208,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
     // Global location override (M8). null = off. Main is runtime source of truth.
     const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
-    // Throttle inactive cells (M15). Main is runtime source of truth; persisted.
-    const [throttleInactive, setThrottleInactive] = useState<boolean>(() => getThrottleInactive());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Mirror / Co-pilot mode (Phase M) — transient mode state mirrored from main.
     const [mirror, setMirror] = useState<MirrorStatePayload>({
@@ -225,7 +226,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
+    const [exportWsOpen, setExportWsOpen] = useState(false);
+    const [exportResultsOpen, setExportResultsOpen] = useState(false);
     const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
+    // N23 — no OS credential store on this machine; surfaced in the missing-creds
+    // dialog (where re-entered passwords would otherwise silently fail to persist).
+    const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
@@ -330,22 +336,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const onSetLocation = useCallback((id: string | null): void => {
         void window.panoptly.settings.setLocation(id);
     }, []);
-
-    // Throttle inactive cells: sync with main + persist; re-apply on mount.
-    useEffect(
-        () =>
-            window.panoptly.on.throttleState((d) => {
-                setThrottleInactive(d.enabled);
-                persistThrottleInactive(d.enabled);
-            }),
-        [],
-    );
-    useEffect(() => {
-        if (getThrottleInactive()) void window.panoptly.settings.setThrottleInactive(true);
-    }, []);
-    const onToggleThrottle = useCallback((): void => {
-        void window.panoptly.settings.setThrottleInactive(!throttleInactive);
-    }, [throttleInactive]);
 
     // Persist the launch bar so the current proxies + URL survive an accidental
     // close and come back on next launch (alongside the M19 grid auto-restore).
@@ -482,6 +472,24 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
+    // N23 — surface otherwise-silent boot conditions: a settings file that was
+    // reset because it couldn't be read (a one-time startup toast), and a missing
+    // OS credential store (held in state and shown contextually in the
+    // missing-creds dialog, not as a blocking startup toast).
+    useEffect(() => {
+        window.panoptly
+            .getStartupNotices()
+            .then((n) => {
+                setCredStoreUnavailable(n.credStoreUnavailable);
+                for (const t of startupNoticeToasts(n))
+                    toast[t.kind](
+                        t.message,
+                        t.description ? {description: t.description} : undefined,
+                    );
+            })
+            .catch(() => {});
+    }, []);
+
     // ── Derived state ──────────────────────────────────────────────────────
 
     // Memoized — gridState.cells only changes on GRID_STATE_UPDATE, not on hover/resize
@@ -507,6 +515,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         loading: liveCells.filter((c) => c.status === 'loading').length,
         dead: liveCells.filter((c) => c.status === 'dead' || c.status === 'error')
             .length,
+        // M4 — a crashed renderer is its own headline (distinct from a failed
+        // load); a crashed cell keeps state='live' but status='crashed'.
+        crashed: countCrashed(liveCells),
         // #14 — proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
     };
@@ -657,12 +668,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [markOnboardingSeen]);
 
     const starterSameUrl = useCallback(
-        (url: string, tabs: number): void => {
+        (url: string, tabs: number, proxies: string[]): void => {
             markOnboardingSeen();
             setStarterOpen(false);
             void window.panoptly.showCells();
             setLaunchUrl(url);
-            handleLaunch(Array(Math.max(1, tabs)).fill(url), []);
+            // M6 — the starter now carries the proxy choice; proxies map one-per-tab
+            // (empty = an explicit direct launch the user opted into on the card).
+            handleLaunch(Array(Math.max(1, tabs)).fill(url), proxies);
         },
         [markOnboardingSeen, handleLaunch],
     );
@@ -723,32 +736,72 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
 
-    const exportHandlerRef = useRef<((format: ExportFormat) => void) | null>(
+    // The Export Results write is owned by ConfigPanel (it holds the row data);
+    // it registers a spec-based handler here, which the Export Results modal and
+    // the legacy `export:trigger` IPC both drive.
+    const exportHandlerRef = useRef<((spec: ResultsExportSpec) => void) | null>(
         null,
     );
 
     const registerExport = useCallback(
-        (fn: ((format: ExportFormat) => void) | null): void => {
+        (fn: ((spec: ResultsExportSpec) => void) | null): void => {
             exportHandlerRef.current = fn;
         },
         [],
     );
 
-    const handleExport = useCallback((format: ExportFormat): void => {
+    const handleExportResults = useCallback((spec: ResultsExportSpec): void => {
         if (!exportHandlerRef.current) {
-            toast.error('Open the Config panel to export data');
+            toast.error('Open the Config panel (Advanced) to export results');
             return;
         }
-        exportHandlerRef.current(format);
+        exportHandlerRef.current(spec);
     }, []);
 
+    // "Copy exit IPs" quick action — small (IPs only), so clipboard is fine even
+    // though the full results table is save-to-file only. Read through a ref so the
+    // handler is stable (the native-menu IPC listener subscribes once). App owns the
+    // verification data, so this works whether or not the Advanced panel is open.
+    const copyIpsRef = useRef<{ slots: number[]; verified: Map<number, CellProxyVerifiedPayload> }>({
+        slots: [],
+        verified: new Map(),
+    });
+    copyIpsRef.current = { slots: liveCells.map((c) => c.slotIndex), verified: proxyVerified };
+
+    const handleCopyIps = useCallback((): void => {
+        const { slots, verified } = copyIpsRef.current;
+        const lines: string[] = [];
+        for (const slot of slots) {
+            const v = verified.get(slot);
+            if (v && !v.dead && v.ip) lines.push(`${v.ip}\t${v.geo}`);
+        }
+        if (lines.length === 0) {
+            toast.error('No verified IPs to copy');
+            return;
+        }
+        void navigator.clipboard.writeText(lines.join('\n')).catch(() => {});
+        toast.success(`Copied ${lines.length} IP${lines.length !== 1 ? 's' : ''} to clipboard`);
+    }, []);
+
+    // Legacy `export:trigger` tokens (native/test) → a full-column spec, plus the
+    // native "Copy exit IPs" item (copy-ips token).
     useEffect(
         () =>
-            window.panoptly.on.triggerExport((f) =>
-                handleExport(f as ExportFormat),
-            ),
-        [handleExport],
+            window.panoptly.on.triggerExport((f) => {
+                if (f === COPY_IPS_TOKEN) {
+                    handleCopyIps();
+                    return;
+                }
+                const fmt: ExportFormat = f as ExportFormat;
+                const format = fmt.startsWith('json') ? 'json' : fmt.startsWith('tsv') ? 'tsv' : 'csv';
+                handleExportResults({ columns: ALL_RESULT_COLUMNS, format, liveOnly: fmt === 'csv-live' });
+            }),
+        [handleExportResults, handleCopyIps],
     );
+
+    // Native File menu → open the export modals (mirrors the renderer File menu).
+    useEffect(() => window.panoptly.on.openExportWorkspace(() => setExportWsOpen(true)), []);
+    useEffect(() => window.panoptly.on.openExportResults(() => setExportResultsOpen(true)), []);
 
     const saveSettings = useCallback((next: AppSettings): void => {
         setAppSettings(next);
@@ -880,8 +933,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     columnToggles={columnToggles}
                     onToggleColumn={toggleTableColumn}
                     onResetTableColumns={resetTableColumns}
-                    throttleInactive={throttleInactive}
-                    onToggleThrottle={onToggleThrottle}
                     anyMuted={anyMuted}
                     onToggleMuteAll={() => {
                         if (anyMuted) {
@@ -904,11 +955,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onMenuOpenChange={onMenuOpenChange}
                     switchMenu={switchMenu}
                     onOverlayOpenChange={overlayPresets}
-                    handleExport={handleExport}
+                    onExportWorkspace={() => setExportWsOpen(true)}
+                    onExportResults={() => setExportResultsOpen(true)}
+                    onCopyIps={handleCopyIps}
                     openSettings={() => {
                         void openSettings();
                     }}
-                    onNewSession={() => void openStarter()}
+                    onNewSession={() => {
+                        void window.panoptly.session.newSession();
+                        void openStarter();
+                    }}
                     emulationMode={emulationMode}
                     onSetEmulationMode={(m) =>
                         void window.panoptly.settings.setEmulationMode(m)
@@ -1075,11 +1131,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onClose={closeSettings}
                 />
 
+                {/* ── Export Workspace / Export Results modals (C4) ────────── */}
+                <ExportWorkspaceDialog open={exportWsOpen} onClose={() => setExportWsOpen(false)} />
+                <ExportResultsDialog
+                    open={exportResultsOpen}
+                    onClose={() => setExportResultsOpen(false)}
+                    onExport={handleExportResults}
+                />
+
                 {/* ── User guide ───────────────────────────────────────────── */}
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
 
                 {/* ── Re-enter proxy passwords after a shared-workspace open (A) ── */}
-                <MissingCredsDialog needs={credNeeds} onClose={() => setCredNeeds([])} />
+                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={() => setCredNeeds([])} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
                 <OpenUrlListDialog

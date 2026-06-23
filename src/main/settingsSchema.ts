@@ -1,5 +1,6 @@
 import { DEFAULT_APP_SETTINGS } from '../shared/constants'
 import type { AppSettings, AppSettingsPatch } from '../shared/types'
+import { isHttpUrl } from '../shared/urlSafety'
 
 /**
  * Pure settings validation — kept free of Electron/fs so it is unit-testable.
@@ -19,8 +20,11 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (!raw || typeof raw !== 'object') return {}
   const o = raw as Record<string, unknown>
   const out: AppSettingsPatch = {}
-  if (typeof o.ipEchoUrl === 'string') out.ipEchoUrl = o.ipEchoUrl
-  if (typeof o.defaultUrl === 'string') out.defaultUrl = o.defaultUrl
+  // N19/S4 — these URLs are fetched (ipEchoUrl on every verify) or navigated
+  // to (defaultUrl); a non-http(s) value would read a local file or call home.
+  // Drop anything that isn't http/https (falls back to the current/default).
+  if (isHttpUrl(o.ipEchoUrl)) out.ipEchoUrl = o.ipEchoUrl
+  if (isHttpUrl(o.defaultUrl)) out.defaultUrl = o.defaultUrl
   if (Number.isFinite(o.defaultRows)) out.defaultRows = clampInt(o.defaultRows as number, 1, 20)
   if (Number.isFinite(o.defaultCols)) out.defaultCols = clampInt(o.defaultCols as number, 1, 30)
   if (o.defaultSessionMode === 'persistent' || o.defaultSessionMode === 'fresh')

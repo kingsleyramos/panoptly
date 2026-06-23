@@ -149,6 +149,49 @@ describe('CellChrome', () => {
       fireEvent.click(relaunch)
       expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '1.2.3.4:8080', 'https://example.com', false)
     })
+
+    // M4 — a crashed renderer can't reload, and its last verified IP is stale.
+    // Disable the Reload control (Relaunch is the recovery) and demote the green
+    // "verified" IP badge to a neutral "last verified" so it can't read as healthy.
+    it('disables the Reload control when crashed', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} browserStatus="crashed" hasProxy proxyRaw="1.2.3.4:8080" />)
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
+    })
+
+    it('demotes a stale verified IP badge to neutral "last verified" (no copy)', () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, writable: true })
+      render(<CellChrome slotIndex={2} navState={defaultNav} browserStatus="crashed" proxyVerified={verifiedProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      const ipBadge = screen.getByRole('button', { name: /last verified/i })
+      fireEvent.click(ipBadge)
+      expect(writeText).not.toHaveBeenCalled()
+    })
+  })
+
+  // M5 — a dead-proxy cell must be recoverable in place (no trip to the Advanced
+  // table): inline Relaunch + Re-verify (already present) + Edit proxy.
+  describe('dead-proxy recovery in place (M5)', () => {
+    it('offers an inline Relaunch that retries the proxy with a fresh session', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} proxyVerified={deadProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      fireEvent.click(screen.getByRole('button', { name: /relaunch cell 3 with a fresh session/i }))
+      expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '1.2.3.4:8080', 'https://example.com', false)
+    })
+
+    it('opens an Edit-proxy dialog (pre-filled) that relaunches through the new proxy', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} proxyVerified={deadProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      fireEvent.click(screen.getByRole('button', { name: /edit proxy for cell 3/i }))
+      const input = screen.getByLabelText('Proxy for cell 3') as HTMLInputElement
+      expect(input.value).toBe('1.2.3.4:8080')
+      fireEvent.change(input, { target: { value: '9.9.9.9:8888' } })
+      fireEvent.click(screen.getByRole('button', { name: /save & relaunch/i }))
+      expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(2, '9.9.9.9:8888', 'https://example.com', false)
+    })
+
+    it('does not show the dead-proxy recovery buttons on a healthy proxy', () => {
+      render(<CellChrome slotIndex={2} navState={defaultNav} proxyVerified={verifiedProxy} hasProxy proxyRaw="1.2.3.4:8080" />)
+      expect(screen.queryByRole('button', { name: /relaunch cell 3 with a fresh session/i })).toBeNull()
+      expect(screen.queryByRole('button', { name: /edit proxy for cell 3/i })).toBeNull()
+    })
   })
 
   // #27 — re-verify a single cell's proxy without relaunching it. Available

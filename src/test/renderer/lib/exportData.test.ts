@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { toCSV, toTSV, toJSON, buildExportRows } from '../../../renderer/src/lib/exportData'
+import {
+  toCSV,
+  toTSV,
+  toJSON,
+  buildExportRows,
+  formatResults,
+  RESULT_COLUMNS,
+  type ResultColumnKey,
+} from '../../../renderer/src/lib/exportData'
 
 // ── Sample data ───────────────────────────────────────────────────────────────
 
@@ -168,5 +176,39 @@ describe('buildExportRows', () => {
     // When a label is set the export still shows host:port (label is a separate column)
     const rows = buildExportRows(allRows)
     expect(rows[0].label).toBe('US')
+  })
+})
+
+// ── Column selection (Export Results modal) ─────────────────────────────────────
+
+describe('column selection', () => {
+  const cols: ResultColumnKey[] = ['ip', 'geo']
+
+  it('emits only the chosen columns (CSV header + width)', () => {
+    expect(toCSV(sampleRows, cols).split('\r\n')[0]).toBe('IP,Geo')
+    // A comma-free row proves the projection is exactly the two chosen columns.
+    const simple = [{ slot: 0, label: '', proxy: '', ip: '9.9.9.9', geo: 'US', url: '', browserStatus: '', proxyStatus: '' }]
+    expect(toCSV(simple, cols).split('\r\n')[1]).toBe('9.9.9.9,US')
+  })
+
+  it('emits only the chosen columns (TSV header)', () => {
+    expect(toTSV(sampleRows, cols).split('\n')[0]).toBe('IP\tGeo')
+  })
+
+  it('projects JSON to only the chosen columns', () => {
+    const parsed: Record<string, unknown>[] = JSON.parse(toJSON(sampleRows, cols))
+    expect(Object.keys(parsed[0]).sort()).toEqual(['geo', 'ip'])
+  })
+
+  it('formatResults dispatches by spec.format', () => {
+    expect(formatResults(sampleRows, { columns: cols, format: 'csv', liveOnly: false })).toContain('\r\n')
+    expect(formatResults(sampleRows, { columns: cols, format: 'tsv', liveOnly: false })).toContain('\t')
+    expect(() => JSON.parse(formatResults(sampleRows, { columns: cols, format: 'json', liveOnly: false }))).not.toThrow()
+  })
+
+  it('exposes a tooltip for every non-self-explanatory column', () => {
+    // Slot is self-explanatory (no tooltip); the rest explain themselves.
+    const withTooltip = RESULT_COLUMNS.filter((c) => c.tooltip)
+    expect(withTooltip.length).toBeGreaterThanOrEqual(RESULT_COLUMNS.length - 1)
   })
 })

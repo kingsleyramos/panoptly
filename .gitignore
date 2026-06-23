@@ -14,6 +14,7 @@ playwright-report/
 qa/_perf-acc.jsonl
 qa/_perf-run.log
 qa/_resil-acc.jsonl
+qa/_store-acc.jsonl
 qa/_isol-acc.jsonl
 qa/_cred-acc.jsonl
 qa/_priv-acc.jsonl

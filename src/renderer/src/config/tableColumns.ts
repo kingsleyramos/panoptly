@@ -12,7 +12,8 @@ export type SortDir = 'asc' | 'desc'
 export type ColId =
   | 'num'
   | 'proxy'
-  | 'ipGeo'
+  | 'ip'
+  | 'geo'
   | 'proxyStatus'
   | 'url'
   | 'browser'
@@ -42,7 +43,8 @@ export interface ColumnDef {
 export const TABLE_COLUMNS: ColumnDef[] = [
   { id: 'num', label: '#', width: NUM_WIDTH, optional: false, sort: '#' },
   { id: 'proxy', label: 'Proxy', width: 240, optional: true },
-  { id: 'ipGeo', label: 'IP / Geo', width: 176, optional: true },
+  { id: 'ip', label: 'Exit IP', width: 110, optional: true },
+  { id: 'geo', label: 'Location', width: 130, optional: true },
   { id: 'proxyStatus', label: 'Proxy Status', width: 120, optional: true, sort: 'proxyStatus' },
   { id: 'url', label: 'URL', width: 300, optional: true, sort: 'url' },
   { id: 'browser', label: 'Browser', width: 88, optional: true, sort: 'browserStatus' },

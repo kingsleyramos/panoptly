@@ -49,21 +49,19 @@ import {
   ArrowRight20Regular,
   Speaker220Regular,
   SpeakerMute20Regular,
-  Gauge20Regular,
 } from '@fluentui/react-icons'
 import { CHROME_HEIGHT, TOOLBAR_ROW_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { WorkspacesMenu } from './WorkspacesMenu'
 import { GRID_PRESETS, gridShortcut } from '../lib/gridPresets'
-import { EXPORT_PRESETS } from '../../../shared/workspaceExport'
+import { FILE_MENU } from '../../../shared/menuCommands'
 import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import { gridForCount, parseLines } from '../lib/launchPlan'
-import type { ExportFormat } from '../ConfigPanel'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode } from '../../../shared/types'
 
-export type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
+export type MenuId = 'file' | 'cells' | 'layout' | 'view' | 'help'
 
 export interface AppShellProps {
   // Grid size
@@ -90,9 +88,7 @@ export interface AppShellProps {
   columnToggles: { id: string; label: string; visible: boolean }[]
   onToggleColumn: (id: string) => void
   onResetTableColumns: () => void
-  throttleInactive: boolean
-  onToggleThrottle: () => void
-  // Bulk cluster (#23) — always-visible Mute-all + Throttle for the big-grid workflow
+  // Bulk cluster (#23) — always-visible Mute-all for the big-grid workflow
   anyMuted: boolean
   onToggleMuteAll: () => void
   // Mirror / Co-pilot mode (Phase M)
@@ -111,7 +107,7 @@ export interface AppShellProps {
   isMaximized: boolean
   // Status + stats
   stats: { cpuPercent: number; ramMb: number }
-  statusCounts: { live: number; loading: number; dead: number; proxyDead: number }
+  statusCounts: { live: number; loading: number; dead: number; crashed: number; proxyDead: number }
   // Menu bar (controlled — App keeps state so it can hide native cells)
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -119,7 +115,9 @@ export interface AppShellProps {
   /** Hide native cells while any row-2 popover/menu is open (avoids occlusion). */
   onOverlayOpenChange: (open: boolean) => void
   // Actions
-  handleExport: (format: ExportFormat) => void
+  onExportWorkspace: () => void
+  onExportResults: () => void
+  onCopyIps: () => void
   openSettings: () => void
   onNewSession: () => void
   // Theme
@@ -442,8 +440,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     columnToggles,
     onToggleColumn,
     onResetTableColumns,
-    throttleInactive,
-    onToggleThrottle,
     anyMuted,
     onToggleMuteAll,
     mirrorEnabled,
@@ -464,7 +460,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onMenuOpenChange,
     switchMenu,
     onOverlayOpenChange,
-    handleExport,
+    onExportWorkspace,
+    onExportResults,
+    onCopyIps,
     openSettings,
     onNewSession,
     themeMode,
@@ -512,64 +510,46 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
           <MenuBarButton id="file" label="File" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem onClick={onNewSession}>New session…</MenuItem>
+              <MenuItem onClick={onNewSession}>{FILE_MENU.newSession}</MenuItem>
               <MenuDivider />
-              {/* A — Session / Pools / Workspaces are one "Workspace" concept now. */}
-              <MenuItem secondaryContent="Ctrl+S" onClick={() => window.panoptly.session.save()}>Save Workspace</MenuItem>
-              <MenuItem secondaryContent="Ctrl+O" onClick={() => window.panoptly.session.load()}>Open Workspace…</MenuItem>
-              <Menu>
-                <MenuTrigger disableButtonEnhancement>
-                  <MenuItem>Export / Share Workspace</MenuItem>
-                </MenuTrigger>
-                <MenuPopover>
-                  <MenuList>
-                    {EXPORT_PRESETS.map((p) => (
-                      <MenuItem
-                        key={p.id}
-                        secondaryContent={p.description}
-                        onClick={() => window.panoptly.session.exportWorkspace(p.id)}
-                      >
-                        {p.label}
-                      </MenuItem>
-                    ))}
-                  </MenuList>
-                </MenuPopover>
-              </Menu>
+              {/* C4 / D2 — one workspace model. Standard document commands (Save /
+                  Save As / Open); the two exports each open a modal (pick fields /
+                  columns). Named in-app quick-reopen lives under Workspaces.
+                  "session" is reserved for the per-cell cookie store. */}
               <WorkspacesMenu />
+              <MenuItem secondaryContent={FILE_MENU.saveHint} onClick={() => window.panoptly.session.save()}>
+                {FILE_MENU.save}
+              </MenuItem>
+              <MenuItem secondaryContent={FILE_MENU.saveAsHint} onClick={() => window.panoptly.session.saveAs()}>
+                {FILE_MENU.saveAs}
+              </MenuItem>
+              <MenuItem onClick={onExportWorkspace}>{FILE_MENU.exportWorkspace}</MenuItem>
+              <MenuItem secondaryContent={FILE_MENU.openHint} onClick={() => window.panoptly.session.load()}>
+                {FILE_MENU.openWorkspace}
+              </MenuItem>
               <MenuDivider />
-              <Menu>
-                <MenuTrigger disableButtonEnhancement>
-                  <MenuItem>Export</MenuItem>
-                </MenuTrigger>
-                <MenuPopover>
-                  <MenuList>
-                    <MenuItem onClick={() => handleExport('csv-all')}>Export CSV (all rows)</MenuItem>
-                    <MenuItem onClick={() => handleExport('csv-live')}>Export CSV (live only)</MenuItem>
-                    <MenuItem onClick={() => handleExport('tsv-all')}>Export TSV (all rows)</MenuItem>
-                    <MenuItem onClick={() => handleExport('json-all')}>Export JSON (all rows)</MenuItem>
-                    <MenuDivider />
-                    <MenuItem secondaryContent="Ctrl+Shift+I" onClick={() => handleExport('copy-ips')}>Copy IPs to clipboard</MenuItem>
-                    <MenuItem onClick={() => handleExport('copy-tsv')}>Copy as TSV</MenuItem>
-                  </MenuList>
-                </MenuPopover>
-              </Menu>
+              <MenuItem onClick={onExportResults}>{FILE_MENU.exportData}</MenuItem>
+              <MenuItem secondaryContent={FILE_MENU.copyIpsHint} onClick={onCopyIps}>{FILE_MENU.copyIps}</MenuItem>
               <MenuDivider />
-              <MenuItem onClick={() => window.panoptly.window.close()}>Quit</MenuItem>
-            </MenuList>
-          </MenuBarButton>
-
-          <MenuBarButton id="edit" label="Edit" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
-            <MenuList>
+              {/* N13 — the Edit menu held only "Settings…"; fold it into File. */}
               <MenuItem secondaryContent="Ctrl+," onClick={openSettings}>Settings…</MenuItem>
+              <MenuDivider />
+              <MenuItem onClick={() => window.panoptly.window.close()}>{FILE_MENU.quit}</MenuItem>
             </MenuList>
           </MenuBarButton>
 
-          <MenuBarButton id="grid" label="Grid" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
+          {/* N11 — bulk cell actions belong in a "Cells" menu, not under "Grid"
+              (which promises arrangement). The presets + reset live in "Layout". */}
+          <MenuBarButton id="cells" label="Cells" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
-              <MenuItem secondaryContent="Ctrl+Shift+E" onClick={() => window.panoptly.verifyAll()}>Verify All Proxies</MenuItem>
-              <MenuItem secondaryContent="Ctrl+Shift+R" onClick={() => window.panoptly.reloadAll('normal')}>Reload All Cells</MenuItem>
-              <MenuItem onClick={() => window.panoptly.reloadAll('hard')}>Hard Reload All</MenuItem>
-              <MenuDivider />
+              <MenuItem secondaryContent="Ctrl+Shift+E" onClick={() => window.panoptly.verifyAll()}>Verify all proxies</MenuItem>
+              <MenuItem secondaryContent="Ctrl+Shift+R" onClick={() => window.panoptly.reloadAll('normal')}>Reload all cells</MenuItem>
+              <MenuItem secondaryContent="Ctrl+Shift+F5" onClick={() => window.panoptly.reloadAll('hard')}>Hard reload all cells</MenuItem>
+            </MenuList>
+          </MenuBarButton>
+
+          <MenuBarButton id="layout" label="Layout" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
+            <MenuList>
               <MenuItem secondaryContent="Ctrl+1" onClick={() => setGridSize(1, 1)}>1×1 Grid</MenuItem>
               <MenuItem secondaryContent="Ctrl+2" onClick={() => setGridSize(2, 3)}>2×3 Grid (default)</MenuItem>
               <MenuItem secondaryContent="Ctrl+3" onClick={() => setGridSize(3, 4)}>3×4 Grid</MenuItem>
@@ -585,7 +565,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
                   conditional icon) so checked + unchecked labels stay aligned. */}
               <MenuItem icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
-              <MenuItem icon={<Checkmark16Regular style={{ opacity: throttleInactive ? 1 : 0 }} />} onClick={onToggleThrottle}>Throttle inactive cells</MenuItem>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
@@ -628,7 +607,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={styles.spacer} />
 
-        {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.proxyDead > 0 && (
+        {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.crashed + statusCounts.proxyDead > 0 && (
           <div className={styles.statusRow} style={noDrag}>
             {statusCounts.live > 0 && (
               <Tooltip content={`${statusCounts.live} cell(s) fully loaded and running`} relationship="label">
@@ -645,6 +624,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 <Badge appearance="tint" color="danger" size="small">{statusCounts.dead} dead</Badge>
               </Tooltip>
             )}
+            {/* M4 — a crashed renderer can't recover with Reload; headline it as a
+                strong (filled) danger badge so it isn't lost in a large batch. */}
+            {statusCounts.crashed > 0 && (
+              <Tooltip content={`${statusCounts.crashed} cell(s) whose renderer crashed — relaunch to recover`} relationship="label">
+                <Badge appearance="filled" color="danger" size="small">{statusCounts.crashed} crashed</Badge>
+              </Tooltip>
+            )}
             {/* #14 — proxy-health is its own headline signal, separate from browser-load. */}
             {statusCounts.proxyDead > 0 && (
               <Tooltip content={`${statusCounts.proxyDead} cell(s) running through a dead/unreachable proxy`} relationship="label">
@@ -654,9 +640,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </div>
         )}
 
-        {/* #23 — compact, always-visible bulk cluster for the 20–30-cell
-            workflow: Mute-all and Throttle, surfaced next to CPU/RAM instead of
-            buried in the Advanced table / View menu. Shown once cells are live. */}
+        {/* #23 — compact, always-visible Mute-all for the 20–30-cell workflow,
+            surfaced next to CPU/RAM instead of buried in the Advanced table /
+            View menu. Shown once cells are live. */}
         {liveCount > 0 && (
           <div className={styles.actions} style={noDrag}>
             <Tooltip content={anyMuted ? 'Unmute all cells' : 'Mute all cells'} relationship="label">
@@ -667,19 +653,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 icon={anyMuted ? <SpeakerMute20Regular /> : <Speaker220Regular />}
                 onClick={onToggleMuteAll}
                 aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-              />
-            </Tooltip>
-            <Tooltip
-              content={throttleInactive ? 'Throttling inactive cells — click to stop' : 'Throttle inactive cells (save CPU/GPU)'}
-              relationship="label"
-            >
-              <ToggleButton
-                size="small"
-                appearance="subtle"
-                checked={throttleInactive}
-                icon={<Gauge20Regular />}
-                onClick={onToggleThrottle}
-                aria-label="Throttle inactive cells"
               />
             </Tooltip>
             <div className={styles.divider} />
@@ -887,16 +860,18 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={styles.divider} />
 
-        {/* Advanced — the per-cell config table */}
-        <Tooltip content={panelOpen ? 'Hide the advanced table' : 'Advanced per-cell setup (proxies, URLs, labels)'} relationship="label">
+        {/* N31 — the per-cell config table. "Advanced" read as a difficulty level;
+            "Per-cell setup" names what it actually reveals. */}
+        <Tooltip content={panelOpen ? 'Hide the per-cell setup table' : 'Per-cell setup table (proxies, URLs, labels)'} relationship="label">
           <ToggleButton
             size="small"
             checked={panelOpen}
             appearance="subtle"
             icon={<AppsList20Regular />}
             onClick={togglePanel}
+            data-testid="advanced-toggle"
           >
-            Advanced
+            Per-cell setup
           </ToggleButton>
         </Tooltip>
       </div>

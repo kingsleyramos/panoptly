@@ -20,6 +20,8 @@ import {
   ChevronLeft16Regular,
   ChevronRight16Regular,
   ArrowClockwise16Regular,
+  ArrowSync16Regular,
+  Edit16Regular,
   Dismiss16Regular,
   Wifi1Regular,
   ShieldProhibitedRegular,
@@ -30,6 +32,7 @@ import {
 } from '@fluentui/react-icons'
 import { useCellOverlay } from './hooks/useCellOverlay'
 import { CellActionItems } from './cells/CellActionItems'
+import { ProxyEditDialog } from './surfaces/ProxyEditDialog'
 import { getProxyErrorLabel, getProxyErrorMessage } from './lib/proxyErrorMessages'
 import { STATUS_TOKEN, STATUS_ICON } from './lib/cellStatus'
 import { browserStatusTip } from './lib/loadErrors'
@@ -161,6 +164,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   const [focused, setFocused] = useState(false)
   const [reloadOpen, setReloadOpen] = useState(false)
   const [overflowOpen, setOverflowOpen] = useState(false)
+  const [editProxyOpen, setEditProxyOpen] = useState(false)
   const overlayDropdown = useCellOverlay()
 
   const handleReloadOpenChange = useCallback((open: boolean) => {
@@ -188,6 +192,11 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   }
 
   const isDead = proxyVerified?.dead === true
+  // M4 — a crashed renderer makes any prior proxy verification stale. Keep the
+  // last-known exit IP visible but neutralized ("last verified"), never a healthy
+  // green badge that reads as all-clear on a dead cell.
+  const crashed = browserStatus === 'crashed'
+  const ipStale = crashed && !!proxyVerified && !isDead
   const ipLabel = proxyVerified && !isDead
     ? [proxyVerified.ip, proxyVerified.geo].filter(Boolean).join(' · ')
     : proxyVerified ? getProxyErrorLabel(proxyVerified)
@@ -196,7 +205,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
   const proxyTitle = proxyVerified
     ? isDead
       ? getProxyErrorMessage(proxyVerified)
-      : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
+      : ipStale
+        ? `Last verified ${proxyVerified.ip} · ${proxyVerified.geo} — this cell crashed; relaunch to re-check`
+        : `${proxyVerified.ip} · ${proxyVerified.geo} — click to copy`
     : 'Verifying proxy…'
 
   // Browser-status dot — identical key/colors/tooltip to the table's Browser
@@ -218,7 +229,9 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
       style={{ height: CELL_CHROME_HEIGHT }}
       className={mergeClasses(
         styles.chrome,
-        isDead && styles.chromeDead,
+        // M4 — danger-weight the strip for a crashed renderer too, not only a
+        // dead proxy, so a crash is unmistakable in a dense grid.
+        (isDead || crashed) && styles.chromeDead,
         // #35 — no muted tint: Background3Hover vs Background3 is imperceptible.
         // The brand-coloured mute icon is the reliable "muted" signal.
       )}
@@ -265,10 +278,13 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <SplitButton
               appearance="subtle"
               size="small"
+              // M4 — a crashed renderer can't reload; greying the control points
+              // the user at the inline Relaunch (which mints a fresh wc) instead.
+              disabled={crashed}
               menuButton={{ ...triggerProps, 'aria-label': 'More reload options' }}
               primaryActionButton={{
                 onClick: () => reload('normal'),
-                onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
+                onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); handleReloadOpenChange(true) },
                 title: navState?.isLoading ? 'Stop' : 'Reload',
                 'aria-label': navState?.isLoading ? 'Stop loading' : 'Reload',
               }}
@@ -282,7 +298,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <MenuItem onClick={() => reload('hard')}>Hard reload (ignore cache)</MenuItem>
             <MenuDivider />
             <MenuItem onClick={() => reload('hard-clear-cookies')}>Hard reload + clear cookies</MenuItem>
-            <MenuItem onClick={() => reload('clear-all')}>Clear all &amp; reload</MenuItem>
+            <MenuItem onClick={() => reload('clear-all')}>Hard reload + clear all site data</MenuItem>
             <MenuDivider />
             <MenuItem onClick={() => window.panoptly.cell.launch(slotIndex, '', navState?.url ?? '', false)}>
               Relaunch — fresh session
@@ -351,16 +367,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
             <button
               className={mergeClasses(
                 styles.ipBtn,
-                isDead ? styles.ipDead : proxyVerified ? styles.ipOk : styles.ipPending,
+                isDead ? styles.ipDead : (proxyVerified && !crashed) ? styles.ipOk : styles.ipPending,
               )}
               onClick={() => {
-                if (!proxyVerified || isDead) return
+                // M4 — don't copy a stale IP from a crashed cell as if verified.
+                if (!proxyVerified || isDead || crashed) return
                 navigator.clipboard.writeText(proxyVerified.ip).catch(() => {})
               }}
             >
               {isDead
                 ? <ShieldProhibitedRegular style={{ fontSize: '16px' }} />
-                : proxyVerified
+                : (proxyVerified && !crashed)
                   ? <Wifi1Regular style={{ fontSize: '16px' }} />
                   : null}
               {/* #6 — show the short failure reason (Timed out / Auth failed / …)
@@ -381,6 +398,33 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               onClick={() => window.panoptly.cell.verify(slotIndex)}
             />
           </Tooltip>
+          {/* M5 — recover a dead proxy in place: relaunch (fresh session, same
+              proxy) and edit-proxy, beside the inline Re-verify. No trip to the
+              Advanced table. Shown only when the proxy is actually down. */}
+          {isDead && (
+            <>
+              <Tooltip content="Relaunch this cell (fresh session)" relationship="label">
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  aria-label={`Relaunch cell ${slotIndex + 1} with a fresh session`}
+                  icon={<ArrowSync16Regular />}
+                  onClick={() =>
+                    window.panoptly.cell.launch(slotIndex, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
+                  }
+                />
+              </Tooltip>
+              <Tooltip content="Edit this cell’s proxy" relationship="label">
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  aria-label={`Edit proxy for cell ${slotIndex + 1}`}
+                  icon={<Edit16Regular />}
+                  onClick={() => setEditProxyOpen(true)}
+                />
+              </Tooltip>
+            </>
+          )}
         </>
       )}
 
@@ -426,6 +470,17 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
           onClick={() => window.panoptly.cell.close(slotIndex)}
         />
       </Tooltip>
+
+      {/* M5 — in-place proxy editor (opened from the dead-proxy Edit button) */}
+      <ProxyEditDialog
+        open={editProxyOpen}
+        slotIndex={slotIndex}
+        currentProxy={proxyRaw ?? ''}
+        onApply={(p) =>
+          window.panoptly.cell.launch(slotIndex, p, navState?.url ?? 'about:blank', false)
+        }
+        onClose={() => setEditProxyOpen(false)}
+      />
     </div>
   )
 }

@@ -10,18 +10,15 @@ import {toast} from './toast/Toaster';
 import {tokens} from '@fluentui/react-components';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
-import {buildExportRows, toCSV, toTSV, toJSON} from './lib/exportData';
+import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
 import {ProxyTable} from './config/ProxyTable';
 import {ConfigToolbar} from './config/ConfigToolbar';
 import type {TableColumnPrefs} from './lib/uiState';
 
-export type ExportFormat =
-    | 'csv-all'
-    | 'csv-live'
-    | 'tsv-all'
-    | 'json-all'
-    | 'copy-ips'
-    | 'copy-tsv';
+// ExportFormat is defined once in the shared menu-command source (C4); import it
+// for local use and re-export it for the existing call sites (App, AppShell).
+import type { ExportFormat } from '../../shared/menuCommands';
+export type { ExportFormat };
 import type {
     CellStatus,
     CellInfo,
@@ -54,7 +51,7 @@ interface Props {
     onTableColumnsChange: React.Dispatch<React.SetStateAction<TableColumnPrefs>>;
     launchConcurrency: number;
     launchDelayMs: number;
-    onRegisterExport?: (fn: ((format: ExportFormat) => void) | null) => void;
+    onRegisterExport?: (fn: ((spec: ResultsExportSpec) => void) | null) => void;
 }
 
 type SortCol = '#' | 'proxyStatus' | 'browserStatus' | 'url';
@@ -97,7 +94,11 @@ export default function ConfigPanel({
         [],
     );
     const [filterUrl, setFilterUrl] = useState<string[]>([]);
+    // Exit IP and Location are separate filters now (C4 — each column filterable);
+    // filterProxy filters on the proxy endpoint (host:port).
+    const [filterIp, setFilterIp] = useState<string[]>([]);
     const [filterGeo, setFilterGeo] = useState<string[]>([]);
+    const [filterProxy, setFilterProxy] = useState<string[]>([]);
     const [compactBatchActions, setCompactBatchActions] = useState(false);
     const toolbarRef = useRef<HTMLDivElement>(null);
     const expandedToolbarWidthRef = useRef(0);
@@ -232,7 +233,9 @@ export default function ConfigPanel({
     const overlayFilterProxy = useCellOverlay();
     const overlayFilterBrowser = useCellOverlay();
     const overlayFilterUrl = useCellOverlay();
+    const overlayFilterIp = useCellOverlay();
     const overlayFilterGeo = useCellOverlay();
+    const overlayFilterProxyEndpoint = useCellOverlay();
 
     const cellMap = useMemo(
         () => new Map(cells.map((c) => [c.slotIndex, c])),
@@ -380,6 +383,13 @@ export default function ConfigPanel({
                     verification && !verification.dead
                         ? verification.geo || '—'
                         : '—';
+                const ipKey =
+                    verification && !verification.dead
+                        ? verification.ip || '—'
+                        : '—';
+                const proxyKey = parsedProxy?.valid
+                    ? `${parsedProxy.host}:${parsedProxy.port}`
+                    : rawProxy || 'none';
                 const muted = cellMap.get(i)?.muted ?? false;
                 const loadError = live ? cellMap.get(i)?.loadError : undefined;
                 return {
@@ -397,6 +407,8 @@ export default function ConfigPanel({
                     displayUrl,
                     proxyStatusKey,
                     geoKey,
+                    ipKey,
+                    proxyKey,
                     browserStatusKey: status ?? 'empty',
                     urlKey: displayUrl || 'none',
                     loadError,
@@ -419,54 +431,23 @@ export default function ConfigPanel({
     const allRowsRef = useRef(allRows);
     allRowsRef.current = allRows;
 
+    // C4 — the Export Results modal (and the legacy export:trigger IPC) drive this
+    // with a {columns, format, liveOnly} spec. Builds the rows, formats the chosen
+    // columns, and saves to a file (clipboard was dropped — a full table is large).
     const handleTriggerExport = useCallback(
-        async (format: ExportFormat): Promise<void> => {
+        async (spec: ResultsExportSpec): Promise<void> => {
             const rows = allRowsRef.current;
-            if (format === 'copy-ips') {
-                const exportRows = buildExportRows(rows, true);
-                const ips = exportRows
-                    .filter((r) => r.ip)
-                    .map((r) => `${r.ip}\t${r.geo}\t${r.label || r.proxy}`);
-                if (ips.length === 0) {
-                    toast.error('No verified IPs to copy');
-                    return;
-                }
-                navigator.clipboard.writeText(ips.join('\n')).catch(() => {});
-                toast.success(
-                    `Copied ${ips.length} IP${ips.length !== 1 ? 's' : ''} to clipboard`,
-                );
-                return;
-            }
-            if (format === 'copy-tsv') {
-                const exportRows = buildExportRows(rows);
-                navigator.clipboard
-                    .writeText(toTSV(exportRows))
-                    .catch(() => {});
-                toast.success(`Copied ${exportRows.length} rows as TSV`);
-                return;
-            }
-            const liveOnly = format === 'csv-live';
-            const ext = format.startsWith('json')
-                ? 'json'
-                : format.startsWith('tsv')
-                  ? 'tsv'
-                  : 'csv';
-            const exportRows = buildExportRows(rows, liveOnly);
+            const exportRows = buildExportRows(rows, spec.liveOnly);
             if (exportRows.length === 0) {
                 toast.error('No data to export');
                 return;
             }
-            const content =
-                ext === 'json'
-                    ? toJSON(exportRows)
-                    : ext === 'tsv'
-                      ? toTSV(exportRows)
-                      : toCSV(exportRows);
-            const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${ext}`;
+            const content = formatResults(exportRows, spec);
+            const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${spec.format}`;
             const saved = await window.panoptly.exportResults({
                 content,
                 filename,
-                extension: ext as 'csv' | 'tsv' | 'json',
+                extension: spec.format,
             });
             if (saved)
                 toast.success(
@@ -562,6 +543,18 @@ export default function ConfigPanel({
         ],
         [allRows],
     );
+    const uniqueIps = useMemo(
+        () => [
+            ...new Set(allRows.map((r) => r.ipKey).filter((ip) => ip !== '—')),
+        ],
+        [allRows],
+    );
+    const uniqueProxies = useMemo(
+        () => [
+            ...new Set(allRows.map((r) => r.proxyKey).filter((p) => p !== 'none')),
+        ],
+        [allRows],
+    );
 
     // tableRows — derived from allRows + filter/sort state
     const tableRows = useMemo(() => {
@@ -572,6 +565,8 @@ export default function ConfigPanel({
                 (filterBrowserStatus.length === 0 ||
                     filterBrowserStatus.includes(r.browserStatusKey)) &&
                 (filterUrl.length === 0 || filterUrl.includes(r.urlKey)) &&
+                (filterProxy.length === 0 || filterProxy.includes(r.proxyKey)) &&
+                (filterIp.length === 0 || filterIp.includes(r.ipKey)) &&
                 (filterGeo.length === 0 || filterGeo.includes(r.geoKey)),
         );
         return [...filtered].sort((a, b) => {
@@ -589,6 +584,9 @@ export default function ConfigPanel({
         filterProxyStatus,
         filterBrowserStatus,
         filterUrl,
+        filterProxy,
+        filterIp,
+        filterGeo,
         sortCol,
         sortDir,
     ]);
@@ -705,6 +703,8 @@ export default function ConfigPanel({
                     onImportUrlText={setImportUrlText}
                     applyUrlImport={applyUrlImport}
                     overlayUrl={overlayUrl}
+                    filterProxy={{values: filterProxy, options: uniqueProxies, onChange: setFilterProxy, onOpenChange: overlayFilterProxyEndpoint}}
+                    filterIp={{values: filterIp, options: uniqueIps, onChange: setFilterIp, onOpenChange: overlayFilterIp}}
                     filterGeo={{values: filterGeo, options: uniqueGeos, onChange: setFilterGeo, onOpenChange: overlayFilterGeo}}
                     filterProxyStatus={{values: filterProxyStatus, options: uniqueProxyStatuses, onChange: setFilterProxyStatus, onOpenChange: overlayFilterProxy}}
                     filterUrl={{values: filterUrl, options: uniqueUrls, onChange: setFilterUrl, onOpenChange: overlayFilterUrl}}
@@ -713,9 +713,11 @@ export default function ConfigPanel({
                         setFilterProxyStatus([]);
                         setFilterBrowserStatus([]);
                         setFilterUrl([]);
+                        setFilterProxy([]);
+                        setFilterIp([]);
                         setFilterGeo([]);
                     }}
-                    anyFilterActive={filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterGeo.length > 0}
+                    anyFilterActive={filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterProxy.length > 0 || filterIp.length > 0 || filterGeo.length > 0}
                     shownCount={tableRows.length}
                     totalSlots={totalSlots}
                     validCount={validCount}
@@ -763,6 +765,8 @@ export default function ConfigPanel({
                         setFilterProxyStatus([]);
                         setFilterBrowserStatus([]);
                         setFilterUrl([]);
+                        setFilterProxy([]);
+                        setFilterIp([]);
                         setFilterGeo([]);
                     }}
                 />

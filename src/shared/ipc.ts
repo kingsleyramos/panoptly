@@ -84,14 +84,25 @@ export const IPC = {
   PARKED_REMOUNT: 'parked:remount',
   PARKED_DESTROY: 'parked:destroy',
 
+  // Workspace document commands (C4 — standard Save / Save As). SESSION_SAVE
+  // writes the current file (prompts the first time); SESSION_SAVE_AS always
+  // prompts. SESSION_NEW forgets the current file (so the next Save prompts).
   SESSION_SAVE: 'session:save',
+  SESSION_SAVE_AS: 'session:save-as',
   SESSION_LOAD: 'session:load',
+  SESSION_NEW: 'session:new',
 
   // Named in-app workspaces (M18): snapshot current state / restore from data
   WORKSPACE_SNAPSHOT: 'workspace:snapshot',
   WORKSPACE_RESTORE: 'workspace:restore',
-  // Export the current workspace to a shareable file with a content preset (A)
+  // Export the current workspace to a shareable file with a content preset (A,
+  // back-compat) or a per-field selection from the Export Workspace modal (C4).
   WORKSPACE_EXPORT: 'workspace:export',
+  WORKSPACE_EXPORT_SELECTION: 'workspace:export-selection',
+  // main → renderer: open the Export Workspace / Export Results modals (from the
+  // native menu), so both menus reach the same dialogs (C4).
+  OPEN_EXPORT_WORKSPACE: 'workspace:open-export',
+  OPEN_EXPORT_RESULTS: 'export:open-results',
   // Named-workspace store (A): userData/workspaces.json, main-owned
   WORKSPACE_LIST: 'workspace:list',
   WORKSPACE_SAVE: 'workspace:save',
@@ -109,6 +120,8 @@ export const IPC = {
   PROXY_MISSING_CREDS_PUSH: 'proxy:missing-creds-push',
   // Auto-restore (M19): renderer pulls the auto-saved last session on startup
   SESSION_GET_LAST: 'session:get-last',
+  // N23: renderer pulls boot-time notices (settings reset / no credential store)
+  STARTUP_NOTICES: 'app:startup-notices',
 
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',
@@ -135,10 +148,6 @@ export const IPC = {
 
   // Per-cell override (viewport / zoom) on top of the global emulation defaults
   SET_CELL_OVERRIDE: 'cell:set-override',
-
-  // Resource throttling of inactive cells (renderer -> main / main -> renderer)
-  SET_THROTTLE_INACTIVE: 'throttle:set',
-  THROTTLE_STATE: 'throttle:state',
 
   // ── Mirror / Co-pilot mode (Phase M) ──────────────────────────────────────
   // Enter/exit the mode + choose the leader (renderer -> main, invoke)

@@ -29,6 +29,7 @@ import {
   poolToText,
 } from '../lib/proxyPools'
 import { summarizeProxyTests, formatProxyTestResult } from '../../../shared/proxyTest'
+import { redactProxyLine } from '../../../shared/proxyCreds'
 import type { ProxyTestResult } from '../../../shared/types'
 
 export interface ProxyPoolBarProps {
@@ -121,10 +122,13 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
   const onExportFile = (ext: 'txt' | 'csv'): void => {
     // Both are one proxy per line so they round-trip with Import; .csv just adds a
     // header + the text/csv type so it opens cleanly in a spreadsheet.
+    // M7 — never write proxy passwords to disk. Redact each line on export; the
+    // result still round-trips on import (main re-hydrates the secret by key).
+    const safeLines = currentLines.map(redactProxyLine)
     const body =
       ext === 'csv'
-        ? ['proxy', ...currentLines].join('\r\n')
-        : currentLines.join('\r\n')
+        ? ['proxy', ...safeLines].join('\r\n')
+        : safeLines.join('\r\n')
     const blob = new Blob([body + '\r\n'], {
       type: ext === 'csv' ? 'text/csv' : 'text/plain',
     })

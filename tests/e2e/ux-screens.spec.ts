@@ -382,7 +382,7 @@ test('happy-path, failure and hover states (dark)', async () => {
       group: 'happy-path',
       clickPath: 'Launch app → click "File" menu',
       clicks: 1,
-      reachedBy: 'Menu bar ▸ File (New session, Save/Load Session, Workspaces submenu, Export submenu, Quit).',
+      reachedBy: 'Menu bar ▸ File (New session, Workspaces, Save, Save As…, Export Workspace…, Open Workspace…, Export Results…, Quit).',
     })
     await win.keyboard.press('Escape')
 
@@ -395,7 +395,7 @@ test('happy-path, failure and hover states (dark)', async () => {
       group: 'happy-path',
       clickPath: 'Launch app → click "View" menu',
       clicks: 1,
-      reachedBy: 'Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Throttle, Table columns submenu, theme toggle, Fullscreen).',
+      reachedBy: 'Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Table columns submenu, theme toggle, Fullscreen).',
     })
     await win.keyboard.press('Escape')
 

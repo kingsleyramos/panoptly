@@ -50,7 +50,9 @@ export interface ConfigToolbarProps {
   onImportUrlText: (v: string) => void
   applyUrlImport: () => void
   overlayUrl: (open: boolean) => void
-  // filters
+  // filters — one per data column (C4 — each column filterable)
+  filterProxy: FilterState
+  filterIp: FilterState
   filterGeo: FilterState
   filterProxyStatus: FilterState
   filterUrl: FilterState
@@ -84,7 +86,7 @@ const RELOAD_MODES: ReadonlyArray<readonly [ReloadMode, string]> = [
   ['normal', 'Reload'],
   ['hard', 'Hard reload (ignore cache)'],
   ['hard-clear-cookies', 'Hard reload + clear cookies'],
-  ['clear-all', 'Clear all & reload'],
+  ['clear-all', 'Hard reload + clear all site data'],
 ]
 
 const useStyles = makeStyles({
@@ -270,7 +272,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
   const {
     toolbarRef, compact, importProxyText, onImportProxyText, applyProxyImport, overlayProxy,
     importUrlText, onImportUrlText, applyUrlImport, overlayUrl,
-    filterGeo, filterProxyStatus, filterUrl, filterBrowserStatus, clearAllFilters, anyFilterActive,
+    filterProxy, filterIp, filterGeo, filterProxyStatus, filterUrl, filterBrowserStatus, clearAllFilters, anyFilterActive,
     shownCount, totalSlots, validCount, invalidCount,
     liveCellCount, anyMuted, onMuteAllToggle, onVerifyAll, onReloadAll, onRelaunchAll,
     onRelaunchDead, deadCount,
@@ -292,7 +294,9 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
       <div className={styles.vdiv} />
 
       <Text size={200} className={styles.label}>Filter:</Text>
-      <FilterMenu f={filterGeo} placeholder="IP/GEO" maxLen={24} />
+      <FilterMenu f={filterProxy} placeholder="Proxy" maxLen={22} />
+      <FilterMenu f={filterIp} placeholder="Exit IP" maxLen={20} />
+      <FilterMenu f={filterGeo} placeholder="Location" maxLen={24} />
       <FilterMenu f={filterProxyStatus} placeholder="Proxy Status" />
       <FilterMenu f={filterUrl} placeholder="URL" maxLen={28} />
       <FilterMenu f={filterBrowserStatus} placeholder="Browser" />

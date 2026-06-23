@@ -42,6 +42,17 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ restoreOnStartup: 'yes' })).toEqual({})
   })
 
+  it('N19/S4 — accepts http(s) ipEchoUrl/defaultUrl, drops non-web schemes', () => {
+    expect(sanitizeSettings({ ipEchoUrl: 'https://ipapi.co/json/' }).ipEchoUrl).toBe('https://ipapi.co/json/')
+    expect(sanitizeSettings({ ipEchoUrl: 'http://127.0.0.1:9000/echo' }).ipEchoUrl).toBe('http://127.0.0.1:9000/echo')
+    expect(sanitizeSettings({ defaultUrl: 'https://example.com' }).defaultUrl).toBe('https://example.com')
+    // A poisoned settings value must not become a local-file read or a call-home.
+    for (const bad of ['file:///etc/passwd', 'chrome://gpu', 'javascript:1', 'data:text/html,x', 'ftp://h/f', 'not-a-url']) {
+      expect(sanitizeSettings({ ipEchoUrl: bad }), bad).toEqual({})
+      expect(sanitizeSettings({ defaultUrl: bad }), bad).toEqual({})
+    }
+  })
+
   it('clamps numeric ranges', () => {
     expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
     expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)

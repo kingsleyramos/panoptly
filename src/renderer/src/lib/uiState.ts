@@ -11,7 +11,6 @@ const KEY = {
   recentUrls: 'panoptly.recentUrls',
   viewportWidth: 'panoptly.viewportWidth',
   locationId: 'panoptly.locationId',
-  throttleInactive: 'panoptly.throttleInactive',
   launchUrl: 'panoptly.launchUrl',
   proxyText: 'panoptly.proxyText',
 } as const
@@ -115,15 +114,6 @@ export function getLocationId(): string | null {
 }
 export function setLocationId(id: string | null): void {
   write(KEY.locationId, id)
-}
-
-/** Throttle-inactive-cells toggle (M15). Persists across restarts. */
-export function getThrottleInactive(): boolean {
-  const v = read<unknown>(KEY.throttleInactive, false)
-  return v === true
-}
-export function setThrottleInactive(v: boolean): void {
-  write(KEY.throttleInactive, v)
 }
 
 /** Launch-bar URL — restored on next launch so an accidental close loses nothing. */

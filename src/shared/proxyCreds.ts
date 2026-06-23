@@ -10,10 +10,22 @@
  */
 
 import type { ProxyConfig } from './types'
+import { parseProxyLine } from './proxyParser'
 
 /** Keychain key for a proxy's secret. Username is part of the identity, not the secret. */
 export function credKey(host: string, port: number, username?: string): string {
   return `${host}:${port}:${username ?? ''}`
+}
+
+/**
+ * Redact one proxy line for export (M7): a parseable line is rebuilt WITHOUT its
+ * password (`[scheme://][user@]host:port`); a comment or unparseable line passes
+ * through unchanged. Keeps the pool-file export (.txt/.csv) password-free while it
+ * still round-trips on import — main re-hydrates the secret from the keychain.
+ */
+export function redactProxyLine(line: string): string {
+  const proxy = parseProxyLine(line)
+  return proxy.valid && proxy.password ? redactRaw(proxy) : line
 }
 
 /** Rebuild a proxy line from its structured fields WITHOUT the password. */

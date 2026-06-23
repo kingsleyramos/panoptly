@@ -24,7 +24,7 @@ const row: ConfigRow = {
 // Default view: stat columns (ram/cpu) hidden, everything else shown.
 const defaultPrefs: TableColumnPrefs = { hidden: ['ram', 'cpu'], widths: {}, seededStats: true }
 
-function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; totalSlots?: number; onClearFilters?: () => void; onTableColumnsChange?: () => void; cellStats?: Map<number, { ramMb: number; cpuPercent: number }> } = {}): void {
+function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; totalSlots?: number; onClearFilters?: () => void; onTableColumnsChange?: () => void; cellStats?: Map<number, { ramMb: number; cpuPercent: number }>; commitProxy?: (i: number, raw: string) => void } = {}): void {
   const props = {
     rows: overrides.rows ?? [row],
     totalSlots: overrides.totalSlots ?? 1,
@@ -39,7 +39,7 @@ function renderTable(overrides: { prefs?: TableColumnPrefs; rows?: ConfigRow[]; 
     setProxyValues: vi.fn(),
     setUrlValues: vi.fn(),
     scheduleVerify: vi.fn(),
-    commitProxy: vi.fn(),
+    commitProxy: overrides.commitProxy ?? vi.fn(),
     commitUrl: vi.fn(),
     urlEditing: new Map<number, string>(),
     setUrlEditing: vi.fn(),
@@ -65,8 +65,8 @@ describe('proxyStatusLabelFor (#15 — edited proxy clears stale "Verified")', (
     expect(proxyStatusLabelFor({ ...base, verified: true })).toBe('Verified')
   })
 
-  it('replaces stale "Verified" with "Edited — not launched" once the field is edited', () => {
-    expect(proxyStatusLabelFor({ ...base, verified: true, edited: true })).toBe('Edited — not launched')
+  it('replaces stale "Verified" with "Edited — relaunch to apply" once the field is edited', () => {
+    expect(proxyStatusLabelFor({ ...base, verified: true, edited: true })).toBe('Edited — relaunch to apply')
   })
 
   it('shows "Invalid format" when the edited value no longer parses', () => {
@@ -83,18 +83,60 @@ describe('proxyStatusLabelFor (#15 — edited proxy clears stale "Verified")', (
   })
 })
 
+// M12 — editing a live cell's proxy is a pending state: the running session keeps
+// the old proxy until a relaunch. Make that actionable in place — a clear remedy
+// label, an Enter hint on the field, and an inline Relaunch button on the row.
+describe('M12 — edited live row applies in place', () => {
+  const editedLive: ConfigRow = {
+    ...row,
+    i: 0,
+    live: true,
+    status: 'live',
+    hasProxy: true,
+    rawProxy: '1.2.3.4:8080',
+    parsedProxy: { host: '1.2.3.4', port: 8080, raw: '1.2.3.4:8080', valid: true },
+    edited: true,
+    proxyStatusKey: 'verified',
+    browserStatusKey: 'live',
+    displayUrl: 'https://example.com',
+  }
+
+  it('labels the pending edit with the remedy and offers an inline Relaunch that applies it', () => {
+    const commitProxy = vi.fn()
+    renderTable({ rows: [editedLive], commitProxy })
+    expect(screen.getByText('Edited — relaunch to apply')).toBeTruthy()
+    const relaunch = screen.getByRole('button', { name: /apply the edited proxy/i })
+    fireEvent.click(relaunch)
+    expect(commitProxy).toHaveBeenCalledWith(0, '1.2.3.4:8080')
+  })
+
+  it('does not offer the inline Relaunch on an un-edited live row', () => {
+    renderTable({ rows: [{ ...editedLive, edited: false }] })
+    expect(screen.queryByRole('button', { name: /apply the edited proxy/i })).toBeNull()
+  })
+
+  it('hints that Enter relaunches the live cell with the edited proxy', () => {
+    renderTable({ rows: [editedLive] })
+    const input = screen.getByLabelText('Cell 1 proxy') as HTMLInputElement
+    expect(input.title).toMatch(/Enter to relaunch/i)
+  })
+})
+
 describe('ProxyTable columns', () => {
   it('shows the standard columns by default', () => {
     renderTable()
     expect(screen.getByText('Proxy')).toBeTruthy()
-    expect(screen.getByText('IP / Geo')).toBeTruthy()
+    // Exit IP and Location are separate columns (C4).
+    expect(screen.getByText('Exit IP')).toBeTruthy()
+    expect(screen.getByText('Location')).toBeTruthy()
     expect(screen.getByText('Browser')).toBeTruthy()
   })
 
   it('hides a column marked hidden in prefs', () => {
     renderTable({ prefs: { hidden: ['proxy', 'ram', 'cpu'], widths: {}, seededStats: true } })
     expect(screen.queryByText('Proxy')).toBeNull()
-    expect(screen.getByText('IP / Geo')).toBeTruthy()
+    expect(screen.getByText('Exit IP')).toBeTruthy()
+    expect(screen.getByText('Location')).toBeTruthy()
   })
 
   it('always keeps non-optional columns (# and Actions)', () => {
@@ -173,7 +215,7 @@ describe('ProxyTable columns', () => {
 
   it('renders columns in the persisted custom order (# first, Actions last)', () => {
     renderTable({
-      prefs: { hidden: ['ram', 'cpu'], widths: {}, order: ['url', 'proxy', 'ipGeo', 'proxyStatus', 'browser'], seededStats: true },
+      prefs: { hidden: ['ram', 'cpu'], widths: {}, order: ['url', 'proxy', 'ip', 'geo', 'proxyStatus', 'browser'], seededStats: true },
     })
     const headers = headerLabels()
     expect(headers[0]).toBe('#')

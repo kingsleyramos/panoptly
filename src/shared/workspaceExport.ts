@@ -21,11 +21,15 @@ export interface ExportPresetMeta {
   description: string
 }
 
-/** UI metadata for the export menu; `share` is the safe default for sharing. */
+/**
+ * UI metadata for the Save Workspace presets (D11 — each subtitle spells out
+ * what travels, especially that the share-safe preset excludes credentials).
+ * Passwords are never written to any file regardless of preset.
+ */
 export const EXPORT_PRESETS: ExportPresetMeta[] = [
-  { id: 'share', label: 'Share-safe (layout + URLs)', description: 'No proxies — nothing about your provider leaves' },
-  { id: 'full', label: 'Whole setup', description: 'Layout, URLs, and proxy endpoints (passwords never included)' },
-  { id: 'proxies', label: 'Proxies only', description: 'Just the proxy endpoints — a reusable set' },
+  { id: 'share', label: 'Share-safe (layout + URLs)', description: 'Layout + URLs only — no proxy endpoints or passwords leave your machine' },
+  { id: 'full', label: 'Whole setup', description: 'Layout, URLs, and proxy endpoints — passwords are never included' },
+  { id: 'proxies', label: 'Proxies only', description: 'Just the proxy endpoints (host:port) — a reusable set; no passwords' },
 ]
 
 /** Apply a preset to the full snapshot, returning a new SessionFile to write. */
@@ -44,5 +48,61 @@ export function applyExportPreset(file: SessionFile, preset: ExportPreset): Sess
       }
     default:
       return file
+  }
+}
+
+// ── Granular export selection (Export Workspace… modal) ──────────────────────
+// The modal lets the user tick exactly which non-secret fields travel, replacing
+// the fixed presets at the UI. The grid layout and the cell skeleton are always
+// included (a workspace file must carry them to reopen); passwords are never
+// written by any path (redacted upstream in buildSessionFile).
+
+export interface WorkspaceExportSelection {
+  /** Each cell's URL. */
+  urls: boolean
+  /** Each cell's proxy endpoint (host:port:user) — never the password. */
+  proxies: boolean
+  /** The grid's mobile-emulation flag. */
+  emulation: boolean
+}
+
+export interface ExportFieldMeta {
+  key: keyof WorkspaceExportSelection
+  label: string
+  /** Tooltip shown next to the checkbox in the modal. */
+  tooltip: string
+}
+
+/** The toggleable fields shown in the Export Workspace modal (+ their tooltips). */
+export const EXPORT_FIELDS: ExportFieldMeta[] = [
+  { key: 'urls', label: 'Cell URLs', tooltip: "Each cell's web address, so it reopens on the same page." },
+  { key: 'proxies', label: 'Proxy endpoints', tooltip: "Each cell's proxy host, port and username. Passwords are never written to any file." },
+  { key: 'emulation', label: 'Mobile emulation', tooltip: 'Whether the grid renders pages in mobile-device emulation mode.' },
+]
+
+/** Everything on — the default a user sees when opening the Export modal. */
+export const DEFAULT_EXPORT_SELECTION: WorkspaceExportSelection = {
+  urls: true,
+  proxies: true,
+  emulation: true,
+}
+
+/**
+ * Apply a field selection to the full snapshot. Layout + the cell skeleton always
+ * travel; unticked fields are stripped from every cell (URL / proxy) or reset
+ * (emulation). Returns a new SessionFile to write.
+ */
+export function applyWorkspaceSelection(
+  file: SessionFile,
+  sel: WorkspaceExportSelection,
+): SessionFile {
+  return {
+    ...file,
+    mobileEmulation: sel.emulation ? file.mobileEmulation : false,
+    cells: file.cells.map((c) => ({
+      ...c,
+      url: sel.urls ? c.url : undefined,
+      proxy: sel.proxies ? c.proxy : undefined,
+    })),
   }
 }

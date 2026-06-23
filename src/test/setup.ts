@@ -60,10 +60,13 @@ const mockPanoptly = {
 
   session: {
     save: vi.fn().mockResolvedValue(undefined),
+    saveAs: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue(undefined),
+    newSession: vi.fn().mockResolvedValue(undefined),
     snapshot: vi.fn().mockResolvedValue({ version: 1, layout: { columnWeights: [1], rowWeights: [1], gap: 4 }, mobileEmulation: false, cells: [] }),
     restore: vi.fn().mockResolvedValue(true),
     exportWorkspace: vi.fn().mockResolvedValue(undefined),
+    exportWorkspaceSelection: vi.fn().mockResolvedValue(undefined),
     getLast: vi.fn().mockResolvedValue(null),
   },
 
@@ -108,6 +111,9 @@ const mockPanoptly = {
     showHelp:            vi.fn().mockReturnValue(vi.fn()),
     cellSoloState:       vi.fn().mockReturnValue(vi.fn()),
     mirrorState:         vi.fn().mockReturnValue(vi.fn()),
+    triggerExport:       vi.fn().mockReturnValue(vi.fn()),
+    openExportWorkspace: vi.fn().mockReturnValue(vi.fn()),
+    openExportResults:   vi.fn().mockReturnValue(vi.fn()),
   },
 }
 

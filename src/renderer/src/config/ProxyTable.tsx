@@ -303,7 +303,7 @@ function ReloadAction({
                             window.panoptly.cell.reload(slotIndex, 'clear-all')
                         }
                     >
-                        Clear all &amp; reload
+                        Hard reload + clear all site data
                     </MenuItem>
                     <MenuDivider />
                     <MenuItem
@@ -392,8 +392,10 @@ const sortDirOf = (
 
 /**
  * Proxy-status label for a config-table row. #15 — an edited-but-unlaunched
- * proxy must NOT keep showing the stale "Verified"; show "Edited — not launched"
- * (or "Invalid format" when it no longer parses) until it's relaunched/checked.
+ * proxy must NOT keep showing the stale "Verified". M12 — the running session
+ * still uses the OLD proxy until relaunch, so name the remedy, not just the
+ * state: "Edited — relaunch to apply" (or "Invalid format" when it no longer
+ * parses) until it's relaunched/checked.
  */
 export function proxyStatusLabelFor(p: {
     hasProxy: boolean;
@@ -405,7 +407,7 @@ export function proxyStatusLabelFor(p: {
     deadLabel: string;
 }): string {
     if (!p.hasProxy) return 'No proxy';
-    if (p.edited) return p.proxyValid ? 'Edited — not launched' : 'Invalid format';
+    if (p.edited) return p.proxyValid ? 'Edited — relaunch to apply' : 'Invalid format';
     if (p.verified) return p.dead ? p.deadLabel : 'Verified';
     return p.live ? 'Checking…' : '—';
 }
@@ -620,6 +622,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                             const rightId = visibleCols[idx + 1]?.id;
                             const resizable =
                                 !isLast && c.id !== 'num' && !!rightId;
+                            // #A1 — a focusable separator is a window-splitter, so
+                            // ARIA REQUIRES aria-valuenow (the #40 fix shipped it on
+                            // the panel divider but not here → critical axe). Express
+                            // the column's share of the flexible area as a percent,
+                            // clamped to the same 4% floor the resize handlers use.
+                            const widthPct = Math.round(
+                                (weightOf(c.id) / flexTotal) * 100,
+                            );
                             const sortProps = c.sort
                                 ? {
                                       sortDirection: sortDirOf(
@@ -679,6 +689,10 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                             role='separator'
                                             aria-orientation='vertical'
                                             aria-label={`Resize ${c.label} column (arrow keys)`}
+                                            aria-valuenow={widthPct}
+                                            aria-valuemin={4}
+                                            aria-valuemax={96}
+                                            aria-valuetext={`${c.label} column, ${widthPct}% width`}
                                             tabIndex={0}
                                             title='Drag (or focus + ← →) to resize'
                                             draggable={false}
@@ -756,11 +770,12 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                         } = row;
                         const proxyValid = parsedProxy?.valid ?? false;
                         // #15 — once edited, the stale IP must not read as the
-                        // verified exit IP.
+                        // verified exit IP. Exit IP and Location are separate
+                        // columns now (C4), so compute each independently.
+                        const ipDisplay =
+                            v && !v.dead && !edited && v.ip ? v.ip : '—';
                         const geoDisplay =
-                            v && !v.dead && !edited
-                                ? [v.ip, v.geo].filter(Boolean).join('  ')
-                                : '—';
+                            v && !v.dead && !edited && v.geo ? v.geo : '—';
                         const proxyStatusLabel = proxyStatusLabelFor({
                             hasProxy,
                             edited,
@@ -886,6 +901,14 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                                     value={rawProxy}
                                                     placeholder='host:port…'
                                                     aria-label={`Cell ${i + 1} proxy`}
+                                                    // M12 — a live cell keeps its
+                                                    // launched proxy until relaunch;
+                                                    // say so (mirrors the URL field).
+                                                    title={
+                                                        live
+                                                            ? 'Press Enter to relaunch with this proxy'
+                                                            : 'Press Enter to launch with this proxy'
+                                                    }
                                                     className={mergeClasses(
                                                         styles.mono,
                                                         styles.cellInput,
@@ -925,58 +948,82 @@ export function ProxyTable(props: ProxyTableProps): JSX.Element {
                                         </div>
                                     </TableCell>
                                     );
-                                case 'ipGeo':
+                                case 'ip': {
+                                    const ipCopyable = !!(v && !v.dead && !edited && v.ip);
                                     return (
-                                    <TableCell key='ipGeo'>
+                                    <TableCell key='ip'>
                                         <Tooltip
-                                            content={
-                                                v && !v.dead
-                                                    ? `IP: ${v.ip} · ${v.geo} — click to copy`
-                                                    : ''
-                                            }
+                                            content={ipCopyable ? 'Exit IP — click to copy' : ''}
                                             relationship='label'
-                                            visible={
-                                                v && !v.dead ? undefined : false
-                                            }
+                                            visible={ipCopyable ? undefined : false}
                                         >
                                             <button
                                                 className={mergeClasses(
                                                     styles.ipBtn,
-                                                    !(v && !v.dead) &&
-                                                        styles.ipBtnStatic,
+                                                    !ipCopyable && styles.ipBtnStatic,
                                                 )}
                                                 onClick={() =>
-                                                    v &&
-                                                    !v.dead &&
+                                                    ipCopyable &&
                                                     navigator.clipboard
-                                                        .writeText(v.ip)
+                                                        .writeText(v!.ip)
                                                         .catch(() => {})
                                                 }
                                             >
-                                                {geoDisplay}
+                                                {ipDisplay}
                                             </button>
                                         </Tooltip>
+                                    </TableCell>
+                                    );
+                                }
+                                case 'geo':
+                                    return (
+                                    <TableCell key='geo'>
+                                        <span
+                                            className={mergeClasses(
+                                                styles.ipBtn,
+                                                styles.ipBtnStatic,
+                                            )}
+                                        >
+                                            {geoDisplay}
+                                        </span>
                                     </TableCell>
                                     );
                                 case 'proxyStatus':
                                     return (
                                     <TableCell key='proxyStatus'>
-                                        {/* #30 — no tab stop: the tooltip still
-                                            labels the cell for AT + mouse hover,
-                                            but a status label isn't actionable so
-                                            it shouldn't sit in the tab order. */}
-                                        {/* role="img" so the tooltip's aria-label is
-                                            valid on this non-interactive status
-                                            indicator (aria-prohibited-attr). */}
-                                        <Tooltip content={proxyTip} relationship='label'>
-                                            <span
-                                                role='img'
-                                                className={styles.statusLabel}
-                                                style={{color: statusColor}}
-                                            >
-                                                {proxyStatusLabel}
-                                            </span>
-                                        </Tooltip>
+                                        <div className={styles.statusRow}>
+                                            {/* #30 — no tab stop: the tooltip still
+                                                labels the cell for AT + mouse hover,
+                                                but a status label isn't actionable so
+                                                it shouldn't sit in the tab order. */}
+                                            {/* role="img" so the tooltip's aria-label is
+                                                valid on this non-interactive status
+                                                indicator (aria-prohibited-attr). */}
+                                            <Tooltip content={proxyTip} relationship='label'>
+                                                <span
+                                                    role='img'
+                                                    className={styles.statusLabel}
+                                                    style={{color: statusColor}}
+                                                >
+                                                    {proxyStatusLabel}
+                                                </span>
+                                            </Tooltip>
+                                            {/* M12 — the running session still uses the
+                                                OLD proxy; offer the relaunch right next
+                                                to the "relaunch to apply" label so it's
+                                                not a hunt through the overflow menu. */}
+                                            {live && edited && proxyValid && (
+                                                <Tooltip content='Relaunch this cell with the edited proxy' relationship='label'>
+                                                    <Button
+                                                        appearance='primary'
+                                                        size='small'
+                                                        icon={<ArrowClockwise16Regular />}
+                                                        aria-label={`Relaunch cell ${i + 1} to apply the edited proxy`}
+                                                        onClick={() => commitProxy(i, rawProxy)}
+                                                    />
+                                                </Tooltip>
+                                            )}
+                                        </div>
                                     </TableCell>
                                     );
                                 case 'url':

@@ -138,9 +138,6 @@ export const closeAll = (w: Page): Promise<void> => w.evaluate(() => window.pano
 export const reloadCell = (w: Page, slot: number): Promise<void> =>
   w.evaluate((s) => window.panoptly.cell.reload(s, 'normal'), slot)
 
-export const setThrottle = (w: Page, on: boolean): Promise<void> =>
-  w.evaluate((e) => window.panoptly.settings.setThrottleInactive(e), on)
-
 // buildGridState() in main only emits 'live'/'empty' over the grid slots — parked
 // cells live outside the slots, so live count comes from getGridState but parked
 // count must come from a workspace snapshot (which serialises both).
@@ -188,8 +185,8 @@ export interface BusyServer {
  *  • "/" (and "/idle…") — a static tall page (no scripted paint).
  *  • "/busy…" — a full-window <canvas> driven by an unbounded requestAnimationFrame
  *    loop that repaints every frame, so its GPU/compositor cost scales with the
- *    cell's frame rate. This is what makes throttle-inactive measurable: a static
- *    page paints ~0 regardless of fps, so only an animating page shows the cap.
+ *    cell's frame rate — a realistic worst case for the memory/CPU perf tests
+ *    (a static page paints ~0 regardless of fps).
  */
 export async function startBusyServer(): Promise<BusyServer> {
   const idle =

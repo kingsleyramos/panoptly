@@ -204,8 +204,17 @@ export async function startContentServer(): Promise<ContentServer> {
   const full = page(true)
   const nobtn = page(false)
   const server = http.createServer((req, res) => {
+    const u = req.url ?? ''
+    // N2 — an explicit HTTP-error route (".../http502", ".../http404", …) so the
+    // failed-page-load spec can assert a top-level error response surfaces.
+    const err = u.match(/http(\d{3})/)
+    if (err) {
+      res.writeHead(Number(err[1]), { 'Content-Type': 'text/html' })
+      res.end(`<!doctype html><title>err</title><body>error ${err[1]}</body>`)
+      return
+    }
     res.writeHead(200, { 'Content-Type': 'text/html' })
-    res.end((req.url ?? '').includes('nobtn') ? nobtn : full)
+    res.end(u.includes('nobtn') ? nobtn : full)
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')

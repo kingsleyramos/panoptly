@@ -16,7 +16,7 @@
 import { test, expect } from './fixtures'
 import { setGrid, launchCell, launchBatch, liveCount, waitForLiveExact } from './perf-helpers'
 import { nonLoopbackHost, setIpEchoUrl } from './helpers'
-import { startIpEchoStub, STUB_ECHO, startTaggingProxy } from './servers'
+import { startIpEchoStub, STUB_ECHO, startTaggingProxy, startContentServer } from './servers'
 import {
   crashCellRenderer, stubSaveToBadPath, errorBoxCount, appResponsive,
   verifyCell, verifyAll, countVerifiedDead, loadCell, restoreSession, saveSession,
@@ -188,18 +188,15 @@ test('batch network outage then recovery: all cells go unreachable, then recover
     const recovered = (await countVerifiedDead(mainWindow, false)) >= N
     record({ scenario: 'Network outage', fault: 'endpoint restored → verify all cells', observed: `${await countVerifiedDead(mainWindow, false)}/${N} cells reachable → recovered`, verdict: recovered ? 'PASS' : 'FAIL' })
 
-    // Page-load surface: navigate a live cell to an unreachable URL. (Observation:
-    // the cell's own load failure is NOT reflected — it stays 'live'.)
+    // Page-load surface (N2): navigate the live cell to an unreachable URL. The
+    // proxy answers 502 for the dead target, so HTTP-status awareness must flip
+    // the cell to dead/error rather than leave the stale prior page reading 'live'.
     await loadCell(mainWindow, 0, 'http://panoptly-down.invalid/')
-    await delay(2500)
+    await expect.poll(() => cellStatus(mainWindow, 0), { timeout: 10_000 }).toMatch(/^(dead|error)$/)
     const plStatus = await cellStatus(mainWindow, 0)
     const reflected = plStatus === 'dead' || plStatus === 'error'
-    record({ scenario: 'Failed page load', fault: 'navigate live cell to unreachable URL (DNS fail)', observed: `cell status='${plStatus}'`, verdict: reflected ? 'PASS' : 'FAIL' })
-    if (!reflected) flag({
-      title: 'A cell whose page fails to load still shows as healthy (live)',
-      severity: 'medium', effort: 'M', confidence: 'medium',
-      detail: `Navigating a live cell to an unreachable destination (DNS failure / refused / reset, all tested) leaves it status='${plStatus}' with no loadError — the wireLoadErrorCapture/did-fail-load 'dead' path (src/main/index.ts:446) doesn't fire for these client-side navigation failures (refused surfaces as ERR_ABORTED -3, which is intentionally ignored). Proxy-verification failures DO surface (the red badge), but a user who navigates a live cell to a dead URL sees the stale prior page with no error — the cell is indistinguishable from a healthy one. Proxy-routed load failures at launch are unaffected (those carry proxy error codes).`,
-    })
+    record({ scenario: 'Failed page load', fault: 'navigate live cell to unreachable URL (proxy 502)', observed: `cell status='${plStatus}'`, verdict: reflected ? 'PASS' : 'FAIL' })
+    expect(reflected, 'a failed page load surfaces as dead/error through the proxy (N2)').toBe(true)
 
     console.log(`[outage] aliveDuring=${aliveDuring} recovered=${recovered} pageLoadStatus=${plStatus}`)
     expect(aliveDuring, 'app responsive during outage').toBe(true)
@@ -207,6 +204,34 @@ test('batch network outage then recovery: all cells go unreachable, then recover
   } finally {
     await srv.close()
     if (echo2) await echo2.close()
+  }
+})
+
+// ── 4b) Top-level HTTP error surfaces as a failed load (N2) ───────────────────
+// A proxy 502/504 error page (or a server 4xx/5xx) "loads" a document, so the
+// did-fail-load path never fires; the cell must still read as failed, not 'live'.
+// Deterministic + offline: a loopback content server answers 502 for /http502.
+test('failed page load: a top-level HTTP error surfaces as dead (N2)', async ({ electronApp, mainWindow }) => {
+  test.setTimeout(60_000)
+  const srv = await startContentServer()
+  try {
+    await setGrid(mainWindow, 1, 1)
+    await delay(300)
+    await launchCell(mainWindow, 0, '', srv.url) // loopback bypasses the proxy; 200 → live
+    await waitForStatus(mainWindow, 'live', 1)
+
+    await loadCell(mainWindow, 0, `${srv.url}http502`) // server answers 502
+    await expect.poll(() => cellStatus(mainWindow, 0), { timeout: 10_000 }).toMatch(/^(dead|error)$/)
+    const le = await mainWindow.evaluate(async () => {
+      const g = await window.panoptly.getGridState()
+      return g.cells.find((c) => c.slotIndex === 0)?.loadError ?? null
+    })
+    const alive = await appResponsive(electronApp)
+    record({ scenario: 'Failed page load (HTTP)', fault: 'navigate live cell to a 502 endpoint', observed: `status='${await cellStatus(mainWindow, 0)}', loadError=${JSON.stringify(le)}; responsive=${alive}`, verdict: le?.code === 502 && alive ? 'PASS' : 'FAIL' })
+    expect(le?.code, 'loadError carries the HTTP status code (502)').toBe(502)
+    expect(alive, 'app responsive after an HTTP-error load').toBe(true)
+  } finally {
+    await srv.close()
   }
 })
 

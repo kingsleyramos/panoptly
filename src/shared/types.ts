@@ -30,6 +30,19 @@ export interface AppSettings {
 
 export type AppSettingsPatch = Partial<AppSettings>
 
+/**
+ * N23 — boot-time conditions the renderer surfaces as a one-line toast on first
+ * mount. Both are otherwise silent: a corrupt settings file is reset to defaults
+ * (the user may think they lost config), and a missing OS credential backend
+ * means proxy passwords can't persist (the user may expect them to).
+ */
+export interface StartupNotices {
+  /** An existing settings file was unreadable and was reset to defaults. */
+  settingsReset: boolean
+  /** No OS credential backend (safeStorage) — proxy passwords won't persist. */
+  credStoreUnavailable: boolean
+}
+
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
 export type CellState = 'empty' | 'live' | 'parked'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
@@ -78,6 +91,8 @@ export interface SessionFile {
 /** Restore a named workspace (M18) from a previously-snapshotted SessionFile. */
 export interface WorkspaceRestoreArgs { file: SessionFile }
 export interface WorkspaceExportArgs { preset: import('./workspaceExport').ExportPreset }
+/** Export Workspace modal (C4): the per-field selection the user ticked. */
+export interface WorkspaceExportSelectionArgs { selection: import('./workspaceExport').WorkspaceExportSelection }
 export interface WorkspaceSaveArgs { name: string; data: SessionFile }
 export interface WorkspaceDeleteArgs { id: string }
 export interface PoolSaveArgs { name: string; proxies: string[] }
@@ -219,10 +234,6 @@ export interface CellOverridePatch {
   viewportWidth?: number | null
   zoomFactor?: number
 }
-
-/** Resource throttling of inactive cells (M15). */
-export interface SetThrottleArgs { enabled: boolean }
-export interface ThrottleStatePayload { enabled: boolean }
 
 // ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
 
