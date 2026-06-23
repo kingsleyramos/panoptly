@@ -27,7 +27,7 @@ const flag = (f: Finding): void => pushFinding(f)
 async function ensureAdvanced(win: import('@playwright/test').Page): Promise<void> {
   const table = win.locator('[aria-label="Proxy slots"]')
   if (!(await table.isVisible().catch(() => false))) {
-    await win.getByTestId('toolbar').locator('button:has-text("Advanced")').click().catch(() => {})
+    await win.getByTestId('toolbar').getByTestId('advanced-toggle').click().catch(() => {})
     await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
   }
 }

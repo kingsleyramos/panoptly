@@ -246,6 +246,7 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
             autoFocus
             value={name}
             placeholder="Pool name (e.g. US Residential)"
+            aria-label="Pool name"
             onChange={(_e, d) => setName(d.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') confirmSave()

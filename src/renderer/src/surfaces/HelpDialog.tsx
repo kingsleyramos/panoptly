@@ -181,7 +181,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             Panoptly — User Guide
           </DialogTitle>
 
-          <DialogContent className={styles.content}>
+          {/* M18 — the scroll region must be keyboard-focusable so a keyboard-only
+              user can scroll the guide (WCAG 2.1.1). */}
+          <DialogContent className={styles.content} tabIndex={0} role="region" aria-label="User guide content">
             <Text className={styles.lede}>
               A multi-browser grid tool that opens many fully isolated browser
               sessions in one window. Each cell has its own proxy, cookies, and

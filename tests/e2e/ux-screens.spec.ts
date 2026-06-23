@@ -193,7 +193,7 @@ const injectTimeout = (app: ElectronApplication, slot: number): Promise<void> =>
   pushVerified(app, { slotIndex: slot, ip: '', geo: '', dead: true, errorType: 'timeout' })
 
 const toolbar = (w: Page): Locator => w.getByTestId('toolbar')
-const advancedToggle = (w: Page): Locator => toolbar(w).locator('button:has-text("Advanced")')
+const advancedToggle = (w: Page): Locator => toolbar(w).getByTestId('advanced-toggle')
 const tableRows = (w: Page): Locator => w.locator('[aria-label="Proxy slots"] tbody tr')
 const proxyTable = (w: Page): Locator => w.locator('[aria-label="Proxy slots"]')
 
@@ -349,8 +349,7 @@ test('happy-path, failure and hover states (dark)', async () => {
     await win.keyboard.press('Escape')
 
     // -- Settings dialog (via Edit menu) --
-    await toolbar(win).getByRole('button', { name: 'Edit', exact: true }).click()
-    await win.getByRole('menuitem', { name: /Settings/ }).click()
+    await toolbar(win).getByRole('button', { name: 'Settings' }).click()
     await win.getByRole('dialog').waitFor({ state: 'visible' })
     await win.waitForTimeout(200)
     await shot(win, {
@@ -786,8 +785,7 @@ test('light theme (key states)', async () => {
       note: 'Cell bodies blank (native views not captured) — see manifest header.',
     })
 
-    await toolbar(win).getByRole('button', { name: 'Edit', exact: true }).click()
-    await win.getByRole('menuitem', { name: /Settings/ }).click()
+    await toolbar(win).getByRole('button', { name: 'Settings' }).click()
     await win.getByRole('dialog').waitFor({ state: 'visible' })
     await win.waitForTimeout(200)
     await shot(win, {

@@ -25,10 +25,10 @@ export function rowUrlInput(mainWindow: Page, i: number) {
 }
 
 /** The advanced-table "Apply All" button (its label in the config toolbar).
- *  `exact` disambiguates it from the launch-bar button, whose aria-label is the
- *  longer "Launch / navigate all N cells from the URL (and any proxies)". */
+ *  `exact` disambiguates it from the always-visible toolbar Launch button, whose
+ *  accessible name is the longer "Launch all cells from the URL bar". */
 export function applyAllButton(mainWindow: Page) {
-  return mainWindow.getByRole('button', { name: 'Launch / Navigate All', exact: true })
+  return mainWindow.getByRole('button', { name: 'Launch all', exact: true })
 }
 
 /**

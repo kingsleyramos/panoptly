@@ -562,10 +562,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <MenuBarButton id="view" label="View" styles={styles} openMenu={openMenu} onMenuOpenChange={onMenuOpenChange} switchMenu={switchMenu}>
             <MenuList>
               {/* #48 — reserve the check gutter on every toggle (opacity, not a
-                  conditional icon) so checked + unchecked labels stay aligned. */}
+                  conditional icon) so checked + unchecked labels stay aligned.
+                  N4 — these are on/off toggles, so they carry role="menuitemcheckbox"
+                  + aria-checked (was plain role="menuitem" with a hand-rolled check). */}
               {/* M3 — Mirror gets a non-icon entry point (the toolbar cursor icon
                   is otherwise the only way in). */}
               <MenuItem
+                role="menuitemcheckbox"
+                aria-checked={mirrorEnabled}
                 icon={<Checkmark16Regular style={{ opacity: mirrorEnabled ? 1 : 0 }} />}
                 disabled={!mirrorEnabled && liveCount < 2}
                 onClick={onToggleMirror}
@@ -573,8 +577,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 Mirror mode
               </MenuItem>
               <MenuDivider />
-              <MenuItem icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
-              <MenuItem icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              <MenuItem role="menuitemcheckbox" aria-checked={showProxyLabels} icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
+              <MenuItem role="menuitemcheckbox" aria-checked={chromeVisible} icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
@@ -617,8 +621,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={styles.spacer} />
 
+        {/* M19 — announce status-count changes to screen readers (a SR user
+            watching a 20–30-cell batch otherwise gets no signal when cells flip
+            live → dead → crashed). Polite so it doesn't interrupt. */}
         {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.crashed + statusCounts.proxyDead > 0 && (
-          <div className={styles.statusRow} style={noDrag}>
+          <div className={styles.statusRow} style={noDrag} role="status" aria-live="polite">
             {statusCounts.live > 0 && (
               <Tooltip content={`${statusCounts.live} cell(s) fully loaded and running`} relationship="label">
                 <Badge appearance="tint" color="success" size="small">{statusCounts.live} live</Badge>
