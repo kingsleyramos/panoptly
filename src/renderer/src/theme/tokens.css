@@ -1,0 +1,90 @@
+/*
+ * Panoptly design tokens as CSS custom properties.
+ *
+ * Source of truth for the values is theme/tokens.ts (kept in sync). The custom
+ * component library reads these via var(--…). Keyed on <html data-theme>, which
+ * the renderer sets in main.tsx. Default (no attribute) = dark.
+ *
+ * Loaded before index.css so the document reset can reference these tokens.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --page: #0d0f13;
+  --chrome: #1b1e24;
+  --chrome2: #202329;
+  --rail: #181b20;
+  --panel: #181b20;
+  --canvas: #0f1217;
+  --cell: #1d2128;
+  --cellhead: #23272f;
+
+  /* Lines */
+  --border: #2a2f37;
+  --borders: #262b33;
+
+  /* Text ramp */
+  --text: #e7ebf2;
+  --dim: #9aa3b1;
+  --faint: #646d7a;
+
+  /* Controls */
+  --btn: #2a2f38;
+  --btnh: #343b46;
+
+  /* Brand accent (single token by design) */
+  --accent: #3b9bff;
+  --accent-rgb: 59, 155, 255;
+  --accent-soft: rgba(59, 155, 255, 0.2);
+  --accent-line: rgba(59, 155, 255, 0.55);
+
+  /* Status palette */
+  --loading: #f3a52a;
+  --status-live: #3fb950;
+  --status-loading: #f3a52a;
+  --status-idle: #9aa3b1;
+  --status-dead: #f85149;
+  --status-crashed: #a371f7;
+  --status-unverified: #3b9bff;
+
+  /* Elevation */
+  --shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+
+  /* Radii (from the prototype: 7px controls, 12px cards) */
+  --radius-control: 7px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  /* Type */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --page: #fafbfc;
+  --chrome: #f6f7f9;
+  --chrome2: #eeeef2;
+  --rail: #f0f1f5;
+  --panel: #f8f9fc;
+  --canvas: #dcdfe8;
+  --cell: #ffffff;
+  --cellhead: #f3f4f7;
+
+  --border: #c8ccd4;
+  --borders: #dde0e8;
+
+  --text: #191d25;
+  --dim: #4d5768;
+  --faint: #8c95a4;
+
+  --btn: #ffffff;
+  --btnh: #e9ebf0;
+
+  --accent-soft: rgba(59, 155, 255, 0.13);
+
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+}
