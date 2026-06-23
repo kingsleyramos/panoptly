@@ -5,8 +5,10 @@ import { Plus } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { statusBarColor } from '../lib/cellStatus'
-import { CELL_STATUS_BAR_WIDTH } from '../../../shared/constants'
+import { cx } from '../ui'
+import { CELL_STATUS_BAR_WIDTH, CELL_FOOTER_HEIGHT } from '../../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
+import cstyles from './celltile.module.css'
 
 export interface CellTileProps {
   index: number
@@ -47,6 +49,8 @@ export interface CellTileProps {
   onKeyDown: (e: React.KeyboardEvent) => void
   /** D4 — what the cell chrome emphasizes (View ▸ Cell label). */
   cellLabel?: import('../../../shared/types').CellLabelMode
+  /** Effective device for the footer badge (DSK / MOB). */
+  mobile?: boolean
 }
 
 const useStyles = makeStyles({
@@ -254,10 +258,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
+  const isProxyDead = proxyVerified?.dead === true
+  const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
+  const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
 
   // C12 — roving tabindex: pull DOM focus to the tile when it becomes the grid's
   // current cell (so arrow-nav and "focus cell N" actually move the focus ring).
@@ -354,6 +361,25 @@ export function CellTile(props: CellTileProps): JSX.Element {
               onMakeLeader={onMakeLeader}
               cellLabel={cellLabel}
             />
+          )}
+          {chromeVisible && (
+            <div className={cstyles.footer} style={{ left: CELL_STATUS_BAR_WIDTH, height: CELL_FOOTER_HEIGHT }}>
+              <span className={cstyles.geo} title={proxyVerified?.geo}>
+                {footerGeo}
+              </span>
+              <span className={cstyles.spacer} />
+              {muted && <span className={cx(cstyles.badge, cstyles.mute)}>MUTE</span>}
+              {footerIp && (
+                <button
+                  className={cx(cstyles.ip, !hasProxy && cstyles.ipReal)}
+                  title="Click to copy exit IP"
+                  onClick={() => void navigator.clipboard.writeText(footerIp).catch(() => {})}
+                >
+                  {footerIp}
+                </button>
+              )}
+              <span className={cstyles.badge}>{mobile ? 'MOB' : 'DSK'}</span>
+            </div>
           )}
         </>
       ) : (

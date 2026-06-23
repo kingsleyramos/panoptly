@@ -1,0 +1,94 @@
+/* Per-cell footer (geo · exit IP · device · MUTE) + full-body error state.
+   Token-styled; the native body view is inset by the main process to make room. */
+
+.footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  background: var(--cellhead);
+  border-top: 1px solid var(--borders);
+  font: 11px/1 var(--font-ui);
+}
+.geo {
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+.spacer {
+  flex: 1;
+  min-width: 4px;
+}
+.ip {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+  font: 11.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ip:hover {
+  color: var(--accent);
+}
+.ipReal {
+  color: var(--status-loading);
+}
+.badge {
+  flex: none;
+  border: 1px solid var(--borders);
+  border-radius: 4px;
+  padding: 2px 4px;
+  color: var(--faint);
+  font: 600 9.5px/1 var(--font-ui);
+  letter-spacing: 0.04em;
+}
+.mute {
+  color: var(--status-loading);
+  border-color: color-mix(in srgb, var(--status-loading) 40%, transparent);
+}
+
+/* Full-body designed error state (shown when the native view is hidden) */
+.error {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px;
+  background: var(--cell);
+  overflow: hidden;
+}
+.errorIcon {
+  color: var(--status-loading);
+  margin-bottom: 2px;
+}
+.errorIconDead {
+  color: var(--status-dead);
+}
+.errorTitle {
+  color: var(--text);
+  font: 600 16px/1.2 var(--font-ui);
+}
+.errorMsg {
+  color: var(--dim);
+  font: 13px/1.4 var(--font-ui);
+  max-width: 90%;
+}
+.errorCode {
+  color: var(--faint);
+  font: 11px/1 var(--font-mono);
+  letter-spacing: 0.05em;
+}
+.errorBtn {
+  margin-top: 6px;
+}
