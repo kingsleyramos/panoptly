@@ -1,12 +1,12 @@
 import * as React from 'react'
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
 import { Warning16Filled } from '@fluentui/react-icons'
-import { Plus } from 'lucide-react'
+import { Plus, Ban } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { statusBarColor } from '../lib/cellStatus'
-import { cx } from '../ui'
-import { CELL_STATUS_BAR_WIDTH, CELL_FOOTER_HEIGHT } from '../../../shared/constants'
+import { Button, cx } from '../ui'
+import { CELL_STATUS_BAR_WIDTH, CELL_FOOTER_HEIGHT, CELL_CHROME_HEIGHT } from '../../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
 import cstyles from './celltile.module.css'
 
@@ -265,6 +265,15 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const isProxyDead = proxyVerified?.dead === true
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
   const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
+  const crashed = browserStatus === 'crashed'
+  const errored = isLive && (browserStatus === 'dead' || browserStatus === 'error' || crashed)
+  const errTitle = crashed ? 'This cell crashed' : "This page can't load"
+  const errMsg = crashed
+    ? 'The renderer stopped responding. Relaunch to recover.'
+    : loadError
+      ? friendlyLoadError(loadError)
+      : 'The page failed to load.'
+  const errCode = !crashed && loadError ? `Error ${loadError.code}` : ''
 
   // C12 — roving tabindex: pull DOM focus to the tile when it becomes the grid's
   // current cell (so arrow-nav and "focus cell N" actually move the focus ring).
@@ -278,6 +287,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
       rootRef.current.focus()
     }
   }, [isFocused])
+
+  // Hide the native body when the cell errored/crashed so the designed DOM error
+  // state can cover it; show it again once the page reloads (loading/live).
+  React.useEffect(() => {
+    if (!isLive) return
+    void window.panoptly.cell.setBodyVisible(index, !errored)
+  }, [isLive, errored, index])
 
   return (
     <div
@@ -379,6 +395,34 @@ export function CellTile(props: CellTileProps): JSX.Element {
                 </button>
               )}
               <span className={cstyles.badge}>{mobile ? 'MOB' : 'DSK'}</span>
+            </div>
+          )}
+          {errored && (
+            <div
+              className={cstyles.error}
+              style={{
+                left: CELL_STATUS_BAR_WIDTH,
+                right: 0,
+                top: chromeVisible ? CELL_CHROME_HEIGHT : 0,
+                bottom: chromeVisible ? CELL_FOOTER_HEIGHT : 0,
+              }}
+            >
+              <Ban size={26} className={crashed ? cstyles.errorIconDead : cstyles.errorIcon} />
+              <div className={cstyles.errorTitle}>{errTitle}</div>
+              <div className={cstyles.errorMsg}>{errMsg}</div>
+              {errCode && <div className={cstyles.errorCode}>{errCode}</div>}
+              <Button
+                className={cstyles.errorBtn}
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  crashed
+                    ? void window.panoptly.cell.launch(index, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
+                    : void window.panoptly.cell.reload(index, 'normal')
+                }
+              >
+                Reload
+              </Button>
             </div>
           )}
         </>

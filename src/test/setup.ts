@@ -42,6 +42,7 @@ const mockPanoptly = {
     openDevTools:   vi.fn().mockResolvedValue(undefined),
     solo:           vi.fn().mockResolvedValue(undefined),
     setOverride:    vi.fn().mockResolvedValue(undefined),
+    setBodyVisible: vi.fn().mockResolvedValue(undefined),
   },
 
   mirror: {

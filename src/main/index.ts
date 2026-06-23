@@ -61,6 +61,7 @@ import type {
     CellInfo,
     PanelHeightArgs,
     SideInsetsArgs,
+    SetBodyVisibleArgs,
     SetIpEchoUrlArgs,
     AppSettingsPatch,
     VerifyCellArgs,
@@ -222,6 +223,8 @@ function safeSend(channel: string, ...args: unknown[]): void {
 }
 
 const activeCells = new Map<number, ActiveCell>();
+/** Slots whose native body is hidden so a designed DOM error state covers it. */
+const errorHiddenSlots = new Set<number>();
 const parkedCells = new Map<string, ParkedCell>();
 const sessionCredentials = new Map<
     string,
@@ -471,8 +474,8 @@ function getSoloViewBounds(): Electron.Rectangle | null {
 function layoutAllCells(): void {
     const solo = soloedSlot !== null && activeCells.has(soloedSlot);
     for (const cell of activeCells.values()) {
-        if (solo && cell.slotIndex !== soloedSlot) {
-            cell.view.setVisible(false); // hide non-soloed cells while expanded
+        if ((solo && cell.slotIndex !== soloedSlot) || errorHiddenSlots.has(cell.slotIndex)) {
+            cell.view.setVisible(false); // hidden while another cell is soloed, or showing a DOM error state
         } else {
             cell.view.setVisible(true);
             const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
@@ -2321,6 +2324,21 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
     cell.view.webContents.setAudioMuted(args.muted);
     cell.muted = args.muted;
     pushGridState();
+});
+
+ipcMain.handle(IPC.CELL_SET_BODY_VISIBLE, (_e: unknown, a: SetBodyVisibleArgs): void => {
+    if (a.visible) errorHiddenSlots.delete(a.slotIndex);
+    else errorHiddenSlots.add(a.slotIndex);
+    const cell = activeCells.get(a.slotIndex);
+    if (!cell) return;
+    const solo = soloedSlot !== null && activeCells.has(soloedSlot);
+    if (a.visible && !(solo && cell.slotIndex !== soloedSlot)) {
+        cell.view.setVisible(true);
+        const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
+        if (b) cell.view.setBounds(b);
+    } else {
+        cell.view.setVisible(false);
+    }
 });
 
 ipcMain.handle(

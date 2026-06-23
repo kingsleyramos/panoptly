@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { CellTile, type CellTileProps } from '../../../renderer/src/cells/CellTile'
+import { mockPanoptly } from '../../setup'
 
 function renderTile(overrides: Partial<CellTileProps> = {}): { onLaunch: ReturnType<typeof vi.fn> } {
   const onLaunch = vi.fn()
@@ -40,6 +41,23 @@ describe('CellTile keyboard nav (C12)', () => {
   it('is not a tab stop when it is not the focused cell', () => {
     renderTile({ isFocused: false })
     expect(screen.getByRole('group', { name: /cell 1/i })).toHaveAttribute('tabindex', '-1')
+  })
+})
+
+// 4b — a dead/crashed cell shows a designed full-body error and asks main to
+// hide the native body so the DOM error can cover it.
+describe('CellTile error state (4b)', () => {
+  it('shows the error overlay and hides the native body on a dead cell', () => {
+    renderTile({ isLive: true, browserStatus: 'dead', loadError: { code: -105, description: 'NAME_NOT_RESOLVED' } })
+    expect(screen.getByText("This page can't load")).toBeTruthy()
+    expect(screen.getByText('Reload')).toBeTruthy() // the error-body button (text), not the icon-only header reload
+    expect(mockPanoptly.cell.setBodyVisible).toHaveBeenCalledWith(0, false)
+  })
+
+  it('keeps the native body visible for a healthy live cell', () => {
+    renderTile({ isLive: true, browserStatus: 'live' })
+    expect(screen.queryByText("This page can't load")).toBeNull()
+    expect(mockPanoptly.cell.setBodyVisible).toHaveBeenCalledWith(0, true)
   })
 })
 
