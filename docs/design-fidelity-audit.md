@@ -93,7 +93,7 @@ Still deferred (design-gap / no app capability): reload-escalation menu levels
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
 | Column visibility | `toggleColVis` | ✅ **BUILT** (`07e`): table-only "Columns ▾" view-bar popover (checkboxes per column, live show/hide + Reset), wired to the existing `columnToggles`/`onToggleColumn`/`onResetTableColumns` (handoff §7.4). Reorder not in the bundle, so dropped. | ✅ |
-| Selection mode | `selectBtnClick`/`exitSelect` (explicit mode) | always-on checkboxes | DIVERGE | 🔎 |
+| Selection mode | `selectBtnClick`/`exitSelect` (explicit mode) | ✅ **BUILT** (`07g`): grid-view "▤ Select" toggle → multi-select (accent ring, no checkbox) + bulk-action bar (count, quick-picks All/Live/Dead/Crashed/Muted, Reload/Mute/Verify/Park/Close, Done). Native cells stay visible via a 50px bottom inset (`BULK_BAR_HEIGHT` + `SideInsetsArgs.bottom`). The table keeps its own always-on row checkboxes (Stage 6). | ✅ |
 | Inline proxy/URL edit | present | read-only (edit via inspector) | MISSING | ✅ |
 | Columns / sort / faceted filter / scoped bulk | — | — | MATCH | ✅ |
 
