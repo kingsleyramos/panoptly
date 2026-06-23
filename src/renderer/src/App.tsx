@@ -362,6 +362,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
+    // N40 — Esc exits the expanded (solo) cell, so you don't have to hunt the ⋯
+    // overflow menu for "Exit expanded view".
+    useEffect(() => {
+        if (soloedSlot === null) return;
+        const onKey = (e: KeyboardEvent): void => {
+            if (e.key === 'Escape') void window.panoptly.cell.solo(null);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [soloedSlot]);
+
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
         [],

@@ -67,7 +67,7 @@ export function CellActionItems({
         Open DevTools
       </MenuItem>
       <MenuItem onClick={() => window.panoptly.cell.solo(soloed ? null : slotIndex)}>
-        {soloed ? 'Exit expanded view' : 'Expand to fill (solo)'}
+        {soloed ? 'Exit expanded view' : 'Expand to fill'}
       </MenuItem>
       <MenuDivider />
       <Menu>

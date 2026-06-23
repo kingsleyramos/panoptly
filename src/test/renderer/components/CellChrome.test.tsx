@@ -308,7 +308,7 @@ describe('CellChrome', () => {
     it('expands (solos) the cell', () => {
       render(<CellChrome slotIndex={3} navState={defaultNav} />)
       fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-      fireEvent.click(screen.getByText('Expand to fill (solo)'))
+      fireEvent.click(screen.getByText('Expand to fill'))
       expect(mockPanoptly.cell.solo).toHaveBeenCalledWith(3)
     })
 
