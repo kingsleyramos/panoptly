@@ -151,6 +151,16 @@ for (const theme of THEMES) {
       await win.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
       await win.waitForTimeout(150)
 
+      // Help / user guide overlay (F1) — opened via the view-bar Help button.
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Help' }).click()
+      await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
+      await win.waitForTimeout(300)
+      await parkMouse(h)
+      await expect(win).toHaveScreenshot(`help-overlay-${theme}.png`)
+      await win.keyboard.press('Escape')
+      await win.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+      await win.waitForTimeout(150)
+
       // Slot table at 5×6 (empty, dense)
       await setGrid(h, 5, 6)
       await win.waitForTimeout(300)

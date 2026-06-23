@@ -63,6 +63,24 @@ request is designed, flip its status and link the design file under `design/`.
 - **Context:** flagged during `design-refresh/07c-launch-import-restructure`;
   `design-fidelity-audit.md` capability decision #6.
 
+### DR-3 · Refresh the F1 user-guide content for the redesigned UI
+- **Status:** `Requested` (content, not visual)
+- **Surface:** the F1 user guide (`HelpDialog.tsx`).
+- **What's needed:** the guide's *copy* predates the design refresh and still
+  describes UI that no longer exists — a **Menu Bar** (File/Cells/Layout), a
+  **"Quick Launch" field**, **Rows/Cols** toolbar spinners, and the **Config
+  panel**. It needs a rewrite to match the current app: the **Launch ▾ → Import
+  sheet** flow, the **flat toolbar** (no menu bar), **grid presets + Custom…**,
+  the **Table view + Columns ▾**, the **right inspector**, the **left rail**
+  (workspace/pools/parked/credential-store), and **Mirror**. The keyboard
+  shortcuts also need re-verifying against what actually survived the redesign.
+- **Why:** the F1 overlay's skin was migrated off Fluent (`07f`) but the content
+  is now misleading. Several still-accurate sections (Mirror, Proxy Formats,
+  Verification, Parked) can stay; ~3 (Quick Start, Menu Bar, Config Panel) are
+  stale.
+- **Context:** flagged during the `design-refresh/07f-help-overlay` skin
+  migration. Needs owner input on which shortcuts/flows are current.
+
 ---
 
-*Next id: DR-3.*
+*Next id: DR-4.*
