@@ -65,6 +65,10 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ memGovernorEnabled: true })).toEqual({ memGovernorEnabled: true })
     expect(sanitizeSettings({ memMaxAwakeCells: 0 }).memMaxAwakeCells).toBe(1)
     expect(sanitizeSettings({ memRamWarnMb: -5 }).memRamWarnMb).toBe(0)
+    // Phase 2 (C22) — RAM budget + system-% triggers.
+    expect(sanitizeSettings({ memRamBudgetMb: -5 }).memRamBudgetMb).toBe(0)
+    expect(sanitizeSettings({ memSystemPct: 200 }).memSystemPct).toBe(100)
+    expect(sanitizeSettings({ memSystemPct: 85 }).memSystemPct).toBe(85)
   })
 
   it('clamps numeric ranges', () => {

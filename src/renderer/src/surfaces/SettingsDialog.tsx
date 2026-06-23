@@ -33,6 +33,8 @@ export interface SettingsDialogProps {
   onSave: (next: AppSettings) => void
   /** Dismiss without saving — also fires on Escape / backdrop / close button. */
   onClose: () => void
+  /** Which tab to open on (deep-link, e.g. the Parked tray → Performance). Default 'general'. */
+  initialTab?: 'general' | 'sessions' | 'performance' | 'verification'
 }
 
 const useStyles = makeStyles({
@@ -79,6 +81,7 @@ export function SettingsDialog({
   defaultIpEchoUrl,
   onSave,
   onClose,
+  initialTab = 'general',
 }: SettingsDialogProps): JSX.Element {
   const styles = useStyles()
   const [tab, setTab] = useState<TabValue>('general')
@@ -87,9 +90,9 @@ export function SettingsDialog({
   useEffect(() => {
     if (open) {
       setDraft(initial)
-      setTab('general')
+      setTab(initialTab)
     }
-  }, [open, initial])
+  }, [open, initial, initialTab])
 
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]): void =>
     setDraft((d) => ({ ...d, [key]: value }))
@@ -311,6 +314,33 @@ export function SettingsDialog({
                         value={draft.memMaxAwakeCells}
                         displayValue={String(draft.memMaxAwakeCells)}
                         onChange={(_e, data) => { const v = num(data); if (v !== null) set('memMaxAwakeCells', v) }}
+                      />
+                    </Field>
+                    {/* D6 Phase 2 — pressure triggers. Soft, park-only, with a sustained
+                        breach + cooldown so they can't flap. 0 = off. */}
+                    <Field
+                      label={<InfoLabel info="Soft total-app RAM budget. When app memory stays above this for ~10s, the governor parks one cell at a time (oldest first) to ease back under — it never auto-restores. Memory is an approximate cross-process sum, so treat this as 'keep around', not a hard cap. 0 = off.">Keep memory around (MB; 0 = off)</InfoLabel>}
+                    >
+                      <SpinButton
+                        className={styles.spin}
+                        min={0}
+                        max={1000000}
+                        step={500}
+                        value={draft.memRamBudgetMb}
+                        displayValue={String(draft.memRamBudgetMb)}
+                        onChange={(_e, data) => { const v = num(data); if (v !== null) set('memRamBudgetMb', v) }}
+                      />
+                    </Field>
+                    <Field
+                      label={<InfoLabel info="Park cells when total SYSTEM memory use stays above this percent for ~10s (e.g. 90 = park once the whole machine passes 90%). One cell per action, oldest first, with a cooldown. 0 = off.">Park above system memory %  (0 = off)</InfoLabel>}
+                    >
+                      <SpinButton
+                        className={styles.spin}
+                        min={0}
+                        max={100}
+                        value={draft.memSystemPct}
+                        displayValue={String(draft.memSystemPct)}
+                        onChange={(_e, data) => { const v = num(data); if (v !== null) set('memSystemPct', v) }}
                       />
                     </Field>
                   </div>

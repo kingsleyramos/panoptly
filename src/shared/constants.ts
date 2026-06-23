@@ -55,5 +55,7 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   memGovernorEnabled: false, // D6 — opt-in
   memMaxAwakeCells: 12, // cap awake cells when the governor is on
   memRamWarnMb: 0, // 0 = no RAM warning
+  memRamBudgetMb: 0, // Phase 2 — 0 = no RAM-budget auto-park
+  memSystemPct: 0, // Phase 2 — 0 = no system-memory auto-park
   onboardingSeen: false,
 };
