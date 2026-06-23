@@ -1,11 +1,10 @@
 /*
  * Panoptly global styles.
  *
- * Component styling lives in Griffel (`makeStyles`) under the Fluent theme;
- * this file only carries the document reset, base typography, and the few
- * things that sit outside the FluentProvider scope (body background, custom
- * scrollbars). Theme-dependent values are driven by `data-theme` on <html>,
- * which the renderer sets alongside the FluentProvider theme.
+ * Component styling lives in co-located CSS Modules over the design tokens in
+ * theme/tokens.css; this file only carries the document reset, base typography,
+ * the body background, and custom scrollbars. Theme-dependent values are driven
+ * by `data-theme` on <html>, which the renderer sets in main.tsx.
  */
 
 /* Surface tokens + color-scheme live in theme/tokens.css; this file only adds
