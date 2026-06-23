@@ -1,0 +1,218 @@
+/* Left WORKSPACE rail: workspace selector, proxy pools, parked tray,
+   credential store. Token-styled; sits below the toolbar, full height. */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--rail);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  flex-shrink: 0;
+}
+.headerTitle {
+  color: var(--faint);
+  font: 600 11px/1 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.section {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--borders);
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sectionLabel {
+  color: var(--faint);
+  font: 600 11px/1 var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Workspace selector */
+.wsButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--btn);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.wsButton:hover {
+  background: var(--btnh);
+}
+.wsName {
+  font: 600 13px/1.2 var(--font-ui);
+}
+.wsMeta {
+  color: var(--faint);
+  font: 11px/1.2 var(--font-ui);
+}
+
+/* Rows (pools + parked) */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--btn);
+}
+.rowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font: 13px/1 var(--font-ui);
+}
+.rowCount {
+  color: var(--faint);
+  font: 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.rowActions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+.row:hover .rowActions {
+  display: inline-flex;
+}
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  font: 12.5px/1 var(--font-ui);
+  cursor: pointer;
+  border-radius: 6px;
+}
+.addRow:hover {
+  background: var(--btn);
+  color: var(--text);
+}
+
+/* Parked */
+.parkedRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  margin-bottom: 6px;
+}
+.parkedInfo {
+  flex: 1;
+  min-width: 0;
+}
+.parkedName {
+  color: var(--text);
+  font: 600 12.5px/1.3 var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.parkedMeta {
+  color: var(--faint);
+  font: 11px/1.3 var(--font-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bulkRow {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Credential store */
+.credBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  font: 12px/1.4 var(--font-ui);
+}
+.credOk {
+  background: color-mix(in srgb, var(--status-live) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-live) 35%, transparent);
+  color: var(--text);
+}
+.credWarn {
+  background: color-mix(in srgb, var(--status-loading) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-loading) 35%, transparent);
+  color: var(--text);
+}
+.credIconOk {
+  color: var(--status-live);
+  flex-shrink: 0;
+}
+.credIconWarn {
+  color: var(--status-loading);
+  flex-shrink: 0;
+}
+
+/* Inline name-to-save flow (pools + workspaces) */
+.saveRow {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.empty {
+  color: var(--faint);
+  font: 12px/1.4 var(--font-ui);
+  padding: 2px 6px;
+}
+
+/* Collapsed re-open affordance */
+.reopen {
+  position: absolute;
+  left: 6px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--chrome2);
+  color: var(--dim);
+  cursor: pointer;
+}
+.reopen:hover {
+  background: var(--btnh);
+  color: var(--text);
+}

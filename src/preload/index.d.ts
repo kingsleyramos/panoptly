@@ -68,6 +68,9 @@ export interface PanoptlyAPI {
   panel: {
     setHeight: (panelHeight: number) => Promise<void>
   }
+  layout: {
+    setSideInsets: (insets: { left: number; right: number }) => Promise<void>
+  }
   settings: {
     getAll: () => Promise<AppSettings>
     set: (patch: AppSettingsPatch) => Promise<AppSettings>

@@ -14,6 +14,7 @@ import {
     GRID_TOP_PAD,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_APP_SETTINGS,
+    RAIL_WIDTH,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
@@ -56,7 +57,7 @@ import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
-import ParkedTray from './ParkedTray';
+import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
 import {AppShell} from './shell/AppShell';
 import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
@@ -240,6 +241,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // N23 — no OS credential store on this machine; surfaced in the missing-creds
     // dialog (where re-entered passwords would otherwise silently fail to persist).
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
+    const [railCollapsed, setRailCollapsed] = useState(false);
+    // Report the rail's footprint so the main process insets the native cell
+    // views (they must never sit under the rail).
+    useEffect(() => {
+        const left = railCollapsed ? 0 : RAIL_WIDTH;
+        void window.panoptly.layout.setSideInsets({left, right: 0});
+    }, [railCollapsed]);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
@@ -960,7 +968,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Guard against a one-frame array-length mismatch right after a resize.
     const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
     const rowW = rowWeights.length === gridState.rows ? rowWeights : Array(gridState.rows).fill(1);
-    const gridAreaW = width - GRID_OUTER_PAD * 2;
+    const railWidth = railCollapsed ? 0 : RAIL_WIDTH;
+    const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth;
     const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
 
     const slotRects = computeLayout(colW, rowW, gridState.gap, gridAreaW, gridAreaH);
@@ -1049,6 +1058,36 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onToggleTheme={onToggleTheme}
                 />
 
+                {/* ── Left workspace rail (new IA) ─────────────────────────── */}
+                {railCollapsed ? (
+                    <RailReopenButton onClick={() => setRailCollapsed(false)} />
+                ) : (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: CHROME_HEIGHT,
+                            left: 0,
+                            bottom: 0,
+                            width: RAIL_WIDTH,
+                            zIndex: 9,
+                        }}
+                    >
+                        <WorkspaceRail
+                            parkedCells={parkedCells}
+                            totalSlots={gridState.rows * gridState.cols}
+                            occupiedSlots={occupiedSlots}
+                            proxyText={proxyText}
+                            onProxyText={setProxyText}
+                            credStoreUnavailable={credStoreUnavailable}
+                            onCollapse={() => setRailCollapsed(true)}
+                            onNewSession={() => {
+                                void window.panoptly.session.newSession();
+                                void openStarter();
+                            }}
+                        />
+                    </div>
+                )}
+
                 {/* ── Config panel + drag handle ──────────────────────────── */}
                 {panelOpen && (
                     <>
@@ -1056,6 +1095,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             className={styles.panelWrap}
                             style={{
                                 top: CHROME_HEIGHT,
+                                left: railWidth,
                                 height: currentPanelHeight,
                             }}
                         >
@@ -1097,6 +1137,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             className={styles.dragHandle}
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,
+                                left: railWidth,
                                 height: GRID_DRAG_HANDLE_HEIGHT,
                             }}
                         >
@@ -1115,7 +1156,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     cells (handled per-tile via onKeyDown). */}
                 <div
                     className={styles.gridOverlay}
-                    style={{top: CHROME_HEIGHT + currentPanelHeight}}
+                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth}}
                     role="group"
                     aria-label="Cell grid, use arrow keys to move between cells"
                 >
@@ -1196,13 +1237,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     )}
                 </div>
 
-                {/* ── Parked tray ──────────────────────────────────────────── */}
-                <ParkedTray
-                    cells={parkedCells}
-                    totalSlots={gridState.rows * gridState.cols}
-                    occupiedSlots={occupiedSlots}
-                    onOpenMemorySettings={() => { setSettingsTab('performance'); setSettingsOpen(true); }}
-                />
+                {/* Parked cells now live in the left workspace rail (Stage 3). */}
 
                 {/* ── Settings ─────────────────────────────────────────────── */}
                 <SettingsDialog

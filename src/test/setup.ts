@@ -58,6 +58,10 @@ const mockPanoptly = {
     setHeight: vi.fn().mockResolvedValue(undefined),
   },
 
+  layout: {
+    setSideInsets: vi.fn().mockResolvedValue(undefined),
+  },
+
   session: {
     save: vi.fn().mockResolvedValue(undefined),
     saveAs: vi.fn().mockResolvedValue(undefined),
