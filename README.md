@@ -196,7 +196,14 @@ Each proxy slot can have a **nickname** (e.g. `US West - Residential`, `Client A
 | Verify All | `Ctrl+Shift+E` | Re-verify proxies on all live cells simultaneously |
 | Reload All | `Ctrl+Shift+R` | Normal reload all live cells |
 | Hard Reload All | `Ctrl+Shift+F5` | Reload ignoring cache |
+| Mute all / Unmute all | — | Toolbar toggle (next to CPU · RAM) — also on the **Cells** menu |
 | Export Results | — | File ▸ **Export Results…** — pick columns + format, save to file |
+
+### Keyboard: moving around the grid
+
+The grid is keyboard-navigable. **Tab** into it once, then use the **arrow keys**
+(and **Home** / **End**) to move the focus ring between cells; **Alt + 1–9** jumps
+straight to that cell. The focused cell is the one your cell-level shortcuts act on.
 
 ---
 
@@ -311,6 +318,17 @@ Running 20–30 live cells at once is heavy. The toolbar always shows live
 per slot. For the big-grid workflow, **Mute all** is surfaced as a compact,
 always-visible control next to **CPU · RAM** whenever cells are live — no need to
 open the Advanced table or the View menu.
+
+### Memory governor (optional)
+
+**Settings → Performance → Memory governor** is an opt-in safety valve for large
+grids (off by default). Turn it on and set **Max awake cells**: once a launch
+would push past that cap, the extra cells are **automatically parked** (suspended,
+~0 memory — restore them from the parked tray anytime). It only ever parks, never
+silently re-launches, so it can't thrash. Separately, **RAM-usage warning** shows
+a toast when total app memory crosses a megabyte threshold you set (0 = off) —
+app memory is an approximate sum across processes, so treat it as "keep memory
+*around* this," not a hard ceiling.
 
 ---
 

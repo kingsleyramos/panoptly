@@ -8,7 +8,7 @@ import type {
   GridSetSizeArgs, GridStatePayload, ReloadMode,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
-  StatsPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
+  StatsPayload, MemWarningPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   SetViewportWidthArgs, ViewportStatePayload,
   SetLocationArgs, LocationStatePayload,
   ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
@@ -207,6 +207,10 @@ const api = {
     statsUpdate: (cb: (d: StatsPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: StatsPayload): void => cb(d)
       ipcRenderer.on(IPC.STATS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.STATS_UPDATE, l)
+    },
+    memWarning: (cb: (d: MemWarningPayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: MemWarningPayload): void => cb(d)
+      ipcRenderer.on(IPC.MEM_WARNING, l); return () => ipcRenderer.removeListener(IPC.MEM_WARNING, l)
     },
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: CellStatsPayload): void => cb(d)

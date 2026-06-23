@@ -66,6 +66,7 @@ import type {
     WorkspaceRestoreArgs,
     CellState,
     StatsPayload,
+    MemWarningPayload,
     CellStat,
     CellStatsPayload,
     EmulationMode,
@@ -726,6 +727,22 @@ function parkCell(slotIndex: number): void {
     clearSoloIfGone();
 }
 
+// D6 — memory governor (Phase 1): when enabled and live cells exceed the cap,
+// auto-park the excess (oldest-launched first; `activeCells` is insertion-ordered).
+// Park-only by design, so it can never flap — the user restores from the tray.
+// Called after a batch launch and when settings change.
+function enforceMemGovernor(): void {
+    const s = getSettings();
+    if (!s.memGovernorEnabled) return;
+    const max = Math.max(1, s.memMaxAwakeCells);
+    const overBy = activeCells.size - max;
+    if (overBy <= 0) return;
+    for (const slot of [...activeCells.keys()].slice(0, overBy)) parkCell(slot);
+    layoutAllCells();
+    pushGridState();
+    pushParkedTray();
+}
+
 async function remountCell(
     partition: string,
     targetSlotIndex: number,
@@ -1111,6 +1128,8 @@ function injectGeo(wc: WebContents): void {
 
 let statsIntervalId: ReturnType<typeof setInterval> | null = null;
 
+let memWarnActive = false; // D6 — true while RAM is over the warning threshold
+
 function startStatsPolling(): void {
     if (statsIntervalId) return;
     statsIntervalId = setInterval(() => {
@@ -1125,6 +1144,21 @@ function startStatsPolling(): void {
             cpuPercent,
             ramMb,
         } as StatsPayload);
+
+        // D6 — RAM warning: alert once when app RAM crosses the user's threshold;
+        // re-arm only after it drops well under (hysteresis, so it doesn't spam).
+        const warnMb = getSettings().memRamWarnMb;
+        if (warnMb > 0 && ramMb >= warnMb) {
+            if (!memWarnActive) {
+                memWarnActive = true;
+                safeSend(IPC.MEM_WARNING, {
+                    ramMb: Math.round(ramMb),
+                    thresholdMb: warnMb,
+                } as MemWarningPayload);
+            }
+        } else if (ramMb < warnMb * 0.9) {
+            memWarnActive = false;
+        }
 
         // Per-cell stats: map each cell's OS process to its metrics. Cells that
         // share a renderer process report that process's totals (Chromium may
@@ -2149,6 +2183,7 @@ ipcMain.handle(
                 );
             }
         }
+        enforceMemGovernor(); // D6 — park the excess once the batch settles
     },
 );
 
@@ -2223,7 +2258,10 @@ ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });
 ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
-ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => setSettings(patch));
+ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => {
+    setSettings(patch);
+    enforceMemGovernor(); // D6 — apply a newly-lowered cap / just-enabled governor
+});
 ipcMain.handle(
     IPC.VERIFY_CELL,
     async (_e, a: VerifyCellArgs): Promise<void> => {

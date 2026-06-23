@@ -38,6 +38,9 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (typeof o.crashAutoRecover === 'boolean') out.crashAutoRecover = o.crashAutoRecover
   if (Number.isFinite(o.crashMaxRetries)) out.crashMaxRetries = clampInt(o.crashMaxRetries as number, 0, 10)
   if (Number.isFinite(o.crashRetryDelayMs)) out.crashRetryDelayMs = clampInt(o.crashRetryDelayMs as number, 0, 60000)
+  if (typeof o.memGovernorEnabled === 'boolean') out.memGovernorEnabled = o.memGovernorEnabled
+  if (Number.isFinite(o.memMaxAwakeCells)) out.memMaxAwakeCells = clampInt(o.memMaxAwakeCells as number, 1, 600)
+  if (Number.isFinite(o.memRamWarnMb)) out.memRamWarnMb = clampInt(o.memRamWarnMb as number, 0, 1000000)
   if (typeof o.onboardingSeen === 'boolean') out.onboardingSeen = o.onboardingSeen
   return out
 }

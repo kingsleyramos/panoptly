@@ -289,6 +289,42 @@ export function SettingsDialog({
                     </div>
                   </div>
                 )}
+
+                {/* D6 — memory governor (Phase 1): cap awake cells + RAM warning. */}
+                <Switch
+                  checked={draft.memGovernorEnabled}
+                  onChange={(_e, d) => set('memGovernorEnabled', d.checked)}
+                  label={<InfoLabel info="Keep memory in check on large grids: once more than the cap below are live, the extra cells are automatically parked (suspended, ~0 memory) — restore them from the parked tray anytime. Off by default.">Memory governor — auto-park over a cap</InfoLabel>}
+                />
+                {draft.memGovernorEnabled && (
+                  <div className={styles.subOption}>
+                    <Field
+                      label={<InfoLabel info="The most cells kept live at once. When a launch pushes past this, the oldest-launched cells are parked down to the cap.">Max awake cells</InfoLabel>}
+                    >
+                      <SpinButton
+                        className={styles.spin}
+                        min={1}
+                        max={600}
+                        value={draft.memMaxAwakeCells}
+                        displayValue={String(draft.memMaxAwakeCells)}
+                        onChange={(_e, data) => { const v = num(data); if (v !== null) set('memMaxAwakeCells', v) }}
+                      />
+                    </Field>
+                  </div>
+                )}
+                <Field
+                  label={<InfoLabel info="Show a toast when total app memory crosses this many megabytes (e.g. 4000 = ~4 GB). Set 0 to turn the warning off. Memory is an approximate sum across processes.">RAM-usage warning (MB; 0 = off)</InfoLabel>}
+                >
+                  <SpinButton
+                    className={styles.spin}
+                    min={0}
+                    max={1000000}
+                    step={500}
+                    value={draft.memRamWarnMb}
+                    displayValue={String(draft.memRamWarnMb)}
+                    onChange={(_e, data) => { const v = num(data); if (v !== null) set('memRamWarnMb', v) }}
+                  />
+                </Field>
               </div>
             )}
 

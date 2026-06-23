@@ -506,6 +506,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
     useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
+    // D6 — RAM-usage warning toast (the governor's customizable alert).
+    useEffect(() => window.panoptly.on.memWarning((d) => {
+        toast.warning(
+            `High memory use: ${(d.ramMb / 1024).toFixed(1)} GB (past your ${(d.thresholdMb / 1024).toFixed(1)} GB warning). Consider parking some cells.`,
+        );
+    }), []);
     useEffect(
         () =>
             window.panoptly.on.cellStatsUpdate((d) =>
