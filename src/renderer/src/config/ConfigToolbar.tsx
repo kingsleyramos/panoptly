@@ -378,9 +378,11 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
           Launch is hidden whenever Advanced is open, so the two are never both on
           screen. The visible text is the accessible name (WCAG "Label in Name");
           no aria-label override that would diverge from it. */}
-      <Button size="small" appearance="primary" disabled={applyLoading} onClick={onApplyAll}
+      {/* M2 / D11 — the toolbar "Launch all" is the primary, always-visible action;
+          this in-table button is a secondary duplicate. "Launch all" (no slash). */}
+      <Button size="small" appearance="secondary" disabled={applyLoading} onClick={onApplyAll}
         icon={applyLoading ? <Spinner size="tiny" /> : undefined} style={{ minWidth: '128px' }}>
-        {applyLoading ? 'Applying…' : 'Launch / Navigate All'}
+        {applyLoading ? 'Applying…' : 'Launch all'}
       </Button>
     </div>
   )

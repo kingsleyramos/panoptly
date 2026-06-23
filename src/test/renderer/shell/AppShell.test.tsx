@@ -55,19 +55,18 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
   }
 }
 
-// #7 — there were two primary-blue "launch everything" controls visible at once:
-// the toolbar "Launch" (URL bar) and the config table's "Launch / Navigate All".
-// Only one primary should show at a time. When Advanced (the config table) is
-// open, its primary owns the action, so the toolbar Launch is hidden.
-describe('AppShell — single primary launch (#7)', () => {
-  it('shows the toolbar Launch button when the Advanced panel is closed', () => {
+// M2 — the primary "Launch all" stays in its fixed launch-bar slot in EVERY state
+// (the per-cell table's button is just a secondary duplicate now). The earlier #7
+// fix hid it when the table opened, which destroyed the muscle-memory target.
+describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
+  it('shows the toolbar Launch button when the per-cell table is closed', () => {
     render(<AppShell {...makeProps({ panelOpen: false })} />)
     expect(screen.queryByTestId('launch-button')).toBeTruthy()
   })
 
-  it('hides the toolbar Launch button while the Advanced panel is open', () => {
+  it('keeps the toolbar Launch button visible while the per-cell table is open', () => {
     render(<AppShell {...makeProps({ panelOpen: true })} />)
-    expect(screen.queryByTestId('launch-button')).toBeNull()
+    expect(screen.queryByTestId('launch-button')).toBeTruthy()
   })
 })
 

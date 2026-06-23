@@ -563,6 +563,16 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <MenuList>
               {/* #48 — reserve the check gutter on every toggle (opacity, not a
                   conditional icon) so checked + unchecked labels stay aligned. */}
+              {/* M3 — Mirror gets a non-icon entry point (the toolbar cursor icon
+                  is otherwise the only way in). */}
+              <MenuItem
+                icon={<Checkmark16Regular style={{ opacity: mirrorEnabled ? 1 : 0 }} />}
+                disabled={!mirrorEnabled && liveCount < 2}
+                onClick={onToggleMirror}
+              >
+                Mirror mode
+              </MenuItem>
+              <MenuDivider />
               <MenuItem icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
               <Menu
@@ -674,8 +684,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
               mirrorEnabled
                 ? `Mirror mode on — leader: cell ${mirrorLeaderSlot !== null ? mirrorLeaderSlot + 1 : '—'}. Click to exit.`
                 : liveCount < 2
-                  ? 'Mirror / Co-pilot mode — needs at least 2 live cells'
-                  : 'Mirror / Co-pilot mode — one cursor drives every cell'
+                  ? 'Mirror mode — needs at least 2 live cells (also in the View menu)'
+                  : 'Mirror mode — one cursor drives every cell (also in the View menu)'
             }
             relationship="label"
           >
@@ -686,7 +696,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               disabled={!mirrorEnabled && liveCount < 2}
               icon={<Cursor20Regular />}
               onClick={onToggleMirror}
-              aria-label="Mirror / Co-pilot mode"
+              aria-label="Mirror mode"
             />
           </Tooltip>
           {mirrorEnabled && (
@@ -768,7 +778,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <div className={styles.gridPop}>
               <div className={styles.gridPopRow}>
                 <Text className={styles.label}>Tabs</Text>
-                <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} aria-label="Total cells (tabs)" />
+                <SpinButton className={styles.spin} size="small" min={1} max={600} value={tabs} displayValue={String(tabs)} onChange={onTabs} aria-label="Total cells" />
                 <Text className={styles.label}>= {rows}×{cols} grid</Text>
               </div>
               <div className={styles.gridPopRow}>
@@ -833,32 +843,28 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </PopoverSurface>
         </Popover>
 
-        {/* Launch (primary) + overflow for "open a list of URLs".
-            #7 — only one primary "launch everything" control at a time: while
-            the Advanced table is open, its "Launch / Navigate All" owns the
-            action, so the toolbar Launch is hidden to avoid two blue buttons
-            with near-identical names (and the wrong-click data-source trap). */}
-        {!panelOpen && (
-          <div className={styles.launchGroup}>
-            <Tooltip content={`Launch / navigate all ${tabs} cells from the URL (and any proxies)`} relationship="label">
-              <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button" aria-label="Launch all cells from the URL bar">
-                Launch
-              </Button>
-            </Tooltip>
-            <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
-              <MenuTrigger disableButtonEnhancement>
-                <Tooltip content="More launch options" relationship="label">
-                  <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
-                </Tooltip>
-              </MenuTrigger>
-              <MenuPopover>
-                <MenuList>
-                  <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
-                </MenuList>
-              </MenuPopover>
-            </Menu>
-          </div>
-        )}
+        {/* M2 / D11 — keep an enabled "Launch all" in its fixed launch-bar slot in
+            EVERY state (the per-cell table's button is just a secondary duplicate).
+            Hiding it when the table opened destroyed the muscle-memory target. */}
+        <div className={styles.launchGroup}>
+          <Tooltip content={`Launch (or navigate) all ${tabs} cells from the URL bar and any proxies`} relationship="label">
+            <Button appearance="primary" size="small" icon={<Rocket20Regular />} onClick={quickLaunch} data-testid="launch-button" aria-label="Launch all cells from the URL bar">
+              Launch all
+            </Button>
+          </Tooltip>
+          <Menu positioning="below-end" onOpenChange={(_e, d) => onOverlayOpenChange(d.open)}>
+            <MenuTrigger disableButtonEnhancement>
+              <Tooltip content="More launch options" relationship="label">
+                <Button appearance="primary" size="small" icon={<ChevronDown16Regular />} aria-label="More launch options" />
+              </Tooltip>
+            </MenuTrigger>
+            <MenuPopover>
+              <MenuList>
+                <MenuItem onClick={onOpenUrlList}>Open a list of URLs…</MenuItem>
+              </MenuList>
+            </MenuPopover>
+          </Menu>
+        </div>
 
         <div className={styles.divider} />
 
