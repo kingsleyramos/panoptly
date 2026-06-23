@@ -37,7 +37,10 @@ export interface SettingsDialogProps {
 
 const useStyles = makeStyles({
   surface: { maxWidth: '520px' },
-  body: { minHeight: '300px' },
+  // P11 — size the tab body to the tallest tab (Performance, with the crash-
+  // recovery + memory-governor groups) so Save/Cancel don't re-center when you
+  // switch to a sparse tab like Verification.
+  body: { minHeight: '440px' },
   section: {
     display: 'flex',
     flexDirection: 'column',

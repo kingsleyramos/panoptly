@@ -444,15 +444,19 @@ export default function ConfigPanel({
             }
             const content = formatResults(exportRows, spec);
             const filename = `panoptly-${new Date().toISOString().slice(0, 10)}.${spec.format}`;
-            const saved = await window.panoptly.exportResults({
+            const savedPath = await window.panoptly.exportResults({
                 content,
                 filename,
                 extension: spec.format,
             });
-            if (saved)
-                toast.success(
-                    `Exported ${exportRows.length} rows → ${filename}`,
-                );
+            if (savedPath)
+                // P4 — confirm where it landed + offer to reveal it in the OS file manager.
+                toast.success(`Exported ${exportRows.length} rows → ${filename}`, {
+                    action: {
+                        label: 'Show in folder',
+                        onClick: () => void window.panoptly.revealPath(savedPath),
+                    },
+                });
         },
         [],
     );

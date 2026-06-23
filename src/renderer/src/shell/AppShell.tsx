@@ -265,6 +265,11 @@ const useStyles = makeStyles({
   // #47 — gap enforces a minimum space so the description never collides with
   // the size tag on the longest preset rows (space-between can collapse to 0).
   presetBtn: { justifyContent: 'space-between', gap: tokens.spacingHorizontalM, fontWeight: tokens.fontWeightRegular },
+  // P5 — the active grid preset reads as selected (checkmark + selected fill).
+  presetActive: {
+    backgroundColor: tokens.colorNeutralBackground1Selected,
+    fontWeight: tokens.fontWeightSemibold,
+  },
   proxyPop: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: '340px' },
   proxyTextarea: { width: '100%', minWidth: '320px', maxWidth: '80vw' },
   popHint: { color: tokens.colorNeutralForeground3, lineHeight: tokens.lineHeightBase200 },
@@ -637,7 +642,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
             )}
             {statusCounts.loading > 0 && (
               <Tooltip content={`${statusCounts.loading} cell(s) currently loading`} relationship="label">
-                <Badge appearance="tint" color="warning" size="small">{statusCounts.loading} loading</Badge>
+                {/* P13 — the tint warning badge under-contrasted (4.27:1); filled
+                    clears AA (its foreground is on-brand against the fill). */}
+                <Badge appearance="filled" color="warning" size="small">{statusCounts.loading} loading</Badge>
               </Tooltip>
             )}
             {statusCounts.dead > 0 && (
@@ -802,14 +809,19 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 {GRID_PRESETS.map((p) => {
                   // #25 — mirror the Grid-menu accelerator onto the preset so the
                   // shortcut is discoverable from the popover, not just the menu.
+                  // P5 — show ONLY a real accelerator/tag; no redundant dimension
+                  // echo (p.label already shows R×C), and flag the active preset.
                   const sc = gridShortcut(p.rows, p.cols)
-                  const right = [p.tag, sc].filter(Boolean).join(' · ') || `${p.rows}×${p.cols}`
+                  const right = [p.tag, sc].filter(Boolean).join(' · ')
+                  const isActive = p.rows === rows && p.cols === cols
                   return (
                     <Button
                       key={p.label}
-                      className={styles.presetBtn}
+                      className={mergeClasses(styles.presetBtn, isActive && styles.presetActive)}
                       size="small"
                       appearance="subtle"
+                      aria-current={isActive ? 'true' : undefined}
+                      icon={<Checkmark16Regular style={{ opacity: isActive ? 1 : 0 }} />}
                       onClick={() => setGridSize(p.rows, p.cols)}
                     >
                       {p.label} — {p.description}

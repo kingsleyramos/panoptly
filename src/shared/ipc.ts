@@ -55,6 +55,8 @@ export const IPC = {
 
   // Export results to file (renderer → main, invoke)
   EXPORT_RESULTS: 'export:results',
+  // Reveal a saved file in the OS file manager (renderer → main, invoke) — P4
+  REVEAL_PATH: 'shell:reveal-path',
 
   // Trigger export from native menu (main → renderer, send)
   TRIGGER_EXPORT: 'export:trigger',
