@@ -35,6 +35,9 @@ import {
   Globe20Regular,
   AppsList20Regular,
   Checkmark16Regular,
+  CheckmarkCircle12Filled,
+  Circle12Filled,
+  DismissCircle12Filled,
   WeatherMoon16Regular,
   WeatherSunny16Regular,
   Phone20Regular,
@@ -59,7 +62,7 @@ import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import { NumberedTextarea } from '../config/NumberedTextarea'
 import { gridForCount, parseLines } from '../lib/launchPlan'
 import type { ThemeMode } from '../theme/theme'
-import type { EmulationMode } from '../../../shared/types'
+import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 
 export type MenuId = 'file' | 'cells' | 'layout' | 'view' | 'help'
 
@@ -82,6 +85,8 @@ export interface AppShellProps {
   // View toggles
   showProxyLabels: boolean
   onToggleProxyLabels: () => void
+  cellLabel: CellLabelMode
+  onSetCellLabel: (mode: CellLabelMode) => void
   chromeVisible: boolean
   onToggleChrome: () => void
   /** Optional config-table columns for the View ▸ Table toggle list. */
@@ -450,6 +455,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     togglePanel,
     showProxyLabels,
     onToggleProxyLabels,
+    cellLabel,
+    onSetCellLabel,
     chromeVisible,
     onToggleChrome,
     columnToggles,
@@ -598,6 +605,22 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuDivider />
               <MenuItem role="menuitemcheckbox" aria-checked={showProxyLabels} icon={<Checkmark16Regular style={{ opacity: showProxyLabels ? 1 : 0 }} />} onClick={onToggleProxyLabels}>Proxy Labels</MenuItem>
               <MenuItem role="menuitemcheckbox" aria-checked={chromeVisible} icon={<Checkmark16Regular style={{ opacity: chromeVisible ? 1 : 0 }} />} onClick={onToggleChrome}>Cell Browser Bars</MenuItem>
+              {/* D4 — what each cell's chrome emphasizes; 'both' is the default. */}
+              <Menu
+                checkedValues={{ cellLabel: [cellLabel] }}
+                onCheckedValueChange={(_e, d) => onSetCellLabel((d.checkedItems[0] as CellLabelMode) ?? 'both')}
+              >
+                <MenuTrigger disableButtonEnhancement>
+                  <MenuItem>Cell label</MenuItem>
+                </MenuTrigger>
+                <MenuPopover>
+                  <MenuList>
+                    <MenuItemRadio name="cellLabel" value="url">URL</MenuItemRadio>
+                    <MenuItemRadio name="cellLabel" value="exitip">Exit IP</MenuItemRadio>
+                    <MenuItemRadio name="cellLabel" value="both">Both</MenuItemRadio>
+                  </MenuList>
+                </MenuPopover>
+              </Menu>
               <Menu
                 checkedValues={{ cols: columnToggles.filter((c) => c.visible).map((c) => c.id) }}
                 onCheckedValueChange={(_e, d) => {
@@ -645,34 +668,36 @@ export function AppShell(props: AppShellProps): JSX.Element {
             live → dead → crashed). Polite so it doesn't interrupt. */}
         {statusCounts.live + statusCounts.loading + statusCounts.dead + statusCounts.crashed + statusCounts.proxyDead > 0 && (
           <div className={styles.statusRow} style={noDrag} role="status" aria-live="polite">
+            {/* N35 — count badges carry the same STATUS_ICON glyph set as the grid
+                + table, so all three surfaces speak one status language. */}
             {statusCounts.live > 0 && (
               <Tooltip content={`${statusCounts.live} cell(s) fully loaded and running`} relationship="label">
-                <Badge appearance="tint" color="success" size="small">{statusCounts.live} live</Badge>
+                <Badge appearance="tint" color="success" size="small" icon={<CheckmarkCircle12Filled />}>{statusCounts.live} live</Badge>
               </Tooltip>
             )}
             {statusCounts.loading > 0 && (
               <Tooltip content={`${statusCounts.loading} cell(s) currently loading`} relationship="label">
                 {/* P13 — the tint warning badge under-contrasted (4.27:1); filled
                     clears AA (its foreground is on-brand against the fill). */}
-                <Badge appearance="filled" color="warning" size="small">{statusCounts.loading} loading</Badge>
+                <Badge appearance="filled" color="warning" size="small" icon={<Circle12Filled />}>{statusCounts.loading} loading</Badge>
               </Tooltip>
             )}
             {statusCounts.dead > 0 && (
               <Tooltip content={`${statusCounts.dead} cell(s) failed to load`} relationship="label">
-                <Badge appearance="tint" color="danger" size="small">{statusCounts.dead} dead</Badge>
+                <Badge appearance="tint" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.dead} dead</Badge>
               </Tooltip>
             )}
             {/* M4 — a crashed renderer can't recover with Reload; headline it as a
                 strong (filled) danger badge so it isn't lost in a large batch. */}
             {statusCounts.crashed > 0 && (
               <Tooltip content={`${statusCounts.crashed} cell(s) whose renderer crashed — relaunch to recover`} relationship="label">
-                <Badge appearance="filled" color="danger" size="small">{statusCounts.crashed} crashed</Badge>
+                <Badge appearance="filled" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.crashed} crashed</Badge>
               </Tooltip>
             )}
             {/* #14 — proxy-health is its own headline signal, separate from browser-load. */}
             {statusCounts.proxyDead > 0 && (
               <Tooltip content={`${statusCounts.proxyDead} cell(s) whose proxy failed (auth / timeout / unreachable)`} relationship="label">
-                <Badge appearance="filled" color="danger" size="small">{statusCounts.proxyDead} proxy failures</Badge>
+                <Badge appearance="filled" color="danger" size="small" icon={<DismissCircle12Filled />}>{statusCounts.proxyDead} proxy failures</Badge>
               </Tooltip>
             )}
           </div>

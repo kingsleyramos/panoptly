@@ -55,6 +55,9 @@ export interface StartupNotices {
   credStoreUnavailable: boolean
 }
 
+/** D4 — what the cell chrome emphasizes as its label in a dense grid. */
+export type CellLabelMode = 'url' | 'exitip' | 'both'
+
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
 export type CellState = 'empty' | 'live' | 'parked'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'

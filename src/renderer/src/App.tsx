@@ -69,6 +69,7 @@ import type {
     AppSettings,
     EmulationMode,
     MirrorStatePayload,
+    CellLabelMode,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 3;
@@ -202,6 +203,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
+    // D4 — what each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
+    // like Proxy Labels; 'both' is the zero-config default.
+    const [cellLabel, setCellLabel] = useState<CellLabelMode>('both');
     const [emulationMode, setEmulationMode] = useState<EmulationMode>('off');
     // Global viewport-emulation width (M12). 0 = auto. Main is the source of
     // truth at runtime; we persist locally and re-push the saved value on mount.
@@ -981,6 +985,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     togglePanel={togglePanel}
                     showProxyLabels={showProxyLabels}
                     onToggleProxyLabels={() => setShowProxyLabels((s) => !s)}
+                    cellLabel={cellLabel}
+                    onSetCellLabel={setCellLabel}
                     chromeVisible={chromeVisible}
                     onToggleChrome={() => {
                         const next = !chromeVisible;
@@ -1159,6 +1165,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 isFocused={focusedSlot === i}
                                 onFocus={() => setFocusedSlot(i)}
                                 onKeyDown={handleCellKeyDown}
+                                cellLabel={cellLabel}
                             />
                         );
                     })}
