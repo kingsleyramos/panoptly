@@ -67,7 +67,18 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 | Parked multi-select | `parkedSelected` (per-row select) | bulk buttons only | DIVERGE | 🔎 |
 | Workspace selector / pools / parked / cred-store | — | — | MATCH | ✅ |
 
-## E. Right inspector
+## E. Right inspector — ✅ REALIGNED (`design-refresh/07d`, commit `2dd62eb`)
+
+Realigned to the **design bundle** (`docs/design` engineering-handoff §6.6 +
+interaction-map §8 + `CollapsibleSection`), which supersedes the minified
+prototype below: width **304px** (not 340 — that was the minified prototype),
+five **collapsible accordion** sections with rotating ▾ chevrons + UPPERCASE
+labels — **LIVE PAGE / PROXY VERIFICATION / PROXY / IDENTITY & EMULATION /
+SESSION & RESOURCES** (added the new SESSION & RESOURCES: mode + CPU/RAM
+meters). Header (SLOT/status/nick + nav) stays fixed above the accordions.
+Still deferred (design-gap / no app capability): reload-escalation menu levels
+(clear-cookies/clear-storage), geolocation "Change → geo picker" modal, the
+◆ per-cell-override marks, block-images row.
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
