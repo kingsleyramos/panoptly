@@ -9,6 +9,9 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     cols: 3,
     setGridSize: vi.fn(),
     onResetGridLayout: vi.fn(),
+    workspaceName: 'Untitled',
+    filterText: '',
+    onFilterText: vi.fn(),
     proxyText: '',
     launchUrl: '',
     onProxyTextChange: vi.fn(),
@@ -145,6 +148,15 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
     render(<AppShell {...makeProps({ openSettings })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(openSettings).toHaveBeenCalled()
+  })
+
+  it('shows the workspace name + a filter input, and no standalone Proxies button (prototype model)', () => {
+    render(<AppShell {...makeProps({ workspaceName: 'ops-pool-3' })} />)
+    expect(screen.getByText('ops-pool-3')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Filter cells…')).toBeTruthy()
+    // URL + proxies now live in the Launch dropdown, not a toolbar Proxies button.
+    expect(screen.queryByRole('button', { name: /quick proxies/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Launch options (URL, proxies)' })).toBeTruthy()
   })
 })
 

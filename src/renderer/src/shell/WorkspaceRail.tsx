@@ -47,6 +47,7 @@ export interface WorkspaceRailProps {
   proxyText: string
   onProxyText: (t: string) => void
   credStoreUnavailable: boolean
+  onWorkspaceName: (name: string) => void
   onCollapse: () => void
   onNewSession: () => void
 }
@@ -58,6 +59,7 @@ export function WorkspaceRail({
   proxyText,
   onProxyText,
   credStoreUnavailable,
+  onWorkspaceName,
   onCollapse,
   onNewSession,
 }: WorkspaceRailProps): JSX.Element {
@@ -93,6 +95,7 @@ export function WorkspaceRail({
     const ws = workspaces.find((w) => w.id === id)
     if (ws) {
       void window.panoptly.session.restore(ws.data)
+      onWorkspaceName(ws.name)
       toast(`Opened "${ws.name}"`)
     }
   }
@@ -101,6 +104,7 @@ export function WorkspaceRail({
     if (!name) return
     const data = await window.panoptly.session.snapshot()
     saveWorkspace(name, data)
+    onWorkspaceName(name)
     setWsName('')
     setWsNameOpen(false)
     toast.success(`Saved workspace "${name}"`)

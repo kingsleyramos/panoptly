@@ -248,6 +248,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const left = railCollapsed ? 0 : RAIL_WIDTH;
         void window.panoptly.layout.setSideInsets({left, right: 0});
     }, [railCollapsed]);
+    const [workspaceName, setWorkspaceName] = useState('Untitled');
+    const [filterText, setFilterText] = useState('');
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
@@ -993,6 +995,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     cols={gridState.cols}
                     setGridSize={setGridSize}
                     onResetGridLayout={resetGridLayout}
+                    workspaceName={workspaceName}
+                    filterText={filterText}
+                    onFilterText={setFilterText}
                     proxyText={proxyText}
                     launchUrl={launchUrl}
                     onProxyTextChange={setProxyText}
@@ -1044,6 +1049,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     }}
                     onNewSession={() => {
                         void window.panoptly.session.newSession();
+                        setWorkspaceName('Untitled');
                         void openStarter();
                     }}
                     emulationMode={emulationMode}
@@ -1079,9 +1085,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             proxyText={proxyText}
                             onProxyText={setProxyText}
                             credStoreUnavailable={credStoreUnavailable}
+                            onWorkspaceName={setWorkspaceName}
                             onCollapse={() => setRailCollapsed(true)}
                             onNewSession={() => {
                                 void window.panoptly.session.newSession();
+                                setWorkspaceName('Untitled');
                                 void openStarter();
                             }}
                         />

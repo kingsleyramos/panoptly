@@ -1,6 +1,5 @@
 import * as React from 'react'
 import {
-  Rocket,
   ChevronDown,
   Settings,
   Minus,
@@ -13,7 +12,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
-  Plug,
+  Search,
 } from 'lucide-react'
 import {
   Button,
@@ -38,7 +37,6 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { NumberedTextarea } from '../config/NumberedTextarea'
 import { ProxyPoolBar } from '../config/ProxyPoolBar'
-import { parseLines } from '../lib/launchPlan'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 import s from './appshell.module.css'
@@ -52,6 +50,9 @@ export interface AppShellProps {
   cols: number
   setGridSize: (rows: number, cols: number) => void
   onResetGridLayout: () => void
+  workspaceName: string
+  filterText: string
+  onFilterText: (v: string) => void
   proxyText: string
   launchUrl: string
   onProxyTextChange: (v: string) => void
@@ -340,6 +341,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
     cols,
     setGridSize,
     onResetGridLayout,
+    workspaceName,
+    filterText,
+    onFilterText,
     proxyText,
     launchUrl,
     onProxyTextChange,
@@ -380,7 +384,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onToggleTheme,
   } = props
 
-  const proxyCount = parseLines(proxyText).length
   const followers = Math.max(0, liveCount - 1)
 
   return (
@@ -392,9 +395,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Brand + app menu (workspace / export / view toggles / help / quit) */}
         <Menu onOpenChange={onOverlayOpenChange}>
           <MenuTrigger asChild>
-            <button className={s.brand} style={noDrag} aria-label="Application menu">
-              <span className={s.brandAccent}>Pan</span>optly
-              <ChevronDown size={14} />
+            <button className={s.brand} style={noDrag} aria-label="Workspace and application menu">
+              <Dot color="var(--status-live)" />
+              {workspaceName}
+              <span className={s.brandCaret}>
+                <ChevronDown size={14} />
+              </span>
             </button>
           </MenuTrigger>
           <MenuContent>
@@ -432,62 +438,57 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </MenuContent>
         </Menu>
 
-        {/* Launch URL (hero) + Launch all */}
-        <Input
-          className={s.url}
-          style={noDrag}
-          placeholder="URL to launch (e.g. example.com)"
-          aria-label="Launch URL (broadcast to every cell)"
-          value={launchUrl}
-          onChange={(e) => onLaunchUrlChange(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
-        />
+        {/* Launch — URL + proxies live in the dropdown (prototype model) */}
         <div className={s.launchGroup} style={noDrag}>
-          <Tooltip content={`Launch (or navigate) all ${rows * cols} cells from the URL bar and any proxies`}>
+          <Tooltip content={`Launch (or navigate) all ${rows * cols} cells`}>
             <Button
               variant="primary"
               size="sm"
-              iconLeft={<Rocket size={15} />}
               onClick={quickLaunch}
               data-testid="launch-button"
-              aria-label="Launch all cells from the URL bar"
+              aria-label="Launch all cells"
             >
               Launch all
             </Button>
           </Tooltip>
-          <Menu onOpenChange={onOverlayOpenChange}>
-            <MenuTrigger asChild>
-              <IconButton variant="primary" size="sm" aria-label="More launch options">
+          <Popover
+            onOpenChange={onOverlayOpenChange}
+            align="start"
+            trigger={
+              <IconButton variant="primary" size="sm" aria-label="Launch options (URL, proxies)">
                 <ChevronDown size={15} />
               </IconButton>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem onSelect={onOpenUrlList}>Open a list of URLs…</MenuItem>
-            </MenuContent>
-          </Menu>
+            }
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 360 }}>
+              <span className={s.dimLabel}>Launch URL (broadcast to every cell)</span>
+              <Input
+                mono
+                placeholder="example.com"
+                aria-label="Launch URL"
+                value={launchUrl}
+                onChange={(e) => onLaunchUrlChange(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && quickLaunch()}
+              />
+              <span className={s.dimLabel}>Proxies (one per line, line 1 → cell 1)</span>
+              <NumberedTextarea
+                value={proxyText}
+                onChange={onProxyTextChange}
+                ariaLabel="Proxy list (one per line, line 1 → cell 1)"
+                placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
+              />
+              <ProxyPoolBar text={proxyText} onText={onProxyTextChange} />
+              <div style={{ display: 'flex', gap: 6 }}>
+                <Button variant="primary" size="sm" onClick={quickLaunch}>
+                  Launch all
+                </Button>
+                <Button variant="subtle" size="sm" onClick={onOpenUrlList}>
+                  Open a list of URLs…
+                </Button>
+              </div>
+            </div>
+          </Popover>
         </div>
-
-        {/* Quick proxies (optional) */}
-        <Popover
-          onOpenChange={onOverlayOpenChange}
-          trigger={
-            <button className={s.pillBtn} style={noDrag} aria-label="Quick proxies">
-              <Plug size={14} />
-              {proxyCount > 0 ? `${proxyCount} ${proxyCount === 1 ? 'proxy' : 'proxies'}` : 'Proxies'}
-            </button>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 340 }}>
-            <span className={s.dimLabel}>Quick proxies (one per line, line 1 → cell 1)</span>
-            <NumberedTextarea
-              value={proxyText}
-              onChange={onProxyTextChange}
-              ariaLabel="Quick proxy list (one per line, line 1 → cell 1)"
-              placeholder={'one proxy per line (optional)\nuser:pass@host:port'}
-            />
-            <ProxyPoolBar text={proxyText} onText={onProxyTextChange} />
-          </div>
-        </Popover>
 
         {/* Batch ops */}
         <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
@@ -508,7 +509,20 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Button>
         </div>
 
-        <div className={s.spacer} />
+        {/* Filter cells (hero, flex) */}
+        <div className={s.filterWrap} style={noDrag}>
+          <span className={s.filterIcon}>
+            <Search size={15} />
+          </span>
+          <input
+            className={s.filterInput}
+            placeholder="Filter cells…"
+            aria-label="Filter cells"
+            value={filterText}
+            onChange={(e) => onFilterText(e.target.value)}
+            spellCheck={false}
+          />
+        </div>
 
         {/* Emulation */}
         <EmulationControl
@@ -533,7 +547,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             }
           >
             <button
-              className={cx(s.pillBtn, mirrorEnabled && s.pillActive)}
+              className={cx(s.pillBtn, mirrorEnabled && s.mirrorActive)}
               disabled={!mirrorEnabled && liveCount < 2}
               onClick={onToggleMirror}
               aria-label="Mirror mode"
