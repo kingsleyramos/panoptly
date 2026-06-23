@@ -61,6 +61,7 @@ import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
 import {Inspector, InspectorReopenButton} from './shell/Inspector';
 import {TableView} from './table/TableView';
+import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
 import {AppShell} from './shell/AppShell';
 import type {RowEntry, ExportFormat} from './ConfigPanel';
@@ -256,6 +257,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [railCollapsed, inspectorCollapsed]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
+    const [tableFilter, setTableFilter] = useState<TableFilter>(EMPTY_FILTER);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
@@ -1027,6 +1029,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     workspaceName={workspaceName}
                     filterText={filterText}
                     onFilterText={setFilterText}
+                    tableFilter={tableFilter}
+                    onTableFilterChange={setTableFilter}
                     proxyText={proxyText}
                     launchUrl={launchUrl}
                     onProxyTextChange={setProxyText}
@@ -1172,6 +1176,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             cellStats={cellStats}
                             stats={stats}
                             filterText={filterText}
+                            filter={tableFilter}
                             onClearFilter={() => setFilterText('')}
                             hoveredSlot={hoveredSlot}
                             onHoverSlot={setHoveredSlot}

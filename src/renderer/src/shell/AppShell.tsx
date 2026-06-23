@@ -36,6 +36,8 @@ import { CHROME_HEIGHT, TOOLBAR_HEIGHT, VIEWBAR_HEIGHT } from '../../../shared/c
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { NumberedTextarea } from '../config/NumberedTextarea'
+import { FilterControl } from '../table/FilterControl'
+import type { TableFilter } from '../table/filter'
 import { ProxyPoolBar } from '../config/ProxyPoolBar'
 import type { ThemeMode } from '../theme/theme'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
@@ -53,6 +55,8 @@ export interface AppShellProps {
   workspaceName: string
   filterText: string
   onFilterText: (v: string) => void
+  tableFilter: TableFilter
+  onTableFilterChange: (f: TableFilter) => void
   proxyText: string
   launchUrl: string
   onProxyTextChange: (v: string) => void
@@ -344,6 +348,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     workspaceName,
     filterText,
     onFilterText,
+    tableFilter,
+    onTableFilterChange,
     proxyText,
     launchUrl,
     onProxyTextChange,
@@ -628,6 +634,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
             { value: 'exitip', label: 'Exit IP' },
             { value: 'both', label: 'IP + URL' },
           ]}
+        />
+
+        <div className={s.divider} />
+        <FilterControl
+          filter={tableFilter}
+          onChange={onTableFilterChange}
+          onOverlayOpenChange={onOverlayOpenChange}
         />
 
         <div className={s.spacer} />

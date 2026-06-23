@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { AppShell, type AppShellProps } from '../../../renderer/src/shell/AppShell'
+import { EMPTY_FILTER } from '../../../renderer/src/table/filter'
 
 /** Build AppShellProps with sane defaults; override per test. */
 function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
@@ -12,6 +13,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     workspaceName: 'Untitled',
     filterText: '',
     onFilterText: vi.fn(),
+    tableFilter: EMPTY_FILTER,
+    onTableFilterChange: vi.fn(),
     proxyText: '',
     launchUrl: '',
     onProxyTextChange: vi.fn(),
