@@ -262,13 +262,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
             setAppSettings(s);
-            // First ever launch: greet with the starter and keep the advanced
-            // config table closed (the simple bar is the entry point).
+            // First ever launch: open on the grid (panel closed) and let the
+            // empty-grid hint guide the user to the Launch button — NO auto-modal.
+            // (Matches the prototype, whose firstRun starts false; the starter
+            // stays summonable from the workspace menu's "New session".) Mark seen
+            // so this one-time setup runs once.
             if (!s.onboardingSeen) {
                 setPanelOpen(false);
                 persistPanelOpen(false);
                 window.panoptly.panel.setHeight(0);
-                void window.panoptly.hideCells().then(() => setStarterOpen(true));
+                setAppSettings((p) => ({...p, onboardingSeen: true}));
+                void window.panoptly.settings.set({onboardingSeen: true});
             }
         });
     }, []);
