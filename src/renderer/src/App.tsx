@@ -762,18 +762,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.showCells();
     }, [markOnboardingSeen]);
 
-    const starterSameUrl = useCallback(
-        (url: string, tabs: number, proxies: string[]): void => {
-            markOnboardingSeen();
-            setStarterOpen(false);
-            void window.panoptly.showCells();
-            setLaunchUrl(url);
-            // M6 — the starter now carries the proxy choice; proxies map one-per-tab
-            // (empty = an explicit direct launch the user opted into on the card).
-            handleLaunch(Array(Math.max(1, tabs)).fill(url), proxies);
-        },
-        [markOnboardingSeen, handleLaunch],
-    );
+    const starterSameUrl = useCallback((): void => {
+        // Design card 1 (quickBroadcast): close + guide the user to the toolbar.
+        dismissStarter();
+        toast.info('Enter a URL in the Launch dropdown, then Launch all to open it across every cell');
+    }, [dismissStarter]);
 
     const starterUrlList = useCallback((): void => {
         markOnboardingSeen();
@@ -781,14 +774,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setUrlListOpen(true); // cells already hidden by the starter
     }, [markOnboardingSeen]);
 
-    const starterAdvanced = useCallback((): void => {
-        markOnboardingSeen();
-        setStarterOpen(false);
-        void window.panoptly.showCells();
-        setPanelOpen(true);
-        persistPanelOpen(true);
-        window.panoptly.panel.setHeight(panelHeightOverride ?? CONFIG_PANEL_HEIGHT);
-    }, [markOnboardingSeen, panelHeightOverride]);
+    const starterSetupProxies = useCallback((): void => {
+        // Design card 3 (openSettingsFromOnboarding): close, open the rail, and
+        // guide the user to create a proxy pool there.
+        dismissStarter();
+        setRailCollapsed(false);
+        toast.info('Create a proxy pool in the left sidebar: Proxy Pools, then New pool');
+    }, [dismissStarter]);
 
     // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
     const handleApply = useCallback(
@@ -1341,11 +1333,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* ── First-run starter ────────────────────────────────────── */}
                 <StarterDialog
                     open={starterOpen}
-                    defaultUrl={appSettings.defaultUrl}
                     onDismiss={dismissStarter}
                     onSameUrl={starterSameUrl}
-                    onUrlList={starterUrlList}
-                    onAdvanced={starterAdvanced}
+                    onImportList={starterUrlList}
+                    onSetupProxies={starterSetupProxies}
                 />
 
                 {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}

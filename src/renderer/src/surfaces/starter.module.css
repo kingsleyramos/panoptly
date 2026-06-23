@@ -1,80 +1,68 @@
-/* First-run starter (onboarding) — three on-ramp cards. */
+/* First-run starter (onboarding) — the prototype's 2x2 grid of guide cards. */
 
 .sub {
   display: block;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   color: var(--dim);
   font: 13px/1.5 var(--font-ui);
 }
+
 .cards {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--borders);
-  border-radius: 10px;
-  background: var(--btn);
-  text-align: left;
-}
-.cardClickable {
   width: 100%;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--canvas);
+  text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
-.cardClickable:hover {
-  background: var(--btnh);
-  border-color: var(--border);
+.card:hover {
+  border-color: var(--dim);
 }
-.cardClickable:focus-visible {
+.card:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+.cardAccent {
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.cardAccent:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
 .head {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--text);
-  font: 600 13.5px/1 var(--font-ui);
-}
-.chevronEnd {
-  margin-left: auto;
-  color: var(--faint);
-  flex-shrink: 0;
+  font: 700 14px/1.2 var(--font-ui);
 }
 .desc {
   color: var(--dim);
-  font: 12px/1.45 var(--font-ui);
+  font: 12px/1.5 var(--font-ui);
 }
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.url {
-  flex: 1;
-  min-width: 0;
-}
-.cellsLabel {
-  color: var(--dim);
-  font: 12px/1 var(--font-ui);
-  flex-shrink: 0;
-}
-.cells {
-  width: 64px;
-  flex-shrink: 0;
-}
-.cardActions {
-  display: flex;
-  justify-content: flex-end;
-}
-.footer {
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
+
+.recommended {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(51, 196, 107, 0.2);
+  color: #33c46b;
+  font: 800 9px/1 var(--font-ui);
+  letter-spacing: 0.04em;
 }

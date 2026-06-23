@@ -1,127 +1,58 @@
-import { useEffect, useState } from 'react'
-import { Rocket, List, LayoutGrid, ChevronRight } from 'lucide-react'
-import { Dialog, DialogContent, Button, Input, Textarea, cx } from '../ui'
+import { Rocket, List, Shield, LayoutGrid } from 'lucide-react'
+import { Dialog, DialogContent, cx } from '../ui'
 import s from './starter.module.css'
 
 export interface StarterDialogProps {
   open: boolean
-  defaultUrl: string
-  /** Start blank / Esc / backdrop — marks onboarding seen and closes. */
+  /** Card 1 — guide to the toolbar to broadcast one URL across all cells. */
+  onSameUrl: () => void
+  /** Card 2 — open the list-import flow (URLs / proxies / labels per line). */
+  onImportList: () => void
+  /** Card 3 (recommended) — open the rail to set up proxy pools first. */
+  onSetupProxies: () => void
+  /** Card 4 / Esc / backdrop — dismiss and explore a blank workspace. */
   onDismiss: () => void
-  /** Open one URL across N tabs. `proxies` map one-per-tab; [] = explicit direct. */
-  onSameUrl: (url: string, tabs: number, proxies: string[]) => void
-  /** Proceed to the "open a list of URLs" flow. */
-  onUrlList: () => void
-  /** Open the advanced per-cell config table. */
-  onAdvanced: () => void
 }
 
 /**
- * First-run starter — three on-ramps from "dead simple" to "power". Proxies are
- * explicitly optional (the middle card needs none). Shown once on first launch;
- * summonable later via "New session…".
+ * First-run starter — the prototype's 2×2 grid of on-ramps. Each card closes
+ * the modal and routes/guides; none launch directly (the toolbar does). Shown
+ * once, summonable later via the workspace menu's "New session".
  */
-export function StarterDialog({
-  open,
-  defaultUrl,
-  onDismiss,
-  onSameUrl,
-  onUrlList,
-  onAdvanced,
-}: StarterDialogProps): JSX.Element {
-  const [url, setUrl] = useState(defaultUrl)
-  const [tabs, setTabs] = useState(6)
-  const [proxies, setProxies] = useState('')
-
-  useEffect(() => {
-    if (open) {
-      setUrl(defaultUrl)
-      setTabs(6)
-      setProxies('')
-    }
-  }, [open, defaultUrl])
-
-  // M6 / D3 — the primary card carries the proxy choice, so a proxy-armed user
-  // can't launch real-IP traffic before discovering Proxies. Blank = direct.
-  const submitSameUrl = (): void => {
-    if (!url.trim()) return
-    const lines = proxies.split('\n').map((l) => l.trim()).filter(Boolean)
-    onSameUrl(url, tabs, lines)
-  }
-
+export function StarterDialog({ open, onSameUrl, onImportList, onSetupProxies, onDismiss }: StarterDialogProps): JSX.Element {
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onDismiss() }}>
-      <DialogContent title="Welcome to Panoptly" width={560}>
-        <span className={s.sub}>Open many isolated browsers in one window. Proxies optional.</span>
-
+      <DialogContent title="Welcome to Panoptly" width={680}>
+        <span className={s.sub}>A control room for isolated browsing at scale. How would you like to start?</span>
         <div className={s.cards}>
-          {/* Same URL × N tabs */}
-          <div className={s.card}>
+          <button className={cx(s.card, s.cardAccent)} onClick={onSameUrl}>
             <span className={s.head}>
-              <Rocket size={18} />
-              Same URL across cells
+              <Rocket size={18} /> Same URL · all cells
             </span>
-            <div className={s.row}>
-              <Input
-                className={s.url}
-                mono
-                value={url}
-                placeholder="example.com"
-                onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') submitSameUrl() }}
-              />
-              <span className={s.cellsLabel}>Cells</span>
-              <Input
-                className={s.cells}
-                mono
-                type="number"
-                aria-label="Number of cells"
-                min={1}
-                max={600}
-                value={String(tabs)}
-                onChange={(e) => {
-                  const v = parseInt(e.target.value, 10)
-                  if (Number.isFinite(v)) setTabs(Math.max(1, Math.min(600, v)))
-                }}
-              />
-            </div>
-            <Textarea
-              mono
-              rows={2}
-              value={proxies}
-              placeholder="user:pass@host:port (one per tab)"
-              aria-label="Proxies (one per tab, optional)"
-              onChange={(e) => setProxies(e.target.value)}
-            />
-            <span className={s.desc}>One proxy per tab. Leave blank to connect directly (your real IP).</span>
-            <div className={s.cardActions}>
-              <Button variant="primary" disabled={!url.trim()} onClick={submitSameUrl}>Open</Button>
-            </div>
-          </div>
-
-          {/* A list of URLs (no proxy) */}
-          <button className={cx(s.card, s.cardClickable)} onClick={onUrlList}>
-            <span className={s.head}>
-              <List size={18} />
-              A list of URLs
-              <ChevronRight size={16} className={s.chevronEnd} />
-            </span>
-            <span className={s.desc}>Paste many sites, one per tab.</span>
+            <span className={s.desc}>Enter one URL and launch it across every cell simultaneously — fastest way to start.</span>
           </button>
 
-          {/* Advanced: URLs × proxies */}
-          <button className={cx(s.card, s.cardClickable)} onClick={onAdvanced}>
+          <button className={s.card} onClick={onImportList}>
             <span className={s.head}>
-              <LayoutGrid size={18} />
-              Advanced: URLs × proxies
-              <ChevronRight size={16} className={s.chevronEnd} />
+              <List size={18} /> Import list
             </span>
-            <span className={s.desc}>Pair proxies with URLs and customise per cell.</span>
+            <span className={s.desc}>Paste URLs, proxies, and labels — each line becomes its own isolated cell.</span>
           </button>
-        </div>
 
-        <div className={s.footer}>
-          <Button variant="subtle" onClick={onDismiss}>Start blank</Button>
+          <button className={s.card} onClick={onSetupProxies}>
+            <span className={s.recommended}>RECOMMENDED</span>
+            <span className={s.head}>
+              <Shield size={18} /> Set up proxies first
+            </span>
+            <span className={s.desc}>Create proxy pools in the left sidebar, then assign to cells. Ensures each cell gets its own isolated IP.</span>
+          </button>
+
+          <button className={s.card} onClick={onDismiss}>
+            <span className={s.head}>
+              <LayoutGrid size={18} /> Start blank
+            </span>
+            <span className={s.desc}>Explore the empty workspace and launch cells whenever you're ready.</span>
+          </button>
         </div>
       </DialogContent>
     </Dialog>
