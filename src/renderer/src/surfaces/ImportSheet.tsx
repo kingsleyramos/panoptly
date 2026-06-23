@@ -68,12 +68,12 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
         title="Launch from list"
-        description="Paste URLs and proxies. Panoptly pairs each line into its own isolated cell. Passwords go straight to the OS keychain."
+        description="Paste URLs and proxies — Panoptly pairs each line into its own isolated cell. Passwords go straight to the OS keychain."
         width={920}
         footer={
           <>
             <span className={s.footNote}>
-              Broken proxies fail closed. Cells never fall back to your real IP.
+              Broken proxies fail closed — cells never fall back to your real IP.
             </span>
             <Button variant="subtle" onClick={onClose}>Cancel</Button>
             <Button variant="primary" disabled={count === 0} onClick={launch}>
