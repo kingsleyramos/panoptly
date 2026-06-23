@@ -81,6 +81,67 @@ request is designed, flip its status and link the design file under `design/`.
 - **Context:** flagged during the `design-refresh/07f-help-overlay` skin
   migration. Needs owner input on which shortcuts/flows are current.
 
+### DR-4 · SegmentedControl active-segment treatment (design self-contradiction)
+- **Status:** `Requested` (open decision) — surfaced during Stage 8.5 fidelity audit.
+- **Surface:** the `SegmentedControl` primitive (Grid/Table, theme Dark/Light,
+  density, session, retries).
+- **What's needed:** the canonical active-segment style. The design bundle
+  contradicts itself: `readme.md` (Interaction States) says active/selected =
+  **accent-soft fill + accent border + accent text**, but
+  `components/core/SegmentedControl.jsx` uses a **solid accent fill with white
+  text**. The app currently renders the solid fill (`--accent-strong` + white).
+- **Why it matters:** the segmented control is everywhere in the chrome; the two
+  treatments read very differently (loud solid pill vs quiet tinted pill).
+- **Decision needed:** which is canonical for the segmented control specifically?
+  Until resolved, the app keeps its current solid fill.
+
+### DR-5 · Modal / dialog backdrop — blur or no blur (design self-contradiction)
+- **Status:** `Requested` (open decision) — Stage 8.5 audit.
+- **Surface:** every `Dialog`/`Modal`.
+- **What's needed:** confirm the backdrop treatment. `readme.md` (Transparency /
+  Blur) states **"No backdrop-filter blur anywhere,"** but
+  `components/overlays/Modal.prompt.md` specifies a **3px blur**. The app
+  currently applies a 2px blur.
+- **Decision needed:** blur (and at what radius) or a plain dim scrim? Until
+  resolved the app keeps a light blur.
+
+### DR-6 · Cell status signal — status-tinted border vs the kept 3px left bar
+- **Status:** `Requested` (open decision) — Stage 8.5 audit.
+- **Surface:** grid `CellCard` / cell chrome.
+- **What's needed:** how to carry per-cell status visually. The design carries
+  status on the **cell's 1.5px border** (the border tints to the status colour;
+  accent when selected). The app instead renders a **neutral 1px border + a 3px
+  left-edge status bar** — the left bar was an explicitly *kept* complementary
+  signal from the redesign plan, and is **not** in the reference design.
+- **Decision needed:** keep the left bar only, adopt the design's status-tinted
+  border too (bar + tinted border), or move fully to the tinted border and drop
+  the bar? (Engineering can do any of these; this is a visual-language call.)
+
+### DR-7 · App capabilities not represented in the reference design
+- **Status:** `Requested` (needs design) — Stage 8.5 audit. These are real,
+  shipping app features the redesign bundle never drew, so they currently use
+  ad-hoc styling. The designer should decide whether to formalize, relocate, or
+  restyle each (or confirm the current treatment is fine).
+- **Surfaces & items:**
+  - **Bottom status bar:** the design's status bar shows only the memory
+    Governor, but the app also surfaces a **"Relaunch N failed"** action, a
+    **Fail-closed / Fail-open** indicator, a **WebRTC-guard** label, and a live
+    **CPU · RAM** stat. No design for these.
+  - **Scope / view bar:** the app shows a live **CPU · RAM** stat here too (not in
+    the design's scope bar).
+  - **Left rail workspace card:** the app has an inline **"Save current as…"**
+    workspace-save flow; the design card shows only name + "Saved N min ago" + ▾.
+  - **Inspector header:** the app has a **Close** action where the design shows
+    **⏸ Park** (the app currently lacks a Park button in the inspector header).
+  - **Empty grid slot:** the app shows a **"＋ Launch"** affordance; the design
+    shows an **"idle · no session / click to launch"** idle treatment instead.
+  - **Session badge:** the app uses **PERSIST / FRESH** text labels; the design
+    uses the **⚷ (persistent) / ◌ (ephemeral)** glyphs. (Confirm whether the
+    text override is the intended, more-legible choice.)
+- **Note:** the app's broad use of **lucide-react icons** in place of the design's
+  Unicode glyphs (↻ ⤢ ⏸ ✕ …) is treated as an intentional, sanctioned production
+  choice and is *not* listed as a request.
+
 ---
 
-*Next id: DR-4.*
+*Next id: DR-8.*
