@@ -68,8 +68,9 @@ and the orphaned overflow actions (clear-cookies / DevTools) with no design home
 |---|---|---|---|---|
 | Panel width | ~340px | 320px | DIVERGE | 🔎 |
 | Header / section labels | UPPERCASE ("INSPECTOR", "LIVE PAGE") | Title case | DIVERGE (copy) | 🔎 |
-| `toggleInspProxyPass` (proxy-pass toggle?) | present | not found | MISSING? | 🔎 verify |
-| Sections (nav, verification + checklist, proxy, identity) | — | — | MATCH | ✅ |
+| Section layout | **collapsible accordion**: PROXY / PAGE / VERIFICATION / EMULATION / SESSION (`toggleSec*`) | fixed, non-collapsible sections | DIVERGE | ✅ |
+| `toggleInspProxyPass` (proxy-pass reveal?) | present | not found | MISSING? | 🔎 |
+| Section content (nav, verification + checklist, proxy, identity) | — | — | mostly MATCH | ✅ |
 
 ## F. Table view
 
@@ -80,13 +81,21 @@ and the orphaned overflow actions (clear-cookies / DevTools) with no design home
 | Inline proxy/URL edit | present | read-only (edit via inspector) | MISSING | ✅ |
 | Columns / sort / faceted filter / scoped bulk | — | — | MATCH | ✅ |
 
-## G. Dialogs & onboarding — *audit interrupted; re-run pending*
+## G. Dialogs & onboarding — ✅ audited
 
-Known so far: onboarding = 2×2 grid of 4 guide cards (Same URL · all cells [accent] / Import
-list / Set up proxies first [RECOMMENDED] / Start blank); `firstRun` starts false → **no
-auto-modal** (fixed). Settings may have a **Security section** (`toggleSec*`) not in the impl —
-**verify**. Possible missing modals: **geo picker**, **grid picker**, **export-data**. Onboarding
-layout diverges (impl was a 3-card form).
+| Dialog | Item | Prototype | Implementation | Status | Conf |
+|---|---|---|---|---|---|
+| Onboarding | layout | **2×2 grid**, 4 cards + subtitle "A control room for isolated browsing at scale…" | 3 vertical cards, generic subtitle | DIVERGE | ✅ |
+| Onboarding | card 3 | "Set up proxies first" (green **RECOMMENDED**) → opens rail + toast | "Advanced: URLs × proxies", no badge | DIVERGE | ✅ |
+| Onboarding | first launch | `firstRun:false` → no auto-modal | fixed (summon via New session) | MATCH | ✅ |
+| Settings | "Security section" | **does NOT exist** — `toggleSec*` are the INSPECTOR's collapsible sections, not Settings | n/a | — | ✅ corrected |
+| Settings | tab structure | design's Settings markup not extracted yet | General / Sessions & Privacy / Performance / Verification | 🔎 verify |
+| Import (list) | grid-mode auto/manual + overflow expand/park | `setImportGridMode*` / `setImportOverflow*` | textarea + preview only | MISSING? | 🔎 |
+| Geo picker | modal | `openGeoPicker` | location lives in the toolbar Emul popover (not a modal) | DIVERGE | 🔎 |
+| Grid picker | modal | `openGridPicker` / `applyGridPreset` | presets live in the view bar (not a modal) | DIVERGE | 🔎 |
+| New pool | modal | `openNewPool` / `createPool` | inline in the rail (not a modal) | DIVERGE | 🔎 |
+| Export workspace / results · Missing-creds · Proxy-edit | — | — | present + migrated (Stage 7a) | MATCH | ✅ |
+| Help / shortcut overlay | F1 overlay | HelpDialog (still Fluent) | DIVERGE (un-migrated) | 🔎 |
 
 ---
 
@@ -100,8 +109,11 @@ layout diverges (impl was a 3-card form).
 6. **Launch flow** — still open; needs a focused side-by-side before changing.
 
 ## Suggested priority (owner to confirm)
-1. Cells (glow, leak badges, header treatment, persona) — biggest visible gap.
-2. App-wide bottom status bar (governor + relaunch-failed).
-3. Launch flow reconciliation.
-4. Rail geo actions · column visibility · selection mode.
-5. Inspector polish (width, caps) · dialog/onboarding pass (incl. Settings security section).
+1. ~~Cells~~ — ✅ realigned (`cf0024f`).
+2. **App-wide bottom status bar** (governor "Gov X/Y awake" + "Relaunch N failed").
+3. **Launch flow** reconciliation (needs a focused side-by-side).
+4. **Onboarding modal rebuild** (2×2 grid) + **inspector collapsible sections** (PROXY/PAGE/VER/EMUL/SESSION).
+5. Rail geo actions · column visibility · selection-mode toggle.
+6. Inspector polish (width, UPPERCASE labels) · Help-overlay migration · import grid-mode/overflow.
+
+*(Correction: there is **no** Settings "Security section" — the `toggleSec*` handlers are the inspector's collapsible sections, verified against the prototype markup.)*
