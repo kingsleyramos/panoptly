@@ -250,7 +250,7 @@ export default function CellChrome({ slotIndex, navState, proxyVerified, browser
               aria-label={`Make cell ${slotIndex + 1} the mirror leader`}
               onClick={onMakeLeader}
             >
-              Lead
+              Take lead
             </button>
           </Tooltip>
         )

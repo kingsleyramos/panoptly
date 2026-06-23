@@ -201,7 +201,7 @@ export default function ParkedTray({
             <TableHeader>
               <TableRow>
                 <TableHeaderCell>Slot</TableHeaderCell>
-                <TableHeaderCell>Partition</TableHeaderCell>
+                <TableHeaderCell>Profile</TableHeaderCell>
                 <TableHeaderCell>Last URL</TableHeaderCell>
                 <TableHeaderCell>Session</TableHeaderCell>
                 <TableHeaderCell />
@@ -243,7 +243,7 @@ export default function ParkedTray({
                         icon={<ArrowSync16Regular />}
                         onClick={() => remount(cell)}
                       >
-                        Remount
+                        Restore
                       </Button>
                       <Button
                         size="small"

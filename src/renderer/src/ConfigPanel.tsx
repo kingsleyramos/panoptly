@@ -662,7 +662,7 @@ export default function ConfigPanel({
     );
     const handleRelaunchDead = (): void => {
         if (deadRows.length === 0) {
-            toast('No dead proxies to relaunch');
+            toast('No cells with failed proxies to relaunch');
             return;
         }
         window.panoptly.launchBatch({

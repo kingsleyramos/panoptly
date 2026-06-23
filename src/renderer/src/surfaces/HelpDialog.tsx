@@ -220,7 +220,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 parked). <B>Export Workspace…</B> opens a dialog to tick exactly
                 which fields travel (URLs, proxy endpoints, mobile emulation) into
                 a file to share. Proxy <B>passwords are never written to any
-                file</B> — they're kept in your OS keychain and re-attached on
+                file</B> — they're kept in your OS credential store and re-attached on
                 relaunch. A failed save / bad file shows an error and never wipes
                 your current grid.
               </Row>
@@ -228,7 +228,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 Save the current arrangement under a name and reopen it in one
                 click (no file dialog); restored cells return parked. The list is
                 stored by the app (no proxy passwords — those stay in your OS
-                keychain) and is migrated from older builds automatically.
+                credential store) and is migrated from older builds automatically.
               </Row>
               <Row styles={styles} label="Restore last session">
                 Reopens your last arrangement on startup (cells return parked) and
@@ -240,15 +240,16 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 and which format (<B>CSV</B>, <B>TSV</B>, or <B>JSON</B>) to write,
                 then saves the per-cell results table to a file.
               </Row>
-              <Row styles={styles} label="Edit → Settings">
-                Configure the IP Echo URL used for proxy verification.{' '}
+              <Row styles={styles} label="File → Settings">
+                Configure the Proxy verification URL (the endpoint used to detect
+                each cell&apos;s exit IP), and more.{' '}
                 <K>Ctrl+,</K>
               </Row>
-              <Row styles={styles} label="Grid → Verify / Reload">
+              <Row styles={styles} label="Cells → Verify / Reload">
                 Re-verify or reload every live cell. <K>Ctrl+Shift+E</K> /{' '}
                 <K>Ctrl+Shift+R</K>
               </Row>
-              <Row styles={styles} label="Grid → Presets">
+              <Row styles={styles} label="Layout → Presets">
                 Jump to a common layout: 1×1, 2×3, 3×4, 5×6. <K>Ctrl+1–6</K>
               </Row>
               <Row styles={styles} label="View toggles">
@@ -275,7 +276,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                   <C>.csv</C> of proxies (<C>#</C> and <C>//</C> lines are
                   comments). Pools are de-duplicated and persist between sessions;
                   a saved pool keeps the <B>endpoint</B> only — the password is
-                  kept in your OS keychain and re-attached on launch. <B>Test</B>
+                  kept in your OS credential store and re-attached on launch. <B>Test</B>
                   probes each proxy before launch (exit-IP · latency, or a
                   failure reason).
                 </li>
@@ -363,7 +364,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               <ul className={styles.list}>
                 <li>
                   <B>Leader &amp; followers</B> — the leader has a solid ring +{' '}
-                  <B>LEADER</B> pill; followers a dashed ring. Click <B>Lead</B> on a
+                  <B>LEADER</B> pill; followers a dashed ring. Click <B>Take lead</B> on a
                   follower (or click into it) to take the wheel.
                 </li>
                 <li>
@@ -410,18 +411,18 @@ https://host:port               http/https/socks5/socks4)`}
             </Section>
 
             <Section styles={styles} title="Proxy Verification">
-              When a cell launches, Panoptly fetches the <B>IP Echo URL</B>{' '}
+              When a cell launches, Panoptly fetches the <B>Proxy verification URL</B>{' '}
               (default <C>https://ipapi.co/json/</C>) through that cell&apos;s own
               proxy session to confirm the proxy works and reveal its exit IP and
               location. Results appear in the cell chrome and the Config table; use{' '}
-              <B>Grid → Verify All</B> to re-run.
+              <B>Cells → Verify all proxies</B> to re-run.
             </Section>
 
             <Section styles={styles} title="Parked Cells">
               Shrinking the grid <B>parks</B> excess cells — their session is
               preserved but suspended. A bar at the bottom of the window reports
-              parked cells; open <B>Manage</B> to <B>Remount</B> one into an empty
-              slot or <B>Destroy</B> it. Growing the grid back auto-remounts parked
+              parked cells; open <B>Manage</B> to <B>Restore</B> one into an empty
+              slot or <B>Destroy</B> it. Growing the grid back auto-restores parked
               cells at their original slot.
             </Section>
 

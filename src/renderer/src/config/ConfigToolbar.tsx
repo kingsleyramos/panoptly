@@ -334,7 +334,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
               <MenuDivider />
               <MenuItem icon={<ArrowClockwise16Regular />} onClick={() => onRelaunchAll(false)}>Relaunch All — fresh session</MenuItem>
               <MenuItem icon={<ArrowClockwise16Regular />} onClick={() => onRelaunchAll(true)}>Relaunch All — reuse session</MenuItem>
-              <MenuItem icon={<Warning16Regular />} disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch dead proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
+              <MenuItem icon={<Warning16Regular />} disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch cells with failed proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
               <MenuDivider />
               <MenuItem icon={closeAllConfirm ? <Warning16Regular /> : <Dismiss16Regular />} onClick={onCloseAll}>{closeAllLabel(closeAllConfirm, liveCellCount)}</MenuItem>
             </MenuList>
@@ -359,7 +359,7 @@ export function ConfigToolbar(props: ConfigToolbarProps): JSX.Element {
                 <MenuDivider />
                 <MenuItem onClick={() => onRelaunchAll(false)}>Relaunch All — fresh session</MenuItem>
                 <MenuItem onClick={() => onRelaunchAll(true)}>Relaunch All — reuse session</MenuItem>
-                <MenuItem disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch dead proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
+                <MenuItem disabled={deadCount === 0} onClick={onRelaunchDead}>Relaunch cells with failed proxies{deadCount > 0 ? ` (${deadCount})` : ''}</MenuItem>
               </MenuList>
             </MenuPopover>
           </Menu>

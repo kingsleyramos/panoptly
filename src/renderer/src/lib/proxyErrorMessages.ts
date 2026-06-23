@@ -12,7 +12,7 @@ export function getProxyErrorMessage(v: CellProxyVerifiedPayload): string {
       return [
         'Verification timed out after 12s.',
         'The proxy may be slow, overloaded, or blocking the IP-echo endpoint.',
-        'Try: re-verify, switch to a faster proxy, or change the IP Echo URL in settings.',
+        'Try: re-verify, switch to a faster proxy, or change the proxy verification URL in settings.',
       ].join('\n')
 
     case 'auth':
@@ -26,7 +26,7 @@ export function getProxyErrorMessage(v: CellProxyVerifiedPayload): string {
       return [
         `Proxy returned ${v.errorDetail ?? 'an error response'}.`,
         'The proxy connected but the IP-echo endpoint returned an error.',
-        'Try: check the IP Echo URL in settings, or verify the proxy allows outbound HTTPS.',
+        'Try: check the proxy verification URL in settings, or verify the proxy allows outbound HTTPS.',
       ].join('\n')
 
     case 'network':
