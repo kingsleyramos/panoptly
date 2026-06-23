@@ -11,7 +11,15 @@ in design) · GAP (impl lacks the data/capability the design needs).
 
 ---
 
-## A. Grid cells — *highest priority (owner flagged "look very different")*
+## A. Grid cells — ✅ REALIGNED (commit `cf0024f`)
+
+Done: dot glow + pulse, leak badges (loud/quiet), session badge (PERSIST/FRESH),
+minimal 5-icon header (reload/solo/mute/park/close), dropped the shield + overflow
+menu + LEADER/SYNC pill + the 3px left bar + the footer device badge; new CELL_PARK IPC.
+**Still deferred (noted):** persona-nick editing/persistence (nick = hostname for now),
+footer geoCC/city split (geo is a combined string), exact session-badge text/colours,
+and the orphaned overflow actions (clear-cookies / DevTools) with no design home.
+
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
