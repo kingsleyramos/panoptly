@@ -545,6 +545,10 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <MenuItem secondaryContent="Ctrl+Shift+E" onClick={() => window.panoptly.verifyAll()}>Verify all proxies</MenuItem>
               <MenuItem secondaryContent="Ctrl+Shift+R" onClick={() => window.panoptly.reloadAll('normal')}>Reload all cells</MenuItem>
               <MenuItem secondaryContent="Ctrl+Shift+F5" onClick={() => window.panoptly.reloadAll('hard')}>Hard reload all cells</MenuItem>
+              <MenuDivider />
+              {/* N26 — surface the bulk Mute-all here too (discoverable), not only
+                  the toolbar icon. Disabled until cells are live. */}
+              <MenuItem disabled={liveCount === 0} onClick={onToggleMuteAll}>{anyMuted ? 'Unmute all' : 'Mute all'}</MenuItem>
             </MenuList>
           </MenuBarButton>
 
