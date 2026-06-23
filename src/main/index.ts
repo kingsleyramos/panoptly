@@ -1789,7 +1789,8 @@ function createWindow(): void {
                     },
                 },
                 {type: 'separator'},
-                {role: 'quit'},
+                // P17 — Windows convention is "Exit"; keep the macOS "Quit AppName".
+                process.platform === 'darwin' ? {role: 'quit'} : {role: 'quit', label: 'Exit'},
             ],
         },
         {

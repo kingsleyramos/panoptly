@@ -106,7 +106,7 @@ const useStyles = makeStyles({
     maxWidth: '30%',
     display: 'flex',
     alignItems: 'center',
-    gap: '4px',
+    gap: tokens.spacingHorizontalXS,
     zIndex: 11,
     userSelect: 'none',
     // #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
@@ -198,7 +198,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-end',
-    gap: '2px',
+    gap: tokens.spacingVerticalXXS,
     zIndex: 10,
     pointerEvents: 'none',
     userSelect: 'none',
@@ -206,7 +206,7 @@ const useStyles = makeStyles({
   },
   // N3 — drop brand from the muted icon (the speaker-mute shape already encodes
   // it); brand blue was overloaded across too many signals.
-  mutedIcon: { color: tokens.colorNeutralForeground3, fontSize: '12px' },
+  mutedIcon: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
   labelText: {
     fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
     fontStyle: 'italic',

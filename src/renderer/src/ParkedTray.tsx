@@ -349,7 +349,7 @@ export default function ParkedTray({
                       color={cell.persistent ? 'brand' : 'informative'}
                       size="small"
                     >
-                      {cell.persistent ? 'persist' : 'fresh'}
+                      {cell.persistent ? 'Persistent' : 'Fresh'}
                     </Badge>
                   </TableCell>
                   <TableCell>

@@ -37,11 +37,12 @@ continuing.
 | **C16** | Perf polish | FIX | N1, P1, P2, P3 | ✅ done |
 | **C17** | Theming & visual polish | FIX | P4, P5, P6✓, P8, P9, P11, P13, P15✓; **P7, P10, P14, P17, P18 → C23** | ✅ done |
 | **C18** | Stale docs (D13) | FIX | DOC1, DOC2 | ✅ done |
-| **C19** | Dense grid & cell-chrome (cont. — deferred from C9) | FIX | M11 (D4), N35, N44, P16 | ⬜ not started |
-| **C20** | Batch scope & proxy entry (cont. — deferred from C8) | FIX | N6, N7 | ⬜ not started |
-| **C21** | Menu occlusion & grid a11y (cont. — deferred from C6/C10) | FIX | N5, N27 | ⬜ not started |
-| **C22** | Memory governor **Phase 2** (cont. — deferred from C13) | FEATURE | total-app RAM budget + system-% triggers + Parked-menu deep-link | ⬜ not started |
-| **C23** | Theming & polish (cont. — deferred from C17) | FIX | P7 (mirror toolbar reflow), P10 (Fluent token-ramp mapping), P14 (modal scrim — verify; likely false +ve), P17 (microcopy batch), P18 (export preset names — contested) | ⬜ not started |
+| **C19** | Dense grid & cell-chrome (cont. — deferred from C9) | FIX/FEATURE | D4✓, N44✓, N35 (badges✓; table glyphs → with P16); **P16 DataGrid swap → C24** | 🟦 partial |
+| **C20** | Batch scope & proxy entry (cont. — deferred from C8) | FIX | N6, N7 | ✅ done |
+| **C21** | Menu occlusion & grid a11y (cont. — deferred from C6/C10) | FIX | N5, N27 | ✅ done |
+| **C22** | Memory governor **Phase 2** (cont. — deferred from C13) | FEATURE | RAM budget + system-% triggers + Parked-menu deep-link | ✅ done |
+| **C23** | Theming & polish (cont. — deferred from C17) | FIX | P7✓, P10✓ (cell components), P17✓; **P14 + P18 verified obsolete/false-+ve** | ✅ done |
+| **C24** | **Proxy table → Fluent DataGrid swap** (P16, split from C19) — re-implement inline edit, per-column filters, column show/hide, IP/Geo split, status glyphs (N35-table), hover-sync; rework ~10 E2E specs + baselines | FEATURE (large) | P16, N35-table | ⬜ not started ← **NEXT** |
 
 Phase order: **C1–C3** regressions+hardening → **C4–C9** workspace/IA → **C10–C11** a11y →
 **C12–C14** features → **C15** parked bulk → **C16–C18** polish → **C19–C23** follow-ups (items
@@ -263,32 +264,49 @@ the cumulative renames). All pushed.
 - **C18 `qa-round2-fix-stale-docs` (`26ce6e0`, off C17):** DOC1 — removed the false CLAUDE.md
   "Known-failing by design" note (auto-restore was fixed in #13; the test is a normal passing assertion).
   DOC2 — QA_PLAN 2.2.1 "off"→"on by default". Reconciled `qa/coverage-map.md` Discrepancy #1 as resolved.
+- **C21 `qa-round2-fix-menu-grid-a11y` (`fe4156c`, off C18):** N5 — menu dropdowns get a positioning
+  offset + opaque elevated surface so they can't render behind the launch-bar input. N27 — grid dividers
+  became real keyboard separators (role=separator + aria + ←/→ ↑/↓ resize + focus ring), mirroring #40.
+- **C20 `qa-round2-fix-batch-scope` (`021eede`, off C21):** N6 — Advanced batch actions (Mute/Verify/
+  Reload/Relaunch/Close All) scope to the active filter (per-cell over the shown slots), label it
+  ("Verify 3 filtered" / "Confirm Close (3)"), and disable at zero shown. N7 — extracted a shared
+  NumberedTextarea (gutter) used by BOTH the launch-bar Quick proxies and the Advanced import, with
+  parallel "line 1 → cell 1" copy.
+- **C19a `qa-round2-fix-dense-grid-table` (`b37d620`, off C20):** N44 — verified badge → one shield
+  family (prohibited/checkmark, not the misleading Wifi); re-verify → distinct sync glyph. N35 (badges) —
+  count badges carry the STATUS_ICON glyphs.
+- **C19b (`62f6e72`, same branch):** D4 — View ▸ "Cell label" (URL / Exit IP / Both, default both) lets
+  dense cells drop the URL bar or the exit-IP text. New CellLabelMode.
+- **C22 `qa-round2-fix-mem-governor-p2` (`35449c0`, off C19 branch):** memory-governor Phase 2 —
+  `memRamBudgetMb` + `memSystemPct` triggers, park-only / one-at-a-time / sustained-breach + cooldown
+  (anti-flap), auto-park toast, and a Parked-tray ⚙ deep-link to Settings ▸ Performance (SettingsDialog
+  `initialTab`). System memory via os.totalmem/freemem.
+- **C23 `qa-round2-fix-polish-tail` (`6e59aae`, off C22):** P7 — Mirror broadcast Back/Forward always
+  rendered (disabled off Mirror) so the toolbar doesn't reflow. P17 — microcopy batch (Cell address bars,
+  Full screen, Viewport…/Zoom…, Persistent/Fresh, Exit on Windows). P10 — token sweep over the cell
+  components. **P14 + P18 verified obsolete/false-positive** (all dialogs share Fluent's default scrim;
+  C4 already replaced the export presets with field checkboxes that state passwords are never written).
 
 ## Current chain-tip & next
 
-- **Chain-tip branch:** `qa-round2-fix-stale-docs` (C18, end of the C15→C16→C17→C18 chain off C13).
-  This doc + the regenerated visual baselines live on it.
-- **Next cluster:** **C19 — Dense grid & cell-chrome (M11/D4, N35, N44, P16)**, or any of the deferred
-  C20–C23. (No undeferred clusters remain in the original C1–C18 plan.)
-- **Validation DONE (consolidated batch C15–C18, on the C18 branch):** clean rebuild (`rm -rf out` first
-  — the stale-bundle gotcha); **unit 384**; typecheck clean (only the 3 pre-existing electron-decls
-  errors); **functional E2E green** (smoke · parked · ux-screens(+round2) · a11y(+round2) ·
-  chrome-and-bulk · credential-safety · session · cell-edit · missing-creds · the P3 cold-launch test);
-  **visual regenerated + comparison green** — 3 baselines moved (onboarding-light: StarterDialog X +
-  dropped tag; settings-dialog dark+light: P11 min-height). Other baselines stayed within the 0.01
-  tolerance. (The parked-tray visual state captures the dock/live grid, not the open drawer, so C15's
-  drawer changes are covered by the ParkedTray unit + `parked.spec`, not a baseline.) ⚠️ Note: some
-  `-win32` baselines still show the pre-C4 menu (Edit/Grid) but pass within tolerance — a cosmetic
-  staleness, not a regression; force-regenerate if you want them current.
-- **Not maintained per-cluster (by project norm):** the `qa/round2/ux-screens/` walkthrough PNGs (one-time
-  capture at `d5e57fa`) and the auto-generated `qa/*-findings.md` are regenerated as a side effect of
-  running those specs — reverted, not committed.
-- **Deferred → tracked as clusters C19–C23:** **C19** dense grid/chrome (M11/D4, N35, N44, P16),
-  **C20** batch scope & proxy entry (N6, N7), **C21** menu occlusion & grid a11y (N5, N27),
-  **C22** memory-governor Phase 2 (RAM-budget + system-% triggers + Parked-menu deep-link),
-  **C23** the C17 tail (P7 mirror-toolbar reflow, P10 token-ramp mapping, P14 scrim verify, P17 microcopy
-  batch, P18 contested preset names).
-  Pick them up after the C12–C15 features / C16–C18 polish, or sooner if prioritised.
+- **Chain-tip branch:** `qa-round2-fix-polish-tail` (C23, end of the C21→C20→C19→C22→C23 chain off C18).
+  This doc lives on it.
+- **NEXT — the one remaining item: C24 — Proxy table → Fluent DataGrid swap (P16).** Split out of C19
+  because it's a ~1,275-line rewrite. User chose the **full DataGrid swap** (not the lighter option),
+  with the bar that **every current feature is re-implemented correctly**, and is open to DataGrid-native
+  UX additions. Must re-implement: inline edit (proxy/URL + Enter), per-column filters (Proxy/Exit IP/
+  Location/Proxy Status/URL/Browser — currently in ConfigPanel/ConfigToolbar, can stay there feeding rows),
+  column show/hide, the IP/Geo split, custom cell rendering (status glyphs incl. **N35-table**, masked
+  URL, badges, ⋯ menu), row-hover→cell highlight (`useCellOverlay`), sorting, the data-testids. Expect
+  to rework ~10 E2E specs (cell-edit, url-column, proxy-launch, proxy-status-health, ux-screens…) and
+  regen config-panel/table-5x6 baselines. Branch off `qa-round2-fix-polish-tail`.
+- **Validation DONE (consolidated batch C19–C23, on the C23 branch):** clean rebuild (`rm -rf out` first);
+  **unit 385**; typecheck clean (only the 3 pre-existing electron-decls errors); **functional E2E green**
+  (smoke · parked · ux-screens(+round2) · a11y(+round2) · chrome-and-bulk · cell-edit — 22 tests);
+  **visual comparison green — no baseline drift** (cell-chrome verified badge is injected/masked in the
+  spec; the token sweep is same-value; status-icon glyphs + the Parked ⚙ are sub-0.01-tolerance).
+- **Not maintained per-cluster (by project norm):** the `qa/round2/ux-screens/` walkthrough PNGs and the
+  auto-generated `qa/*-findings.md` are regenerated as a side effect of running those specs — reverted.
 
 ## Working agreements (a fresh chat MUST follow these exactly)
 

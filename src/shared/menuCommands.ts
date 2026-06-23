@@ -38,7 +38,7 @@ export const FILE_MENU = {
   exportData: 'Export Results…',
   /** Quick action — copy just the verified exit IPs (small, so clipboard is fine). */
   copyIps: 'Copy exit IPs',
-  quit: 'Quit',
+  quit: 'Exit', // P17 — Windows convention is "Exit", not "Quit"
   saveAccelerator: 'CmdOrCtrl+S',
   saveAsAccelerator: 'CmdOrCtrl+Shift+S',
   openAccelerator: 'CmdOrCtrl+O',
