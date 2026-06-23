@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ChevronRight,
   ArrowLeft,
@@ -48,6 +48,8 @@ export interface InspectorCell {
   muted: boolean
   soloed: boolean
   isLeader: boolean
+  /** Session mode — true = Persistent (cookies survive), false = Fresh. */
+  persistent?: boolean
 }
 
 export interface InspectorProps {
@@ -57,8 +59,13 @@ export interface InspectorProps {
   emulationMode: EmulationMode
   viewportWidth: number
   locationLabel?: string
+  /** Per-cell CPU/RAM for the SESSION & RESOURCES section (live; data-novisual). */
+  stats?: { cpuPercent: number; ramMb: number }
   onCollapse: () => void
 }
+
+/** Soft reference for the RAM meter fill (the exact MB value is authoritative). */
+const RAM_METER_REF_MB = 1024
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   live: { label: 'LIVE', color: 'var(--status-live)' },
@@ -81,6 +88,38 @@ function copy(text?: string): void {
   if (text) void navigator.clipboard.writeText(text).catch(() => {})
 }
 
+/** A collapsible inspector accordion section (SectionLabel header + rotating
+ *  chevron + optional accent action), matching the design's CollapsibleSection. */
+function Section({
+  label,
+  action,
+  defaultOpen = true,
+  children,
+}: {
+  label: string
+  action?: { label: string; onClick: () => void }
+  defaultOpen?: boolean
+  children: ReactNode
+}): JSX.Element {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <div className={s.acc}>
+      <div className={s.accHead}>
+        <button type="button" className={s.accToggle} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <ChevronDown size={12} className={cx(s.chevron, !open && s.chevronClosed)} />
+          <span className={s.sectionLabel}>{label}</span>
+        </button>
+        {action && (
+          <button type="button" className={s.accAction} onClick={action.onClick}>
+            {action.label}
+          </button>
+        )}
+      </div>
+      {open && <div className={s.accBody}>{children}</div>}
+    </div>
+  )
+}
+
 export function Inspector({
   cell,
   mirroring,
@@ -88,6 +127,7 @@ export function Inspector({
   emulationMode,
   viewportWidth,
   locationLabel,
+  stats,
   onCollapse,
 }: InspectorProps): JSX.Element {
   const [editProxyOpen, setEditProxyOpen] = useState(false)
@@ -111,7 +151,7 @@ export function Inspector({
     )
   }
 
-  const { slotIndex, status, navState, proxyVerified: pv, proxy, hasProxy, muted, soloed, isLeader } = cell
+  const { slotIndex, status, navState, proxyVerified: pv, proxy, hasProxy, muted, soloed, isLeader, persistent } = cell
   const st = STATUS_LABEL[status === 'dead' ? 'error' : status ?? 'idle'] ?? STATUS_LABEL.idle
   const isDead = pv?.dead === true
   const verified = !!pv && !isDead
@@ -184,26 +224,18 @@ export function Inspector({
         )}
       </div>
 
-      {/* Live page */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Live page</span>
-        </div>
+      {/* LIVE PAGE */}
+      <Section label="Live page">
         <button className={s.copyBtn} style={{ color: 'var(--accent)', wordBreak: 'break-all', textAlign: 'left' }} onClick={() => copy(cell.url)}>
           {cell.url || '—'}
         </button>
-      </div>
+      </Section>
 
-      {/* Proxy verification */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Proxy verification</span>
-          {hasProxy && (
-            <Button size="sm" variant="subtle" onClick={() => void c.verify(slotIndex)}>
-              Re-test
-            </Button>
-          )}
-        </div>
+      {/* PROXY VERIFICATION */}
+      <Section
+        label="Proxy verification"
+        action={hasProxy ? { label: 'Re-test', onClick: () => void c.verify(slotIndex) } : undefined}
+      >
         <div className={cx(s.verifyBox, verifyState === 'ok' ? s.verifyOk : verifyState === 'bad' ? s.verifyBad : s.verifyPending)}>
           <div>
             <div className={s.verifyTitle} style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
@@ -234,18 +266,10 @@ export function Inspector({
             </div>
           ))}
         </div>
-      </div>
+      </Section>
 
-      {/* Proxy config */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Proxy</span>
-          {hasProxy && (
-            <Button size="sm" variant="subtle" onClick={() => setEditProxyOpen(true)}>
-              Edit
-            </Button>
-          )}
-        </div>
+      {/* PROXY */}
+      <Section label="Proxy" action={hasProxy ? { label: 'Edit', onClick: () => setEditProxyOpen(true) } : undefined}>
         {hasProxy && proxy ? (
           <>
             <div className={s.proxyLine}>
@@ -271,13 +295,10 @@ export function Inspector({
             No proxy on this cell.
           </div>
         )}
-      </div>
+      </Section>
 
-      {/* Identity & emulation */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Identity &amp; emulation</span>
-        </div>
+      {/* IDENTITY & EMULATION */}
+      <Section label="Identity & emulation">
         <div className={s.kv}>
           <span className={s.kvKey}>Device</span>
           <span className={s.kvVal}>{emulationMode === 'mobile' ? 'Mobile' : 'Desktop'}</span>
@@ -290,7 +311,37 @@ export function Inspector({
           <span className={s.kvKey}>Location</span>
           <span className={s.kvVal}>{locationLabel || 'Real'}</span>
         </div>
-      </div>
+        <div className={s.kv}>
+          <span className={s.kvKey}>WebRTC guard</span>
+          <span className={s.kvVal}>{disableWebRtc ? 'On' : 'Off'}</span>
+        </div>
+      </Section>
+
+      {/* SESSION & RESOURCES */}
+      <Section label="Session & resources">
+        <div className={s.kv}>
+          <span className={s.kvKey}>Mode</span>
+          <span className={s.kvVal}>{persistent ? 'Persistent' : 'Fresh'}</span>
+        </div>
+        <div className={s.resRow} style={{ marginTop: 9 }}>
+          <div className={s.resHead}>
+            <span>CPU</span>
+            <span className={s.resVal} data-novisual>{stats ? `${stats.cpuPercent.toFixed(0)}%` : '—'}</span>
+          </div>
+          <div className={s.resTrack}>
+            <div className={s.resFill} data-novisual style={{ width: `${Math.min(100, stats?.cpuPercent ?? 0)}%`, background: 'var(--status-live)' }} />
+          </div>
+        </div>
+        <div className={s.resRow}>
+          <div className={s.resHead}>
+            <span>RAM</span>
+            <span className={s.resVal} data-novisual>{stats ? `${stats.ramMb.toFixed(0)}MB` : '—'}</span>
+          </div>
+          <div className={s.resTrack}>
+            <div className={s.resFill} data-novisual style={{ width: `${Math.min(100, ((stats?.ramMb ?? 0) / RAM_METER_REF_MB) * 100)}%`, background: 'var(--status-loading)' }} />
+          </div>
+        </div>
+      </Section>
 
       <ProxyEditDialog
         open={editProxyOpen}

@@ -1006,6 +1006,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   muted: fInfo.muted ?? false,
                   soloed: soloedSlot === focusedSlot,
                   isLeader: mirror.leaderSlot === focusedSlot,
+                  persistent: fInfo.persistent ?? false,
               }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
@@ -1148,6 +1149,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             emulationMode={emulationMode}
                             viewportWidth={viewportWidth}
                             locationLabel={inspectorLocationLabel}
+                            stats={cellStats.get(focusedSlot)}
                             onCollapse={() => setInspectorCollapsed(true)}
                         />
                     </div>

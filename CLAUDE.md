@@ -32,7 +32,8 @@ platform-suffixed e.g. `-win32`) and **are committed** — they are the regressi
   otherwise a deliberate change reads as a failure. Review the regenerated images before committing.
 
 Determinism (keep these if you touch the spec, or baselines go flaky): animations/caret frozen
-([awaitReady](tests/e2e/a11y-helpers.ts)), the live `CPU·RAM` toolbar stat is `display:none`d, live
+([awaitReady](tests/e2e/a11y-helpers.ts)), the live `CPU·RAM` toolbar stat **and the inspector's
+SESSION & RESOURCES CPU/RAM meters** are `data-novisual` (`display:none`d), live
 **cell bodies are masked** (native `WebContentsView`s aren't captured by a renderer screenshot), the
 cell-chrome URL (random content-server port) is masked, and the verified badge is a fixed injected
 `cell:proxy-verified`. Tolerance: `maxDiffPixelRatio: 0.01` in [playwright.config.ts](playwright.config.ts).
