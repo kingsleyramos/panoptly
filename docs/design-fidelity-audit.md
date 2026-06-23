@@ -112,7 +112,7 @@ and the orphaned overflow actions (clear-cookies / DevTools) with no design home
 1. ~~Cells~~ — ✅ realigned (`cf0024f`).
 2. **App-wide bottom status bar** (governor "Gov X/Y awake" + "Relaunch N failed").
 3. **Launch flow** reconciliation (needs a focused side-by-side).
-4. **Onboarding modal rebuild** (2×2 grid) + **inspector collapsible sections** (PROXY/PAGE/VER/EMUL/SESSION).
+4. ~~Onboarding modal rebuild (2×2 grid)~~ ✅ done (`ad0e691`) · **inspector collapsible sections** (PROXY/PAGE/VER/EMUL/SESSION) still open.
 5. Rail geo actions · column visibility · selection-mode toggle.
 6. Inspector polish (width, UPPERCASE labels) · Help-overlay migration · import grid-mode/overflow.
 
