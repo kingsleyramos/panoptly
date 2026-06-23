@@ -91,18 +91,49 @@ describe('ParkedTray', () => {
   it('calls parked.remount with originalSlotIndex when slot is empty', () => {
     render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
     openManage()
-    fireEvent.click(screen.getByRole('button', { name: /Restore/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore parked cell' }))
     expect(mockPanoptly.parked.remount).toHaveBeenCalledWith('persist:cell-3', 3)
   })
 
-  // #28 — destructive Destroy now defers behind an undo window.
-  describe('deferred destroy with undo (#28)', () => {
+  // N24 — bulk-action bar: with no selection, "Restore all" / "Discard all"
+  // operate on every parked cell.
+  describe('bulk actions (N24)', () => {
+    it('"Restore all" remounts every cell, each to its own free slot', () => {
+      render(<ParkedTray cells={[cell1, cell2]} totalSlots={6} occupiedSlots={new Set()} />)
+      openManage()
+      fireEvent.click(screen.getByRole('button', { name: 'Restore all' }))
+      expect(mockPanoptly.parked.remount).toHaveBeenCalledWith('persist:cell-3', 3)
+      expect(mockPanoptly.parked.remount).toHaveBeenCalledWith('cell-5-1234567890', 5)
+    })
+
+    it('selecting rows scopes the bulk action to the selection', () => {
+      render(<ParkedTray cells={[cell1, cell2]} totalSlots={6} occupiedSlots={new Set()} />)
+      openManage()
+      fireEvent.click(screen.getByRole('checkbox', { name: /Select parked cell 6/ }))
+      // The button now reads "Restore (1)" and targets only the selected cell.
+      fireEvent.click(screen.getByRole('button', { name: 'Restore (1)' }))
+      expect(mockPanoptly.parked.remount).toHaveBeenCalledTimes(1)
+      expect(mockPanoptly.parked.remount).toHaveBeenCalledWith('cell-5-1234567890', 5)
+    })
+
+    it('two restores never claim the same free slot', () => {
+      // Both originals occupied → both fall back to distinct empty slots.
+      render(<ParkedTray cells={[cell1, cell2]} totalSlots={6} occupiedSlots={new Set([3, 5])} />)
+      openManage()
+      fireEvent.click(screen.getByRole('button', { name: 'Restore all' }))
+      const slots = mockPanoptly.parked.remount.mock.calls.map((c: unknown[]) => c[1])
+      expect(new Set(slots).size).toBe(slots.length) // all distinct
+    })
+  })
+
+  // #28 — destructive Discard now defers behind an undo window.
+  describe('deferred discard with undo (#28)', () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
 
     const clickDestroy = (): void => {
       openManage()
-      fireEvent.click(screen.getByRole('button', { name: 'Destroy parked cell' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Discard parked cell' }))
     }
 
     it('does not destroy immediately, but fires after the undo window elapses', () => {
@@ -123,10 +154,10 @@ describe('ParkedTray', () => {
       expect(mockPanoptly.parked.destroy).not.toHaveBeenCalled()
     })
 
-    it('ignores a second Destroy click while one is already pending', () => {
+    it('ignores a second Discard click while one is already pending', () => {
       render(<ParkedTray cells={[cell1]} totalSlots={6} occupiedSlots={new Set()} />)
       openManage()
-      const btn = screen.getByRole('button', { name: 'Destroy parked cell' })
+      const btn = screen.getByRole('button', { name: 'Discard parked cell' })
       fireEvent.click(btn)
       fireEvent.click(btn)
       vi.advanceTimersByTime(6000)
