@@ -111,7 +111,7 @@ Still deferred (design-gap / no app capability): reload-escalation menu levels
 | Grid picker | modal | `openGridPicker` / `applyGridPreset` | presets live in the view bar (not a modal) | DIVERGE | 🔎 |
 | New pool | modal | `openNewPool` / `createPool` | inline in the rail (not a modal) | DIVERGE | 🔎 |
 | Export workspace / results · Missing-creds · Proxy-edit | — | — | present + migrated (Stage 7a) | MATCH | ✅ |
-| Help / shortcut overlay | F1 overlay | HelpDialog (still Fluent) | DIVERGE (un-migrated) | 🔎 |
+| Help / shortcut overlay | F1 overlay | ✅ **MIGRATED** (`07f`): HelpDialog re-skinned Fluent→ui/ Dialog + tokens (new `help.module.css`); first help-overlay visual baseline added. **Content is stale** (pre-redesign menu bar / Quick Launch / Config panel) → refresh tracked as `design-requests.md` DR-3. | ✅ |
 
 ---
 
