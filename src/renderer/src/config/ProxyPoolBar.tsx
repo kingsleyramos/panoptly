@@ -269,7 +269,7 @@ export function ProxyPoolBar({ text, onText }: ProxyPoolBarProps): JSX.Element {
         <div className={styles.results}>
           <div className={styles.resultRow} style={{ marginBottom: 4 }}>
             <Text size={200} weight="semibold">
-              Tested {summary.total} —{' '}
+              Tested {summary.total}:{' '}
               <span className={styles.rOk}>{summary.ok} ok</span>
               {summary.failed > 0 && <span className={styles.rBad}> · {summary.failed} failed</span>}
             </Text>

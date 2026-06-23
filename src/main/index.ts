@@ -22,6 +22,7 @@ import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
+import {describeLoadError} from '../shared/loadErrorCatalog';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
@@ -178,6 +179,11 @@ interface ActiveCell {
     // to flag a page that "loaded" but is actually an error (e.g. a proxy 502/504
     // error page or a server 4xx/5xx). Reset on each new navigation.
     mainFrameStatus?: number;
+    // A net-level navigation failure (did-fail-load: DNS/refused/proxy/cert, no HTTP
+    // status) just fired. Chromium then commits its own error document, which fires
+    // did-finish-load too — without this flag that event would reset the cell to
+    // 'live' and wipe the error. Cleared when a fresh navigation starts.
+    navFailed?: boolean;
 }
 
 interface ParkedCell {
@@ -507,6 +513,7 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
         // up consistent: page shown, no error, status live.
         removeCellErrorPage(wc);
         cell.mainFrameStatus = undefined;
+        cell.navFailed = false;
         if (cell.loadError) {
             cell.loadError = undefined;
             pushGridState();
@@ -539,6 +546,16 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
                 status: 'dead',
             } as CellStatusUpdatePayload);
             showCellErrorPage(wc, wc.getURL(), s, `HTTP ${s}`);
+        } else if (cell.navFailed) {
+            // A net-level failure already fired did-fail-load (loadError + 'dead' +
+            // the error page). The error document Chromium committed fires this event
+            // too; keep the failure rather than let the launch handler's 'live' win.
+            cell.status = 'dead';
+            pushGridState();
+            safeSend(IPC.CELL_STATUS_UPDATE, {
+                cellId: `cell-${cell.slotIndex}`,
+                status: 'dead',
+            } as CellStatusUpdatePayload);
         } else {
             clear();
         }
@@ -552,6 +569,7 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
         if (!failedUrl || failedUrl === 'about:blank' || errorCode === -300) return;
         const description = String(errorDescription || '');
         cell.loadError = {code: errorCode, description};
+        cell.navFailed = true; // keep this through the error document's did-finish-load
         cell.status = 'dead'; // shows as "error" in the UI
         pushGridState();
         showCellErrorPage(wc, failedUrl, errorCode, description);
@@ -620,31 +638,44 @@ function showCellErrorPage(
     description: string,
 ): void {
     if (wc.isDestroyed()) return;
-    const overlay = {url, code, description};
+    const info = describeLoadError(code, description, url);
+    const overlay = {
+        url,
+        headline: info.headline,
+        detail: info.detail,
+        // Always show the exact Chromium/HTTP code so a failure is never opaque.
+        code: description || (code ? `Error ${code}` : ''),
+    };
     const js = `(function(o){try{
       var id='__panoptly_error__';
       var ex=document.getElementById(id); if(ex) ex.remove();
       var host=document.body||document.documentElement; if(!host) return;
       var el=document.createElement('div'); el.id=id;
       el.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;'+
-        'flex-direction:column;align-items:center;justify-content:center;gap:14px;'+
+        'flex-direction:column;align-items:center;justify-content:center;gap:13px;'+
         'padding:24px;box-sizing:border-box;text-align:center;font-family:Segoe UI,'+
         'system-ui,sans-serif;background:#1b1b1b;color:#e6e6e6;';
-      el.innerHTML='<svg width="52" height="52" viewBox="0 0 24 24" fill="none" '+
-        'stroke="#9a9a9a" stroke-width="1.5"><path d="M7 3h7l5 5v13H7z"/>'+
-        '<path d="M14 3v5h5"/><line x1="9.5" y1="12.5" x2="14.5" y2="17.5"/>'+
-        '<line x1="14.5" y1="12.5" x2="9.5" y2="17.5"/></svg>'+
-        '<div style="font-size:17px;font-weight:600;">This site can\\u2019t be reached</div>'+
-        '<div style="font-size:13px;color:#a8a8a8;max-width:420px;word-break:break-all;">'+
-        (o.url||'')+'</div>'+
-        '<div style="font-size:12px;color:#7a7a7a;">Often a bad or unreachable proxy. '+
-        'Check the proxy status, then reload to retry.</div>'+
-        '<code style="font-size:12px;color:#e88;background:#2a2020;padding:3px 8px;'+
-        'border-radius:6px;">'+(o.description||('Error '+o.code))+'</code>';
+      function mk(t,c,x){var n=document.createElement(t);n.style.cssText=c;if(x!=null)n.textContent=x;return n;}
+      var ic=document.createElement('div');
+      ic.innerHTML='<svg width="50" height="50" viewBox="0 0 24 24" fill="none" '+
+        'stroke="#8a8a8a" stroke-width="1.5"><circle cx="12" cy="12" r="9"/>'+
+        '<line x1="8" y1="8" x2="16" y2="16"/></svg>';
+      el.appendChild(ic);
+      el.appendChild(mk('div','font-size:17px;font-weight:600;color:#ededed;',o.headline));
+      el.appendChild(mk('div','font-size:13px;color:#9a9a9a;max-width:460px;line-height:1.5;',o.detail));
+      el.appendChild(mk('div','font-size:12px;color:#7c7c7c;max-width:460px;word-break:break-all;',o.url));
+      el.appendChild(mk('code','font-size:12px;color:#e89a9a;background:#2a2020;padding:3px 9px;'+
+        'border-radius:6px;font-family:Consolas,monospace;',o.code));
+      var btn=mk('button','margin-top:4px;font-size:13px;color:#e6e6e6;background:#333;'+
+        'border:1px solid #555;border-radius:6px;padding:6px 18px;cursor:pointer;','Reload');
+      btn.onmouseover=function(){btn.style.background='#3d3d3d';};
+      btn.onmouseout=function(){btn.style.background='#333';};
+      btn.onclick=function(){try{if(o.url)location.href=o.url;else location.reload();}catch(e){location.reload();}};
+      el.appendChild(btn);
       host.appendChild(el);
     }catch(e){}})(${JSON.stringify(overlay)});`;
     wc.executeJavaScript(js, true).catch(() => {
-        /* no committed document to inject into — best effort */
+        /* no committed document to inject into — Chromium shows its own error page */
     });
 }
 

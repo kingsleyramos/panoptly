@@ -167,7 +167,7 @@ export function SettingsDialog({
                 <Switch
                   checked={draft.restoreOnStartup}
                   onChange={(_e, d) => set('restoreOnStartup', d.checked)}
-                  label={<InfoLabel info="When Panoptly starts, reopen the cells from your last workspace — brought back parked (dormant) so nothing auto-loads or burns proxy bandwidth until you relaunch them.">Restore last workspace on startup</InfoLabel>}
+                  label={<InfoLabel info="When Panoptly starts, reopen the cells from your last workspace, brought back parked (dormant) so nothing auto-loads or burns proxy bandwidth until you relaunch them.">Restore last workspace on startup</InfoLabel>}
                 />
               </div>
             )}
@@ -177,7 +177,7 @@ export function SettingsDialog({
                 {/* N12 / D5 — cookie behaviour lives in ONE group, with clear-cookies
                     as a sub-option of the session mode (no contradictory combos). */}
                 <Field
-                  label={<InfoLabel info="Persistent keeps cookies and logins between launches (each proxy slot reuses its own cookie store). Fresh starts every launch from a clean, cookie-free store — good for testing as a brand-new visitor.">Default session mode</InfoLabel>}
+                  label={<InfoLabel info="Persistent keeps cookies and logins between launches (each proxy slot reuses its own cookie store). Fresh starts every launch from a clean, cookie-free store, good for testing as a brand-new visitor.">Default session mode</InfoLabel>}
                   hint="A cell's cookie store. Fresh = clean each launch; Persistent = keep cookies between launches."
                 >
                   <RadioGroup
@@ -201,7 +201,7 @@ export function SettingsDialog({
                   />
                   {draft.defaultSessionMode === 'fresh' && (
                     <Text size={200} className={styles.hint}>
-                      Fresh mode always starts from a clean cookie store — switch to Persistent to keep cookies between launches.
+                      Fresh mode always starts from a clean cookie store; switch to Persistent to keep cookies between launches.
                     </Text>
                   )}
                 </div>
@@ -214,7 +214,7 @@ export function SettingsDialog({
                 <Switch
                   checked={draft.proxyFallbackDirect}
                   onChange={(_e, d) => set('proxyFallbackDirect', d.checked)}
-                  label={<InfoLabel info="OFF (default): if a cell's proxy fails, the cell stays fail-closed — the page can't load and never falls back to your real IP. ON: the cell falls back to a DIRECT (no-proxy) connection when the proxy fails — faster, but the page then egresses on your real IP.">Fall back to a direct connection if the proxy fails</InfoLabel>}
+                  label={<InfoLabel info="OFF (default): if a cell's proxy fails, the cell stays fail-closed, so the page can't load and never falls back to your real IP. ON: the cell falls back to a DIRECT (no-proxy) connection when the proxy fails, which is faster, but the page then egresses on your real IP.">Fall back to a direct connection if the proxy fails</InfoLabel>}
                 />
               </div>
             )}
@@ -255,7 +255,7 @@ export function SettingsDialog({
                 <Switch
                   checked={draft.blockImages}
                   onChange={(_e, d) => set('blockImages', d.checked)}
-                  label={<InfoLabel info="Skips downloading images and video so pages load faster and use less memory and bandwidth — useful when running many cells. Takes effect on the next request.">Block images & media for speed</InfoLabel>}
+                  label={<InfoLabel info="Skips downloading images and video so pages load faster and use less memory and bandwidth, useful when running many cells. Takes effect on the next request.">Block images & media for speed</InfoLabel>}
                 />
                 <Text size={200} className={styles.hint}>
                   Image/media blocking takes effect on the next request, so a reload may be
@@ -306,7 +306,7 @@ export function SettingsDialog({
                 <Switch
                   checked={draft.memGovernorEnabled}
                   onChange={(_e, d) => set('memGovernorEnabled', d.checked)}
-                  label={<InfoLabel info="Keep memory in check on large grids: once more than the cap below are live, the extra cells are automatically parked (suspended, ~0 memory) — restore them from the parked tray anytime. Off by default.">Memory governor — auto-park over a cap</InfoLabel>}
+                  label={<InfoLabel info="Keep memory in check on large grids: once more than the cap below are live, the extra cells are automatically parked (suspended, ~0 memory); restore them from the parked tray anytime. Off by default.">Memory governor: auto-park over a cap</InfoLabel>}
                 />
                 {draft.memGovernorEnabled && (
                   <div className={styles.subOption}>
@@ -325,7 +325,7 @@ export function SettingsDialog({
                     {/* D6 Phase 2 — pressure triggers. Soft, park-only, with a sustained
                         breach + cooldown so they can't flap. 0 = off. */}
                     <Field
-                      label={<InfoLabel info="Soft total-app RAM budget. When app memory stays above this for ~10s, the governor parks one cell at a time (oldest first) to ease back under — it never auto-restores. Memory is an approximate cross-process sum, so treat this as 'keep around', not a hard cap. 0 = off.">Keep memory around (MB; 0 = off)</InfoLabel>}
+                      label={<InfoLabel info="Soft total-app RAM budget. When app memory stays above this for ~10s, the governor parks one cell at a time (oldest first) to ease back under; it never auto-restores. Memory is an approximate cross-process sum, so treat this as 'keep around', not a hard cap. 0 = off.">Keep memory around (MB; 0 = off)</InfoLabel>}
                     >
                       <SpinButton
                         className={styles.spin}

@@ -2,33 +2,16 @@
 // Browser / Proxy status columns. Shared by the cell badge and the table so the
 // wording stays consistent.
 
+import { describeLoadError } from '../../../shared/loadErrorCatalog'
+
 export interface LoadError {
   code: number
   description: string
 }
 
-const ERROR_LABELS: Record<string, string> = {
-  ERR_TOO_MANY_RETRIES: 'Proxy auth failed',
-  ERR_PROXY_CONNECTION_FAILED: 'Proxy connection failed',
-  ERR_TUNNEL_CONNECTION_FAILED: 'Proxy tunnel failed',
-  ERR_PROXY_AUTH_REQUESTED: 'Proxy auth required',
-  ERR_NAME_NOT_RESOLVED: 'DNS lookup failed',
-  ERR_CONNECTION_TIMED_OUT: 'Connection timed out',
-  ERR_TIMED_OUT: 'Timed out',
-  ERR_CONNECTION_REFUSED: 'Connection refused',
-  ERR_CONNECTION_RESET: 'Connection reset',
-  ERR_CONNECTION_CLOSED: 'Connection closed',
-  ERR_INTERNET_DISCONNECTED: 'No internet',
-  ERR_CERT_AUTHORITY_INVALID: 'Certificate error',
-  ERR_CERT_COMMON_NAME_INVALID: 'Certificate error',
-  ERR_SSL_PROTOCOL_ERROR: 'SSL error',
-  ERR_EMPTY_RESPONSE: 'Empty response',
-  ERR_ADDRESS_UNREACHABLE: 'Address unreachable',
-}
-
-/** Short, human label for a Chromium load failure. */
+/** Short, human label for a Chromium load failure (shared catalog). */
 export function friendlyLoadError(d: LoadError): string {
-  return ERROR_LABELS[d.description] ?? d.description ?? `Load failed (${d.code})`
+  return describeLoadError(d.code, d.description).short
 }
 
 /**
@@ -46,10 +29,11 @@ export function browserStatusTip(key: string, loadError?: LoadError): string {
     case 'crashed':
       return 'This cell’s renderer crashed — click Relaunch to restart it.'
     case 'dead':
-    case 'error':
-      return loadError
-        ? `Page failed to load — ${friendlyLoadError(loadError)} (${loadError.description}).`
-        : 'The last navigation failed to load.'
+    case 'error': {
+      if (!loadError) return 'The last navigation failed to load.'
+      const info = describeLoadError(loadError.code, loadError.description)
+      return `${info.headline}. ${info.detail} (${loadError.description})`
+    }
     case 'empty':
     default:
       return 'No browser is running in this slot.'
