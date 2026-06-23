@@ -53,6 +53,14 @@ describe('sanitizeSettings', () => {
     }
   })
 
+  it('accepts the crash-recovery settings, clamping the numbers (D8)', () => {
+    expect(sanitizeSettings({ crashAutoRecover: false })).toEqual({ crashAutoRecover: false })
+    expect(sanitizeSettings({ crashAutoRecover: 'yes' })).toEqual({})
+    expect(sanitizeSettings({ crashMaxRetries: 99 }).crashMaxRetries).toBe(10)
+    expect(sanitizeSettings({ crashRetryDelayMs: -5 }).crashRetryDelayMs).toBe(0)
+    expect(sanitizeSettings({ crashRetryDelayMs: 999999 }).crashRetryDelayMs).toBe(60000)
+  })
+
   it('clamps numeric ranges', () => {
     expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
     expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)

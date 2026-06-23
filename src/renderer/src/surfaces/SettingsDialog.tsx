@@ -249,6 +249,46 @@ export function SettingsDialog({
                   Image/media blocking takes effect on the next request, so a reload may be
                   needed for already-open cells.
                 </Text>
+
+                {/* D8 / N17 — auto-recover crashed cells. */}
+                <Switch
+                  checked={draft.crashAutoRecover}
+                  onChange={(_e, d) => set('crashAutoRecover', d.checked)}
+                  label={<InfoLabel info="When a cell's browser process crashes, reload it automatically (with a growing delay between tries) instead of leaving it crashed until you relaunch it by hand.">Auto-recover crashed cells</InfoLabel>}
+                />
+                {draft.crashAutoRecover && (
+                  <div className={styles.subOption}>
+                    <div className={styles.row}>
+                      <Field
+                        label={<InfoLabel info="How many times to auto-reload a crashed cell before giving up and leaving it crashed (a hard crash loop won't retry forever).">Max retries</InfoLabel>}
+                        className={styles.grow}
+                      >
+                        <SpinButton
+                          className={styles.spin}
+                          min={0}
+                          max={10}
+                          value={draft.crashMaxRetries}
+                          displayValue={String(draft.crashMaxRetries)}
+                          onChange={(_e, data) => { const v = num(data); if (v !== null) set('crashMaxRetries', v) }}
+                        />
+                      </Field>
+                      <Field
+                        label={<InfoLabel info="Delay before the first auto-reload. It doubles each subsequent try (e.g. 3s, then 6s).">Retry delay (ms)</InfoLabel>}
+                        className={styles.grow}
+                      >
+                        <SpinButton
+                          className={styles.spin}
+                          min={0}
+                          max={60000}
+                          step={500}
+                          value={draft.crashRetryDelayMs}
+                          displayValue={String(draft.crashRetryDelayMs)}
+                          onChange={(_e, data) => { const v = num(data); if (v !== null) set('crashRetryDelayMs', v) }}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
