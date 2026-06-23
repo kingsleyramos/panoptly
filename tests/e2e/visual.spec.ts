@@ -24,7 +24,7 @@ const setGrid = (h: Harness, r: number, c: number): Promise<void> =>
   h.win.evaluate(([rr, cc]) => window.panoptly.grid.setSize(rr, cc), [r, c] as const)
 
 async function setAdvanced(h: Harness, open: boolean): Promise<void> {
-  const table = h.win.locator('[aria-label="Proxy slots"]')
+  const table = h.win.locator('[data-testid="table-view"]')
   const isOpen = await table.isVisible().catch(() => false)
   if (isOpen !== open) {
     // View bar Grid|Table segmented control: Table opens the per-cell panel,
@@ -142,7 +142,7 @@ for (const theme of THEMES) {
       await setGrid(h, 5, 6)
       await win.waitForTimeout(300)
       await setAdvanced(h, true)
-      await win.locator('[aria-label="Proxy slots"]').waitFor({ state: 'visible', timeout: 5000 })
+      await win.locator('[data-testid="table-view"]').waitFor({ state: 'visible', timeout: 5000 })
       await neutralize(h)
       await expect(win).toHaveScreenshot(`table-5x6-${theme}.png`)
 
