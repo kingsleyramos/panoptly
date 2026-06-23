@@ -171,6 +171,8 @@ export function CellTile(props: CellTileProps): JSX.Element {
               hasProxy={hasProxy}
               persistent={persistent}
               soloed={soloed}
+              mirroring={mirroring}
+              isLeader={isLeader}
             />
           )}
           {chromeVisible && (
@@ -189,6 +191,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
                   {footerIp}
                 </button>
               )}
+              <span className={cstyles.badge} title={mobile ? 'Mobile emulation' : 'Desktop'}>
+                {mobile ? 'MOB' : 'DSK'}
+              </span>
             </div>
           )}
           {errored && (

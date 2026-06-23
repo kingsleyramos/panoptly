@@ -101,7 +101,7 @@
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-xl);
   /* M16 — the cell is the core metaphor; its boundary must clear 3:1 non-text
      (Stroke2 was ~1.32:1 in light). Stroke1 is the visible, meaningful stroke. */
   border: 1px solid var(--border);
