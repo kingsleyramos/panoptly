@@ -18,6 +18,7 @@ import {
   Button,
   IconButton,
   Input,
+  Checkbox,
   SegmentedControl,
   Select,
   Dot,
@@ -242,6 +243,46 @@ function EmulationControl({
   )
 }
 
+// ── Column visibility (table view) ───────────────────────────────────────────
+function ColumnsControl({
+  columns,
+  onToggle,
+  onReset,
+  onOverlayOpenChange,
+}: {
+  columns: { id: string; label: string; visible: boolean }[]
+  onToggle: (id: string) => void
+  onReset: () => void
+  onOverlayOpenChange: (open: boolean) => void
+}): JSX.Element {
+  return (
+    <Popover
+      onOpenChange={onOverlayOpenChange}
+      align="end"
+      trigger={
+        <Button variant="subtle" size="sm" iconRight={<ChevronDown size={13} />} aria-label="Columns">
+          Columns
+        </Button>
+      }
+    >
+      <div className={s.columnsPop}>
+        <div className={s.columnsHead}>
+          <span className={s.dimLabel}>Columns</span>
+          <button type="button" className={s.columnsReset} onClick={onReset}>
+            Reset
+          </button>
+        </div>
+        {columns.map((col) => (
+          <label key={col.id} className={s.columnsRow}>
+            <Checkbox checked={col.visible} aria-label={col.label} onCheckedChange={() => onToggle(col.id)} />
+            <span>{col.label}</span>
+          </label>
+        ))}
+      </div>
+    </Popover>
+  )
+}
+
 // ── Grid presets + custom ────────────────────────────────────────────────────
 function GridControl({
   rows,
@@ -355,6 +396,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onSetCellLabel,
     chromeVisible,
     onToggleChrome,
+    columnToggles,
+    onToggleColumn,
+    onResetTableColumns,
     anyMuted,
     onToggleMuteAll,
     mirrorEnabled,
@@ -599,6 +643,19 @@ export function AppShell(props: AppShellProps): JSX.Element {
           onChange={onTableFilterChange}
           onOverlayOpenChange={onOverlayOpenChange}
         />
+
+        {/* Column visibility is table-only (the grid has no columns). */}
+        {panelOpen && (
+          <>
+            <div className={s.divider} />
+            <ColumnsControl
+              columns={columnToggles}
+              onToggle={onToggleColumn}
+              onReset={onResetTableColumns}
+              onOverlayOpenChange={onOverlayOpenChange}
+            />
+          </>
+        )}
 
         <div className={s.spacer} />
 

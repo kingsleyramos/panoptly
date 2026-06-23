@@ -160,6 +160,32 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
   })
 })
 
+// Column visibility (table view): a "Columns ▾" popover wired to the column toggles.
+describe('AppShell — column visibility (table view)', () => {
+  it('shows the Columns control only in table view', () => {
+    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    expect(screen.queryByRole('button', { name: 'Columns' })).toBeNull()
+    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    expect(screen.getByRole('button', { name: 'Columns' })).toBeTruthy()
+  })
+
+  it('toggles a column from the popover', () => {
+    const onToggleColumn = vi.fn()
+    render(
+      <AppShell
+        {...makeProps({
+          panelOpen: true,
+          columnToggles: [{ id: 'geo', label: 'Geo', visible: true }],
+          onToggleColumn,
+        })}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Geo' }))
+    expect(onToggleColumn).toHaveBeenCalledWith('geo')
+  })
+})
+
 // Grid presets live in the view bar; the active one is marked.
 describe('AppShell — grid presets (view bar)', () => {
   it('marks the active preset', () => {

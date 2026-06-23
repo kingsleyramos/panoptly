@@ -63,7 +63,7 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
-| Pool geo actions | `nwEuTest`/`nwJpSg`/`openGeoPicker`/`applyGeoAll` | none | MISSING | ✅ |
+| Pool geo actions | `nwEuTest`/`nwJpSg`/`openGeoPicker`/`applyGeoAll` | none | **NOT IN DESIGN BUNDLE** — minified-prototype only; the rail (handoff §6.3) is Workspace/Pools/Parked/Cred-store. The "apply geo/emulation to all cells" need is already a design-gap in `design-gap-review.md` §6.6. Not building off-design. | ✅ |
 | Parked multi-select | `parkedSelected` (per-row select) | bulk buttons only | DIVERGE | 🔎 |
 | Workspace selector / pools / parked / cred-store | — | — | MATCH | ✅ |
 
@@ -92,7 +92,7 @@ Still deferred (design-gap / no app capability): reload-escalation menu levels
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
-| Column visibility | `toggleColVis` | deferred | MISSING | ✅ |
+| Column visibility | `toggleColVis` | ✅ **BUILT** (`07e`): table-only "Columns ▾" view-bar popover (checkboxes per column, live show/hide + Reset), wired to the existing `columnToggles`/`onToggleColumn`/`onResetTableColumns` (handoff §7.4). Reorder not in the bundle, so dropped. | ✅ |
 | Selection mode | `selectBtnClick`/`exitSelect` (explicit mode) | always-on checkboxes | DIVERGE | 🔎 |
 | Inline proxy/URL edit | present | read-only (edit via inspector) | MISSING | ✅ |
 | Columns / sort / faceted filter / scoped bulk | — | — | MATCH | ✅ |
