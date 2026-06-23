@@ -212,16 +212,22 @@ export default function ConfigPanel({
     const [applyLoading, setApplyLoading] = useState(false);
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
+    // N6 — the filtered scope is computed later (it needs tableRows); mirror it into
+    // refs so handleCloseAll (defined here) reads the current value on click.
+    const scopedSlotsRef = useRef<number[]>([]);
+    const anyFilterActiveRef = useRef(false);
 
     const handleCloseAll = (): void => {
+        const slots = scopedSlotsRef.current;
+        if (slots.length === 0) return;
         if (!closeAllConfirm) {
             setCloseAllConfirm(true);
             return;
         }
-        const count = allRows.filter((r) => r.live).length;
         setCloseAllConfirm(false);
-        window.panoptly.closeAll();
-        toast.warning(`Closed ${count} cell${count !== 1 ? 's' : ''}`);
+        if (anyFilterActiveRef.current) slots.forEach((s) => window.panoptly.cell.close(s));
+        else window.panoptly.closeAll();
+        toast.warning(`Closed ${slots.length} cell${slots.length !== 1 ? 's' : ''}`);
     };
 
     const overlayProxy = useCellOverlay(() =>
@@ -602,51 +608,64 @@ export default function ConfigPanel({
     const invalidCount = proxyValues.filter(
         (l) => l && !parseProxyLine(l).valid,
     ).length;
-    const anyMuted = allRows.some((r) => r.live && r.muted);
+    // N6 — when a filter hides cells, batch actions act on the SHOWN (filtered)
+    // live cells only; with no filter they hit every live cell via the efficient
+    // all-cells IPC. `scoped*` drives both the handlers and the toolbar labels.
+    const anyFilterActive =
+        filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 ||
+        filterProxy.length > 0 || filterIp.length > 0 || filterGeo.length > 0;
+    const scopedRows = (anyFilterActive ? tableRows : allRows).filter((r) => r.live);
+    const scopedSlots = scopedRows.map((r) => r.i);
+    const scopedLiveCount = scopedRows.length;
+    const anyMuted = scopedRows.some((r) => r.muted);
+    scopedSlotsRef.current = scopedSlots;
+    anyFilterActiveRef.current = anyFilterActive;
 
     const handleMuteAllToggle = (): void => {
-        if (anyMuted) {
-            window.panoptly.unmuteAll();
-            toast('All cells unmuted');
-        } else {
+        if (scopedLiveCount === 0) return;
+        const mute = !anyMuted;
+        if (anyFilterActive) {
+            scopedSlots.forEach((s) => window.panoptly.cell.setMuted(s, mute));
+        } else if (mute) {
             window.panoptly.muteAll();
-            toast('All cells muted');
+        } else {
+            window.panoptly.unmuteAll();
         }
+        toast(`${mute ? 'Muted' : 'Unmuted'} ${scopedLiveCount} cell${scopedLiveCount !== 1 ? 's' : ''}`);
     };
 
     const handleVerifyAll = (): void => {
-        const n = allRows.filter((r) => r.live).length;
-        if (n === 0) {
+        if (scopedLiveCount === 0) {
             toast.error('No live cells to verify');
             return;
         }
-        window.panoptly.verifyAll();
-        toast.loading(`Verifying ${n} prox${n !== 1 ? 'ies' : 'y'}...`, {
+        if (anyFilterActive) scopedSlots.forEach((s) => window.panoptly.cell.verify(s));
+        else window.panoptly.verifyAll();
+        toast.loading(`Verifying ${scopedLiveCount} prox${scopedLiveCount !== 1 ? 'ies' : 'y'}...`, {
             duration: 14000,
             description: 'Results will update in the table as they arrive',
         });
     };
 
     const handleReloadAll = (mode: ReloadMode, label: string): void => {
-        const n = allRows.filter((r) => r.live).length;
-        if (n === 0) {
+        if (scopedLiveCount === 0) {
             toast.error('No live cells to reload');
             return;
         }
-        window.panoptly.reloadAll(mode);
+        if (anyFilterActive) scopedSlots.forEach((s) => window.panoptly.cell.reload(s, mode));
+        else window.panoptly.reloadAll(mode);
         toast(
-            `Reloading ${n} cell${n !== 1 ? 's' : ''} - ${label.toLowerCase()}`,
+            `Reloading ${scopedLiveCount} cell${scopedLiveCount !== 1 ? 's' : ''} - ${label.toLowerCase()}`,
         );
     };
 
     const handleRelaunchAll = (reuseSession: boolean): void => {
-        const liveRows = allRows.filter((r) => r.live);
-        if (liveRows.length === 0) {
+        if (scopedRows.length === 0) {
             toast.error('No live cells to relaunch');
             return;
         }
         window.panoptly.launchBatch({
-            items: liveRows.map((r) => ({
+            items: scopedRows.map((r) => ({
                 slotIndex: r.i,
                 proxyLine: r.rawProxy,
                 url: r.currentUrl || 'about:blank',
@@ -656,7 +675,7 @@ export default function ConfigPanel({
             delayMs: launchDelayMs,
         });
         toast(
-            `Relaunching ${liveRows.length} cell${liveRows.length !== 1 ? 's' : ''}…`,
+            `Relaunching ${scopedRows.length} cell${scopedRows.length !== 1 ? 's' : ''}…`,
         );
     };
 
@@ -721,8 +740,9 @@ export default function ConfigPanel({
                         setFilterIp([]);
                         setFilterGeo([]);
                     }}
-                    anyFilterActive={filterProxyStatus.length > 0 || filterBrowserStatus.length > 0 || filterUrl.length > 0 || filterProxy.length > 0 || filterIp.length > 0 || filterGeo.length > 0}
+                    anyFilterActive={anyFilterActive}
                     shownCount={tableRows.length}
+                    scopedLiveCount={scopedLiveCount}
                     totalSlots={totalSlots}
                     validCount={validCount}
                     invalidCount={invalidCount}
