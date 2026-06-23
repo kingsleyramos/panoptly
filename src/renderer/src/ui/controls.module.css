@@ -148,16 +148,7 @@
   background: var(--dot-c, var(--dim));
 }
 .dotPulse {
-  animation: dotPulse 1.4s ease-in-out infinite;
-}
-@keyframes dotPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
+  animation: pan-pulse 1.6s ease-in-out infinite;
 }
 
 /* ── Spinner ────────────────────────────────────────────────────────────── */
@@ -184,7 +175,7 @@
   padding: 2px;
   background: var(--btn);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 .segmentItem {
   display: inline-flex;
@@ -193,7 +184,7 @@
   height: 26px;
   padding: 0 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--dim);
   font: 500 12.5px/1 var(--font-ui);

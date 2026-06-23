@@ -11,15 +11,15 @@
   border-radius: var(--radius-control);
   color: var(--text);
   font: 13px/1 var(--font-ui);
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: border-color 0.12s ease;
 }
 .input::placeholder {
   color: var(--faint);
 }
+/* Design: border colour is the focus signal — no glow ring (readme Interaction States). */
 .input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft);
 }
 .input:disabled {
   opacity: 0.5;
@@ -36,7 +36,7 @@
   color: var(--text);
   font: 13px/1.5 var(--font-ui);
   resize: vertical;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: border-color 0.12s ease;
 }
 .textarea::placeholder {
   color: var(--faint);
@@ -44,7 +44,6 @@
 .textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-soft);
 }
 
 .mono {
@@ -115,8 +114,8 @@
 /* ── Switch ─────────────────────────────────────────────────────────────── */
 .switchRoot {
   position: relative;
-  width: 36px;
-  height: 20px;
+  width: 44px;
+  height: 24px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -134,15 +133,15 @@
 }
 .switchThumb {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: #fff;
   transform: translateX(2px);
   transition: transform 0.15s ease;
 }
 .switchThumb[data-state='checked'] {
-  transform: translateX(18px);
+  transform: translateX(20px);
 }
 
 /* ── Slider ─────────────────────────────────────────────────────────────── */
@@ -191,7 +190,7 @@
   height: 16px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--page);
   color: #fff;
   cursor: pointer;
