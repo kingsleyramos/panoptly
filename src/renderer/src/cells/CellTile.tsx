@@ -3,6 +3,8 @@ import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-componen
 import { Add24Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
+import { statusBarColor } from '../lib/cellStatus'
+import { CELL_STATUS_BAR_WIDTH } from '../../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
 
 export interface CellTileProps {
@@ -292,6 +294,20 @@ export function CellTile(props: CellTileProps): JSX.Element {
     >
       {isLive ? (
         <>
+          {/* Always-visible 3px left-edge status bar (green/amber/red/blue). The
+              native view is inset by CELL_STATUS_BAR_WIDTH so this never hides. */}
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: CELL_STATUS_BAR_WIDTH,
+              background: statusBarColor(browserStatus, proxyVerified, hasProxy),
+              zIndex: 6,
+            }}
+          />
           {loadError && (
             <div
               className={styles.errorBadge}
