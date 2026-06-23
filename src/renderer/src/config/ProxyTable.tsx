@@ -143,7 +143,9 @@ const useStyles = makeStyles({
             right: '4px',
             width: '2px',
             borderRadius: tokens.borderRadiusSmall,
-            backgroundColor: tokens.colorNeutralStroke2,
+            // M16 — a resize boundary is a meaningful, interactive edge; Stroke2
+            // (~1.32:1 in light) was nearly invisible at rest. Stroke1 reads.
+            backgroundColor: tokens.colorNeutralStroke1,
             transitionProperty: 'background-color',
             transitionDuration: tokens.durationFaster,
         },
