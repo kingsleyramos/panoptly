@@ -19,8 +19,9 @@ not the dev server.
 
 ## Visual regression ([tests/e2e/visual.spec.ts](tests/e2e/visual.spec.ts))
 
-`toHaveScreenshot` baselines of the key states (onboarding, empty grid, config panel, Proxies
-popover, Settings dialog, live grid, cell chrome, parked tray, 5×6 table) in **both themes**, at a
+`toHaveScreenshot` baselines of the key states (onboarding, empty grid, config panel, Import sheet,
+Settings dialog, Help overlay, live grid, cell chrome, parked tray, Select mode, 5×6 table) in **both
+themes**, at a
 fixed 1600×1000 viewport with offline mock data. Baselines live in
 [tests/e2e/visual.spec.ts-snapshots/](tests/e2e/visual.spec.ts-snapshots/) (one PNG per state×theme,
 platform-suffixed e.g. `-win32`) and **are committed** — they are the regression reference.
@@ -88,11 +89,16 @@ per-cell over CDP; gate on real renderer signals (e.g. an input's `title` flippi
 
 ## `data-testid` conventions
 
-Fluent v9 / Griffel class names are generated and fragile — select by `data-testid`, added
-only where E2E needs stable hooks:
+Generated CSS-module class names are fragile (the app is now Fluent-free — Stage 8 — and styled
+with CSS Modules over design-token CSS vars) — select by `data-testid`, added only where E2E needs
+stable hooks:
 - `toolbar` — the top app chrome ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)).
 - `launch-button` — the primary Launch button (same file).
 - `cell-tile` — each grid slot ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
   `data-slot={index}` and `data-live={'true'|'false'}`.
+- `table-view` — the Table view container ([TableView.tsx](src/renderer/src/table/TableView.tsx));
+  the view-bar `grid-toggle` / `advanced-toggle` segmented control switches to it.
+- `status-bar` — the app-wide bottom status bar ([BottomStatusBar.tsx](src/renderer/src/shell/BottomStatusBar.tsx)).
+- `inspector` — the right per-cell inspector ([Inspector.tsx](src/renderer/src/shell/Inspector.tsx)).
 
 Add new ones at the same altitude (stable container / actionable control), not on styled leaf nodes.
