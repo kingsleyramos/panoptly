@@ -177,6 +177,16 @@ for (const theme of THEMES) {
       await neutralize(h)
       await expect(win).toHaveScreenshot(`live-grid-${theme}.png`, { mask: [liveTiles] })
 
+      // Select mode — the bulk-action bar docks below the grid and the native
+      // cells are pushed up by the bottom inset. Quick-pick "Live" selects all 12.
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Select', exact: true }).click()
+      await win.getByRole('button', { name: 'Live', exact: true }).click()
+      await win.waitForTimeout(300)
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`select-mode-${theme}.png`, { mask: [liveTiles] })
+      await win.getByRole('button', { name: 'Done', exact: true }).click()
+      await win.waitForTimeout(300)
+
       // Cell chrome strip (verified badge), clipped to exclude the native body
       await pushVerified(h, 0)
       await win.waitForTimeout(300)

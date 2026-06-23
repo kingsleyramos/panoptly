@@ -17,6 +17,7 @@ import {
     RAIL_WIDTH,
     INSPECTOR_WIDTH,
     STATUS_BAR_HEIGHT,
+    BULK_BAR_HEIGHT,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
@@ -61,6 +62,7 @@ import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
 import {Inspector, InspectorReopenButton} from './shell/Inspector';
 import {BottomStatusBar} from './shell/BottomStatusBar';
+import {BulkActionBar, type SelectPick} from './shell/BulkActionBar';
 import {TableView} from './table/TableView';
 import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
@@ -250,13 +252,23 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [railCollapsed, setRailCollapsed] = useState(false);
     const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
-    // Report the rail + inspector footprints so the main process insets the
-    // native cell views (they must never sit under either side panel).
+    // Grid select mode (▤ Select): multi-select cells (accent ring, no checkbox)
+    // + the bulk-action bar. Grid-view only; the table has its own row selection.
+    const [selectMode, setSelectMode] = useState(false);
+    const [selectedSlots, setSelectedSlots] = useState<Set<number>>(new Set());
+    const [selectPick, setSelectPick] = useState<SelectPick | null>(null);
+    const selectModeRef = useRef(false);
+    useEffect(() => {
+        selectModeRef.current = selectMode;
+    }, [selectMode]);
+    // Report the rail + inspector + bulk-bar footprints so the main process insets
+    // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
         const left = railCollapsed ? 0 : RAIL_WIDTH;
         const right = inspectorCollapsed ? 0 : INSPECTOR_WIDTH;
-        void window.panoptly.layout.setSideInsets({left, right});
-    }, [railCollapsed, inspectorCollapsed]);
+        const bottom = selectMode ? BULK_BAR_HEIGHT : 0;
+        void window.panoptly.layout.setSideInsets({left, right, bottom});
+    }, [railCollapsed, inspectorCollapsed, selectMode]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
     const [tableFilter, setTableFilter] = useState<TableFilter>(EMPTY_FILTER);
@@ -525,7 +537,25 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // A press anywhere in a cell (incl. its native body, reported by the cell
     // agent) selects that cell for the inspector.
-    useEffect(() => window.panoptly.on.cellSelected((slot) => setFocusedSlot(slot)), []);
+    // A cell-body click arrives via the agent. In select mode it toggles the
+    // cell's selection; otherwise it focuses the cell for the inspector.
+    useEffect(
+        () =>
+            window.panoptly.on.cellSelected((slot) => {
+                if (selectModeRef.current) {
+                    setSelectPick(null);
+                    setSelectedSlots((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(slot)) next.delete(slot);
+                        else next.add(slot);
+                        return next;
+                    });
+                } else {
+                    setFocusedSlot(slot);
+                }
+            }),
+        [],
+    );
 
     // Keep the main process's cell inset in sync: in table view the panel is
     // full-height (native cells pushed off-screen); in grid view it's 0. Tracks
@@ -742,6 +772,73 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setImportOpen(false);
         void window.panoptly.showCells();
     }, []);
+
+    // ── Grid select mode (bulk actions) ─────────────────────────────────────
+    const exitSelectMode = useCallback((): void => {
+        setSelectMode(false);
+        setSelectedSlots(new Set());
+        setSelectPick(null);
+    }, []);
+
+    const toggleSelectMode = useCallback((): void => {
+        setSelectMode((on) => {
+            if (on) {
+                setSelectedSlots(new Set());
+                setSelectPick(null);
+            }
+            return !on;
+        });
+    }, []);
+
+    const toggleSelectSlot = useCallback((i: number): void => {
+        setSelectPick(null);
+        setSelectedSlots((prev) => {
+            const next = new Set(prev);
+            if (next.has(i)) next.delete(i);
+            else next.add(i);
+            return next;
+        });
+    }, []);
+
+    const applySelectPick = useCallback(
+        (key: SelectPick): void => {
+            const sel = new Set<number>();
+            for (const c of gridState.cells) {
+                const ok =
+                    key === 'all'
+                        ? c.state !== 'empty'
+                        : key === 'live'
+                          ? c.status === 'live'
+                          : key === 'dead'
+                            ? c.status === 'dead' || c.status === 'error'
+                            : key === 'crashed'
+                              ? c.status === 'crashed'
+                              : !!c.muted;
+                if (ok) sel.add(c.slotIndex);
+            }
+            setSelectedSlots(sel);
+            setSelectPick(key);
+        },
+        [gridState.cells],
+    );
+
+    const bulkSelected = useCallback((fn: (i: number) => void): void => selectedSlots.forEach(fn), [selectedSlots]);
+    const bulkReload = useCallback(() => bulkSelected((i) => void window.panoptly.cell.reload(i, 'normal')), [bulkSelected]);
+    const bulkMute = useCallback(() => bulkSelected((i) => void window.panoptly.cell.setMuted(i, true)), [bulkSelected]);
+    const bulkVerify = useCallback(() => bulkSelected((i) => void window.panoptly.cell.verify(i)), [bulkSelected]);
+    const bulkPark = useCallback(() => {
+        bulkSelected((i) => void window.panoptly.cell.park(i));
+        exitSelectMode();
+    }, [bulkSelected, exitSelectMode]);
+    const bulkClose = useCallback(() => {
+        bulkSelected((i) => void window.panoptly.cell.close(i));
+        exitSelectMode();
+    }, [bulkSelected, exitSelectMode]);
+
+    // Select mode is grid-only; entering the table view exits it.
+    useEffect(() => {
+        if (panelOpen) exitSelectMode();
+    }, [panelOpen, exitSelectMode]);
 
     // ── First-run starter ───────────────────────────────────────────────────
 
@@ -970,7 +1067,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // which pushes the native cell views off-screen (no hideCells coordination
     // needed). panelHeightOverride / CONFIG_PANEL_HEIGHT are now vestigial.
     const currentPanelHeight = panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0;
-    const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight - STATUS_BAR_HEIGHT;
+    // Select mode reserves a bottom inset for the bulk-action bar (grid view only).
+    const bottomInset = STATUS_BAR_HEIGHT + (selectMode ? BULK_BAR_HEIGHT : 0);
+    const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight - bottomInset;
     const gridTopOffset =
         (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
@@ -1036,6 +1135,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
+                    selectMode={selectMode}
+                    onToggleSelectMode={toggleSelectMode}
                     panelOpen={panelOpen}
                     togglePanel={togglePanel}
                     showProxyLabels={showProxyLabels}
@@ -1105,7 +1206,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             position: 'absolute',
                             top: CHROME_HEIGHT,
                             left: 0,
-                            bottom: STATUS_BAR_HEIGHT,
+                            bottom: bottomInset,
                             width: RAIL_WIDTH,
                             zIndex: 9,
                         }}
@@ -1137,7 +1238,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             position: 'absolute',
                             top: CHROME_HEIGHT,
                             right: 0,
-                            bottom: STATUS_BAR_HEIGHT,
+                            bottom: bottomInset,
                             width: INSPECTOR_WIDTH,
                             zIndex: 9,
                         }}
@@ -1227,9 +1328,35 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onRelaunchFailed={() => failedSlots.forEach((sl) => void window.panoptly.cell.reload(sl, 'normal'))}
                 />
 
+                {/* Grid select mode: bulk-action bar docked above the status bar. */}
+                {selectMode && (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            bottom: STATUS_BAR_HEIGHT,
+                            height: BULK_BAR_HEIGHT,
+                            zIndex: 12,
+                        }}
+                    >
+                        <BulkActionBar
+                            count={selectedSlots.size}
+                            activePick={selectPick}
+                            onPick={applySelectPick}
+                            onReload={bulkReload}
+                            onMute={bulkMute}
+                            onVerify={bulkVerify}
+                            onPark={bulkPark}
+                            onClose={bulkClose}
+                            onDone={exitSelectMode}
+                        />
+                    </div>
+                )}
+
                 <div
                     className={styles.gridOverlay}
-                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: STATUS_BAR_HEIGHT}}
+                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: bottomInset}}
                     role="group"
                     aria-label="Cell grid, use arrow keys to move between cells"
                 >
@@ -1288,6 +1415,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 isFocused={focusedSlot === i}
                                 onFocus={() => setFocusedSlot(i)}
                                 onSelect={() => setFocusedSlot(i)}
+                                selecting={selectMode}
+                                isBulkSelected={selectedSlots.has(i)}
+                                onToggleSelect={() => toggleSelectSlot(i)}
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
                                 mobile={emulationMode === 'mobile'}

@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Download,
   Search,
+  ListChecks,
 } from 'lucide-react'
 import {
   Button,
@@ -60,6 +61,9 @@ export interface AppShellProps {
    *  control, not a home for managing a list of URLs/proxies — that lives in the
    *  Import overlay. */
   onOpenImport: () => void
+  /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
+  selectMode: boolean
+  onToggleSelectMode: () => void
   panelOpen: boolean
   togglePanel: () => void
   showProxyLabels: boolean
@@ -388,6 +392,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     tableFilter,
     onTableFilterChange,
     onOpenImport,
+    selectMode,
+    onToggleSelectMode,
     panelOpen,
     togglePanel,
     showProxyLabels,
@@ -654,6 +660,24 @@ export function AppShell(props: AppShellProps): JSX.Element {
               onReset={onResetTableColumns}
               onOverlayOpenChange={onOverlayOpenChange}
             />
+          </>
+        )}
+
+        {/* Select mode is grid-only (the table has its own row selection). */}
+        {!panelOpen && (
+          <>
+            <div className={s.divider} />
+            <Tooltip content="Select cells for bulk actions">
+              <Button
+                variant={selectMode ? 'primary' : 'subtle'}
+                size="sm"
+                iconLeft={<ListChecks size={14} />}
+                onClick={onToggleSelectMode}
+                aria-pressed={selectMode}
+              >
+                Select
+              </Button>
+            </Tooltip>
           </>
         )}
 

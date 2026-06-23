@@ -16,6 +16,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     tableFilter: EMPTY_FILTER,
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
+    selectMode: false,
+    onToggleSelectMode: vi.fn(),
     panelOpen: false,
     togglePanel: vi.fn(),
     showProxyLabels: false,
@@ -183,6 +185,23 @@ describe('AppShell — column visibility (table view)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Geo' }))
     expect(onToggleColumn).toHaveBeenCalledWith('geo')
+  })
+})
+
+// Select mode (▤ Select) is a grid-view control for bulk actions.
+describe('AppShell — select mode (grid view)', () => {
+  it('shows the Select toggle only in grid view', () => {
+    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+  })
+
+  it('toggles select mode from the view bar', () => {
+    const onToggleSelectMode = vi.fn()
+    render(<AppShell {...makeProps({ onToggleSelectMode })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+    expect(onToggleSelectMode).toHaveBeenCalled()
   })
 })
 

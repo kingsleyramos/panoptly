@@ -54,6 +54,10 @@ export interface CellTileProps {
   persistent?: boolean
   /** Select this cell for the inspector (click anywhere in the chrome). */
   onSelect?: () => void
+  /** Grid select mode — clicking the tile toggles its bulk selection. */
+  selecting?: boolean
+  isBulkSelected?: boolean
+  onToggleSelect?: () => void
 }
 
 const useStyles = makeStyles({
@@ -271,6 +275,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, onSelect,
+    selecting, isBulkSelected, onToggleSelect,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
@@ -318,7 +323,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
-      onClick={onSelect}
+      onClick={selecting ? onToggleSelect : onSelect}
       onKeyDown={onKeyDown}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
@@ -326,7 +331,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
         styles.tile,
         isLive ? styles.live : styles.empty,
         isHovered && styles.selected,
-        isLive && isFocused && styles.inspected,
+        // In select mode the accent ring marks bulk selection; otherwise it marks
+        // the inspector's focused cell.
+        selecting ? isBulkSelected && styles.inspected : isLive && isFocused && styles.inspected,
         mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
       )}
     >
