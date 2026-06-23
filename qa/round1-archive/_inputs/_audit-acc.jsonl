@@ -1,0 +1,19 @@
+{"kind":"note","text":"Electronegativity CSV (qa/_electronegativity.csv) not found — run `npx @doyensec/electronegativity -i . -o qa/_electronegativity.csv` first. Static review below still applies."}
+{"kind":"measure","scenario":"Checklist","check":"Main window: contextIsolation ON","observed":"contextIsolation=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Main window: nodeIntegration OFF","observed":"nodeIntegration=false","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Main window: sandbox ENABLED","observed":"sandbox=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Main window: webSecurity NOT disabled","observed":"webSecurity=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Cell: contextIsolation ON","observed":"contextIsolation=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Cell: nodeIntegration OFF","observed":"nodeIntegration=false","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Cell: sandbox ENABLED","observed":"sandbox=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Cell: webSecurity NOT disabled","observed":"webSecurity=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Content-Security-Policy set on the app renderer","observed":"ABSENT (no meta CSP; no onHeadersReceived CSP in main)","verdict":"FAIL"}
+{"kind":"finding","title":"No Content-Security-Policy","severity":"medium","effort":"M","confidence":"high","detail":"The app renderer (loaded from file://) sets no CSP — neither a <meta http-equiv=\"Content-Security-Policy\"> nor a session.webRequest.onHeadersReceived policy. Electronegativity flags this CERTAIN. With contextIsolation+sandbox the blast radius is limited, but a CSP is defense-in-depth against injected/remote script in the privileged renderer. Add a restrictive CSP (e.g. default-src 'self')."}
+{"kind":"measure","scenario":"Checklist","check":"PermissionRequestHandler restricts cell permissions","observed":"cell geolocation query → denied; notifications → denied","verdict":"PASS"}
+{"kind":"measure","scenario":"Runtime isolation","check":"cell page: Node/require/process unreachable","observed":"{\"require\":\"undefined\",\"process\":\"undefined\",\"module\":\"undefined\",\"Buffer\":\"undefined\",\"__dirname\":\"undefined\"}","verdict":"PASS"}
+{"kind":"measure","scenario":"Runtime isolation","check":"cell page: IPC bridge (window.panoptly/ipcRenderer/electron) unreachable","observed":"{\"panoptly\":\"undefined\",\"ipcRenderer\":\"undefined\",\"electron\":\"undefined\"}","verdict":"PASS"}
+{"kind":"measure","scenario":"Checklist","check":"Cell preload exposes no contextBridge API (minimal mirror agent)","observed":"cellAgent.ts calls no contextBridge.exposeInMainWorld (only ipcRenderer in the isolated preload world); page sees no window bridge","verdict":"PASS"}
+{"kind":"measure","scenario":"Navigation","check":"window.open from a cell is denied (no native window)","observed":"window.open→null=true; native windows 1→1","verdict":"PASS"}
+{"kind":"measure","scenario":"Navigation","check":"cell cannot navigate/escape the shell window","observed":"main window URL unchanged (true); still file://app","verdict":"PASS"}
+{"kind":"note","text":"setWindowOpenHandler on each cell returns {action:'deny'} and instead loads http(s) popups in the SAME cell (src/main/index.ts:728) — popups stay proxied and inside the grid, no native window. No shell.openExternal / webviewTag / enableRemoteModule in main. The main window has no will-navigate guard, but it loads only the bundled app (file://) — low risk; a will-navigate deny is defense-in-depth."}
+{"kind":"note","text":"Electron version: the build reports 36.9.x (Electronegativity could not classify it for CVEs). Confirm it is the latest 36.x patch and watch Electron security releases."}
