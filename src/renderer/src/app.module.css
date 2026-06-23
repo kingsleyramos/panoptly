@@ -1,0 +1,48 @@
+/* App shell layout (migrated off Fluent makeStyles in Stage 8). */
+
+.root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--cell);
+}
+.panelWrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 9;
+}
+.dragHandle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ns-resize;
+  background: var(--cellhead);
+  border-top: 1px solid var(--borders);
+  border-bottom: 1px solid var(--borders);
+}
+.dragHandle:hover {
+  background: var(--btnh);
+}
+.dragDots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--faint);
+}
+.gridOverlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}

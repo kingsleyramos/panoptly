@@ -39,7 +39,7 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { FilterControl } from '../table/FilterControl'
 import type { TableFilter } from '../table/filter'
-import type { ThemeMode } from '../theme/theme'
+import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 import s from './appshell.module.css'
 

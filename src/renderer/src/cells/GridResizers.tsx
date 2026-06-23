@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { makeStyles, tokens } from '@fluentui/react-components'
+import s from './gridResizers.module.css'
 
 interface Rect {
   x: number
@@ -24,36 +24,6 @@ export interface GridResizersProps {
   onColWeights: (w: number[]) => void
   onRowWeights: (w: number[]) => void
 }
-
-const useStyles = makeStyles({
-  vHandle: {
-    position: 'absolute',
-    width: '8px',
-    cursor: 'col-resize',
-    zIndex: 5,
-    touchAction: 'none',
-    borderRadius: tokens.borderRadiusSmall,
-    ':hover': { backgroundColor: tokens.colorBrandBackground },
-    // N27 — keyboard-focusable separator: show a focus ring (it's otherwise invisible).
-    ':focus-visible': {
-      outline: `2px solid ${tokens.colorStrokeFocus2}`,
-      backgroundColor: tokens.colorBrandBackground,
-    },
-  },
-  hHandle: {
-    position: 'absolute',
-    height: '8px',
-    cursor: 'row-resize',
-    zIndex: 5,
-    touchAction: 'none',
-    borderRadius: tokens.borderRadiusSmall,
-    ':hover': { backgroundColor: tokens.colorBrandBackground },
-    ':focus-visible': {
-      outline: `2px solid ${tokens.colorStrokeFocus2}`,
-      backgroundColor: tokens.colorBrandBackground,
-    },
-  },
-})
 
 const MIN = 0.15 // minimum weight per cell (keeps a column/row from collapsing)
 
@@ -80,7 +50,6 @@ export function shiftWeights(weights: number[], index: number, deltaFrac: number
  * tiles and the browser views together.
  */
 export function GridResizers(props: GridResizersProps): JSX.Element | null {
-  const styles = useStyles()
   const { slotRects, cols, rows, gap, outerPad, topOffset, totalWidth, totalHeight, colWeights, rowWeights, onColWeights, onRowWeights } = props
   const drag = React.useRef<{ axis: 'col' | 'row'; index: number; start: number; weights: number[] } | null>(null)
 
@@ -134,7 +103,7 @@ export function GridResizers(props: GridResizersProps): JSX.Element | null {
         return (
           <div
             key={`c${k}`}
-            className={styles.vHandle}
+            className={s.vHandle}
             style={{ left: x - 4, top: gridTop, height: gridBottom - gridTop }}
             role="separator"
             aria-orientation="vertical"
@@ -159,7 +128,7 @@ export function GridResizers(props: GridResizersProps): JSX.Element | null {
         return (
           <div
             key={`r${r}`}
-            className={styles.hHandle}
+            className={s.hHandle}
             style={{ top: y - 4, left: gridLeft, width: gridRight - gridLeft }}
             role="separator"
             aria-orientation="horizontal"
