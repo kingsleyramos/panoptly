@@ -34,6 +34,7 @@ import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
     CELL_STATUS_BAR_WIDTH,
+    CELL_FOOTER_HEIGHT,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_GRID_GAP,
     GRID_DRAG_HANDLE_HEIGHT,
@@ -60,6 +61,7 @@ import type {
     CellInfo,
     PanelHeightArgs,
     SideInsetsArgs,
+    SetBodyVisibleArgs,
     SetIpEchoUrlArgs,
     AppSettingsPatch,
     VerifyCellArgs,
@@ -221,6 +223,8 @@ function safeSend(channel: string, ...args: unknown[]): void {
 }
 
 const activeCells = new Map<number, ActiveCell>();
+/** Slots whose native body is hidden so a designed DOM error state covers it. */
+const errorHiddenSlots = new Set<number>();
 const parkedCells = new Map<string, ParkedCell>();
 const sessionCredentials = new Map<
     string,
@@ -433,15 +437,17 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const rect = rects[slotIndex];
     if (!rect) return null;
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
+    const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
     // Inset the always-visible 3px status bar on the left + a 1px border on the
-    // other edges, so the React cell's left bar / border are never covered by the
-    // native WebContentsView.
+    // other edges, plus the header (top) and footer (bottom) when chrome is
+    // visible, so the React cell's bar / border / header / footer are never
+    // covered by the native WebContentsView.
     const bar = CELL_STATUS_BAR_WIDTH;
     return {
         x: rect.x + bar,
         y: rect.y + CHROME_HEIGHT + panelHeight + cch,
         width: Math.max(0, rect.width - bar - 1),
-        height: Math.max(0, rect.height - cch - 1),
+        height: Math.max(0, rect.height - cch - cfh - 1),
     };
 }
 
@@ -453,6 +459,7 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
+    const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
     const bar = CELL_STATUS_BAR_WIDTH;
@@ -460,15 +467,15 @@ function getSoloViewBounds(): Electron.Rectangle | null {
         x: GRID_OUTER_PAD + sideInsetLeft + bar,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
         width: Math.max(0, areaW - bar - 1),
-        height: Math.max(0, areaH - cch - 1),
+        height: Math.max(0, areaH - cch - cfh - 1),
     };
 }
 
 function layoutAllCells(): void {
     const solo = soloedSlot !== null && activeCells.has(soloedSlot);
     for (const cell of activeCells.values()) {
-        if (solo && cell.slotIndex !== soloedSlot) {
-            cell.view.setVisible(false); // hide non-soloed cells while expanded
+        if ((solo && cell.slotIndex !== soloedSlot) || errorHiddenSlots.has(cell.slotIndex)) {
+            cell.view.setVisible(false); // hidden while another cell is soloed, or showing a DOM error state
         } else {
             cell.view.setVisible(true);
             const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
@@ -2317,6 +2324,21 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
     cell.view.webContents.setAudioMuted(args.muted);
     cell.muted = args.muted;
     pushGridState();
+});
+
+ipcMain.handle(IPC.CELL_SET_BODY_VISIBLE, (_e: unknown, a: SetBodyVisibleArgs): void => {
+    if (a.visible) errorHiddenSlots.delete(a.slotIndex);
+    else errorHiddenSlots.add(a.slotIndex);
+    const cell = activeCells.get(a.slotIndex);
+    if (!cell) return;
+    const solo = soloedSlot !== null && activeCells.has(soloedSlot);
+    if (a.visible && !(solo && cell.slotIndex !== soloedSlot)) {
+        cell.view.setVisible(true);
+        const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
+        if (b) cell.view.setBounds(b);
+    } else {
+        cell.view.setVisible(false);
+    }
 });
 
 ipcMain.handle(

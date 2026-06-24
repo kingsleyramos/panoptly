@@ -60,6 +60,7 @@ export interface PanoptlyAPI {
     openDevTools: (slotIndex: number) => Promise<void>
     solo: (slotIndex: number | null) => Promise<void>
     setOverride: (patch: CellOverridePatch) => Promise<void>
+    setBodyVisible: (slotIndex: number, visible: boolean) => Promise<void>
   }
   grid: {
     setSize: (rows: number, cols: number) => Promise<void>

@@ -72,6 +72,9 @@ export const IPC = {
 
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
+  // Hide/show a cell's native body so a designed DOM error state can cover it
+  // (renderer → main, invoke). Hidden cells stay hidden across relayouts.
+  CELL_SET_BODY_VISIBLE: 'cell:set-body-visible',
   CELLS_MUTE_ALL:   'cells:mute-all',
   CELLS_UNMUTE_ALL: 'cells:unmute-all',
 

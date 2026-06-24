@@ -1224,6 +1224,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onFocus={() => setFocusedSlot(i)}
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
+                                mobile={emulationMode === 'mobile'}
                             />
                         );
                     })}
