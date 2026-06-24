@@ -5,12 +5,13 @@ import {
   Volume2,
   VolumeX,
   X,
+  Pause,
   ArrowUp,
   ArrowDown,
   ShieldCheck,
   ListX,
 } from 'lucide-react'
-import { Button, cx } from '../ui'
+import { Button, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { type TableFilter, filterCount } from './filter'
 import type {
@@ -48,6 +49,7 @@ interface Row {
   url: string
   host: string
   proxyText: string
+  proxyType: string
   hasProxy: boolean
   muted: boolean
   ip: string
@@ -117,6 +119,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         url,
         host: url ? host(url) : '',
         proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : 'Direct',
+        proxyType: hasProxy ? (proxy?.scheme ?? 'http') : '—',
         hasProxy,
         muted: cell.muted ?? false,
         ip: pv && !pv.dead ? (pv.ip ?? '') : '',
@@ -238,14 +241,16 @@ export function TableView(props: TableViewProps): JSX.Element {
               <col style={{ width: 34 }} />
               <col style={{ width: 40 }} />
               <col style={{ width: 82 }} />
+              <col style={{ width: 110 }} />
               <col style={{ width: 140 }} />
+              <col style={{ width: 60 }} />
               <col style={{ width: 106 }} />
               <col style={{ width: 120 }} />
               <col style={{ width: 92 }} />
               <col />
-              <col style={{ width: 62 }} />
-              <col style={{ width: 54 }} />
-              <col style={{ width: 116 }} />
+              <col style={{ width: 74 }} />
+              <col style={{ width: 74 }} />
+              <col style={{ width: 140 }} />
             </colgroup>
             <thead className={s.thead}>
               <tr>
@@ -256,11 +261,13 @@ export function TableView(props: TableViewProps): JSX.Element {
                   #<Arrow col="num" />
                 </th>
                 <th className={s.sortable} onClick={() => toggleSort('browser')}>
-                  Browser<Arrow col="browser" />
+                  Status<Arrow col="browser" />
                 </th>
+                <th>Nickname</th>
                 <th className={s.sortable} onClick={() => toggleSort('proxy')}>
                   Proxy<Arrow col="proxy" />
                 </th>
+                <th>Type</th>
                 <th>Exit IP</th>
                 <th>Location</th>
                 <th>Proxy status</th>
@@ -295,8 +302,14 @@ export function TableView(props: TableViewProps): JSX.Element {
                         {r.statusLabel}
                       </span>
                     </td>
+                    <td className={s.td} title={r.label || r.host}>
+                      {r.label || r.host || '—'}
+                    </td>
                     <td className={cx(s.td, s.tdMono)} title={r.proxyText}>
                       {r.proxyText}
+                    </td>
+                    <td className={cx(s.td, s.tdMono)}>
+                      {r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
                       {r.ip ? (
@@ -318,13 +331,26 @@ export function TableView(props: TableViewProps): JSX.Element {
                     <td className={cx(s.td, s.tdMono)} title={r.url}>
                       {r.host || '—'}
                     </td>
-                    <td className={cx(s.td, s.tdMono)}>{r.ram != null ? `${r.ram.toFixed(0)}MB` : '—'}</td>
-                    <td className={cx(s.td, s.tdMono)}>{r.cpu != null ? `${r.cpu.toFixed(0)}%` : '—'}</td>
+                    <td className={cx(s.td, s.tdMono)}>
+                      {r.ram != null ? (
+                        <ProgressMeter value={(r.ram / 1024) * 100} display={`${r.ram.toFixed(0)}MB`} novisual />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className={cx(s.td, s.tdMono)}>
+                      {r.cpu != null ? (
+                        <ProgressMeter value={r.cpu} display={`${r.cpu.toFixed(0)}%`} novisual />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     <td className={s.td} onClick={(e) => e.stopPropagation()}>
                       <span className={s.actions}>
                         <button className={s.iconBtn} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
                         <button className={s.iconBtn} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>
                         <button className={s.iconBtn} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
+                        <button className={s.iconBtn} title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></button>
                         <button className={s.iconBtn} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
                       </span>
                     </td>
