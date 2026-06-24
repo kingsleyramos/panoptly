@@ -1,0 +1,89 @@
+import { RotateCw, Volume2, ShieldCheck, Pause, X } from 'lucide-react'
+import { Button, cx } from '../ui'
+import s from './bulkbar.module.css'
+
+/** Quick-pick subsets that set the selection in one click. */
+export type SelectPick = 'all' | 'live' | 'dead' | 'crashed' | 'muted'
+
+const PICKS: { key: SelectPick; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'live', label: 'Live' },
+  { key: 'dead', label: 'Dead' },
+  { key: 'crashed', label: 'Crashed' },
+  { key: 'muted', label: 'Muted' },
+]
+
+export interface BulkActionBarProps {
+  count: number
+  /** The quick-pick whose subset matches the current selection (highlighted). */
+  activePick: SelectPick | null
+  onPick: (key: SelectPick) => void
+  onReload: () => void
+  onMute: () => void
+  onVerify: () => void
+  onPark: () => void
+  onClose: () => void
+  onDone: () => void
+}
+
+/**
+ * Grid select-mode bulk-action bar (design select-mode.html / handoff §7.10).
+ * Docks above the status bar; the native cells are pushed up by a bottom inset
+ * (BULK_BAR_HEIGHT) so they stay visible while selecting.
+ */
+export function BulkActionBar({
+  count,
+  activePick,
+  onPick,
+  onReload,
+  onMute,
+  onVerify,
+  onPark,
+  onClose,
+  onDone,
+}: BulkActionBarProps): JSX.Element {
+  const none = count === 0
+  return (
+    <div className={s.bar} role="toolbar" aria-label="Bulk actions">
+      <div className={s.countGroup}>
+        <span className={s.count}>{count}</span>
+        <span className={s.countLabel}>selected</span>
+      </div>
+      <div className={s.picks}>
+        <span className={s.pickLabel}>pick:</span>
+        {PICKS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            className={cx(s.pick, activePick === p.key && s.pickActive)}
+            onClick={() => onPick(p.key)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className={s.spacer} />
+      <div className={s.actions}>
+        <Button variant="default" size="sm" iconLeft={<RotateCw size={14} />} disabled={none} onClick={onReload}>
+          Reload
+        </Button>
+        <Button variant="default" size="sm" iconLeft={<Volume2 size={14} />} disabled={none} onClick={onMute}>
+          Mute
+        </Button>
+        <Button variant="default" size="sm" iconLeft={<ShieldCheck size={14} />} disabled={none} onClick={onVerify}>
+          Verify
+        </Button>
+        <Button variant="default" size="sm" iconLeft={<Pause size={14} />} disabled={none} onClick={onPark}>
+          Park
+        </Button>
+        <Button variant="danger" size="sm" iconLeft={<X size={14} />} disabled={none} onClick={onClose}>
+          Close
+        </Button>
+        <span className={s.divider} />
+        <Button variant="primary" size="sm" onClick={onDone}>
+          Done
+        </Button>
+      </div>
+    </div>
+  )
+}

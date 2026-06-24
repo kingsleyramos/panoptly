@@ -158,6 +158,7 @@ const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
 let sideInsetLeft = 0; // px reserved on the left for the workspace rail
 let sideInsetRight = 0; // px reserved on the right for the inspector (Stage 5)
+let sideInsetBottom = 0; // px reserved at the bottom for the select-mode bulk-action bar
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
@@ -422,7 +423,7 @@ function getSlotRects(): ReturnType<typeof computeLayout> {
         rowWeights,
         gap,
         w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
-        h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT,
+        h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom,
     );
     return rects.map((r) => ({
         x: r.x + GRID_OUTER_PAD + sideInsetLeft,
@@ -460,7 +461,7 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
     const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
-    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT;
+    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
     return {
         x: GRID_OUTER_PAD + sideInsetLeft,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
@@ -2435,6 +2436,7 @@ ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_e, a: PanelHeightArgs): void => {
 ipcMain.handle(IPC.SIDE_INSETS_CHANGE, (_e: unknown, a: SideInsetsArgs): void => {
     sideInsetLeft = Math.max(0, a.left);
     sideInsetRight = Math.max(0, a.right);
+    sideInsetBottom = Math.max(0, a.bottom);
     layoutAllCells();
     pushGridState();
 });

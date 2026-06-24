@@ -64,3 +64,97 @@ export function gridForCount(n: number): { rows: number; cols: number } {
   const rows = Math.min(20, Math.ceil(count / cols))
   return { rows, cols }
 }
+
+/**
+ * One parsed line of the Import sheet ("Launch from list"). Each line pairs a
+ * URL with an optional proxy and an optional label, whitespace-separated:
+ *
+ *   https://site.com  socks5://user:pass@host:port  persona-ny-01
+ *
+ * `proxyLine` is the second token only when it parses as a valid proxy; anything
+ * after the URL that isn't a proxy is treated as the label (so `url label` still
+ * works). `type`/`host` are derived for the preview table; `label` is shown but
+ * not yet assignable to the launched cell (no per-cell nickname IPC yet — the
+ * nick defaults to the hostname).
+ */
+export interface ImportRow {
+  /** Normalized launch URL (https:// prepended when no scheme). */
+  url: string
+  /** URL without its scheme, for the preview's URL column. */
+  display: string
+  /** Raw proxy line ('' when the line has no proxy). */
+  proxyLine: string
+  /** Proxy scheme for the TYPE badge ('SOCKS5' | 'HTTP' | …; '' when no proxy). */
+  type: string
+  /** Proxy host for the PROXY column ('' when no proxy). */
+  host: string
+  /** Optional per-cell label / nickname ('' when absent). */
+  label: string
+}
+
+/** How the Import sheet sizes the grid and handles cells over capacity. */
+export interface ImportOptions {
+  /** 'auto' grows the grid to fit the count; 'manual' uses rows×cols below. */
+  mode: 'auto' | 'manual'
+  rows: number
+  cols: number
+  /** 'park' launches only what fits; 'expand' grows the grid to fit all. */
+  overflow: 'park' | 'expand'
+}
+
+/**
+ * Parse the Import textarea into one ImportRow per non-empty line. Tokens are
+ * whitespace-separated: URL first, then an optional proxy (when it parses), then
+ * an optional label. Lines with no usable URL are dropped.
+ */
+export function parseImportLines(text: string): ImportRow[] {
+  const out: ImportRow[] = []
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    const tokens = line.split(/\s+/)
+    const url = normalizeUrl(tokens[0])
+    if (!url) continue
+
+    let proxyLine = ''
+    let label = ''
+    const rest = tokens.slice(1)
+    if (rest.length > 0) {
+      const first = parseProxyLine(rest[0])
+      if (first.valid) {
+        proxyLine = rest[0]
+        label = rest.slice(1).join(' ')
+      } else {
+        label = rest.join(' ')
+      }
+    }
+
+    const pc = proxyLine ? parseProxyLine(proxyLine) : null
+    out.push({
+      url,
+      display: url.replace(/^https?:\/\//i, ''),
+      proxyLine,
+      type: pc && pc.valid ? (pc.scheme ?? 'http').toUpperCase() : '',
+      host: pc && pc.valid ? pc.host : '',
+      label,
+    })
+  }
+  return out
+}
+
+/**
+ * The grid the Import sheet will produce, given the parsed count, the current
+ * grid, and the sheet's grid-mode. 'auto' is grow-only (keeps the current grid
+ * when it already fits, else a near-square fit) — matching how the launch path
+ * actually sizes the grid. 'manual' is exactly rows×cols.
+ */
+export function importGrid(
+  count: number,
+  current: { rows: number; cols: number },
+  mode: 'auto' | 'manual',
+  manual: { rows: number; cols: number },
+): { rows: number; cols: number } {
+  if (mode === 'manual') return { rows: manual.rows, cols: manual.cols }
+  const currentCap = current.rows * current.cols
+  return count <= currentCap ? { rows: current.rows, cols: current.cols } : gridForCount(count)
+}

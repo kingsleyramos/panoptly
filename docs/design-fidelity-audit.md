@@ -63,11 +63,22 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
-| Pool geo actions | `nwEuTest`/`nwJpSg`/`openGeoPicker`/`applyGeoAll` | none | MISSING | ✅ |
+| Pool geo actions | `nwEuTest`/`nwJpSg`/`openGeoPicker`/`applyGeoAll` | none | **NOT IN DESIGN BUNDLE** — minified-prototype only; the rail (handoff §6.3) is Workspace/Pools/Parked/Cred-store. The "apply geo/emulation to all cells" need is already a design-gap in `design-gap-review.md` §6.6. Not building off-design. | ✅ |
 | Parked multi-select | `parkedSelected` (per-row select) | bulk buttons only | DIVERGE | 🔎 |
 | Workspace selector / pools / parked / cred-store | — | — | MATCH | ✅ |
 
-## E. Right inspector
+## E. Right inspector — ✅ REALIGNED (`design-refresh/07d`, commit `2dd62eb`)
+
+Realigned to the **design bundle** (`docs/design` engineering-handoff §6.6 +
+interaction-map §8 + `CollapsibleSection`), which supersedes the minified
+prototype below: width **304px** (not 340 — that was the minified prototype),
+five **collapsible accordion** sections with rotating ▾ chevrons + UPPERCASE
+labels — **LIVE PAGE / PROXY VERIFICATION / PROXY / IDENTITY & EMULATION /
+SESSION & RESOURCES** (added the new SESSION & RESOURCES: mode + CPU/RAM
+meters). Header (SLOT/status/nick + nav) stays fixed above the accordions.
+Still deferred (design-gap / no app capability): reload-escalation menu levels
+(clear-cookies/clear-storage), geolocation "Change → geo picker" modal, the
+◆ per-cell-override marks, block-images row.
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
@@ -81,8 +92,8 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 
 | Item | Prototype | Implementation | Status | Conf |
 |---|---|---|---|---|
-| Column visibility | `toggleColVis` | deferred | MISSING | ✅ |
-| Selection mode | `selectBtnClick`/`exitSelect` (explicit mode) | always-on checkboxes | DIVERGE | 🔎 |
+| Column visibility | `toggleColVis` | ✅ **BUILT** (`07e`): table-only "Columns ▾" view-bar popover (checkboxes per column, live show/hide + Reset), wired to the existing `columnToggles`/`onToggleColumn`/`onResetTableColumns` (handoff §7.4). Reorder not in the bundle, so dropped. | ✅ |
+| Selection mode | `selectBtnClick`/`exitSelect` (explicit mode) | ✅ **BUILT** (`07g`): grid-view "▤ Select" toggle → multi-select (accent ring, no checkbox) + bulk-action bar (count, quick-picks All/Live/Dead/Crashed/Muted, Reload/Mute/Verify/Park/Close, Done). Native cells stay visible via a 50px bottom inset (`BULK_BAR_HEIGHT` + `SideInsetsArgs.bottom`). The table keeps its own always-on row checkboxes (Stage 6). | ✅ |
 | Inline proxy/URL edit | present | read-only (edit via inspector) | MISSING | ✅ |
 | Columns / sort / faceted filter / scoped bulk | — | — | MATCH | ✅ |
 
@@ -100,7 +111,7 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 | Grid picker | modal | `openGridPicker` / `applyGridPreset` | presets live in the view bar (not a modal) | DIVERGE | 🔎 |
 | New pool | modal | `openNewPool` / `createPool` | inline in the rail (not a modal) | DIVERGE | 🔎 |
 | Export workspace / results · Missing-creds · Proxy-edit | — | — | present + migrated (Stage 7a) | MATCH | ✅ |
-| Help / shortcut overlay | F1 overlay | HelpDialog (still Fluent) | DIVERGE (un-migrated) | 🔎 |
+| Help / shortcut overlay | F1 overlay | ✅ **MIGRATED** (`07f`): HelpDialog re-skinned Fluent→ui/ Dialog + tokens (new `help.module.css`); first help-overlay visual baseline added. **Content is stale** (pre-redesign menu bar / Quick Launch / Config panel) → refresh tracked as `design-requests.md` DR-3. | ✅ |
 
 ---
 
@@ -111,7 +122,8 @@ cells by the bar height; rail/grid/inspector/table offset to match.
 3. **3px left status bar** — ✅ DROP (remove bar + the `CELL_STATUS_BAR_WIDTH` left inset).
 4. **Park button / session badge** — ✅ ADD the capability (manual park IPC + control; Fresh/Persistent session badge).
 5. **Header actions (minimal text-icons vs buttons+overflow)** — still open; resolve when rebuilding the cell header.
-6. **Launch flow** — still open; needs a focused side-by-side before changing.
+6. **Launch flow** — ✅ RESOLVED + built (`design-refresh/07c-launch-import-restructure`): toolbar `Launch ▾` opens the Import sheet directly (no popover); `OpenUrlListDialog` → `ImportSheet.tsx` ("Launch from list") per the `docs/design` bundle. Open sub-item: **"same URL across all cells" broadcast has no toolbar home** now (both onboarding launch cards route to the Import sheet) — decide where it lives.
+7. **Verify proxies before launch (Import sheet)** — owner asked for a "Verify / Test proxies" button in the Import sheet, then **DEFERRED (2026-06-23, excluded for now)**. *No backend work needed when revisited:* `IPC.PROXIES_TEST` (`window.panoptly.testProxies(lines)` → `testProxyLine`) already returns per-line `{ ok, ip, geo, latencyMs, error }` (geo = city/region/country fetched through the proxy via the IP-echo, bounded 5-concurrent). A Verify button would call it, fill the preview's **GEO** column with the real geo, and flag dead rows, before "Launch N cells" — also resolving the Import preview's GEO `—` (currently unknown pre-launch). Per-cell nickname adoption (decision #1) is likewise planned-but-deferred, so the preview's **LABEL** is shown-not-yet-assigned.
 
 ## Suggested priority (owner to confirm)
 1. ~~Cells~~ — ✅ realigned (`cf0024f`).

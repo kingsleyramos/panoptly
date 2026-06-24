@@ -29,8 +29,13 @@ export const CONFIG_PANEL_HEIGHT = 260;
 /** Width of the left workspace rail when expanded (px). */
 export const RAIL_WIDTH = 264;
 
-/** Width of the right inspector panel when expanded (px). */
-export const INSPECTOR_WIDTH = 320;
+/** Width of the right inspector panel when expanded (px). Matches the design
+ *  bundle (engineering-handoff §6.6: "Right inspector (304px, collapsible)"). */
+export const INSPECTOR_WIDTH = 304;
+
+/** Height of the bulk-action bar shown in grid select mode (px). It docks above
+ *  the status bar and reserves a bottom inset so the native cells stay visible. */
+export const BULK_BAR_HEIGHT = 50;
 
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;

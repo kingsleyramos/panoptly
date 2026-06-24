@@ -110,7 +110,7 @@ const api = {
   },
 
   layout: {
-    setSideInsets: (insets: { left: number; right: number }): Promise<void> =>
+    setSideInsets: (insets: { left: number; right: number; bottom: number }): Promise<void> =>
       ipcRenderer.invoke(IPC.SIDE_INSETS_CHANGE, insets),
   },
 
