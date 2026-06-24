@@ -197,6 +197,30 @@ request is designed, flip its status and link the design file under `design/`.
   handlers — and they touch the privacy/hardening path, so they want a deliberate
   pass. Until then those two rows stay read-only (showing the global value, no ◆).
 
+### DR-11 · Launch / Import sheet (v2) — decisions + deferrals
+- **Status:** `Implemented` with a few engineering decisions to confirm — Stage 8.9.
+- **Built to spec:** three line-numbered paste columns (Labels · Proxies · URLs) with
+  synced gutters + line counts; grid toolbar (Auto-fit / R×C + `→N×M` chip, Grow-to-fit
+  toggle, Park-overflow / Expand-grid policy); automatic pairing (one URL broadcasts,
+  many pair by row index); **Verify proxies** per-proxy probe (wired to `testProxies`,
+  resolving the GEO country-code + a `live·Nms` / `slow·Nms` / `unreachable` / `timed out`
+  / `auth error` status); preview table `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`;
+  red pairing-error banner (a proxy row with no URL) **disables Launch**; footer summary
+  with status tallies.
+- **Engineering decisions (confirm):**
+  1. **Slow threshold = 500ms** (`SLOW_PROXY_MS`) — the design shows `live·203ms` and
+     `slow·980ms` but no cutoff. Confirm the value.
+  2. **Invalid-proxy rows do NOT launch.** The design footer reads "Launch 8 cells" with
+     one `invalid` row present; launching an unparseable-proxy row as a *direct* cell
+     would violate fail-closed isolation, so we exclude `invalid` + `no-url` rows and the
+     button counts only launchable cells. Confirm this is acceptable (vs. launching them
+     as dead/blocked cells).
+  3. **`duplicate` rows still launch** (same proxy+URL twice) — flagged in STATUS only.
+- **Deferred (polish / backend):** column- and row-**resize drag** (handles render but
+  aren't draggable yet); **per-row inline edit**; and **Label → cell nickname**
+  propagation (no per-cell nickname IPC yet — labels show in the preview but the launched
+  cell still nicks from the proxy label / hostname).
+
 ---
 
-*Next id: DR-11.*
+*Next id: DR-12.*

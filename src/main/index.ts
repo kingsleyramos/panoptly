@@ -398,7 +398,14 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
         const region = (data['region'] ?? data['regionName'] ?? '') as string;
         const city = (data['city'] ?? '') as string;
         const geo = [city, region, country].filter(Boolean).join(', ');
-        return {line, ok: true, ip, geo, latencyMs};
+        const ccRaw = (data['country_code'] ??
+            data['countryCode'] ??
+            data['country'] ??
+            '') as string;
+        const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
+            ? ccRaw.toUpperCase()
+            : '';
+        return {line, ok: true, ip, geo, countryCode, latencyMs};
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         return {line, ok: false, error: msg === '__TIMEOUT__' ? 'timeout' : 'network'};

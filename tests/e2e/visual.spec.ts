@@ -125,14 +125,10 @@ for (const theme of THEMES) {
       await setAdvanced(h, false)
       await win.getByTestId('toolbar').getByRole('button', { name: 'Launch from list' }).click()
       await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
-      await win
-        .getByRole('textbox', { name: 'Paste URLs and proxies, one cell per line' })
-        .fill(
-          [
-            'https://marketplace.example/seller  socks5://user:pass@res-us.gateway.io:7001  persona-ny-01',
-            'https://marketplace.example/seller  http://dc-eu.gateway.io:8080  persona-fra-01',
-          ].join('\n'),
-        )
+      // v2 sheet: three line-numbered paste columns (Labels · Proxies · URLs).
+      await win.getByRole('textbox', { name: 'Labels (optional)' }).fill('persona-ny-01\npersona-fra-01')
+      await win.getByRole('textbox', { name: 'Proxies' }).fill('socks5://user:pass@res-us.gateway.io:7001\nhttp://dc-eu.gateway.io:8080')
+      await win.getByRole('textbox', { name: 'URLs' }).fill('https://marketplace.example/seller')
       await win.waitForTimeout(300)
       await parkMouse(h)
       await expect(win).toHaveScreenshot(`import-sheet-${theme}.png`)

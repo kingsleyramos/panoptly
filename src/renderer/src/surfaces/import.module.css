@@ -1,69 +1,81 @@
-/* Import sheet ("Launch from list") — paste textarea, grid-mode controls,
-   overflow policy, parsed preview table. Styled from theme/tokens.css to match
-   the design's import-sheet.html. */
+/* Launch-from-list (v2): toolbar · three line-numbered paste columns · preview. */
 
+.sheet {
+  height: 86vh;
+}
 .body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
 }
 
-/* ── Paste area ──────────────────────────────────────────────────────────── */
-.area {
-  height: 150px;
-  resize: vertical;
-  line-height: 1.7;
-}
-
-/* ── Controls row (grid mode · summary · overflow policy) ─────────────────── */
-.controls {
+/* ── Toolbar: grid mode · grow-to-fit · overflow ─────────────────────────── */
+.toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
+  flex: none;
+  padding: 8px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--canvas);
+}
+.toolGroup {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.toolRight {
+  margin-left: auto;
+}
+.toolLabel {
+  font: 700 10px/1 var(--font-ui);
+  letter-spacing: 0.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.toolDivider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex: none;
+}
+.gridChip {
+  font: 700 12.5px/1 var(--font-mono);
+  color: var(--accent);
+  white-space: nowrap;
 }
 .manualInputs {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 .numInput {
-  width: 52px;
+  width: 48px;
   text-align: center;
 }
 .dimX {
   color: var(--faint);
-  font-size: 12px;
-}
-.gridSummary {
-  color: var(--accent);
-  font: 700 13px/1 var(--font-mono);
-}
-.fitText {
-  font-size: 12px;
-  color: var(--text);
-}
-.spacer {
-  flex: 1;
-}
-.overflowLabel {
-  font-size: 11px;
-  color: var(--dim);
 }
 .chips {
   display: flex;
   gap: 6px;
 }
 .chip {
-  padding: 4px 11px;
+  padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
   color: var(--dim);
-  font: 600 11px/1 var(--font-ui);
+  font: 600 11.5px/1 var(--font-ui);
   cursor: pointer;
+  white-space: nowrap;
 }
 .chip:hover {
+  background: var(--btnh);
   color: var(--text);
 }
 .chipActive,
@@ -73,93 +85,234 @@
   color: var(--accent);
 }
 
-/* ── Overflow warning banner ─────────────────────────────────────────────── */
+/* ── Three paste columns ─────────────────────────────────────────────────── */
+.cols {
+  display: flex;
+  flex: none;
+  height: 168px;
+  min-height: 0;
+}
+.col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.colHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.colTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 11px/1 var(--font-ui);
+  letter-spacing: 0.4px;
+  color: var(--dim);
+}
+.colOpt {
+  font: 400 10px/1 var(--font-ui);
+  color: var(--faint);
+}
+.help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font: 600 9px/1 var(--font-ui);
+  color: var(--faint);
+  cursor: help;
+}
+.lineCount {
+  font: 10.5px/1 var(--font-mono);
+  color: var(--faint);
+}
+.colBox {
+  flex: 1;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--canvas);
+  overflow: hidden;
+}
+.gutter {
+  flex: none;
+  padding: 10px 8px 10px 10px;
+  text-align: right;
+  color: var(--faint);
+  font: 12px/1.7 var(--font-mono);
+  white-space: pre;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+  user-select: none;
+}
+.ta {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: 12px/1.7 var(--font-mono);
+  padding: 10px 12px;
+  outline: none;
+  white-space: pre;
+  overflow: auto;
+}
+.colResize {
+  flex: none;
+  width: 11px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+}
+.colResize > span {
+  width: 2px;
+  height: 48px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+/* ── Warning banners ─────────────────────────────────────────────────────── */
 .banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 11px;
+  flex: none;
+  padding: 8px 12px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--loading) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--loading) 35%, transparent);
+  background: color-mix(in srgb, var(--status-loading) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-loading) 35%, transparent);
   color: var(--text);
-  font-size: 12px;
+  font: 12px/1.4 var(--font-ui);
 }
 .warnIcon {
-  color: var(--loading);
+  color: var(--status-loading);
+  flex: none;
+}
+.bannerBad {
+  background: color-mix(in srgb, var(--status-dead) 12%, transparent);
+  border-color: color-mix(in srgb, var(--status-dead) 38%, transparent);
+}
+.bannerBad svg {
+  color: var(--status-dead);
   flex: none;
 }
 
-/* ── Parsed preview table ────────────────────────────────────────────────── */
+/* ── Preview table ───────────────────────────────────────────────────────── */
 .preview {
+  flex: 1 1 0;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--border);
   border-radius: 9px;
   overflow: hidden;
 }
-.pvHead,
 .pvRow {
   display: grid;
-  grid-template-columns: 36px 130px 1fr 90px 52px 110px;
-  gap: 8px;
+  grid-template-columns: 36px 130px 160px 1fr 52px 36px 110px;
   align-items: center;
-  padding: 8px 13px;
+  gap: 8px;
+  padding: 7px 13px;
+  border-bottom: 1px solid var(--borders);
 }
 .pvHead {
+  flex: none;
   background: var(--cellhead);
-  font: 700 9px/1 var(--font-ui);
-  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border);
+  font: 700 10px/1 var(--font-ui);
+  letter-spacing: 0.4px;
   color: var(--faint);
 }
 .pvBody {
-  max-height: 150px;
+  flex: 1;
   overflow-y: auto;
 }
-.pvRow {
-  border-top: 1px solid var(--borders);
-  font-size: 11px;
+.pvBody .pvRow:last-child {
+  border-bottom: none;
 }
 .pvNum {
-  font-family: var(--font-mono);
+  font: 11px/1 var(--font-mono);
   color: var(--faint);
 }
 .pvLabel {
-  font-family: var(--font-mono);
+  font: 11px/1.2 var(--font-mono);
   color: var(--text);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.pvProxy,
 .pvUrl {
+  font: 10.5px/1.2 var(--font-mono);
   color: var(--dim);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pvGeo {
-  font-family: var(--font-mono);
+  font: 10.5px/1 var(--font-mono);
   font-weight: 700;
   color: var(--text);
-}
-.pvProxy {
-  font-family: var(--font-mono);
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .muted {
   color: var(--faint);
 }
 .pvEmpty {
-  padding: 20px 13px;
+  padding: 22px 14px;
   text-align: center;
   color: var(--faint);
-  font-size: 12px;
+  font: 12.5px/1.5 var(--font-ui);
 }
 
-/* ── Footer note (left of the action buttons) ────────────────────────────── */
-.footNote {
-  margin-right: auto;
-  font-size: 11px;
+/* status badge */
+.stat {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font: 700 9px/1.3 var(--font-mono);
+  white-space: nowrap;
+}
+.stat_ok {
+  color: var(--status-live);
+  background: color-mix(in srgb, var(--status-live) 14%, transparent);
+}
+.stat_warn {
+  color: var(--status-loading);
+  background: color-mix(in srgb, var(--status-loading) 14%, transparent);
+}
+.stat_bad {
+  color: var(--status-dead);
+  background: color-mix(in srgb, var(--status-dead) 14%, transparent);
+}
+.stat_neutral {
   color: var(--faint);
+  background: var(--btn);
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.summary {
+  flex: 1;
+  min-width: 0;
+  font: 600 12px/1.3 var(--font-mono);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.verifiedBtn {
+  border-color: var(--accent-border) !important;
+  color: var(--status-live) !important;
+}
+.spin {
+  animation: pan-spin 0.85s linear infinite;
 }

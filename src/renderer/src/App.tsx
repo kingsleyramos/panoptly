@@ -47,7 +47,7 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy, importGrid, type ImportRow, type ImportOptions} from './lib/launchPlan';
+import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy, type ImportRow, type ImportOptions} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
 import {ImportSheet} from './surfaces/ImportSheet';
@@ -683,16 +683,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             const count = importRows.length;
             if (count === 0) return;
 
-            const manualOverflow = opts.mode === 'manual' && count > opts.rows * opts.cols;
+            // Effective grid: manual = rows×cols; auto = grow-to-fit (or keep the
+            // current grid). Either base then grows when over capacity + Expand.
+            const current = {rows: gridState.rows, cols: gridState.cols};
+            const base =
+                opts.mode === 'manual'
+                    ? {rows: opts.rows, cols: opts.cols}
+                    : opts.growToFit
+                      ? gridForCount(count)
+                      : current;
             const grid =
-                manualOverflow && opts.overflow === 'expand'
+                count > base.rows * base.cols && opts.overflow === 'expand'
                     ? gridForCount(count)
-                    : importGrid(
-                          count,
-                          {rows: gridState.rows, cols: gridState.cols},
-                          opts.mode,
-                          {rows: opts.rows, cols: opts.cols},
-                      );
+                    : base;
             const cap = grid.rows * grid.cols;
 
             let items = importRows;

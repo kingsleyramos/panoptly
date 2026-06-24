@@ -271,6 +271,8 @@ export interface ProxyTestResult {
   ok: boolean
   ip?: string
   geo?: string
+  /** 2-letter ISO country code parsed from the probe ('' if unknown). */
+  countryCode?: string
   latencyMs?: number
   /** 'invalid' | 'auth' | 'http' | 'timeout' | 'network' */
   error?: string
