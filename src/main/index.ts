@@ -1734,6 +1734,14 @@ function createWindow(): void {
     // Reveal only once the first frame is painted — avoids the blank/white flash
     // while the renderer bundle loads. The renderer shows a splash until React mounts.
     mainWindow.once('ready-to-show', () => mainWindow?.show());
+    // Dev convenience: open the main-window DevTools when launched with the
+    // `--dev-tools` flag or the PANOPTLY_DEVTOOLS env var. Detached so the panel
+    // doesn't shrink the content area or overlap the native WebContentsView cells.
+    if (process.argv.includes('--dev-tools') || process.env['PANOPTLY_DEVTOOLS']) {
+        mainWindow.webContents.once('did-finish-load', () =>
+            mainWindow?.webContents.openDevTools({mode: 'detach'}),
+        );
+    }
     if (process.env['ELECTRON_RENDERER_URL']) {
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
     } else {

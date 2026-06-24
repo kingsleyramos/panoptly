@@ -215,37 +215,32 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   return (
     <div className={s.wrap} data-testid="table-view">
-      <div className={s.bulkBar}>
-        {bulkTargets.length > 0 ? (
-          <>
-            <span className={s.bulkCount}>
-              {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
-            </span>
-            <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
-              Verify
-            </Button>
-            <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
-              Reload
-            </Button>
-            <Button size="sm" variant="subtle" iconLeft={<VolumeX size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
-              Mute
-            </Button>
-            <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
-              Close
-            </Button>
-            {selCount > 0 && (
-              <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
-                Clear
-              </button>
-            )}
-          </>
-        ) : (
-          <span>
-            <span className={s.bulkCount}>{filtered.length}</span> cell{filtered.length === 1 ? '' : 's'}
-            {filterText.trim() ? ` matching “${filterText.trim()}”` : ''}
+      {/* Bulk-action bar — only when rows are selected/filtered. No sticky
+          "N cells" count bar otherwise (the footer ResourceBar carries counts). */}
+      {bulkTargets.length > 0 && (
+        <div className={s.bulkBar}>
+          <span className={s.bulkCount}>
+            {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
           </span>
-        )}
-      </div>
+          <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
+            Verify
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
+            Reload
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<VolumeX size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
+            Mute
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
+            Close
+          </Button>
+          {selCount > 0 && (
+            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+          )}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className={s.empty}>
