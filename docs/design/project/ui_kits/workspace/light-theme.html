@@ -53,7 +53,7 @@ body {
     </div>
     <div style="width:1px;height:22px;background:#c8ccd4;margin:0 3px;flex:none;"></div>
     <!-- search -->
-    <div style="flex:1 1 90px;min-width:0;display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:7px;border:1px solid #c8ccd4;background:#101318;">
+    <div style="flex:1 1 90px;min-width:0;display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:7px;border:1px solid #c8ccd4;background:#0f1217;">
       <span style="color:#8c95a4;font-size:13px;flex:none;">⌕</span>
       <span style="font-size:12.5px;color:#8c95a4;">Search cells…</span>
     </div>
@@ -70,7 +70,7 @@ body {
     </div>
     <!-- Settings + theme -->
     <button style="height:30px;width:30px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;">⚙</button>
-    <div style="display:flex;align-items:center;height:30px;border-radius:7px;border:1px solid #c8ccd4;background:#101318;overflow:hidden;cursor:pointer;font-size:11px;font-weight:600;flex:none;">
+    <div style="display:flex;align-items:center;height:30px;border-radius:7px;border:1px solid #c8ccd4;background:#0f1217;overflow:hidden;cursor:pointer;font-size:11px;font-weight:600;flex:none;">
       <span style="padding:0 9px;line-height:28px;background:#ffffff;color:#191d25;">Dark</span>
       <span style="padding:0 9px;line-height:28px;color:#8c95a4;">Light</span>
     </div>
@@ -78,10 +78,11 @@ body {
 
   <!-- ─── SCOPE BAR ─── -->
   <div style="height:37px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:#eeeef2;border-bottom:1px solid #c8ccd4;font-size:12px;">
-    <!-- Grid/Table toggle -->
+    <!-- View toggle: Grid / Split / Table -->
     <div style="display:flex;border:1px solid #c8ccd4;border-radius:6px;overflow:hidden;flex:none;">
-      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #c8ccd4;">Grid</span>
-      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;">Table</span>
+      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #c8ccd4;white-space:nowrap;">⊞ Grid</span>
+      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;white-space:nowrap;">▫ Split</span>
+      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;white-space:nowrap;">☰ Table</span>
     </div>
     <!-- Export -->
     <button style="height:28px;padding:0 10px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:inherit;">⬇ Export…</button>
@@ -94,6 +95,8 @@ body {
       <span style="padding:3px 9px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;">6×6</span>
       <span style="padding:3px 10px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;">Custom…</span>
     </div>
+    <!-- layout-mode (grid sizing & scroll) -->
+    <span title="Grid sizing & scrolling" style="display:flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:1px solid #c8ccd4;border-radius:6px;background:#ffffff;color:#4d5768;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">⛶ Fit <span style="font-size:8px;">▾</span></span>
     <!-- Sort -->
     <span style="color:#4d5768;cursor:pointer;white-space:nowrap;">Sort: <b style="color:#191d25;font-weight:600;">Nickname</b> <span style="color:#8c95a4;">▾</span></span>
     <!-- Filter -->
@@ -170,7 +173,7 @@ body {
             <span style="font-size:10px;color:#8c95a4;cursor:pointer;padding:1px 5px;margin-left:2px;">✕ All</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#101318;">
+            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#0f1217;">
               <div style="flex:1;min-width:0;">
                 <div style="font-size:11px;color:#4d5768;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">persona-mia-01</div>
                 <div style="font-size:9.5px;color:#8c95a4;">US · Miami</div>
@@ -178,7 +181,7 @@ body {
               <span style="cursor:pointer;color:#8c95a4;font-size:12px;">↩</span>
               <span style="cursor:pointer;color:#8c95a4;font-size:11px;">✕</span>
             </div>
-            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#101318;">
+            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#0f1217;">
               <div style="flex:1;min-width:0;">
                 <div style="font-size:11px;color:#4d5768;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">persona-ber-02</div>
                 <div style="font-size:9.5px;color:#8c95a4;">DE · Berlin</div>
@@ -186,7 +189,7 @@ body {
               <span style="cursor:pointer;color:#8c95a4;font-size:12px;">↩</span>
               <span style="cursor:pointer;color:#8c95a4;font-size:11px;">✕</span>
             </div>
-            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#101318;">
+            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#0f1217;">
               <div style="flex:1;min-width:0;">
                 <div style="font-size:11px;color:#4d5768;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">persona-tok-02</div>
                 <div style="font-size:9.5px;color:#8c95a4;">JP · Tokyo</div>
@@ -210,7 +213,7 @@ body {
     </div>
 
     <!-- CELL GRID CANVAS -->
-    <div style="flex:1;min-width:0;background:#101318;display:flex;flex-direction:column;">
+    <div style="flex:1;min-width:0;background:#0f1217;display:flex;flex-direction:column;">
       <div style="flex:1;min-height:0;padding:14px;overflow:hidden;">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:12px;height:100%;">
 
@@ -238,7 +241,7 @@ body {
               <span style="color:#8c95a4;">New York</span>
               <span style="flex:1;"></span>
               <span style="color:#3b9bff;">198.51.100.42</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -264,7 +267,7 @@ body {
               <span style="color:#8c95a4;">New York</span>
               <span style="flex:1;"></span>
               <span style="color:#4d5768;">198.51.100.43</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -289,7 +292,7 @@ body {
               <span style="color:#8c95a4;">Los Angeles</span>
               <span style="flex:1;"></span>
               <span style="color:#4d5768;">198.51.100.55</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -314,7 +317,7 @@ body {
               <span style="color:#8c95a4;">Berlin</span>
               <span style="flex:1;"></span>
               <span style="color:#4d5768;">104.21.45.82</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -339,7 +342,7 @@ body {
               <span style="color:#8c95a4;">Tokyo</span>
               <span style="flex:1;"></span>
               <span style="color:#4d5768;">172.16.254.1</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">MOB</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">MOB</span>
             </div>
           </div>
 
@@ -365,7 +368,7 @@ body {
               <span style="flex:1;"></span>
               <span style="font-size:8px;font-weight:700;padding:1px 4px;border-radius:3px;background:rgba(243,165,42,.15);color:#f3a52a;">MUTE</span>
               <span style="color:#4d5768;">81.2.69.142</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -387,7 +390,7 @@ body {
               <span style="color:#8c95a4;">Paris</span>
               <span style="flex:1;"></span>
               <span style="color:#8c95a4;">—</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -412,7 +415,7 @@ body {
               <span style="color:#8c95a4;">Sydney</span>
               <span style="flex:1;"></span>
               <span style="color:#8c95a4;">—</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -430,7 +433,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">DE</span><span style="color:#8c95a4;">Frankfurt</span><span style="flex:1;"></span><span style="color:#4d5768;">195.46.39.108</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -447,7 +450,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">Miami</span><span style="flex:1;"></span><span style="color:#4d5768;">192.0.2.10</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -467,7 +470,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">SG</span><span style="color:#8c95a4;">Singapore</span><span style="flex:1;"></span><span style="color:#4d5768;">45.90.28.112</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">MOB</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">MOB</span>
             </div>
           </div>
 
@@ -484,7 +487,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">NL</span><span style="color:#8c95a4;">Amsterdam</span><span style="flex:1;"></span><span style="color:#4d5768;">185.220.101.42</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -501,7 +504,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">Chicago</span><span style="flex:1;"></span><span style="color:#4d5768;">104.28.209.11</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -521,7 +524,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">ES</span><span style="color:#8c95a4;">Madrid</span><span style="flex:1;"></span><span style="color:#8c95a4;">—</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -538,7 +541,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">CA</span><span style="color:#8c95a4;">Toronto</span><span style="flex:1;"></span><span style="color:#4d5768;">104.21.89.44</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -555,7 +558,7 @@ body {
             </div>
             <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">PL</span><span style="color:#8c95a4;">Warsaw</span><span style="flex:1;"></span><span style="color:#4d5768;">31.13.24.36</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#101318;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
@@ -571,26 +574,25 @@ body {
       </div>
       <div style="flex:1;overflow-y:auto;">
 
-        <!-- Inspector header -->
+        <!-- inspector header -->
         <div style="padding:14px 16px 12px;border-bottom:1px solid #c8ccd4;">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;">
             <span style="font-size:9px;font-weight:700;color:#8c95a4;font-family:'IBM Plex Mono',monospace;">SLOT 01</span>
             <span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:4px;color:#fff;background:#33c46b;">LIVE</span>
-            <span style="font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;background:#3b9bff;color:#fff;">LEADER</span>
           </div>
           <div style="font-size:15px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;letter-spacing:-.3px;">persona-nyc-01</div>
           <div style="display:flex;flex-direction:column;gap:5px;margin-top:12px;">
             <div style="display:flex;gap:5px;">
               <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">← Back</button>
-              <button style="flex:2;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">↻ Reload ▾</button>
+              <button style="flex:2;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:4px;">↻ Reload <span style="color:#8c95a4;font-size:9px;">▾</span></button>
               <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">→ Fwd</button>
             </div>
             <div style="display:flex;gap:5px;">
               <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">⤢ Solo</button>
-              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">🔊 Mute</button>
+              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">♪ Mute</button>
               <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">⏸ Park</button>
             </div>
-            <!-- Mirror leader status -->
+            <!-- mirror leader status -->
             <div style="display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;background:rgba(59,155,255,.12);border:1px solid rgba(59,155,255,.5);">
               <span style="font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;background:#3b9bff;color:#fff;">LEADER</span>
               <span style="font-size:11px;color:#4d5768;flex:1;">Mirror · 1 follower</span>
@@ -599,83 +601,126 @@ body {
           </div>
         </div>
 
-        <!-- Network section -->
-        <div style="padding:12px 16px;border-bottom:1px solid #c8ccd4;">
-          <div style="font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#8c95a4;margin-bottom:10px;">NETWORK</div>
-          <div style="display:flex;flex-direction:column;gap:7px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Exit IP</span>
-              <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#3b9bff;cursor:pointer;">198.51.100.42</span>
+        <!-- LIVE PAGE -->
+        <div style="border-bottom:1px solid #c8ccd4;">
+          <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
+            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">LIVE PAGE</span>
+          </div>
+          <div style="padding:0 16px 13px;">
+            <div style="font-size:12px;color:#3b9bff;font-family:'IBM Plex Mono',monospace;word-break:break-all;line-height:1.4;">https://checkout.store.io/cart</div>
+            <div style="font-size:11.5px;color:#4d5768;margin-top:4px;">Cart · 2 items — Checkout</div>
+          </div>
+        </div>
+
+        <!-- PROXY VERIFICATION -->
+        <div style="border-bottom:1px solid #c8ccd4;">
+          <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
+            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">PROXY VERIFICATION</span>
+            <span style="font-size:10px;color:#3b9bff;cursor:pointer;font-weight:600;">Re-test</span>
+          </div>
+          <div style="padding:0 16px 13px;">
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:8px;background:rgba(51,196,107,.09);border:1px solid rgba(51,196,107,.28);margin-bottom:11px;">
+              <span style="font-size:14px;color:#33c46b;">✓</span>
+              <div style="flex:1;">
+                <div style="font-size:12px;font-weight:700;color:#33c46b;">WORKING</div>
+                <div style="font-size:10px;color:#4d5768;font-family:'IBM Plex Mono',monospace;">Verified 142 ms · 30s ago</div>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Proxy</span>
-              <span style="font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:#4d5768;">us-east.resi.io:8080</span>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Type</span>
-              <span style="font-size:8.5px;font-weight:800;padding:2px 5px;border-radius:4px;background:rgba(59,155,255,.18);color:#3b9bff;">SOCKS5</span>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Latency</span>
-              <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#33c46b;">142ms</span>
-            </div>
-            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">
-              <span style="font-size:11px;color:#4d5768;flex:none;">Geo</span>
-              <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#191d25;font-weight:600;">US · New York · en-US · EST</span>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:11.5px;color:#4d5768;">Exit IP</span>
+                <span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;">198.51.100.42 <span style="font-size:9px;color:#8c95a4;">⎘</span></span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:11.5px;color:#4d5768;">Geo / latency</span>
+                <span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">US New York · 142 ms</span>
+              </div>
+              <div style="height:1px;background:#c8ccd4;margin:4px 0;"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Traffic proxied</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">WebRTC no leak</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Geo matches proxy</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Real IP hidden</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
             </div>
           </div>
         </div>
 
-        <!-- Current URL -->
-        <div style="padding:12px 16px;border-bottom:1px solid #c8ccd4;">
-          <div style="font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#8c95a4;margin-bottom:10px;">CURRENT URL</div>
-          <div style="padding:6px 9px;border-radius:6px;background:#101318;border:1px solid #c8ccd4;font-size:11px;font-family:'IBM Plex Mono',monospace;color:#4d5768;word-break:break-all;line-height:1.5;">https://checkout.store.io/cart</div>
-        </div>
-
-        <!-- Resources -->
-        <div style="padding:12px 16px;border-bottom:1px solid #c8ccd4;">
-          <div style="font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#8c95a4;margin-bottom:10px;">RESOURCES</div>
-          <div style="display:flex;flex-direction:column;gap:9px;">
-            <div>
-              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                <span style="font-size:11px;color:#4d5768;">CPU</span>
-                <span style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:#33c46b;font-weight:600;">12%</span>
+        <!-- PROXY -->
+        <div style="border-bottom:1px solid #c8ccd4;">
+          <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
+            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">PROXY</span>
+            <span style="font-size:10px;color:#3b9bff;cursor:pointer;font-weight:600;">Edit</span>
+          </div>
+          <div style="padding:0 16px 13px;">
+            <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px;">
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(59,155,255,.18);color:#3b9bff;flex:none;">SOCKS5</span>
+                <input value="us-east.resi.io:8080" spellcheck="false" style="flex:1;min-width:0;height:26px;border:1px solid #c8ccd4;border-radius:6px;background:#dcdfe8;color:#191d25;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 8px;outline:none;" />
+                <span style="cursor:pointer;color:#8c95a4;font-size:11px;">⎘</span>
               </div>
-              <div style="height:3px;border-radius:2px;background:#e7e9ef;overflow:hidden;">
-                <div style="width:12%;height:100%;background:#33c46b;border-radius:2px;"></div>
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span style="font-size:10px;color:#8c95a4;width:60px;flex:none;">Username</span>
+                <input value="acct-7741" spellcheck="false" style="flex:1;min-width:0;height:26px;border:1px solid #c8ccd4;border-radius:6px;background:#dcdfe8;color:#191d25;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 8px;outline:none;" />
+              </div>
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span style="font-size:10px;color:#8c95a4;width:60px;flex:none;">Password</span>
+                <div style="flex:1;min-width:0;position:relative;display:flex;align-items:center;">
+                  <input value="••••••••" type="password" spellcheck="false" style="flex:1;min-width:0;height:26px;border:1px solid #c8ccd4;border-radius:6px;background:#dcdfe8;color:#191d25;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 30px 0 8px;outline:none;" />
+                  <span style="position:absolute;right:7px;font-size:9.5px;cursor:pointer;color:#8c95a4;">Show</span>
+                </div>
               </div>
             </div>
-            <div>
-              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                <span style="font-size:11px;color:#4d5768;">RAM</span>
-                <span style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:#f3a52a;font-weight:600;">71%</span>
-              </div>
-              <div style="height:3px;border-radius:2px;background:#e7e9ef;overflow:hidden;">
-                <div style="width:71%;height:100%;background:#f3a52a;border-radius:2px;"></div>
-              </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:11.5px;color:#4d5768;">Pool</span>
+              <span style="font-size:11.5px;color:#191d25;">US Residential</span>
             </div>
           </div>
         </div>
 
-        <!-- Emulation -->
-        <div style="padding:12px 16px;">
-          <div style="font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#8c95a4;margin-bottom:10px;">EMULATION</div>
-          <div style="display:flex;flex-direction:column;gap:7px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Device</span>
-              <span style="font-size:11px;font-weight:600;color:#191d25;">Desktop</span>
+        <!-- IDENTITY & EMULATION -->
+        <div style="border-bottom:1px solid #c8ccd4;">
+          <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
+            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">IDENTITY & EMULATION</span>
+          </div>
+          <div style="padding:0 16px 13px;">
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Device</span><span style="font-size:11.5px;color:#191d25;">Desktop</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Viewport / zoom</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">1440×900 · 100%</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:11.5px;color:#4d5768;">Geolocation</span>
+                <span style="display:flex;align-items:center;gap:6px;"><span style="font-size:11.5px;color:#191d25;">New York · en-US</span><span style="font-size:9.5px;color:#3b9bff;cursor:pointer;font-weight:600;">Change</span></span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">WebRTC leak guard</span><span style="font-size:11.5px;font-weight:600;color:#33c46b;">Protected</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Block images</span><span style="font-size:11.5px;color:#191d25;">Off</span></div>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Viewport</span>
-              <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#4d5768;">1440 × 900</span>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Locale</span>
-              <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#4d5768;">en-US</span>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11px;color:#4d5768;">Timezone</span>
-              <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#4d5768;">America/New_York</span>
+          </div>
+        </div>
+
+        <!-- SESSION & RESOURCES -->
+        <div>
+          <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
+            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">SESSION & RESOURCES</span>
+          </div>
+          <div style="padding:0 16px 13px;">
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Mode</span><span style="font-size:11.5px;color:#191d25;">Persistent (cookies survive)</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Uptime</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">1h 12m</span></div>
+              <div style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:8px;background:#dcdfe8;border:1px solid #c8ccd4;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:11px;color:#4d5768;width:32px;flex:none;">CPU</span>
+                  <div style="flex:1;height:5px;border-radius:3px;background:#c8ccd4;overflow:hidden;"><div style="height:100%;width:18%;background:#33c46b;border-radius:3px;"></div></div>
+                  <span style="font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#33c46b;width:34px;text-align:right;flex:none;">18%</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:11px;color:#4d5768;width:32px;flex:none;">RAM</span>
+                  <div style="flex:1;height:5px;border-radius:3px;background:#c8ccd4;overflow:hidden;"><div style="height:100%;width:39%;background:#4d5768;border-radius:3px;"></div></div>
+                  <span style="font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#4d5768;width:54px;text-align:right;flex:none;">312 MB</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

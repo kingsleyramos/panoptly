@@ -12,12 +12,12 @@ const VARIANTS = {
   danger: {
     border: '1px solid rgba(255,90,82,.2)',
     background: 'rgba(255,90,82,.06)',
-    color: 'var(--color-text-tertiary, #626b78)',
+    color: 'var(--color-text-tertiary, #646d7a)',
   },
   bare: {
     border: 'none',
     background: 'transparent',
-    color: 'var(--color-text-tertiary, #626b78)',
+    color: 'var(--color-text-tertiary, #646d7a)',
   },
   active: {
     border: '1px solid var(--color-accent-border-strong, rgba(59,155,255,.5))',
@@ -64,7 +64,7 @@ export function IconButton({
               borderRadius: 'var(--radius-md, 6px)',
               ...base,
               ...(hovered && !disabled
-                ? { background: 'var(--color-btn-hover, #333a45)', color: hoverColor || 'var(--color-text-primary, #e7ebf2)' }
+                ? { background: 'var(--color-btn-hover, #343b46)', color: hoverColor || 'var(--color-text-primary, #e7ebf2)' }
                 : null),
             }),
         ...extra,

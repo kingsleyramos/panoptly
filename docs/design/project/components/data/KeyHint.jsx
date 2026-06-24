@@ -6,7 +6,7 @@ export function KeyHint({
   style: extra,
 }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '10px', color: 'var(--color-text-tertiary, #626b78)', ...extra }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '10px', color: 'var(--color-text-tertiary, #646d7a)', ...extra }}>
       <span style={{
         fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)',
         fontSize: '9px',

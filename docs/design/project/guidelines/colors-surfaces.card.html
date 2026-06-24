@@ -1,4 +1,4 @@
-<!-- @dsCard group="Colors" viewport="700x160" subtitle="Dark surface hierarchy — 10 layers from deep bg to hover state" name="Surfaces" -->
+<!-- @dsCard group="Colors" viewport="760x160" subtitle="Dark surface hierarchy — 11 layers from deep bg to hover state" name="Surfaces" -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -7,60 +7,25 @@
 <style>
 * { box-sizing: border-box; margin: 0; }
 body { background: #0e1014; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; padding: 20px; }
+.col { display:flex;flex-direction:column;align-items:center;gap:6px;flex:1; }
+.sw { width:100%;height:64px;border-radius:6px;border:1px solid #262b33; }
+.nm { font-size:9px;font-weight:700;letter-spacing:.4px;color:#646d7a;text-align:center; }
+.hx { font-size:9px;font-family:'IBM Plex Mono',monospace;color:#646d7a; }
 </style>
 </head>
 <body>
 <div style="display:flex; gap:6px; align-items:flex-end;">
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;" data-each>
-    <div style="width:100%;height:64px;border-radius:6px;background:#090a0d;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">DEEP</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#090a0d</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#0e1014;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">APP BG</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#0e1014</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#101318;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">CANVAS</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#101318</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#181b20;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">RAIL</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#181b20</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#1b1e24;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">CHROME</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#1b1e24</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#1d2128;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">CELL</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#1d2128</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#22262e;border:1px solid #23272f;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">SCOPE</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#22262e</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#23272f;border:1px solid #2a2f37;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">HOVER</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#23272f</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#2a2f38;border:1px solid #2a2f37;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">BTN</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#2a2f38</div>
-  </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;">
-    <div style="width:100%;height:64px;border-radius:6px;background:#333a45;border:1px solid #2a2f37;"></div>
-    <div style="font-size:9px;font-weight:700;letter-spacing:.4px;color:#626b78;">BTN HOVER</div>
-    <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#626b78;">#333a45</div>
-  </div>
+  <div class="col"><div class="sw" style="background:#08090c;"></div><div class="nm">DEEP</div><div class="hx">#08090c</div></div>
+  <div class="col"><div class="sw" style="background:#0e1014;"></div><div class="nm">APP BG</div><div class="hx">#0e1014</div></div>
+  <div class="col"><div class="sw" style="background:#0d0f13;"></div><div class="nm">PAGE</div><div class="hx">#0d0f13</div></div>
+  <div class="col"><div class="sw" style="background:#0f1217;"></div><div class="nm">CANVAS</div><div class="hx">#0f1217</div></div>
+  <div class="col"><div class="sw" style="background:#181b20;"></div><div class="nm">RAIL / PANEL</div><div class="hx">#181b20</div></div>
+  <div class="col"><div class="sw" style="background:#1b1e24;"></div><div class="nm">CHROME</div><div class="hx">#1b1e24</div></div>
+  <div class="col"><div class="sw" style="background:#202329;"></div><div class="nm">CHROME2 / SCOPE</div><div class="hx">#202329</div></div>
+  <div class="col"><div class="sw" style="background:#1d2128;"></div><div class="nm">CELL</div><div class="hx">#1d2128</div></div>
+  <div class="col"><div class="sw" style="background:#23272f;"></div><div class="nm">HOVER</div><div class="hx">#23272f</div></div>
+  <div class="col"><div class="sw" style="background:#2a2f38;border-color:#2a2f37;"></div><div class="nm">BTN</div><div class="hx">#2a2f38</div></div>
+  <div class="col"><div class="sw" style="background:#343b46;border-color:#2a2f37;"></div><div class="nm">BTN HOVER</div><div class="hx">#343b46</div></div>
 </div>
 </body>
 </html>

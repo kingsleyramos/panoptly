@@ -42,11 +42,11 @@ export function Pill({
           animation: dotPulse ? 'pan-pulse 1.6s ease-in-out infinite' : 'none',
         }} />
       )}
-      {icon && <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary, #626b78)' }}>{icon}</span>}
+      {icon && <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary, #646d7a)' }}>{icon}</span>}
       {label && (
         <span style={{
           fontSize: '10px', fontWeight: 700, letterSpacing: '.3px',
-          color: 'var(--color-text-tertiary, #626b78)',
+          color: 'var(--color-text-tertiary, #646d7a)',
         }}>{label}</span>
       )}
       {value && (
@@ -55,7 +55,7 @@ export function Pill({
           color: active ? 'var(--color-accent, #3b9bff)' : 'var(--color-text-secondary, #9aa3b1)',
         }}>{value}</span>
       )}
-      {caret && <span style={{ fontSize: '9px', color: 'var(--color-text-tertiary, #626b78)' }}>▾</span>}
+      {caret && <span style={{ fontSize: '9px', color: 'var(--color-text-tertiary, #646d7a)' }}>▾</span>}
     </div>
   );
 }

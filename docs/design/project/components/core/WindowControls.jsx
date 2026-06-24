@@ -15,7 +15,7 @@ function WinBtn({ glyph, danger, fontSize }) {
         fontSize: (fontSize || 13) + 'px',
         cursor: 'pointer',
         color: hover && danger ? '#fff' : 'var(--color-text-secondary, #9aa3b1)',
-        background: hover ? (danger ? '#C42B1C' : 'var(--color-btn-hover, #333a45)') : 'transparent',
+        background: hover ? (danger ? '#C42B1C' : 'var(--color-btn-hover, #343b46)') : 'transparent',
       }}
     >
       {glyph}

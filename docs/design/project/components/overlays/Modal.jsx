@@ -54,7 +54,7 @@ export function Modal({
               {subtitle && <div style={{ fontSize: '12px', color: 'var(--color-text-secondary, #9aa3b1)', marginTop: '3px', lineHeight: 1.4 }}>{subtitle}</div>}
             </div>
             {onClose && (
-              <span onClick={onClose} style={{ cursor: 'pointer', color: 'var(--color-text-tertiary, #626b78)', fontSize: '16px', padding: '2px 5px', flexShrink: 0 }}>✕</span>
+              <span onClick={onClose} style={{ cursor: 'pointer', color: 'var(--color-text-tertiary, #646d7a)', fontSize: '16px', padding: '2px 5px', flexShrink: 0 }}>✕</span>
             )}
           </div>
         )}

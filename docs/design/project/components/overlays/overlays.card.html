@@ -11,9 +11,9 @@
 <script src="../../_ds_bundle.js"></script>
 <style>
 * { box-sizing: border-box; margin: 0; }
-body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
+body { background: #0f1217; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
 .section { padding: 16px 20px; }
-.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #626b78; margin-bottom: 12px; }
+.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #646d7a; margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -24,7 +24,7 @@ const { Modal, Dropdown, Menu, Button } = ns;
 
 function Demo() {
   const [sortBy, setSortBy] = React.useState('nick');
-  if (!Modal) return <div style={{ padding: 20, color: '#626b78', fontSize: 12 }}>Bundle loading…</div>;
+  if (!Modal) return <div style={{ padding: 20, color: '#646d7a', fontSize: 12 }}>Bundle loading…</div>;
   return (
     <div style={{ display: 'flex', gap: 24, padding: 20, alignItems: 'flex-start' }}>
 

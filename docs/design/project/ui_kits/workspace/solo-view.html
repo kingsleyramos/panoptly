@@ -1,4 +1,4 @@
-<!-- @dsCard group="Workspace" viewport="1440x900" subtitle="Solo view — one cell full-screen as a real browser" name="Solo view" -->
+<!-- @dsCard group="Workspace" viewport="1440x900" subtitle="Solo view — one cell expanded full-screen with browser chrome" name="Solo view" -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -9,14 +9,14 @@
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: linear-gradient(180deg, #0e1014, #090a0d); display: flex; align-items: center; justify-content: center; padding: 20px; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: linear-gradient(180deg, #0e1014, #08090c); display: flex; align-items: center; justify-content: center; padding: 20px; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(128,128,128,.3); border-radius: 6px; }
 </style>
 </head>
 <body>
 
-<div style="width:1400px;height:860px;display:flex;flex-direction:column;background:#1b1e24;border:1px solid #2a2f37;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);">
+<div style="width:1400px;height:860px;display:flex;flex-direction:column;background:#1b1e24;border:1px solid #2a2f37;border-radius:12px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6);">
 
   <!-- SOLO CHROME BAR -->
   <div style="height:42px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:#1b1e24;border-bottom:1px solid #2a2f37;">
@@ -25,89 +25,29 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sa
     <span title="Click to edit proxy" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa3b1;flex:none;cursor:text;">res-us.gateway.io:7001</span>
     <span style="width:1px;height:18px;background:#2a2f37;flex:none;"></span>
     <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Back">←</button>
-    <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#626b78;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Forward">→</button>
+    <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Forward">→</button>
     <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Reload">↻</button>
-    <div style="flex:1;height:28px;border:1px solid #2a2f37;border-radius:6px;background:#101318;display:flex;align-items:center;padding:0 10px;gap:6px;min-width:0;">
-      <span style="font-size:10px;color:#626b78;">🔒</span>
+    <div style="flex:1;height:28px;border:1px solid #2a2f37;border-radius:6px;background:#0f1217;display:flex;align-items:center;padding:0 10px;gap:6px;min-width:0;">
+      <span style="font-size:10px;color:#646d7a;">🔒</span>
       <span style="font-size:11.5px;font-family:'IBM Plex Mono',monospace;color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">https://marketplace.example/seller/dashboard</span>
     </div>
-    <button style="height:28px;padding:0 10px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:500;cursor:pointer;flex:none;" title="Mute">♫</button>
+    <button style="height:28px;padding:0 10px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:500;cursor:pointer;flex:none;" title="Mute this cell">♫</button>
     <span style="width:1px;height:18px;background:#2a2f37;flex:none;"></span>
-    <span style="width:8px;height:8px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;flex:none;"></span>
+    <span style="width:8px;height:8px;border-radius:50%;background:#33c46b;flex:none;"></span>
     <span style="font-size:11px;font-weight:600;color:#33c46b;flex:none;">Live</span>
     <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa3b1;flex:none;">198.51.100.23</span>
-    <span style="font-size:10.5px;color:#626b78;flex:none;">New York · US</span>
+    <span style="font-size:10.5px;color:#646d7a;flex:none;">New York · US</span>
     <span style="width:1px;height:18px;background:#2a2f37;flex:none;"></span>
     <button style="height:28px;padding:0 11px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;flex:none;">⤡ Exit</button>
   </div>
 
-  <!-- RENDERED PAGE -->
-  <div style="flex:1;min-height:0;position:relative;overflow:hidden;background:#f4f5f8;">
-    <div style="position:absolute;inset:0;overflow:auto;">
-      <div style="height:56px;display:flex;align-items:center;gap:18px;padding:0 28px;background:#ffffff;border-bottom:1px solid #e6e8ee;">
-        <span style="font-size:17px;font-weight:800;color:#1b2435;letter-spacing:-.4px;">marketplace</span>
-        <span style="font-size:13px;color:#2b6fdb;font-weight:600;">Dashboard</span>
-        <span style="font-size:13px;color:#8a93a4;">Orders</span>
-        <span style="font-size:13px;color:#8a93a4;">Listings</span>
-        <span style="font-size:13px;color:#8a93a4;">Analytics</span>
-        <span style="flex:1;"></span>
-        <div style="height:32px;width:220px;border-radius:7px;background:#f0f1f5;border:1px solid #e6e8ee;display:flex;align-items:center;padding:0 10px;font-size:12px;color:#9aa1b0;">Search orders…</div>
-        <div style="width:32px;height:32px;border-radius:50%;background:#3b9bff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">NY</div>
-      </div>
-      <div style="display:flex;min-height:calc(100% - 56px);">
-        <div style="width:200px;flex:none;background:#ffffff;border-right:1px solid #e6e8ee;padding:18px 14px;display:flex;flex-direction:column;gap:4px;">
-          <div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#a3aab8;padding:6px 10px;">SELLER TOOLS</div>
-          <div style="padding:9px 12px;border-radius:8px;background:#eef4ff;color:#2b6fdb;font-size:13px;font-weight:600;">Overview</div>
-          <div style="padding:9px 12px;border-radius:8px;color:#5a6478;font-size:13px;">Active listings</div>
-          <div style="padding:9px 12px;border-radius:8px;color:#5a6478;font-size:13px;">Pending orders</div>
-          <div style="padding:9px 12px;border-radius:8px;color:#5a6478;font-size:13px;">Payouts</div>
-          <div style="padding:9px 12px;border-radius:8px;color:#5a6478;font-size:13px;">Messages</div>
-          <div style="padding:9px 12px;border-radius:8px;color:#5a6478;font-size:13px;">Settings</div>
-        </div>
-        <div style="flex:1;padding:26px 30px;background:#f4f5f8;">
-          <div style="font-size:22px;font-weight:800;color:#1b2435;letter-spacing:-.4px;">Good morning, North York Outfitters</div>
-          <div style="font-size:13px;color:#7a8294;margin-top:4px;">Here's how your store is performing today.</div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px;"><div style="background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:16px 18px;">
-              <div style="font-size:12px;color:#8a93a4;">Revenue (today)</div>
-              <div style="font-size:24px;font-weight:800;color:#1b2435;margin-top:6px;letter-spacing:-.5px;">$4,820</div>
-              <div style="font-size:11.5px;font-weight:600;color:#1f8a4c;margin-top:4px;">+12.4%</div>
-            </div><div style="background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:16px 18px;">
-              <div style="font-size:12px;color:#8a93a4;">Orders</div>
-              <div style="font-size:24px;font-weight:800;color:#1b2435;margin-top:6px;letter-spacing:-.5px;">137</div>
-              <div style="font-size:11.5px;font-weight:600;color:#2b6fdb;margin-top:4px;">+8 today</div>
-            </div><div style="background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:16px 18px;">
-              <div style="font-size:12px;color:#8a93a4;">Conversion</div>
-              <div style="font-size:24px;font-weight:800;color:#1b2435;margin-top:6px;letter-spacing:-.5px;">3.9%</div>
-              <div style="font-size:11.5px;font-weight:600;color:#1f8a4c;margin-top:4px;">+0.3pt</div>
-            </div><div style="background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:16px 18px;">
-              <div style="font-size:12px;color:#8a93a4;">Avg. order</div>
-              <div style="font-size:24px;font-weight:800;color:#1b2435;margin-top:6px;letter-spacing:-.5px;">$35.18</div>
-              <div style="font-size:11.5px;font-weight:600;color:#c2410c;margin-top:4px;">−1.2%</div>
-            </div></div>
-          <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:18px;">
-            <div style="background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:18px 20px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <div style="font-size:14px;font-weight:700;color:#1b2435;">Sales · last 14 days</div>
-                <div style="font-size:11px;color:#8a93a4;">Daily</div>
-              </div>
-              <div style="display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:18px;"><div style="flex:1;height:44%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:58%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:40%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:66%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:52%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:72%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:60%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:82%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:70%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:90%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:76%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:96%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:84%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div><div style="flex:1;height:100%;background:linear-gradient(180deg,#5aa6ff,#2b6fdb);border-radius:4px 4px 0 0;"></div></div>
-            </div>
-            <div style="background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:18px 20px;">
-              <div style="font-size:14px;font-weight:700;color:#1b2435;margin-bottom:14px;">Recent orders</div><div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0f1f5;">
-                <div><div style="font-size:12.5px;font-weight:600;color:#1b2435;">Trail Jacket</div><div style="font-size:11px;color:#a3aab8;font-family:'IBM Plex Mono',monospace;">#10482</div></div>
-                <div style="font-size:12.5px;font-weight:700;color:#1f8a4c;">$128.00</div>
-              </div><div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0f1f5;">
-                <div><div style="font-size:12.5px;font-weight:600;color:#1b2435;">Wool Socks ×3</div><div style="font-size:11px;color:#a3aab8;font-family:'IBM Plex Mono',monospace;">#10481</div></div>
-                <div style="font-size:12.5px;font-weight:700;color:#1f8a4c;">$42.00</div>
-              </div><div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0f1f5;">
-                <div><div style="font-size:12.5px;font-weight:600;color:#1b2435;">Summit Pack</div><div style="font-size:11px;color:#a3aab8;font-family:'IBM Plex Mono',monospace;">#10480</div></div>
-                <div style="font-size:12.5px;font-weight:700;color:#1f8a4c;">$210.00</div>
-              </div><div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0f1f5;">
-                <div><div style="font-size:12.5px;font-weight:600;color:#1b2435;">Base Layer</div><div style="font-size:11px;color:#a3aab8;font-family:'IBM Plex Mono',monospace;">#10479</div></div>
-                <div style="font-size:12.5px;font-weight:700;color:#1f8a4c;">$64.00</div>
-              </div></div>
-          </div>
-        </div>
+  <!-- FULL PAGE AREA (live browser window renders here) -->
+  <div style="flex:1;min-height:0;position:relative;overflow:hidden;">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d0f13;">
+      <div style="text-align:center;opacity:.35;">
+        <div style="font-size:64px;margin-bottom:12px;">🌐</div>
+        <div style="font-size:16px;font-weight:600;color:#e7ebf2;">https://marketplace.example/seller/dashboard</div>
+        <div style="font-size:12px;color:#9aa3b1;margin-top:6px;">Live browser window renders here</div>
       </div>
     </div>
   </div>

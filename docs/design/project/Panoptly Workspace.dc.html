@@ -42,10 +42,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
       </div>
 
       <div style="display:flex;align-items:center;gap:5px;flex:none;">
-        <button onClick="{{openImport}}" style="height:30px;padding:0 12px;border-radius:7px;border:1px solid var(--accent,#3b9bff);background:var(--accent,#3b9bff);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;" style-hover="filter:brightness(1.08);">Launch <span style="opacity:.75;font-size:9px;">▾</span></button>
-        <button style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Verify all</button>
-        <button style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Reload all</button>
-        <button style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Mute all</button>
+        <button onClick="{{openImport}}" title="Launch or import cells — paste URLs and proxies to spin up isolated browsers" style="height:30px;padding:0 12px;border-radius:7px;border:1px solid var(--accent,#3b9bff);background:var(--accent,#3b9bff);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;" style-hover="filter:brightness(1.08);">Launch <span style="opacity:.75;font-size:9px;">▾</span></button>
+        <button onClick="{{verifyAll}}" title="Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks" style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Verify all</button>
+        <button onClick="{{reloadAll}}" title="Reload the current page in every live cell" style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Reload all</button>
+        <button onClick="{{muteAll}}" title="{{muteAllTitle}}" style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:{{muteAllColor}};font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">{{muteAllLabel}}</button>
       </div>
 
       <div style="width:1px;height:22px;background:var(--border,#2a2f37);margin:0 3px;flex:none;"></div>
@@ -231,14 +231,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 
     <!-- ============ SCOPE BAR ============ -->
     <div style="height:37px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--chrome2,#22262e);border-bottom:1px solid var(--border,#2a2f37);font-size:12px;">
+      <button onClick="{{openExportData}}" title="Export cell data" style="height:28px;padding:0 11px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">⬇ Export…</button>
       <div style="display:flex;border:1px solid var(--border,#2a2f37);border-radius:6px;overflow:hidden;flex:none;">
         <sc-for list="{{viewOpts}}" as="vo" hint-placeholder-count="2">
           <span onClick="{{vo.onClick}}" style="padding:3px 11px;font-size:11px;font-weight:600;cursor:pointer;background:{{vo.bg}};color:{{vo.color}};border-right:1px solid var(--border,#2a2f37);white-space:nowrap;">{{vo.label}}</span>
         </sc-for>
       </div>
-      <sc-if value="{{isGrid}}" hint-placeholder-val="{{true}}">
+      <sc-if value="{{showGrid}}" hint-placeholder-val="{{true}}">
       <div style="display:flex;align-items:center;gap:6px;">
-        <button onClick="{{openExportData}}" style="height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;" style-hover="color:var(--text,#e7ebf2);">⬇ Export…</button>
         <span title="Grid layout — click a preset to resize" style="color:var(--faint,#626b78);font-size:11.5px;cursor:default;">Grid</span>
         <div style="display:flex;border:1px solid var(--border,#2a2f37);border-radius:6px;overflow:hidden;">
           <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
@@ -246,11 +246,54 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
           </sc-for>
           <span onClick="{{openGridPicker}}" title="Set custom grid size or number of cells" style="padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:var(--dim,#9aa3b1);border-right:1px solid var(--border,#2a2f37);" style-hover="color:var(--text,#e7ebf2);">Custom…</span>
         </div>
+        <div style="position:relative;">
+          <span onClick="{{toggleLayoutMenu}}" title="Grid sizing & scrolling" style="display:flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11px;font-weight:600;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);"><span style="font-family:system-ui;font-size:13px;">{{layoutModeIcon}}</span>{{layoutModeName}}<span style="font-size:8px;margin-left:1px;">▾</span></span>
+          <sc-if value="{{layoutMenuOpen}}" hint-placeholder-val="{{false}}">
+            <div onClick="{{closeLayoutMenu}}" style="position:fixed;inset:0;z-index:35;"></div>
+            <div style="position:absolute;top:31px;left:0;z-index:36;width:266px;background:var(--panel,#181b20);border:1px solid var(--border,#2a2f37);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.5);overflow:hidden;">
+              <div style="padding:10px 13px 5px;font-size:9.5px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">GRID SIZING &amp; SCROLL</div>
+              <sc-for list="{{layoutModes}}" as="lm" hint-placeholder-count="4">
+                <div onClick="{{lm.onClick}}" style="display:flex;align-items:flex-start;gap:10px;padding:9px 13px;cursor:pointer;background:{{lm.bg}};border-left:2px solid {{lm.bar}};" style-hover="background:var(--btn,#2a2f38);">
+                  <span style="font-family:system-ui;font-size:14px;color:{{lm.iconColor}};width:16px;text-align:center;flex:none;line-height:1.4;">{{lm.icon}}</span>
+                  <div style="flex:1;">
+                    <div style="font-size:12.5px;font-weight:600;color:{{lm.nameColor}};">{{lm.name}}</div>
+                    <div style="font-size:10.5px;color:var(--dim,#9aa3b1);margin-top:2px;line-height:1.4;">{{lm.desc}}</div>
+                  </div>
+                  <sc-if value="{{lm.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);font-size:11px;flex:none;margin-top:2px;">●</span></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{showSizeControls}}" hint-placeholder-val="{{false}}">
+                <div style="border-top:1px solid var(--border,#2a2f37);padding:12px 13px;display:flex;flex-direction:column;gap:12px;">
+                  <sc-if value="{{showWidthCtl}}" hint-placeholder-val="{{false}}">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                      <span style="font-size:11px;font-weight:600;color:var(--dim,#9aa3b1);">Cell width</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span onClick="{{cellWMinus}}" title="Narrower" style="width:22px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:13px;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);">−</span>
+                        <input type="number" min="160" step="10" value="{{cellPxW}}" onInput="{{setCellW}}" onClick="{{stopEvt}}" style="width:56px;height:24px;text-align:center;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--canvas,#101318);color:var(--accent,#3b9bff);font-size:11.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;" />
+                        <span onClick="{{cellWPlus}}" title="Wider" style="width:22px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:13px;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);">+</span>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{showHeightCtl}}" hint-placeholder-val="{{false}}">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                      <span style="font-size:11px;font-weight:600;color:var(--dim,#9aa3b1);">Cell height</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span onClick="{{cellHMinus}}" title="Shorter" style="width:22px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:13px;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);">−</span>
+                        <input type="number" min="120" step="10" value="{{cellPxH}}" onInput="{{setCellH}}" onClick="{{stopEvt}}" style="width:56px;height:24px;text-align:center;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--canvas,#101318);color:var(--accent,#3b9bff);font-size:11.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;" />
+                        <span onClick="{{cellHPlus}}" title="Taller" style="width:22px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:13px;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);">+</span>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <div style="font-size:10px;color:var(--faint,#626b78);line-height:1.45;">Or drag a cell edge in the grid — every column/row resizes together.</div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
       </div>
       </sc-if>
       <sc-if value="{{showTable}}" hint-placeholder-val="{{false}}">
         <button onClick="{{toggleColVis}}" style="height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">Columns ▾</button>
-        <button onClick="{{openExportData}}" style="height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">⬇ Export…</button>
       </sc-if>
       <div style="position:relative;">
         <span onClick="{{toggleSortDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;">Sort: <b style="color:var(--text,#e7ebf2);font-weight:600;">{{sortByLabel}}</b> <span style="color:var(--faint,#626b78);">▾</span></span>
@@ -360,7 +403,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 
       <!-- LEFT RAIL -->
       <sc-if value="{{railOpen}}" hint-placeholder-val="{{true}}">
-      <div style="width:212px;flex:none;background:var(--rail,#181b20);border-right:1px solid var(--border,#2a2f37);display:flex;flex-direction:column;">
+      <div style="{{railPaneStyle}}">
+        <div onMouseDown="{{startRailResize}}" title="Drag to resize panel" style="position:absolute;top:0;right:-3px;width:7px;height:100%;z-index:20;cursor:col-resize;" style-hover="background:var(--accent-soft,rgba(59,155,255,.22));"></div>
         <div style="height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid var(--border,#2a2f37);">
           <span style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:var(--faint,#626b78);">WORKSPACE</span>
           <span onClick="{{toggleRail}}" title="Collapse panel" style="cursor:pointer;color:var(--faint,#626b78);font-size:14px;line-height:1;padding:2px 4px;border-radius:4px;" style-hover="color:var(--text,#e7ebf2);background:var(--btn,#2a2f38);">‹</span>
@@ -445,10 +489,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
             <span style="font-size:11px;color:var(--dim,#9aa3b1);">⏸ {{parkedBannerMsg}}</span>
           </div>
         </sc-if>
-        <div style="flex:1;min-height:0;padding:14px;overflow:hidden;">
-        <div style="display:grid;grid-template-columns:repeat({{gridColsCount}},1fr);grid-template-rows:repeat({{gridRowsCount}},1fr);gap:12px;height:100%;">
+        <div style="{{gridWrapStyle}}">
+        <sc-if value="{{isResizing}}" hint-placeholder-val="{{false}}">
+          <div style="position:fixed;left:{{resizeTipX}}px;top:{{resizeTipY}}px;transform:translate(14px,14px);z-index:9999;background:var(--accent,#3b9bff);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;padding:4px 9px;border-radius:6px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap;">{{resizeTipLabel}}</div>
+        </sc-if>
+        <div style="{{gridInnerStyle}}">
           <sc-for list="{{gridCells}}" as="c" hint-placeholder-count="16">
-            <div onClick="{{c.select}}" onMouseEnter="{{c.onHover}}" onMouseLeave="{{c.onUnhover}}" style="display:flex;flex-direction:column;min-height:0;background:var(--cell,#1d2128);border:1.5px solid {{c.borderColor}};border-radius:9px;overflow:hidden;cursor:pointer;box-shadow:{{c.shadow}};opacity:{{c.cellOpacity}};transition:opacity .12s,box-shadow .12s,border-color .1s;">
+            <div onClick="{{c.select}}" onMouseEnter="{{c.onHover}}" onMouseLeave="{{c.onUnhover}}" style="position:relative;display:flex;flex-direction:column;min-height:0;background:var(--cell,#1d2128);border:1.5px solid {{c.borderColor}};border-radius:9px;overflow:hidden;cursor:pointer;box-shadow:{{c.shadow}};opacity:{{c.cellOpacity}};transition:opacity .12s,box-shadow .12s,border-color .1s;">
 
               <!-- cell header -->
               <div style="height:{{cellHeaderH}};flex:none;display:flex;align-items:center;gap:6px;padding:{{cellHeaderPad}};background:{{c.headerBg}};border-bottom:1px solid var(--borders,#23272f);">
@@ -561,6 +608,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
               </div>
 
             </div>
+          </sc-for>
+          <!-- gutter resize handles (live between cells, never over content) -->
+          <sc-for list="{{colHandles}}" as="ch" hint-placeholder-count="0">
+            <div onMouseDown="{{startColResize}}" title="Drag to resize all columns" style="position:absolute;top:0;bottom:0;left:{{ch.left}}px;width:12px;transform:translateX(-50%);z-index:6;cursor:col-resize;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:6px 0;border-radius:3px;" style-hover="background:var(--accent-soft,rgba(59,155,255,.14));">
+              <sc-for list="{{ch.ticks}}" as="t" hint-placeholder-count="0">
+                <span style="width:3px;height:38px;border-radius:3px;background:rgba(120,130,145,.45);"></span>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-for list="{{rowHandles}}" as="rh" hint-placeholder-count="0">
+            <div onMouseDown="{{startRowResize}}" title="Drag to resize all rows" style="position:absolute;left:0;right:0;top:{{rh.top}}px;height:12px;transform:translateY(-50%);z-index:6;cursor:row-resize;display:flex;flex-direction:row;align-items:center;justify-content:space-around;padding:0 6px;border-radius:3px;" style-hover="background:var(--accent-soft,rgba(59,155,255,.14));">
+              <sc-for list="{{rh.ticks}}" as="t" hint-placeholder-count="0">
+                <span style="height:3px;width:38px;border-radius:3px;background:rgba(120,130,145,.45);"></span>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-for list="{{cornerHandles}}" as="xh" hint-placeholder-count="0">
+            <div onMouseDown="{{startCornerResize}}" title="Drag to resize cells both ways" style="position:absolute;left:{{xh.left}}px;top:{{xh.top}}px;width:15px;height:15px;transform:translate(-50%,-50%);z-index:8;cursor:nwse-resize;border-radius:50%;background:var(--accent-soft,rgba(59,155,255,.3));border:1px solid var(--accent-line,rgba(59,155,255,.55));" style-hover="background:var(--accent,#3b9bff);"></div>
           </sc-for>
         </div>
         </div>
@@ -701,7 +766,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 
       <!-- RIGHT INSPECTOR -->
       <sc-if value="{{inspectorOpen}}" hint-placeholder-val="{{true}}">
-      <div style="width:304px;flex:none;background:var(--panel,#181b20);border-left:1px solid var(--border,#2a2f37);display:flex;flex-direction:column;">
+      <div style="{{inspPaneStyle}}">
+        <div onMouseDown="{{startInspResize}}" title="Drag to resize panel" style="position:absolute;top:0;left:-3px;width:7px;height:100%;z-index:20;cursor:col-resize;" style-hover="background:var(--accent-soft,rgba(59,155,255,.22));"></div>
         <div style="height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--border,#2a2f37);">
           <span onClick="{{toggleInspector}}" title="Collapse panel" style="cursor:pointer;color:var(--faint,#626b78);font-size:14px;line-height:1;padding:2px 4px;border-radius:4px;" style-hover="color:var(--text,#e7ebf2);background:var(--btn,#2a2f38);">›</span>
           <span style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:var(--faint,#626b78);">INSPECTOR</span>
@@ -1763,6 +1829,7 @@ class Component extends DCLogic {
     mode: 'inspect', anchorId: null,
     sel: {1:true,2:true,3:true,8:true,9:true},
     overlay: null, railOpen: true, inspectorOpen: true, view: 'grid', splitRatio: 0.5, hoveredId: null,
+    railW: 212, inspW: 304,
     pairing: 'zip', sessionMode: 'persistent', grow: true,
     mutedCells: {5:true,9:true}, copiedId: null,
     mirrorActive: true, soloId: null, cellDensity: 'default', soloProxyEdit: false, soloProxyValue: '', soloNickEdit: false, soloNickValue: '',
@@ -1791,6 +1858,7 @@ class Component extends DCLogic {
     gridPickerOpen: false, gridN: '31', gridPickerMode: 'auto', gridCustomCols: '4', gridCustomRows: '4',
     savedPresets: ['1×1','3×3','4×4','6×5'], activePreset: '4×4',
     pendingGrid: null,
+    layoutMode: 'fit', cellPxW: 300, cellPxH: 220, layoutMenuOpen: false, resizing: null,
     editingCell: null, editedValues: {},
     colVisOpen: false, colVis: {nickname:true,proxy:true,type:true,exitIp:true,geo:true,city:true,latency:true,device:false,session:false,url:true,cpu:false,ram:false,httpStatus:true,muted:false,actions:true},
     colOrder: ['nickname','proxy','type','exitIp','geo','city','latency','url','httpStatus','muted','cpu','ram','device','session','actions'],
@@ -2149,6 +2217,19 @@ class Component extends DCLogic {
     document.addEventListener('mousemove',move);
     document.addEventListener('mouseup',up);
   }
+  beginPaneResize(e, which){
+    e.preventDefault(); e.stopPropagation();
+    const startX=e.clientX, startW = which==='rail'?this.state.railW:this.state.inspW;
+    document.body.style.cursor='col-resize'; document.body.style.userSelect='none';
+    const move=(ev)=>{
+      let d=ev.clientX-startX; if(which==='insp') d=-d;
+      let w=startW+d;
+      if(which==='rail') w=Math.max(150,Math.min(480,w)); else w=Math.max(240,Math.min(600,w));
+      this.setState(which==='rail'?{railW:w}:{inspW:w});
+    };
+    const up=()=>{ document.removeEventListener('mousemove',move,true); document.removeEventListener('mouseup',up,true); document.body.style.cursor=''; document.body.style.userSelect=''; };
+    document.addEventListener('mousemove',move,true); document.addEventListener('mouseup',up,true);
+  }
   startSplitResize(e){
     e.preventDefault();
     const cont = e.currentTarget && e.currentTarget.parentElement;
@@ -2181,6 +2262,8 @@ class Component extends DCLogic {
     if(t.autoDismiss!==false) setTimeout(()=>this.dismissToast(id),5000);
   }
   dismissToast(id){ this.setState(s=>({toasts:s.toasts.filter(t=>t.id!==id)})); }
+
+  muteAllState(){ const live=this.baseCells().filter(c=>c.status==='live'); return { live, allMuted: live.length>0 && live.every(c=>this.state.mutedCells[c.id]) }; }
 
   autoGrid(n){
     const nN=Math.min(600,Math.max(1,Math.round(n)||1));
@@ -2289,6 +2372,30 @@ class Component extends DCLogic {
       imgBlock: d.imgBlock ? 'On' : 'Off',
       checks, verStatus, verSub, verColor, verBg, verBorder, verIcon
     });
+  }
+
+  componentDidMount(){
+    try{ const raw=localStorage.getItem('panoptly.layout'); if(raw){ const o=JSON.parse(raw)||{}; this.setState({ layoutMode:['fit','horizontal','vertical','free'].includes(o.mode)?o.mode:'fit', cellPxW:Math.max(160,o.w||300), cellPxH:Math.max(120,o.h||220) }); } }catch(e){}
+  }
+  persistLayout(){ try{ localStorage.setItem('panoptly.layout', JSON.stringify({mode:this.state.layoutMode, w:this.state.cellPxW, h:this.state.cellPxH})); }catch(e){} }
+  setLayoutMode(mode){ this.setState({layoutMode:mode, layoutMenuOpen:false}, ()=>this.persistLayout()); }
+  setCellPx(axis, v){ const n=parseInt(v)||0; if(axis==='w') this.setState({cellPxW:Math.max(160,n)}, ()=>this.persistLayout()); else this.setState({cellPxH:Math.max(120,n)}, ()=>this.persistLayout()); }
+  // Drag-to-resize: uniform — one cell edge resizes every column/row
+  beginResize(e, axis){
+    e.preventDefault(); e.stopPropagation();
+    const startX=e.clientX, startY=e.clientY, startW=this.state.cellPxW, startH=this.state.cellPxH;
+    document.body.style.cursor = axis==='col'?'col-resize':axis==='row'?'row-resize':'nwse-resize';
+    document.body.style.userSelect='none';
+    const tip=(w,h)=>axis==='col'?('↔ '+w+' px'):axis==='row'?('↕ '+h+' px'):(w+' × '+h+' px');
+    const move=(ev)=>{
+      let w=startW, h=startH;
+      if(axis==='col'||axis==='both') w=Math.max(160,Math.round(startW+(ev.clientX-startX)));
+      if(axis==='row'||axis==='both') h=Math.max(120,Math.round(startH+(ev.clientY-startY)));
+      this.setState({cellPxW:w, cellPxH:h, resizing:{axis, x:ev.clientX, y:ev.clientY, label:tip(w,h)}});
+    };
+    const up=()=>{ document.removeEventListener('mousemove',move,true); document.removeEventListener('mouseup',up,true); document.body.style.cursor=''; document.body.style.userSelect=''; this.setState({resizing:null}, ()=>this.persistLayout()); };
+    document.addEventListener('mousemove',move,true); document.addEventListener('mouseup',up,true);
+    this.setState({resizing:{axis, x:startX, y:startY, label:tip(startW,startH)}});
   }
 
   renderVals(){
@@ -2455,6 +2562,10 @@ class Component extends DCLogic {
       inspectorOpen: this.state.inspectorOpen, inspectorCollapsed: !this.state.inspectorOpen,
       toggleRail: ()=>this.setState(s=>({railOpen:!s.railOpen})),
       toggleInspector: ()=>this.setState(s=>({inspectorOpen:!s.inspectorOpen})),
+      railPaneStyle: 'position:relative;width:'+this.state.railW+'px;flex:none;background:var(--rail,#181b20);border-right:1px solid var(--border,#2a2f37);display:flex;flex-direction:column;',
+      inspPaneStyle: 'position:relative;width:'+this.state.inspW+'px;flex:none;background:var(--panel,#181b20);border-left:1px solid var(--border,#2a2f37);display:flex;flex-direction:column;',
+      startRailResize: (e)=>this.beginPaneResize(e,'rail'),
+      startInspResize: (e)=>this.beginPaneResize(e,'insp'),
       isGrid: this.state.view==='grid', isTable: this.state.view==='table', isSplit: this.state.view==='split',
       showGrid: this.state.view==='grid'||this.state.view==='split',
       showTable: this.state.view==='table'||this.state.view==='split',
@@ -2610,6 +2721,23 @@ class Component extends DCLogic {
           this.addToast({type:'success',msg:'3 cells relaunched · 2 live · 1 still unreachable'});
         },2400);
       },
+      verifyAll: ()=>{
+        const n=this.baseCells().filter(c=>c.status==='live'||c.status==='loading').length;
+        this.addToast({type:'progress',msg:'Verifying '+n+' cells…',autoDismiss:false});
+        setTimeout(()=>{ this.setState(s=>({toasts:s.toasts.filter(t=>t.type!=='progress')})); this.addToast({type:'success',msg:n+' cells verified · exit IPs, geo & leak checks refreshed'}); },1800);
+      },
+      reloadAll: ()=>{
+        const n=this.baseCells().filter(c=>c.status==='live').length;
+        this.addToast({type:'info',msg:'Reloading '+n+' live cells…'});
+      },
+      muteAll: ()=>{
+        const {live,allMuted}=this.muteAllState(); if(!live.length) return;
+        this.setState(s=>{const m=Object.assign({},s.mutedCells); live.forEach(c=>{ if(allMuted) delete m[c.id]; else m[c.id]=true; }); return {mutedCells:m};});
+        this.addToast(allMuted?{type:'info',msg:'Unmuted all live cells'}:{type:'undo',msg:'Muted all '+live.length+' live cells',actionLabel:'Undo'});
+      },
+      muteAllLabel: this.muteAllState().allMuted?'Unmute all':'Mute all',
+      muteAllColor: this.muteAllState().allMuted?'#f3a52a':(this.muteAllState().live.length?'var(--dim,#9aa3b1)':'var(--faint,#646d7a)'),
+      muteAllTitle: !this.muteAllState().live.length?'No live cells to mute':(this.muteAllState().allMuted?'Unmute audio in all live cells':'Mute audio in all live cells'),
       // Settings: missing
       restoreSession: this.state.restoreSession, toggleRestoreSession:()=>this.setState(s=>({restoreSession:!s.restoreSession})),
       defGridCols: this.state.defGridCols, defGridRows: this.state.defGridRows,
@@ -2939,6 +3067,72 @@ class Component extends DCLogic {
       pendingCapacity: this.state.pendingGrid?this.state.pendingGrid.capacity:0,
       confirmGridChange: ()=>{ const p=this.state.pendingGrid; if(p) this.doGridChange(p.cols, p.rows, p.preset); },
       cancelGridChange: ()=>this.setState({pendingGrid:null}),
+      // ===== Grid sizing / scroll layout =====
+      ...(()=>{
+        const m = this.state.layoutMode||'fit';
+        const cols = parseInt(this.state.gridCustomCols)||4;
+        const rows = parseInt(this.state.gridCustomRows)||4;
+        const w = this.state.cellPxW, h = this.state.cellPxH;
+        const colsFixed = (m==='horizontal'||m==='free');
+        const rowsFixed = (m==='vertical'||m==='free');
+        const ox = colsFixed?'auto':'hidden';
+        const oy = rowsFixed?'auto':'hidden';
+        const colTrack = colsFixed ? (w+'px') : 'minmax(0,1fr)';
+        const rowTrack = rowsFixed ? (h+'px') : 'minmax(0,1fr)';
+        const heightRule = rowsFixed ? '' : 'height:100%;';
+        const widthRule = colsFixed ? 'width:max-content;' : '';
+        const gap = 12;
+        const colHandles = colsFixed ? Array.from({length:Math.max(0,cols-1)},(_,i)=>({left:(i*(w+gap)+w+gap/2), ticks:Array.from({length:rows},(_,r)=>r)})) : [];
+        const rowHandles = rowsFixed ? Array.from({length:Math.max(0,rows-1)},(_,i)=>({top:(i*(h+gap)+h+gap/2), ticks:Array.from({length:cols},(_,c)=>c)})) : [];
+        const cornerHandles = [];
+        if(m==='free' && colsFixed && rowsFixed){ colHandles.forEach(c=>rowHandles.forEach(r=>cornerHandles.push({left:c.left, top:r.top}))); }
+        const meta = {
+          fit:        {icon:'⛶', name:'Fit',        desc:'Everything on one screen — cells shrink to fit, no scrolling.'},
+          horizontal: {icon:'↔', name:'Horizontal', desc:'Lock column width and scroll sideways. Drag a cell\u2019s right edge to resize all columns.'},
+          vertical:   {icon:'↕', name:'Vertical',   desc:'Lock row height and scroll down. Drag a cell\u2019s bottom edge to resize all rows.'},
+          free:       {icon:'⤢', name:'Free',       desc:'Lock cell size and scroll both ways. Drag any edge or the corner.'},
+        };
+        const rz = this.state.resizing;
+        return {
+          gridWrapStyle: 'flex:1;min-height:0;padding:14px;overflow-x:'+ox+';overflow-y:'+oy+';',
+          gridInnerStyle: 'position:relative;display:grid;grid-template-columns:repeat('+cols+','+colTrack+');grid-template-rows:repeat('+rows+','+rowTrack+');gap:12px;'+heightRule+widthRule,
+          colHandles, rowHandles, cornerHandles,
+          layoutModeIcon: meta[m].icon,
+          layoutModeName: meta[m].name,
+          layoutMenuOpen: this.state.layoutMenuOpen,
+          toggleLayoutMenu: ()=>this.setState(s=>({layoutMenuOpen:!s.layoutMenuOpen})),
+          closeLayoutMenu: ()=>this.setState({layoutMenuOpen:false}),
+          layoutModes: ['fit','horizontal','vertical','free'].map(k=>({
+            key:k, icon:meta[k].icon, name:meta[k].name, desc:meta[k].desc, active:m===k,
+            bg: m===k?'var(--accent-soft,rgba(59,155,255,.12))':'transparent',
+            bar: m===k?'var(--accent,#3b9bff)':'transparent',
+            iconColor: m===k?'var(--accent,#3b9bff)':'var(--dim,#9aa3b1)',
+            nameColor: m===k?'var(--text,#e7ebf2)':'var(--text,#e7ebf2)',
+            onClick: ()=>this.setLayoutMode(k),
+          })),
+          showSizeControls: m!=='fit',
+          showWidthCtl: colsFixed,
+          showHeightCtl: rowsFixed,
+          cellPxW: w, cellPxH: h,
+          setCellW: (e)=>this.setCellPx('w', e.target.value),
+          setCellH: (e)=>this.setCellPx('h', e.target.value),
+          cellWMinus: ()=>this.setCellPx('w', this.state.cellPxW-20),
+          cellWPlus: ()=>this.setCellPx('w', this.state.cellPxW+20),
+          cellHMinus: ()=>this.setCellPx('h', this.state.cellPxH-20),
+          cellHPlus: ()=>this.setCellPx('h', this.state.cellPxH+20),
+          rhCol: m==='horizontal'||m==='free',
+          rhRow: m==='vertical'||m==='free',
+          rhCorner: m==='free',
+          startColResize: (e)=>this.beginResize(e,'col'),
+          startRowResize: (e)=>this.beginResize(e,'row'),
+          startCornerResize: (e)=>this.beginResize(e,'both'),
+          stopEvt: (e)=>e.stopPropagation(),
+          isResizing: !!rz,
+          resizeTipX: rz?rz.x:0,
+          resizeTipY: rz?rz.y:0,
+          resizeTipLabel: rz?rz.label:'',
+        };
+      })(),
       pools: [
         {name:'US Residential',count:240,color:'#33c46b'},
         {name:'EU Datacenter',count:80,color:'#3b9bff'},

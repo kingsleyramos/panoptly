@@ -30,7 +30,7 @@ export function Textarea({
         padding: '10px 12px',
         borderRadius: 'var(--radius-lg, 7px)',
         border: `1px solid ${focused ? 'var(--color-accent, #3b9bff)' : 'var(--color-border-default, #2a2f37)'}`,
-        background: 'var(--color-canvas, #101318)',
+        background: 'var(--color-canvas, #0f1217)',
         color: 'var(--color-text-primary, #e7ebf2)',
         fontSize: mono ? '12px' : '12.5px',
         fontFamily: mono ? 'var(--font-mono, "IBM Plex Mono", monospace)' : 'inherit',

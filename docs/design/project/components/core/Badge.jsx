@@ -14,7 +14,7 @@ const VARIANT = {
   mute:         { background: 'rgba(243,165,42,.15)',                                      color: '#f3a52a' },
   warn:         { background: '#ff5a52',                                                   color: '#fff' },
   'accent-soft':{ background: 'var(--color-accent-soft, rgba(59,155,255,.18))',            color: 'var(--color-accent, #3b9bff)' },
-  neutral:      { background: 'var(--color-canvas, #101318)',                              color: 'var(--color-text-secondary, #9aa3b1)', border: '1px solid var(--color-border-default, #2a2f37)' },
+  neutral:      { background: 'var(--color-canvas, #0f1217)',                              color: 'var(--color-text-secondary, #9aa3b1)', border: '1px solid var(--color-border-default, #2a2f37)' },
 };
 
 const SIZE_FS  = { sm: '8px',   md: '8.5px', lg: '10px' };

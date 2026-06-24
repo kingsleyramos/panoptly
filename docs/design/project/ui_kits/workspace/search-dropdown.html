@@ -1,0 +1,157 @@
+<!-- @dsCard group="Workspace" viewport="1240x900" subtitle="Toolbar search → live filter dropdown: tips, results, no-match + interactions" name="Search dropdown" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: #0f1217; padding: 28px; color: #e7ebf2; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,.3); border-radius: 6px; }
+.h1 { font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
+.sub { font-size: 12px; color: #9aa3b1; margin-top: 4px; line-height: 1.5; max-width: 720px; }
+.caps { font-size: 9.5px; font-weight: 700; letter-spacing: .6px; color: #646d7a; }
+.field { display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:7px;border:1px solid #2a2f37;background:#0f1217;width:340px; }
+.fieldFocus { border-color:#3b9bff; }
+.drop { width:360px;background:#1b1e24;border:1px solid #2a2f37;border-radius:11px;box-shadow:0 18px 44px rgba(0,0,0,.5);overflow:hidden;margin-top:8px; }
+.foot { display:flex;align-items:center;gap:12px;padding:8px 13px;border-top:1px solid #2a2f37;background:#0f1217; }
+.kbd { font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;border:1px solid #2a2f37;color:#9aa3b1; }
+.hint { display:flex;align-items:center;gap:5px;font-size:10px;color:#646d7a; }
+.col { display:flex;flex-direction:column; }
+.stateName { font-size:10px;font-weight:700;letter-spacing:.5px;color:#3b9bff;margin-bottom:9px; }
+.note { font-size:11px;color:#9aa3b1;line-height:1.5;margin-top:11px;max-width:360px; }
+.note b { color:#e7ebf2;font-weight:600; }
+.row { display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:8px; }
+</style>
+</head>
+<body>
+
+<div class="h1">Toolbar search → live filter</div>
+<div class="sub">The search field sits in the title bar. <b style="color:#e7ebf2">Focusing</b> it opens a dropdown; <b style="color:#e7ebf2">typing</b> filters the grid live across five fields. The dropdown has three states. Matches are previewed as you type — pressing <span class="kbd">↵</span> commits the query as a grid filter (a <span style="font-family:'IBM Plex Mono',monospace;color:#3b9bff;">⌕ N of M</span> chip then appears in the scope bar).</div>
+
+<div style="display:flex;gap:30px;flex-wrap:wrap;margin-top:24px;">
+
+  <!-- STATE 1: EMPTY / TIPS -->
+  <div class="col">
+    <div class="stateName">1 · FOCUSED, EMPTY — tips</div>
+    <div class="field fieldFocus">
+      <span style="color:#646d7a;font-size:13px;">⌕</span>
+      <span style="font-size:12.5px;color:#646d7a;flex:1;">Search cells…</span>
+    </div>
+    <div class="drop">
+      <div style="padding:11px 13px 5px;">
+        <div class="caps" style="margin-bottom:8px;">SEARCH ACROSS</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          <span style="font-size:10.5px;color:#9aa3b1;background:#0f1217;border:1px solid #2a2f37;padding:3px 9px;border-radius:6px;">Nickname</span>
+          <span style="font-size:10.5px;color:#9aa3b1;background:#0f1217;border:1px solid #2a2f37;padding:3px 9px;border-radius:6px;">Status</span>
+          <span style="font-size:10.5px;color:#9aa3b1;background:#0f1217;border:1px solid #2a2f37;padding:3px 9px;border-radius:6px;">Country / city</span>
+          <span style="font-size:10.5px;color:#9aa3b1;background:#0f1217;border:1px solid #2a2f37;padding:3px 9px;border-radius:6px;">Exit IP</span>
+          <span style="font-size:10.5px;color:#9aa3b1;background:#0f1217;border:1px solid #2a2f37;padding:3px 9px;border-radius:6px;">Proxy host</span>
+        </div>
+      </div>
+      <div style="padding:11px 13px 12px;">
+        <div class="caps" style="margin-bottom:8px;">TRY</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#3b9bff;background:rgba(59,155,255,.12);border:1px solid rgba(59,155,255,.4);padding:3px 9px;border-radius:6px;cursor:pointer;">live</span>
+          <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#3b9bff;background:rgba(59,155,255,.12);border:1px solid rgba(59,155,255,.4);padding:3px 9px;border-radius:6px;cursor:pointer;">US</span>
+          <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#3b9bff;background:rgba(59,155,255,.12);border:1px solid rgba(59,155,255,.4);padding:3px 9px;border-radius:6px;cursor:pointer;">gateway.io</span>
+          <span style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:#3b9bff;background:rgba(59,155,255,.12);border:1px solid rgba(59,155,255,.4);padding:3px 9px;border-radius:6px;cursor:pointer;">198.51</span>
+        </div>
+      </div>
+      <div class="foot">
+        <span class="hint"><span class="kbd">↵</span> filter grid</span>
+        <span class="hint"><span class="kbd">esc</span> clear</span>
+      </div>
+    </div>
+    <div class="note">Opens the moment the field gains focus, before any typing. <b>SEARCH ACROSS</b> chips are a static legend of the five searched fields. <b>TRY</b> chips are clickable — each one pre-fills the query and jumps straight to the results state.</div>
+  </div>
+
+  <!-- STATE 2: TYPING / RESULTS -->
+  <div class="col">
+    <div class="stateName">2 · TYPING — live results</div>
+    <div class="field fieldFocus">
+      <span style="color:#646d7a;font-size:13px;">⌕</span>
+      <span style="font-size:12.5px;color:#e7ebf2;flex:1;font-family:'IBM Plex Mono',monospace;">ber</span>
+      <span style="width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#646d7a;background:#2a2f38;cursor:pointer;">✕</span>
+    </div>
+    <div class="drop">
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid #2a2f37;">
+        <span style="font-size:11px;color:#9aa3b1;">2 of 16 cells</span>
+        <span style="flex:1;"></span>
+        <span style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:#646d7a;background:#0f1217;padding:2px 7px;border-radius:5px;">"ber"</span>
+      </div>
+      <div style="padding:5px;">
+        <div class="row" style="background:#2a2f38;">
+          <span style="width:7px;height:7px;border-radius:50%;flex:none;background:#33c46b;box-shadow:0 0 6px #33c46b;"></span>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:#e7ebf2;letter-spacing:-.2px;">persona-<span style="background:rgba(59,155,255,.22);color:#3b9bff;border-radius:3px;padding:0 1px;font-weight:700;">ber</span>-01</div>
+            <div style="font-size:10px;color:#646d7a;margin-top:2px;">Live · DE Berlin · 104.21.45.82</div>
+          </div>
+          <span style="font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:2px 6px;border-radius:4px;background:#0f1217;color:#9aa3b1;flex:none;">nick</span>
+        </div>
+        <div class="row">
+          <span style="width:7px;height:7px;border-radius:50%;flex:none;background:#7b8694;"></span>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:#e7ebf2;letter-spacing:-.2px;">persona-<span style="background:rgba(59,155,255,.22);color:#3b9bff;border-radius:3px;padding:0 1px;font-weight:700;">ber</span>-02</div>
+            <div style="font-size:10px;color:#646d7a;margin-top:2px;">Parked · DE Berlin</div>
+          </div>
+          <span style="font-size:8.5px;font-weight:700;letter-spacing:.4px;padding:2px 6px;border-radius:4px;background:#0f1217;color:#9aa3b1;flex:none;">nick</span>
+        </div>
+      </div>
+      <div class="foot">
+        <span class="hint"><span class="kbd">↵</span> filter grid</span>
+        <span class="hint"><span class="kbd">esc</span> clear</span>
+      </div>
+    </div>
+    <div class="note">Each keystroke re-filters. The summary reads <b>N of M cells</b>; the matched substring is highlighted in the nickname. The <b>scope badge</b> (nick / status / geo / ip / proxy) names which field matched. Clicking a row <b>selects that cell</b> (inspector updates), closes the dropdown, and scrolls it into view. A clear <span style="font-family:'IBM Plex Mono',monospace;">✕</span> appears in the field. When matches exceed the visible list, a <b>“+ N more matches”</b> line is shown.</div>
+  </div>
+
+  <!-- STATE 3: NO MATCH -->
+  <div class="col">
+    <div class="stateName">3 · NO MATCH</div>
+    <div class="field fieldFocus">
+      <span style="color:#646d7a;font-size:13px;">⌕</span>
+      <span style="font-size:12.5px;color:#e7ebf2;flex:1;font-family:'IBM Plex Mono',monospace;">zzqx</span>
+      <span style="width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#646d7a;background:#2a2f38;cursor:pointer;">✕</span>
+    </div>
+    <div class="drop">
+      <div style="display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid #2a2f37;">
+        <span style="font-size:11px;color:#9aa3b1;">0 of 16 cells</span>
+        <span style="flex:1;"></span>
+        <span style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:#646d7a;background:#0f1217;padding:2px 7px;border-radius:5px;">"zzqx"</span>
+      </div>
+      <div style="padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">
+        <span style="font-size:18px;opacity:.5;">⌕</span>
+        <span style="font-size:12.5px;font-weight:600;color:#e7ebf2;">No cells match</span>
+        <span style="font-size:11px;color:#646d7a;">Try a nickname, status, country code, IP, or proxy host.</span>
+        <span style="margin-top:2px;font-size:11.5px;color:#3b9bff;cursor:pointer;padding:4px 12px;border-radius:6px;border:1px solid rgba(59,155,255,.5);">Clear search</span>
+      </div>
+      <div class="foot">
+        <span class="hint"><span class="kbd">↵</span> filter grid</span>
+        <span class="hint"><span class="kbd">esc</span> clear</span>
+      </div>
+    </div>
+    <div class="note">When nothing matches, the summary shows <b>0 of M</b> and the list is replaced by an empty state naming the searchable fields. <b>Clear search</b> empties the query and returns to the tips state (keeping focus).</div>
+  </div>
+
+</div>
+
+<!-- INTERACTIONS REFERENCE -->
+<div style="margin-top:34px;border:1px solid #2a2f37;border-radius:10px;overflow:hidden;max-width:1180px;">
+  <div style="display:flex;padding:9px 14px;background:#202329;border-bottom:1px solid #2a2f37;">
+    <span class="caps" style="flex:1;">ELEMENT</span><span class="caps" style="flex:2;">INTERACTION → RESULT</span>
+  </div>
+  <div style="display:flex;padding:9px 14px;border-bottom:1px solid #23272f;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;">Search field</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;"><b style="color:#e7ebf2;">Focus</b> → opens dropdown (tips). <b style="color:#e7ebf2;">Type</b> → live-filters, dropdown switches to results / no-match.</span></div>
+  <div style="display:flex;padding:9px 14px;border-bottom:1px solid #23272f;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;">↵ Enter</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;">Commits the query as a grid filter; dropdown closes; scope bar shows a <span style="font-family:'IBM Plex Mono',monospace;color:#3b9bff;">⌕ N of M</span> chip.</span></div>
+  <div style="display:flex;padding:9px 14px;border-bottom:1px solid #23272f;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;">esc</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;">Clears the query and closes the dropdown.</span></div>
+  <div style="display:flex;padding:9px 14px;border-bottom:1px solid #23272f;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;">Result row</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;">Selects that cell (inspector updates), closes the dropdown, scrolls the cell into view.</span></div>
+  <div style="display:flex;padding:9px 14px;border-bottom:1px solid #23272f;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;">TRY chip</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;">Pre-fills the query with that example → results update immediately.</span></div>
+  <div style="display:flex;padding:9px 14px;border-bottom:1px solid #23272f;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;">SEARCH ACROSS chip</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;">Display-only legend of the five searched fields (not clickable).</span></div>
+  <div style="display:flex;padding:9px 14px;"><span style="flex:1;font-size:11.5px;color:#e7ebf2;">Clear ✕ / Clear search</span><span style="flex:2;font-size:11.5px;color:#9aa3b1;line-height:1.5;">Empties the query, keeps focus, dropdown returns to the tips state.</span></div>
+</div>
+
+</body>
+</html>

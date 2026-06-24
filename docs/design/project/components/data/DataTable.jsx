@@ -80,7 +80,7 @@ export function DataTable({
                 fontWeight: 700,
                 letterSpacing: '.5px',
                 textTransform: 'uppercase',
-                color: 'var(--color-text-tertiary, #626b78)',
+                color: 'var(--color-text-tertiary, #646d7a)',
                 textAlign: col.align || 'left',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',

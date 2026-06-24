@@ -16,13 +16,15 @@
   /* ─── Background Layers (lightest → for depth in light mode) ─── */
   --color-bg-desktop:      linear-gradient(160deg, #dde1e9, #c6cbd6);  /* desktop backdrop */
   --color-bg-deep:         #c6cbd6;   /* gradient terminus */
-  --color-bg-app:          #fafbfc;   /* page / browser-iframe background */
-  --color-canvas:          #dcdfe8;   /* content canvas, input background */
+  --color-bg-app:          #fafbfc;   /* outer app field */
+  --color-bg-page:         #fafbfc;   /* browser-iframe / cell page background */
+  --color-canvas:          #dcdfe8;   /* content canvas, grid area, input background */
   --color-surface-rail:    #f0f1f5;   /* left rail */
   --color-surface-panel:   #f8f9fc;   /* right inspector panel, modal panels */
   --color-surface-chrome:  #f6f7f9;   /* main app chrome, dropdown background */
   --color-surface-cell:    #ffffff;   /* browser cell card background */
-  --color-surface-scope:   #eeeef2;   /* scope bar / second toolbar */
+  --color-surface-chrome2: #eeeef2;   /* elevated chrome — scope bar, raised toolbars */
+  --color-surface-scope:   #eeeef2;   /* alias of chrome2 — the scope / second toolbar */
   --color-surface-hover:   #f3f4f7;   /* hover state, cell header, table header */
 
   /* ─── Borders ─── */
@@ -39,8 +41,11 @@
   --color-text-tertiary:   #8c95a4;   /* de-emphasized, placeholders, icon default */
 
   /* ─── Accent fills (lighter alpha reads better on light surfaces) ─── */
+  /* The four accent hues (cyan/violet/green/amber) are shared with dark mode
+   * and declared in colors.css; only the fill alphas soften here. */
   --color-accent-soft:               rgba(59, 155, 255, 0.13);
   --color-accent-soft-hover:         rgba(59, 155, 255, 0.20);
+  --color-accent-line:               rgba(59, 155, 255, 0.55);
 
   /* ─── Shadow (softer, layered for light mode) ─── */
   --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);

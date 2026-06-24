@@ -14,9 +14,9 @@
 | Workspace name `ops-pool-3` | No-op label. The blue dot = unsaved changes indicator (visual only). |
 | Workspace name area (rail card ▾) | See §3 — opens Save/Workspaces. |
 | **Launch ▾** | Opens the **Import / launch-from-list sheet** (§7.1). |
-| **Verify all** | Re-tests every cell's proxy. Cells briefly show verifying → refresh exit IP + verification status. toast: "Verifying N cells…" then summary. |
-| **Reload all** | Reloads every live cell (status → loading → live). toast: "Reloading all live cells". |
-| **Mute all** | Mutes audio on all cells; each footer shows MUTE chip. toast: "All cells muted" (with Undo). |
+| **Verify all** | Tooltip: “Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks.” Re-tests every cell; cells briefly show verifying → refresh exit IP + verification. toast: “Verifying N cells…” (progress) then a summary toast. |
+| **Reload all** | Tooltip: “Reload the current page in every live cell.” Reloads every live cell (status → loading → live). toast: “Reloading N live cells…”. |
+| **Mute all** | Toggle. Tooltip: “Mute / Unmute audio in all live cells” (“No live cells to mute” when none). Click mutes every live cell (each footer shows a MUTE chip) and the button flips to **Unmute all** (amber) with an Undo toast; click again unmutes (info toast). Disabled (dim) when there are no live cells. |
 | Search field — **focus** | Opens the **search dropdown** in empty state (field chips + TRY examples). |
 | Search field — **type** | Live-filters; dropdown switches to results / no-match. |
 | Search field — **Enter** | Applies the query as a grid filter; dropdown closes; scope bar shows `⌕ N of M` chip. |
@@ -47,8 +47,9 @@
 
 | Element | Result |
 |---|---|
-| Grid / Table segmented | Switches the main view between grid and table (in place). |
+| **⊞ Grid / ◫ Split / ☰ Table** segmented | Switches the main view (in place). **Grid** = cell grid only. **Table** = dense rows only. **Split** = table pane on top + grid below, divided by a draggable horizontal bar (see §7 split divider). Picking Grid also re-opens the inspector. |
 | **⬇ Export…** | Opens **Export cell data** modal (§7.13). |
+| **⛶ `<mode>` ▾** (grid/split only) | Opens the **grid sizing & scroll** menu: Fit (one screen, no scroll) / Horizontal (lock column width, scroll sideways) / Vertical (lock row height, scroll down) / Free (lock both). In a fixed mode, cell width/height steppers appear and you can drag any cell edge to resize all columns/rows together. |
 | Grid preset `2×2 / 4×4 / 4×6 / 6×6` | Resizes the grid. If new capacity ≥ live count → applies immediately. If it would orphan cells → opens **Grid shrink confirm** (§7.3). |
 | **Custom…** | Opens the **Grid picker** modal (§7.2). |
 | **Columns ▾** (table view only) | Opens the **Column visibility** modal (§7.4). |
