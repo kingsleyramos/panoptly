@@ -14,6 +14,8 @@ export interface AppSettings {
   defaultRows: number
   defaultCols: number
   defaultSessionMode: SessionMode
+  /** Cell + table density (Settings → Defaults). */
+  cellDensity: import('./density').CellDensity
   launchConcurrency: number
   launchDelayMs: number
   /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
@@ -22,6 +24,9 @@ export interface AppSettings {
    *  OFF by default: the app stays strictly fail-closed (a failed proxy blocks,
    *  never egresses on the real IP). Opt-in for users who want a direct fallback. */
   proxyFallbackDirect: boolean
+  /** Loudly flag direct/leaking cells (red ⚠ DIRECT) instead of a quiet amber
+   *  label. Off by default; for users who rely on strict proxy isolation. */
+  proxyEnforcementWarn: boolean
   /** Start every launch with no cookies. */
   clearCookiesOnLaunch: boolean
   /** Block image/media requests for speed (matters at 20–30 cells). */

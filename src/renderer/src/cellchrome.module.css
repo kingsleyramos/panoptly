@@ -4,11 +4,16 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 8px;
+  height: var(--cell-header-h, 28px);
+  padding: 0 var(--cell-header-pad, 8px);
   flex: none;
   background: var(--cellhead);
   border-bottom: 1px solid var(--borders);
   user-select: none;
+}
+/* Proxy-enforcement leak: red header tint on a configured-but-direct cell. */
+.chromeAlert {
+  background: rgba(255, 90, 82, 0.18);
 }
 
 .dot {
@@ -24,7 +29,7 @@
 .name {
   flex: 1;
   min-width: 0;
-  font: 600 10.5px/1 var(--font-mono);
+  font: 600 var(--cell-name-font, 10.5px)/1 var(--font-mono);
   letter-spacing: -0.3px;
   color: var(--text);
   white-space: nowrap;

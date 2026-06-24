@@ -284,7 +284,7 @@ export function Inspector({
                 <MenuItem onSelect={() => reload('hard-clear-cookies')}>Reload + clear cookies</MenuItem>
                 <MenuItem onSelect={() => reload('clear-all')}>Reload + clear all storage</MenuItem>
                 <MenuSeparator />
-                <MenuItem onSelect={() => relaunch(false)}>Relaunch (fresh session)</MenuItem>
+                <MenuItem onSelect={() => relaunch(false)}>Relaunch (ephemeral session)</MenuItem>
                 <MenuItem onSelect={() => relaunch(true)}>Relaunch (reuse session)</MenuItem>
               </MenuContent>
             </Menu>
@@ -463,7 +463,7 @@ export function Inspector({
 
       {/* SESSION & RESOURCES */}
       <Section label="Session & resources">
-        <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Fresh'} />
+        <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Ephemeral'} />
         <div style={{ marginTop: 9, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <ProgressMeter
             label="CPU"

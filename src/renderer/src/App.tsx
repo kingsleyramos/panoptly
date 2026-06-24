@@ -5,6 +5,7 @@ import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
 import {type ThemeMode} from './theme/tokens';
 import {computeGridLayout} from '../../shared/layout';
+import {densityVars} from '../../shared/density';
 import {
     CHROME_HEIGHT,
     CONFIG_PANEL_HEIGHT,
@@ -1371,7 +1372,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     };
 
     return (
-        <div className={styles.root}>
+        <div className={styles.root} style={densityVars(appSettings.cellDensity)}>
                 {/* ── App shell — Fluent title bar + command bar ──────────── */}
                 <AppShell
                     rows={gridState.rows}
@@ -1781,6 +1782,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 cellLabel={cellLabel}
                                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
                                 persistent={info?.persistent}
+                                density={appSettings.cellDensity}
+                                proxyEnforce={appSettings.proxyEnforcementWarn}
                             />
                         );
                     })}

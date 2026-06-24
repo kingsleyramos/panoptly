@@ -82,10 +82,12 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   defaultRows: DEFAULT_GRID_ROWS,
   defaultCols: DEFAULT_GRID_COLS,
   defaultSessionMode: 'persistent',
+  cellDensity: 'cozy', // default look (== the pre-density metrics)
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
   disableWebRtc: true,
   proxyFallbackDirect: false, // #9 — fail-closed by default; no direct fallback
+  proxyEnforcementWarn: false, // off by default; loud red ⚠ DIRECT when on
   clearCookiesOnLaunch: false,
   blockImages: false,
   restoreOnStartup: true, // recover the last grid after an accidental close

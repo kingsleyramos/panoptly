@@ -52,18 +52,22 @@ describe('CellChrome (realigned to the design)', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
   })
 
-  it('flags a real-IP leak: quiet for no-proxy, loud for a configured-but-direct cell', () => {
+  it('flags a real-IP leak: amber by default, loud red under proxy enforcement', () => {
     const { rerender } = render(<CellChrome {...base({ hasProxy: false, proxyVerified: directVerified })} />)
     expect(screen.getByTitle(/no proxy/i)).toBeTruthy()
+    // Configured-but-direct, enforcement off → quiet amber ("real IP exposed").
     rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified })} />)
+    expect(screen.getByTitle(/real ip exposed/i)).toBeTruthy()
+    // Enforcement on → loud red "leaking your real IP".
+    rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified, proxyEnforce: true })} />)
     expect(screen.getByTitle(/leaking your real ip/i)).toBeTruthy()
   })
 
-  it('shows the session badge (persistent vs fresh)', () => {
+  it('shows the session badge (persistent vs ephemeral)', () => {
     const { rerender } = render(<CellChrome {...base({ persistent: true })} />)
     expect(screen.getByText('PERSIST')).toBeTruthy()
     rerender(<CellChrome {...base({ persistent: false })} />)
-    expect(screen.getByText('FRESH')).toBeTruthy()
+    expect(screen.getByText('EPHEMERAL')).toBeTruthy()
   })
 
   it('drops the off-design shield / overflow / LEADER controls', () => {

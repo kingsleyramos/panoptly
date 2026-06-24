@@ -154,9 +154,25 @@ export function SettingsDialog({
             </div>
             <div className={s.row}>
               <div className={s.rowText}>
+                <span className={s.rowLabel}>Cell density</span>
+                <span className={s.rowHint}>Scales the cell chrome and the Table view.</span>
+              </div>
+              <SegmentedControl
+                aria-label="Cell density"
+                value={draft.cellDensity}
+                onValueChange={(v) => set('cellDensity', v as AppSettings['cellDensity'])}
+                options={[
+                  { value: 'compact', label: 'Compact' },
+                  { value: 'cozy', label: 'Cozy' },
+                  { value: 'roomy', label: 'Roomy' },
+                ]}
+              />
+            </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
                 <span className={s.rowLabel}>
                   Default session
-                  <InfoTip text="Persistent keeps cookies and logins between launches. Fresh starts every launch from a clean, cookie-free store." />
+                  <InfoTip text="Persistent keeps cookies and logins between launches. Ephemeral starts every launch from a clean, cookie-free store that is wiped when the cell closes." />
                 </span>
               </div>
               <SegmentedControl
@@ -165,7 +181,7 @@ export function SettingsDialog({
                 onValueChange={(v) => set('defaultSessionMode', v as SessionMode)}
                 options={[
                   { value: 'persistent', label: 'Persistent' },
-                  { value: 'fresh', label: 'Fresh' },
+                  { value: 'fresh', label: 'Ephemeral' },
                 ]}
               />
             </div>
@@ -211,11 +227,14 @@ export function SettingsDialog({
               disabled={fresh}
               onChange={(v) => set('clearCookiesOnLaunch', v)}
               label="Clear cookies on launch"
-              info="Wipes cookies before each launch so no logged-in state carries over. Fresh mode already does this."
-              hint={fresh ? 'Fresh mode always starts clean; switch to Persistent to keep cookies.' : undefined} />
+              info="Wipes cookies before each launch so no logged-in state carries over. Ephemeral mode already does this."
+              hint={fresh ? 'Ephemeral mode always starts clean; switch to Persistent to keep cookies.' : undefined} />
             <SwitchField checked={draft.blockImages} onChange={(v) => set('blockImages', v)}
               label="Block images & media"
               info="Skips downloading images and video so pages load faster and use less memory." />
+            <SwitchField checked={draft.proxyEnforcementWarn} onChange={(v) => set('proxyEnforcementWarn', v)}
+              label="Proxy enforcement warnings"
+              info="OFF (default): a direct / leaking cell shows a quiet amber label. ON: it shows a loud red ⚠ DIRECT with a red cell ring — enable if you rely on strict proxy isolation." />
             <SwitchField checked={draft.proxyFallbackDirect} onChange={(v) => set('proxyFallbackDirect', v)}
               label={<>Allow direct fallback <Pill variant="solid" color="var(--status-dead)">DANGER</Pill></>}
               info="OFF (default): a failed proxy stays fail-closed, so the page never falls back to your real IP. ON: the cell falls back to a DIRECT connection, which egresses on your real IP." />

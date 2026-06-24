@@ -12,7 +12,11 @@
   padding: 0 8px;
   background: var(--cellhead);
   border-top: 1px solid var(--borders);
-  font: 11px/1 var(--font-ui);
+  font: var(--cell-footer-font, 11px)/1 var(--font-ui);
+}
+/* Proxy-enforcement leak: red footer tint on a configured-but-direct cell. */
+.footerAlert {
+  background: rgba(255, 90, 82, 0.13);
 }
 .geo {
   color: var(--dim);
@@ -176,6 +180,14 @@
   outline-offset: -2px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   z-index: 3;
+}
+/* Proxy-enforcement leak alert: a loud red ring on a configured-but-direct
+   (real-IP-leaking) cell. Defined last so it wins over selection / mirror rings. */
+.leakAlert {
+  outline: 2px solid #ff5a52;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px rgba(255, 90, 82, 0.25);
+  z-index: 4;
 }
 .mirrorFollower {
   /* N41 — the dashed follower ring was colorNeutralStroke1 (~2.53:1 on the dark

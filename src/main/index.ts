@@ -17,6 +17,7 @@ import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
 import {computeLayout, computeGridLayout, defaultWeights, type GridSizingMode} from '../shared/layout';
+import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
@@ -32,8 +33,6 @@ import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore'
 import type {ProxyPool} from '../shared/proxyPools';
 import {
     CHROME_HEIGHT,
-    CELL_CHROME_HEIGHT,
-    CELL_FOOTER_HEIGHT,
     STATUS_BAR_HEIGHT,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_GRID_GAP,
@@ -487,8 +486,9 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const rects = getSlotRects();
     const rect = rects[slotIndex];
     if (!rect) return null;
-    const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
-    const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
+    const dm = densityMetrics(getSettings().cellDensity);
+    const cch = cellChromeVisible ? dm.chromeH : 0;
+    const cfh = cellChromeVisible ? dm.footerH : 0;
     // Inset a 1px right border + the header (top) and footer (bottom) when chrome
     // is visible, so the React cell's border / header / footer are never covered
     // by the native WebContentsView. (The 3px left status bar was dropped to match
@@ -508,8 +508,9 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
-    const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
-    const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
+    const dm = densityMetrics(getSettings().cellDensity);
+    const cch = cellChromeVisible ? dm.chromeH : 0;
+    const cfh = cellChromeVisible ? dm.footerH : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
     return {
@@ -2535,6 +2536,7 @@ ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
 ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => {
     setSettings(patch);
     enforceMemGovernor(); // D6 — apply a newly-lowered cap / just-enabled governor
+    if (patch.cellDensity !== undefined) layoutAllCells(); // density changes the chrome/footer insets
 });
 ipcMain.handle(
     IPC.VERIFY_CELL,

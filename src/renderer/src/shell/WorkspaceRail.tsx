@@ -307,7 +307,7 @@ export function WorkspaceRail({
           <div key={c.partition} className={s.parkedRow}>
             <div className={s.parkedInfo}>
               <div className={s.parkedName}>{parkedLabel(c)}</div>
-              <div className={s.parkedMeta}>{c.persistent ? 'Reused session' : 'Fresh session'}</div>
+              <div className={s.parkedMeta}>{c.persistent ? 'Reused session' : 'Ephemeral session'}</div>
             </div>
             <Tooltip content="Restore">
               <IconButton size="sm" aria-label={`Restore ${parkedLabel(c)}`} onClick={() => restoreMany([c])}>
