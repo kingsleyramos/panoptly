@@ -162,6 +162,16 @@
   white-space: nowrap;
 }
 
+/* "Unmute all" active state — amber, signalling cells are currently muted. */
+.muteActive {
+  color: var(--loading);
+  border-color: color-mix(in srgb, var(--loading) 45%, transparent);
+  background: color-mix(in srgb, var(--loading) 10%, transparent);
+}
+.muteActive:hover {
+  background: color-mix(in srgb, var(--loading) 16%, transparent);
+}
+
 .divider {
   width: 1px;
   height: 18px;

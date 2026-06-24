@@ -543,21 +543,31 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Batch ops */}
         <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
-          <Button variant="subtle" size="sm" onClick={() => window.panoptly.verifyAll()}>
-            Verify all
-          </Button>
-          <Button variant="subtle" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
-            Reload all
-          </Button>
-          <Button
-            variant="subtle"
-            size="sm"
-            disabled={liveCount === 0}
-            onClick={onToggleMuteAll}
-            aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-          >
-            {anyMuted ? 'Unmute all' : 'Mute all'}
-          </Button>
+          <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
+            <Button variant="subtle" size="sm" onClick={() => window.panoptly.verifyAll()}>
+              Verify all
+            </Button>
+          </Tooltip>
+          <Tooltip content="Reload the current page in every live cell.">
+            <Button variant="subtle" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
+              Reload all
+            </Button>
+          </Tooltip>
+          {/* Span trigger so the tooltip still shows when the button is disabled. */}
+          <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
+            <span style={{ display: 'inline-flex' }}>
+              <Button
+                variant="subtle"
+                size="sm"
+                disabled={liveCount === 0}
+                onClick={onToggleMuteAll}
+                aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+                className={cx(anyMuted && s.muteActive)}
+              >
+                {anyMuted ? 'Unmute all' : 'Mute all'}
+              </Button>
+            </span>
+          </Tooltip>
         </div>
 
         {/* Filter cells (hero, flex) + live search dropdown */}

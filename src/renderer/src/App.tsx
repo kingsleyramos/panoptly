@@ -1216,10 +1216,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onToggleMuteAll={() => {
                         if (anyMuted) {
                             void window.panoptly.unmuteAll();
-                            toast('All cells unmuted');
+                            toast('All live cells unmuted');
                         } else {
                             void window.panoptly.muteAll();
-                            toast('All cells muted');
+                            toast('All live cells muted', {
+                                action: {
+                                    label: 'Undo',
+                                    onClick: () => void window.panoptly.unmuteAll(),
+                                },
+                            });
                         }
                     }}
                     mirrorEnabled={mirror.enabled}
