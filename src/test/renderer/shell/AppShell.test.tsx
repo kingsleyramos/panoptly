@@ -16,6 +16,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     cols: 3,
     setGridSize: vi.fn(),
     onResetGridLayout: vi.fn(),
+    gridSizing: { mode: 'fit', cellW: 360, cellH: 260 },
+    onSetGridSizing: vi.fn(),
     workspaceName: 'Untitled',
     filterText: '',
     onFilterText: vi.fn(),
@@ -291,6 +293,34 @@ describe('AppShell — view switch (Grid / Split / Table)', () => {
     render(<AppShell {...makeProps({ viewMode: 'grid', onViewModeChange })} />)
     fireEvent.click(screen.getByTestId('split-toggle'))
     expect(onViewModeChange).toHaveBeenCalledWith('split')
+  })
+})
+
+// Grid sizing & scroll (⛶): Fit / Horizontal / Vertical / Free + cell steppers.
+describe('AppShell — grid sizing menu (⛶)', () => {
+  it('shows the ⛶ control in Grid + Split, not Table', () => {
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
+    expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
+    expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
+    expect(screen.queryByRole('button', { name: 'Grid sizing and scroll' })).toBeNull()
+  })
+
+  it('switches the sizing mode from the popover', () => {
+    const onSetGridSizing = vi.fn()
+    render(<AppShell {...makeProps({ onSetGridSizing })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByText('Horizontal'))
+    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'horizontal', cellW: 360, cellH: 260 })
+  })
+
+  it('exposes cell-size steppers in a fixed mode', () => {
+    const onSetGridSizing = vi.fn()
+    render(<AppShell {...makeProps({ gridSizing: { mode: 'free', cellW: 360, cellH: 260 }, onSetGridSizing })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Cell width' }))
+    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'free', cellW: 380, cellH: 260 })
   })
 })
 

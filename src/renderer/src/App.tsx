@@ -4,7 +4,7 @@ import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
 import {type ThemeMode} from './theme/tokens';
-import {computeLayout} from '../../shared/layout';
+import {computeGridLayout} from '../../shared/layout';
 import {
     CHROME_HEIGHT,
     CONFIG_PANEL_HEIGHT,
@@ -40,6 +40,9 @@ import {
     clampInspectorWidth,
     INSPECTOR_WIDTH_MIN,
     INSPECTOR_WIDTH_MAX,
+    getGridSizing,
+    setGridSizing as persistGridSizing,
+    type GridSizingPref,
     type ViewMode,
     getPanelHeight,
     setPanelHeight as persistPanelHeight,
@@ -223,6 +226,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(() => {
         setColWeights(Array(gridState.cols).fill(1));
         setRowWeights(Array(gridState.rows).fill(1));
+        // A new grid size can leave the fixed-mode scroll out of range — reset it.
+        setGridScroll({left: 0, top: 0});
+        void window.panoptly.grid.setScroll(0, 0);
     }, [gridState.cols, gridState.rows]);
     const [settingsOpen, setSettingsOpen] = useState(false);
     // C22 — which Settings tab to open on (deep-link from the Parked tray → Performance).
@@ -241,6 +247,21 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // clamp + persist — see DR-15). Collapsed overrides these to the 26px strip.
     const [railSize, setRailSize] = useState<number>(() => getRailWidth());
     const [inspectorSize, setInspectorSize] = useState<number>(() => getInspectorWidth());
+    // Grid sizing mode (the ⛶ menu) + transient scroll offset for the fixed modes.
+    const [gridSizing, setGridSizingState] = useState<GridSizingPref>(() => getGridSizing());
+    const [gridScroll, setGridScroll] = useState<{left: number; top: number}>({left: 0, top: 0});
+    // Push the persisted sizing to main once on mount so native bounds match.
+    useEffect(() => {
+        void window.panoptly.grid.setSizing(gridSizing.mode, gridSizing.cellW, gridSizing.cellH);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const applyGridSizing = useCallback((next: GridSizingPref): void => {
+        setGridSizingState(next);
+        persistGridSizing(next);
+        setGridScroll({left: 0, top: 0});
+        void window.panoptly.grid.setSizing(next.mode, next.cellW, next.cellH);
+        void window.panoptly.grid.setScroll(0, 0);
+    }, []);
     // Memory-governor detail panel — expands inline above the status row (the
     // status bar "grows"), reserving a bottom inset so cells move up, not under.
     const [govExpanded, setGovExpanded] = useState(false);
@@ -1266,7 +1287,49 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth - inspectorWidth;
     const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
 
-    const slotRects = computeLayout(colW, rowW, gridState.gap, gridAreaW, gridAreaH);
+    // Single source of truth shared with main (computeGridLayout). 'fit' is the
+    // legacy weight-distributed layout; the fixed modes lock a cell dimension and
+    // scroll, hiding cells that fall partly off-screen (no native clip rect).
+    const gridLayoutResult = computeGridLayout({
+        mode: gridSizing.mode,
+        cols: gridState.cols,
+        rows: gridState.rows,
+        columnWeights: colW,
+        rowWeights: rowW,
+        cellW: gridSizing.cellW,
+        cellH: gridSizing.cellH,
+        gap: gridState.gap,
+        areaW: gridAreaW,
+        areaH: gridAreaH,
+        scrollLeft: gridScroll.left,
+        scrollTop: gridScroll.top,
+    });
+    const slotRects = gridLayoutResult.rects;
+    const slotVisible = gridLayoutResult.visible;
+    const overflowX = Math.max(0, gridLayoutResult.contentW - gridAreaW);
+    const overflowY = Math.max(0, gridLayoutResult.contentH - gridAreaH);
+    const gridScrollable = gridSizing.mode !== 'fit' && (overflowX > 0.5 || overflowY > 0.5);
+
+    // Wheel-scroll the fixed sizing modes (no native scrollbar, so the OS
+    // scrollbar can't be covered by the native cell views). Vertical wheel
+    // scrolls the locked-vertical axis; Shift (or a horizontal-only mode) scrolls
+    // sideways. Reports the clamped offset to main so the native views follow.
+    const onGridWheel = (e: React.WheelEvent): void => {
+        if (!gridScrollable) return;
+        const lockW = gridSizing.mode === 'horizontal' || gridSizing.mode === 'free';
+        const lockH = gridSizing.mode === 'vertical' || gridSizing.mode === 'free';
+        let dl = 0;
+        let dt = 0;
+        if (lockH && !(lockW && e.shiftKey)) dt = e.deltaY;
+        if (lockW && (e.shiftKey || !lockH)) dl = e.deltaY || e.deltaX;
+        else if (lockW && e.deltaX) dl = e.deltaX;
+        const left = Math.min(overflowX, Math.max(0, gridScroll.left + dl));
+        const top = Math.min(overflowY, Math.max(0, gridScroll.top + dt));
+        if (left === gridScroll.left && top === gridScroll.top) return;
+        e.preventDefault();
+        setGridScroll({left, top});
+        void window.panoptly.grid.setScroll(left, top);
+    };
 
     // Bottom status bar data (governor awake/total + failed cells).
     const liveCount = gridState.cells.filter((c) => c.state === 'live').length;
@@ -1315,6 +1378,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     cols={gridState.cols}
                     setGridSize={setGridSize}
                     onResetGridLayout={resetGridLayout}
+                    gridSizing={gridSizing}
+                    onSetGridSizing={applyGridSizing}
                     workspaceName={workspaceName}
                     filterText={filterText}
                     onFilterText={onFilterText}
@@ -1647,6 +1712,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: bottomInset}}
                     role="group"
                     aria-label="Cell grid, use arrow keys to move between cells"
+                    onWheel={onGridWheel}
                 >
                     {(soloedSlot !== null &&
                     cellMap.get(soloedSlot)?.state === 'live'
@@ -1673,6 +1739,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                               } as React.CSSProperties,
                           }))
                     ).map(({i, style}) => {
+                        // A fixed sizing mode hides cells scrolled partly off-screen
+                        // (kept in lock-step with main's native-view visibility).
+                        if (soloedSlot === null && slotVisible[i] === false) return null;
                         const info = cellMap.get(i);
                         const isLive = info?.state === 'live';
                         const isHovered = hoveredSlot === i;
@@ -1715,7 +1784,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             />
                         );
                     })}
-                    {soloedSlot === null && (
+                    {/* Per-gutter cell resizing only applies to the fit layout;
+                        the fixed modes use a single locked cell size. */}
+                    {soloedSlot === null && gridSizing.mode === 'fit' && (
                         <GridResizers
                             slotRects={slotRects}
                             cols={gridState.cols}
@@ -1730,6 +1801,39 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onColWeights={applyColWeights}
                             onRowWeights={applyRowWeights}
                         />
+                    )}
+
+                    {/* Scroll-position indicators (fixed modes) — live in the outer
+                        padding so the native cell views never paint over them. */}
+                    {soloedSlot === null && overflowY > 0.5 && (
+                        <div
+                            className={styles.gridScrollV}
+                            style={{top: gridTopOffset, height: gridAreaH}}
+                            aria-hidden
+                        >
+                            <span
+                                className={styles.gridScrollThumb}
+                                style={{
+                                    top: `${(gridScroll.top / gridLayoutResult.contentH) * 100}%`,
+                                    height: `${(gridAreaH / gridLayoutResult.contentH) * 100}%`,
+                                }}
+                            />
+                        </div>
+                    )}
+                    {soloedSlot === null && overflowX > 0.5 && (
+                        <div
+                            className={styles.gridScrollH}
+                            style={{left: GRID_OUTER_PAD, width: gridAreaW}}
+                            aria-hidden
+                        >
+                            <span
+                                className={styles.gridScrollThumb}
+                                style={{
+                                    left: `${(gridScroll.left / gridLayoutResult.contentW) * 100}%`,
+                                    width: `${(gridAreaW / gridLayoutResult.contentW) * 100}%`,
+                                }}
+                            />
+                        </div>
                     )}
                 </div>
 

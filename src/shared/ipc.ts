@@ -46,6 +46,10 @@ export const IPC = {
   GRID_SET_SIZE: 'grid:set-size',
   // Per-row/column weights for resizable cells (renderer → main, invoke)
   GRID_SET_WEIGHTS: 'grid:set-weights',
+  // Grid sizing mode + locked cell size (the ⛶ menu) — renderer → main, invoke.
+  GRID_SET_SIZING: 'grid:set-sizing',
+  // Scroll offset for the fixed sizing modes — renderer → main, invoke.
+  GRID_SET_SCROLL: 'grid:set-scroll',
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
   OPEN_HELP: 'app:open-help',

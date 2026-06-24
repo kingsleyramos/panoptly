@@ -174,6 +174,8 @@ export interface CellProxyVerifiedPayload {
 
 export interface GridSetSizeArgs { rows: number; cols: number }
 export interface GridSetWeightsArgs { columnWeights: number[]; rowWeights: number[] }
+export interface GridSetSizingArgs { mode: import('./layout').GridSizingMode; cellW: number; cellH: number }
+export interface GridSetScrollArgs { scrollLeft: number; scrollTop: number }
 
 export interface CellInfo {
   slotIndex: number

@@ -5,7 +5,7 @@ import type {
   CellLaunchArgs, CellLaunchResult, CellStatusUpdatePayload,
   CellNavArgs, CellReloadArgs, CellLoadUrlArgs, CellCloseArgs,
   CellNavStatePayload, CellProxyVerifiedPayload,
-  GridSetSizeArgs, GridStatePayload, ReloadMode,
+  GridSetSizeArgs, GridSetSizingArgs, GridSetScrollArgs, GridStatePayload, ReloadMode,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, MemWarningPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
@@ -104,6 +104,10 @@ const api = {
       ipcRenderer.invoke(IPC.GRID_SET_SIZE, { rows, cols } as GridSetSizeArgs),
     setWeights: (columnWeights: number[], rowWeights: number[]): Promise<void> =>
       ipcRenderer.invoke(IPC.GRID_SET_WEIGHTS, { columnWeights, rowWeights }),
+    setSizing: (mode: GridSetSizingArgs['mode'], cellW: number, cellH: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.GRID_SET_SIZING, { mode, cellW, cellH } as GridSetSizingArgs),
+    setScroll: (scrollLeft: number, scrollTop: number): Promise<void> =>
+      ipcRenderer.invoke(IPC.GRID_SET_SCROLL, { scrollLeft, scrollTop } as GridSetScrollArgs),
   },
 
   panel: {

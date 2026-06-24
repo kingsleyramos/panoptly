@@ -319,6 +319,29 @@ request is designed, flip its status and link the design file under `design/`.
   bounded for the slider; a previously-saved value above a slider's max is preserved unless the
   user drags it (the readout shows the true value).
 
+### DR-17 · Grid-sizing & scroll menu (⛶) — implemented, with notes
+- **Status:** `Implemented` — Stage 8.9 QA (owner greenlit doing it in-sweep).
+- **Built to interaction-map §52 / engineering-handoff §133:** a ⛶ control in the scope bar
+  (grid + split only) offering **Fit / Horizontal / Vertical / Free**, with **cell width/height
+  steppers** that appear in the fixed modes. Fit is the unchanged weight-distributed layout;
+  the fixed modes lock a cell dimension and scroll. `computeGridLayout` is the single source of
+  truth shared by the renderer (DOM tiles) and main (native bounds); mode + cell size + scroll
+  offset persist / sync over IPC.
+- **Native-view clipping decision (the hard part):** Electron `WebContentsView`s have **no clip
+  rectangle**, so a cell scrolled partly off-screen can't be cropped — it would spill over the
+  toolbar/rail. The implementation therefore **hides any cell that isn't fully inside the
+  viewport** (renderer tile + native body in lock-step). Trade-off: edge cells pop in/out at
+  whole-cell granularity while scrolling rather than clipping smoothly. This is the pragmatic
+  choice given the platform constraint; a true partial-clip would need a different view model.
+- **Scroll input:** wheel / Shift-wheel (no OS scrollbar, since a native view would paint over
+  it); thin position indicators live in the grid's outer padding. Open question for the
+  designer: is a draggable scrollbar wanted, or are wheel + indicators enough?
+- **Deviation from the spec:** §52 also mentions "drag any cell edge to resize all columns/rows
+  together" in fixed modes. That drag affordance is **not** implemented — the cell-size
+  **steppers** cover the same goal (set a uniform cell size). Per-gutter `GridResizers` are
+  hidden in the fixed modes (they only make sense for the fit layout). Easy follow-up if the
+  drag-to-resize-all gesture is specifically wanted.
+
 ---
 
-*Next id: DR-17.*
+*Next id: DR-18.*

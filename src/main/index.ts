@@ -16,7 +16,7 @@ import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
-import {computeLayout, defaultWeights} from '../shared/layout';
+import {computeLayout, computeGridLayout, defaultWeights, type GridSizingMode} from '../shared/layout';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
@@ -57,6 +57,8 @@ import type {
     CellCloseArgs,
     GridSetSizeArgs,
     GridSetWeightsArgs,
+    GridSetSizingArgs,
+    GridSetScrollArgs,
     GridStatePayload,
     CellInfo,
     PanelHeightArgs,
@@ -156,6 +158,14 @@ let gridRows = DEFAULT_ROWS;
 let columnWeights = defaultWeights(DEFAULT_COLS);
 let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
+// Grid sizing mode (the ⛶ menu). 'fit' is the legacy weight-distributed layout;
+// the fixed modes lock a cell dimension and scroll. cellFixedW/H + the scroll
+// offset are renderer-owned and synced here so the native views track the DOM.
+let gridSizingMode: GridSizingMode = 'fit';
+let cellFixedW = 360;
+let cellFixedH = 260;
+let gridScrollLeft = 0;
+let gridScrollTop = 0;
 let panelHeight = 0;
 let sideInsetLeft = 0; // px reserved on the left for the workspace rail
 let sideInsetRight = 0; // px reserved on the right for the inspector (Stage 5)
@@ -436,22 +446,36 @@ ipcMain.handle(
 
 // ── Layout ────────────────────────────────────────────────────────────────
 
+/** Area-relative grid layout (rects already scroll-offset + per-slot visibility),
+ *  via the same computeGridLayout the renderer uses so the two never drift. */
+function gridLayout(): ReturnType<typeof computeGridLayout> {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        return { rects: [], contentW: 0, contentH: 0, visible: [], scrollLeft: 0, scrollTop: 0 };
+    }
+    const [w, h] = mainWindow.getContentSize();
+    const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    return computeGridLayout({
+        mode: gridSizingMode,
+        cols: gridCols,
+        rows: gridRows,
+        columnWeights,
+        rowWeights,
+        cellW: cellFixedW,
+        cellH: cellFixedH,
+        gap,
+        areaW: w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
+        areaH: h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom,
+        scrollLeft: gridScrollLeft,
+        scrollTop: gridScrollTop,
+    });
+}
+
 function getSlotRects(): ReturnType<typeof computeLayout> {
     // N22 — getContentSize() throws on a destroyed window; the null check alone
     // misses the destroyed-but-non-null case a queued teardown event can hit.
     if (!mainWindow || mainWindow.isDestroyed()) return [];
-    const [w, h] = mainWindow.getContentSize();
-    const gridTopOffset =
-        (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
-    // Leave edge padding around the grid, plus room for the resize handle when the panel is open.
-    const rects = computeLayout(
-        columnWeights,
-        rowWeights,
-        gap,
-        w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
-        h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom,
-    );
-    return rects.map((r) => ({
+    const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    return gridLayout().rects.map((r) => ({
         x: r.x + GRID_OUTER_PAD + sideInsetLeft,
         y: r.y + gridTopOffset,
         width: r.width,
@@ -498,16 +522,22 @@ function getSoloViewBounds(): Electron.Rectangle | null {
 
 function layoutAllCells(): void {
     const solo = soloedSlot !== null && activeCells.has(soloedSlot);
+    // One layout pass for visibility (a fixed sizing mode hides cells scrolled
+    // partly off-screen — Electron WebContentsViews have no clip rect, so a
+    // partially-visible native view would otherwise spill over the chrome/rail).
+    const layout = solo ? null : gridLayout();
     for (const cell of activeCells.values()) {
-        if ((solo && cell.slotIndex !== soloedSlot) || errorHiddenSlots.has(cell.slotIndex)) {
-            cell.view.setVisible(false); // hidden while another cell is soloed, or showing a DOM error state
+        const i = cell.slotIndex;
+        const scrolledOff = layout != null && layout.visible[i] === false;
+        if ((solo && i !== soloedSlot) || errorHiddenSlots.has(i) || scrolledOff) {
+            cell.view.setVisible(false); // soloed-away, showing a DOM error, or scrolled off
         } else {
             cell.view.setVisible(true);
-            const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
+            const b = solo ? getSoloViewBounds() : getCellViewBounds(i);
             if (b) {
                 cell.view.setBounds(b);
                 // Re-sync device metrics + zoom: viewport scale depends on cell size.
-                syncCellEmulation(cell.view.webContents, b, cell.slotIndex);
+                syncCellEmulation(cell.view.webContents, b, i);
             }
         }
     }
@@ -2482,6 +2512,21 @@ ipcMain.handle(IPC.GRID_SET_WEIGHTS, (_e, a: GridSetWeightsArgs): void => {
     if (okCol) columnWeights = a.columnWeights;
     if (okRow) rowWeights = a.rowWeights;
     if (okCol || okRow) layoutAllCells();
+});
+ipcMain.handle(IPC.GRID_SET_SIZING, (_e, a: GridSetSizingArgs): void => {
+    gridSizingMode = a.mode;
+    if (Number.isFinite(a.cellW) && a.cellW > 0) cellFixedW = Math.round(a.cellW);
+    if (Number.isFinite(a.cellH) && a.cellH > 0) cellFixedH = Math.round(a.cellH);
+    // A mode/size change can move every cell — reset the scroll so nothing is
+    // left stranded out of range (the renderer resets in lock-step).
+    gridScrollLeft = 0;
+    gridScrollTop = 0;
+    layoutAllCells();
+});
+ipcMain.handle(IPC.GRID_SET_SCROLL, (_e, a: GridSetScrollArgs): void => {
+    gridScrollLeft = Number.isFinite(a.scrollLeft) ? Math.max(0, a.scrollLeft) : 0;
+    gridScrollTop = Number.isFinite(a.scrollTop) ? Math.max(0, a.scrollTop) : 0;
+    layoutAllCells();
 });
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});

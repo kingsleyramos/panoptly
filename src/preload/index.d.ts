@@ -67,6 +67,8 @@ export interface PanoptlyAPI {
   grid: {
     setSize: (rows: number, cols: number) => Promise<void>
     setWeights: (columnWeights: number[], rowWeights: number[]) => Promise<void>
+    setSizing: (mode: 'fit' | 'horizontal' | 'vertical' | 'free', cellW: number, cellH: number) => Promise<void>
+    setScroll: (scrollLeft: number, scrollTop: number) => Promise<void>
   }
   panel: {
     setHeight: (panelHeight: number) => Promise<void>

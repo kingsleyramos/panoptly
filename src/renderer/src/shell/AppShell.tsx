@@ -15,6 +15,8 @@ import {
   Search,
   ListChecks,
   Pause,
+  Maximize,
+  Plus,
 } from 'lucide-react'
 import {
   Button,
@@ -44,8 +46,9 @@ import { FilterControl } from '../table/FilterControl'
 import { StatusLegendDialog } from '../surfaces/StatusLegendDialog'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { matchField, type SearchCellRow, type SearchMatchField } from './searchCells'
+import { CELL_SIZE_MIN, CELL_SIZE_MAX } from '../../../shared/layout'
 import type { TableFilter } from '../table/filter'
-import type { ViewMode } from '../lib/uiState'
+import type { ViewMode, GridSizingPref } from '../lib/uiState'
 import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 import s from './appshell.module.css'
@@ -59,6 +62,9 @@ export interface AppShellProps {
   cols: number
   setGridSize: (rows: number, cols: number) => void
   onResetGridLayout: () => void
+  /** Grid sizing mode + locked cell size (the ⛶ menu). */
+  gridSizing: GridSizingPref
+  onSetGridSizing: (next: GridSizingPref) => void
   workspaceName: string
   filterText: string
   onFilterText: (v: string) => void
@@ -451,6 +457,94 @@ function GridControl({
   )
 }
 
+// ── Grid sizing & scroll (⛶ menu) ───────────────────────────────────────────
+const SIZING_MODES: { value: GridSizingPref['mode']; label: string; hint: string }[] = [
+  { value: 'fit', label: 'Fit', hint: 'One screen, no scroll' },
+  { value: 'horizontal', label: 'Horizontal', hint: 'Lock width, scroll sideways' },
+  { value: 'vertical', label: 'Vertical', hint: 'Lock height, scroll down' },
+  { value: 'free', label: 'Free', hint: 'Lock both, scroll freely' },
+]
+
+function CellStepper({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }): JSX.Element {
+  const clamp = (v: number): number => Math.min(CELL_SIZE_MAX, Math.max(CELL_SIZE_MIN, v))
+  return (
+    <div className={s.stepper}>
+      <span className={s.dimLabel}>{label}</span>
+      <div className={s.stepperControl}>
+        <button type="button" className={s.stepperBtn} aria-label={`Decrease ${label}`} onClick={() => onChange(clamp(value - 20))}>
+          <Minus size={13} />
+        </button>
+        <Input
+          type="number"
+          mono
+          value={String(value)}
+          min={CELL_SIZE_MIN}
+          max={CELL_SIZE_MAX}
+          aria-label={label}
+          onChange={(e) => {
+            const v = parseInt(e.target.value, 10)
+            if (Number.isFinite(v)) onChange(clamp(v))
+          }}
+          style={{ width: 64, textAlign: 'center' }}
+        />
+        <button type="button" className={s.stepperBtn} aria-label={`Increase ${label}`} onClick={() => onChange(clamp(value + 20))}>
+          <Plus size={13} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function GridSizingControl({
+  sizing,
+  onChange,
+  onOverlayOpenChange,
+}: {
+  sizing: GridSizingPref
+  onChange: (next: GridSizingPref) => void
+  onOverlayOpenChange: (open: boolean) => void
+}): JSX.Element {
+  const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
+  const lockW = sizing.mode === 'horizontal' || sizing.mode === 'free'
+  const lockH = sizing.mode === 'vertical' || sizing.mode === 'free'
+  return (
+    <Popover
+      onOpenChange={onOverlayOpenChange}
+      trigger={
+        <button className={cx(s.pillBtn, sizing.mode !== 'fit' && s.pillActive)} style={noDrag} aria-label="Grid sizing and scroll">
+          <Maximize size={14} />
+          {active.label}
+          <ChevronDown size={14} />
+        </button>
+      }
+    >
+      <div className={s.sizingPop}>
+        <span className={s.dimLabel}>Grid sizing &amp; scroll</span>
+        <div className={s.sizingModes}>
+          {SIZING_MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              className={cx(s.sizingMode, sizing.mode === m.value && s.sizingModeActive)}
+              aria-current={sizing.mode === m.value ? 'true' : undefined}
+              onClick={() => onChange({ ...sizing, mode: m.value })}
+            >
+              <span className={s.sizingModeLabel}>{m.label}</span>
+              <span className={s.sizingModeHint}>{m.hint}</span>
+            </button>
+          ))}
+        </div>
+        {(lockW || lockH) && (
+          <div className={s.sizingSteppers}>
+            {lockW && <CellStepper label="Cell width" value={sizing.cellW} onChange={(v) => onChange({ ...sizing, cellW: v })} />}
+            {lockH && <CellStepper label="Cell height" value={sizing.cellH} onChange={(v) => onChange({ ...sizing, cellH: v })} />}
+          </div>
+        )}
+      </div>
+    </Popover>
+  )
+}
+
 // ── Status legend ────────────────────────────────────────────────────────────
 function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JSX.Element {
   // The design's scope bar keeps the five canonical status tallies always
@@ -490,6 +584,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     cols,
     setGridSize,
     onResetGridLayout,
+    gridSizing,
+    onSetGridSizing,
     workspaceName,
     filterText,
     onFilterText,
@@ -902,6 +998,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
               cols={cols}
               setGridSize={setGridSize}
               onResetGridLayout={onResetGridLayout}
+              onOverlayOpenChange={onOverlayOpenChange}
+            />
+            <GridSizingControl
+              sizing={gridSizing}
+              onChange={onSetGridSizing}
               onOverlayOpenChange={onOverlayOpenChange}
             />
           </>
