@@ -46,6 +46,11 @@ export const SIDEBAR_COLLAPSED_WIDTH = 26;
  *  the status bar and reserves a bottom inset so the native cells stay visible. */
 export const BULK_BAR_HEIGHT = 50;
 
+/** Height of the memory-governor detail panel that expands inline above the
+ *  status row when "Gov · N/M awake" is clicked (interaction-map §9: the status
+ *  bar grows). Reserved as a bottom inset so native cells move up, not under it. */
+export const GOV_PANEL_HEIGHT = 100;
+
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
 

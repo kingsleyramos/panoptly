@@ -19,6 +19,7 @@ import {
     SIDEBAR_COLLAPSED_WIDTH,
     STATUS_BAR_HEIGHT,
     BULK_BAR_HEIGHT,
+    GOV_PANEL_HEIGHT,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
@@ -227,6 +228,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [railCollapsed, setRailCollapsed] = useState(false);
     const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+    // Memory-governor detail panel — expands inline above the status row (the
+    // status bar "grows"), reserving a bottom inset so cells move up, not under.
+    const [govExpanded, setGovExpanded] = useState(false);
     // Grid select mode (▤ Select): multi-select cells (accent ring, no checkbox)
     // + the bulk-action bar. Grid-view only; the table has its own row selection.
     const [selectMode, setSelectMode] = useState(false);
@@ -241,9 +245,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(() => {
         const left = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : RAIL_WIDTH;
         const right = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : INSPECTOR_WIDTH;
-        const bottom = selectMode ? BULK_BAR_HEIGHT : 0;
+        const bottom = (selectMode ? BULK_BAR_HEIGHT : 0) + (govExpanded ? GOV_PANEL_HEIGHT : 0);
         void window.panoptly.layout.setSideInsets({left, right, bottom});
-    }, [railCollapsed, inspectorCollapsed, selectMode]);
+    }, [railCollapsed, inspectorCollapsed, selectMode, govExpanded]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
     const [tableFilter, setTableFilter] = useState<TableFilter>(EMPTY_FILTER);
@@ -1127,7 +1131,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT)
         : splitTablePaneHeight;
     // Select mode reserves a bottom inset for the bulk-action bar (grid view only).
-    const bottomInset = STATUS_BAR_HEIGHT + (selectMode ? BULK_BAR_HEIGHT : 0);
+    const bottomInset = STATUS_BAR_HEIGHT + (selectMode ? BULK_BAR_HEIGHT : 0) + (govExpanded ? GOV_PANEL_HEIGHT : 0);
     const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight - bottomInset;
     // The grid-top band (matching main's getSlotRects) reserves room for the split
     // divider whenever a panel is visible, so the divider never overlaps a cell.
@@ -1441,6 +1445,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     webrtcGuard={appSettings.disableWebRtc}
                     ramBudgetMb={appSettings.memRamWarnMb}
                     onRelaunchFailed={() => failedSlots.forEach((sl) => void window.panoptly.cell.reload(sl, 'normal'))}
+                    expanded={govExpanded}
+                    onToggle={() => setGovExpanded((v) => !v)}
                 />
 
                 {/* Grid select mode: bulk-action bar docked above the status bar. */}
