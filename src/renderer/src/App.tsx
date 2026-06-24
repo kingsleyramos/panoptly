@@ -60,6 +60,7 @@ import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
 import {Inspector, InspectorReopenButton} from './shell/Inspector';
+import {TableView} from './table/TableView';
 import {findLocation} from '../../shared/locations';
 import {AppShell} from './shell/AppShell';
 import type {RowEntry, ExportFormat} from './ConfigPanel';
@@ -518,13 +519,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // agent) selects that cell for the inspector.
     useEffect(() => window.panoptly.on.cellSelected((slot) => setFocusedSlot(slot)), []);
 
-    // Sync the restored panel state to the main process on mount.
+    // Keep the main process's cell inset in sync: in table view the panel is
+    // full-height (native cells pushed off-screen); in grid view it's 0. Tracks
+    // window height so the cells stay off-screen across resizes.
     useEffect(() => {
-        window.panoptly.panel.setHeight(
-            panelOpen ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT) : 0,
-        );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        window.panoptly.panel.setHeight(panelOpen ? Math.max(0, height - CHROME_HEIGHT) : 0);
+    }, [panelOpen, height]);
 
     useEffect(
         () =>
@@ -902,10 +902,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const next = !panelOpen;
         setPanelOpen(next);
         persistPanelOpen(next);
-        window.panoptly.panel.setHeight(
-            next ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT) : 0,
-        );
-    }, [panelOpen, panelHeightOverride]);
+        // Cell inset is synced by the [panelOpen, height] effect above.
+    }, [panelOpen]);
 
     const startDrag = useCallback(
         (e: React.MouseEvent): void => {
@@ -969,9 +967,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // ── Layout ─────────────────────────────────────────────────────────────
 
-    const currentPanelHeight = panelOpen
-        ? (panelHeightOverride ?? CONFIG_PANEL_HEIGHT)
-        : 0;
+    // Table view is a full-area swap: the panel fills the whole content area,
+    // which pushes the native cell views off-screen (no hideCells coordination
+    // needed). panelHeightOverride / CONFIG_PANEL_HEIGHT are now vestigial.
+    const currentPanelHeight = panelOpen ? Math.max(0, height - CHROME_HEIGHT) : 0;
     const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight;
     const gridTopOffset =
         (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
@@ -1154,16 +1153,35 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* ── Config panel + drag handle ──────────────────────────── */}
                 {panelOpen && (
-                    <>
-                        <div
-                            className={styles.panelWrap}
-                            style={{
-                                top: CHROME_HEIGHT,
-                                left: railWidth,
-                                right: inspectorWidth,
-                                height: currentPanelHeight,
-                            }}
-                        >
+                    <div
+                        className={styles.panelWrap}
+                        style={{
+                            top: CHROME_HEIGHT,
+                            left: railWidth,
+                            right: inspectorWidth,
+                            height: currentPanelHeight,
+                            display: 'flex',
+                            flexDirection: 'column',
+                        }}
+                    >
+                        <TableView
+                            totalSlots={gridState.rows * gridState.cols}
+                            cells={gridState.cells}
+                            navStates={navStates}
+                            proxyVerified={proxyVerified}
+                            cellStats={cellStats}
+                            stats={stats}
+                            filterText={filterText}
+                            onClearFilter={() => setFilterText('')}
+                            hoveredSlot={hoveredSlot}
+                            onHoverSlot={setHoveredSlot}
+                            soloedSlot={soloedSlot}
+                            onSelectCell={setFocusedSlot}
+                        />
+                        {/* ConfigPanel kept mounted but hidden purely for its side
+                            effects (Export registration + the periodic re-verify
+                            loop) until Stage 8 extracts that logic and deletes it. */}
+                        <div style={{display: 'none'}} aria-hidden>
                             <ConfigPanel
                                 totalSlots={gridState.rows * gridState.cols}
                                 cells={gridState.cells}
@@ -1185,35 +1203,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onRegisterExport={registerExport}
                             />
                         </div>
-
-                        {/* Drag handle — always visible, spans gap between panel and grid.
-                            #40 — a real separator: focusable, labelled, and resizable
-                            with the arrow keys (PageUp/Down coarse, Home/End min/max). */}
-                        <div
-                            onMouseDown={startDrag}
-                            onKeyDown={nudgePanel}
-                            role="separator"
-                            aria-orientation="horizontal"
-                            aria-label="Resize config panel (arrow keys)"
-                            aria-valuenow={Math.round(currentPanelHeight)}
-                            aria-valuemin={80}
-                            aria-valuemax={Math.round(height - CHROME_HEIGHT - 100)}
-                            tabIndex={0}
-                            className={styles.dragHandle}
-                            style={{
-                                top: CHROME_HEIGHT + currentPanelHeight,
-                                left: railWidth,
-                                right: inspectorWidth,
-                                height: GRID_DRAG_HANDLE_HEIGHT,
-                            }}
-                        >
-                            <div className={styles.dragDots}>
-                                {[0, 1, 2, 3, 4, 5].map((i) => (
-                                    <div key={i} className={styles.dot} />
-                                ))}
-                            </div>
-                        </div>
-                    </>
+                    </div>
                 )}
 
                 {/* ── Grid overlay ─────────────────────────────────────────── */}

@@ -1,0 +1,361 @@
+import { useMemo, useState } from 'react'
+import {
+  RotateCw,
+  Maximize2,
+  Volume2,
+  VolumeX,
+  X,
+  ArrowUp,
+  ArrowDown,
+  ShieldCheck,
+  ListX,
+} from 'lucide-react'
+import { Button, cx } from '../ui'
+import { STATUS_VAR } from '../lib/cellStatus'
+import type {
+  GridStatePayload,
+  CellNavStatePayload,
+  CellProxyVerifiedPayload,
+  StatsPayload,
+} from '../../../shared/types'
+import s from './tableview.module.css'
+
+type CellInfoT = GridStatePayload['cells'][number]
+type SortCol = 'num' | 'browser' | 'url' | 'proxy'
+
+export interface TableViewProps {
+  totalSlots: number
+  cells: CellInfoT[]
+  navStates: Map<number, CellNavStatePayload>
+  proxyVerified: Map<number, CellProxyVerifiedPayload>
+  cellStats: Map<number, { ramMb: number; cpuPercent: number }>
+  stats: StatsPayload
+  filterText: string
+  onClearFilter: () => void
+  hoveredSlot: number | null
+  onHoverSlot: (s: number | null) => void
+  soloedSlot: number | null
+  onSelectCell: (slot: number) => void
+}
+
+interface Row {
+  i: number
+  live: boolean
+  status: CellInfoT['status']
+  statusLabel: string
+  url: string
+  host: string
+  proxyText: string
+  hasProxy: boolean
+  muted: boolean
+  ip: string
+  geo: string
+  pstatus: 'verified' | 'down' | 'checking' | 'none'
+  label: string
+  ram: number | null
+  cpu: number | null
+}
+
+const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
+  verified: { label: 'VERIFIED', color: 'var(--status-live)' },
+  down: { label: 'DOWN', color: 'var(--status-dead)' },
+  checking: { label: 'CHECKING', color: 'var(--status-loading)' },
+  none: { label: 'DIRECT', color: 'var(--faint)' },
+}
+
+function host(url: string): string {
+  try {
+    return new URL(url).hostname || url
+  } catch {
+    return url
+  }
+}
+
+function copy(text: string): void {
+  if (text) void navigator.clipboard.writeText(text).catch(() => {})
+}
+
+export function TableView(props: TableViewProps): JSX.Element {
+  const { cells, navStates, proxyVerified, cellStats, filterText, onClearFilter } = props
+  const [sortCol, setSortCol] = useState<SortCol>('num')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const c = window.panoptly.cell
+
+  const rows = useMemo<Row[]>(() => {
+    const out: Row[] = []
+    for (const cell of cells) {
+      const i = cell.slotIndex
+      const nav = navStates.get(i)
+      const url = nav?.url ?? ''
+      const proxy = cell.proxy
+      const hasProxy = !!proxy?.raw
+      const status = cell.status
+      const live = cell.state === 'live'
+      const active =
+        live ||
+        (status != null && status !== 'idle') ||
+        hasProxy ||
+        !!url
+      if (!active) continue
+      const pv = proxyVerified.get(i)
+      const pstatus: Row['pstatus'] = !hasProxy
+        ? 'none'
+        : pv?.dead
+          ? 'down'
+          : pv
+            ? 'verified'
+            : 'checking'
+      const stat = cellStats.get(i)
+      out.push({
+        i,
+        live,
+        status,
+        statusLabel: status ?? 'idle',
+        url,
+        host: url ? host(url) : '',
+        proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : 'Direct',
+        hasProxy,
+        muted: cell.muted ?? false,
+        ip: pv && !pv.dead ? (pv.ip ?? '') : '',
+        geo: pv && !pv.dead ? (pv.geo ?? '') : '',
+        pstatus,
+        label: proxy?.label ?? '',
+        ram: stat ? stat.ramMb : null,
+        cpu: stat ? stat.cpuPercent : null,
+      })
+    }
+    return out
+  }, [cells, navStates, proxyVerified, cellStats])
+
+  const filtered = useMemo<Row[]>(() => {
+    const q = filterText.trim().toLowerCase()
+    const base = q
+      ? rows.filter((r) =>
+          [r.url, r.proxyText, r.ip, r.geo, r.label, r.statusLabel]
+            .join(' ')
+            .toLowerCase()
+            .includes(q),
+        )
+      : rows
+    const dir = sortDir === 'asc' ? 1 : -1
+    const key = (r: Row): string | number =>
+      sortCol === 'num' ? r.i : sortCol === 'url' ? r.host : sortCol === 'proxy' ? r.proxyText : r.statusLabel
+    return [...base].sort((a, b) => {
+      const ka = key(a)
+      const kb = key(b)
+      return (ka < kb ? -1 : ka > kb ? 1 : 0) * dir
+    })
+  }, [rows, filterText, sortCol, sortDir])
+
+  const toggleSort = (col: SortCol): void => {
+    if (col === sortCol) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else {
+      setSortCol(col)
+      setSortDir('asc')
+    }
+  }
+
+  const filteredSlots = filtered.map((r) => r.i)
+  const selCount = filteredSlots.filter((i) => selected.has(i)).length
+  const allSelected = filteredSlots.length > 0 && selCount === filteredSlots.length
+  const toggleAll = (): void =>
+    setSelected(allSelected ? new Set() : new Set(filteredSlots))
+  const toggleOne = (i: number): void =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      next.has(i) ? next.delete(i) : next.add(i)
+      return next
+    })
+
+  const targets = (): number[] => filteredSlots.filter((i) => selected.has(i))
+  const bulk = (fn: (slot: number) => void): void => {
+    targets().forEach(fn)
+    setSelected(new Set())
+  }
+
+  const Arrow = ({ col }: { col: SortCol }): JSX.Element | null =>
+    col === sortCol ? (
+      <span className={s.sortArrow}>{sortDir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />}</span>
+    ) : null
+
+  return (
+    <div className={s.wrap} data-testid="table-view">
+      <div className={s.bulkBar}>
+        {selCount > 0 ? (
+          <>
+            <span className={s.bulkCount}>{selCount} selected</span>
+            <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
+              Verify
+            </Button>
+            <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
+              Reload
+            </Button>
+            <Button size="sm" variant="subtle" iconLeft={<VolumeX size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
+              Mute
+            </Button>
+            <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
+              Close
+            </Button>
+            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+          </>
+        ) : (
+          <span>
+            <span className={s.bulkCount}>{filtered.length}</span> cell{filtered.length === 1 ? '' : 's'}
+            {filterText.trim() ? ` matching “${filterText.trim()}”` : ''}
+          </span>
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className={s.empty}>
+          <ListX size={26} />
+          {rows.length === 0 ? (
+            <div>No active cells. Launch cells from the grid to populate the table.</div>
+          ) : (
+            <>
+              <div>No cells match “{filterText.trim()}”.</div>
+              <Button size="sm" variant="subtle" onClick={onClearFilter}>
+                Clear filter
+              </Button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className={s.scroll}>
+          <table className={s.table}>
+            <colgroup>
+              <col style={{ width: 34 }} />
+              <col style={{ width: 40 }} />
+              <col style={{ width: 82 }} />
+              <col style={{ width: 140 }} />
+              <col style={{ width: 106 }} />
+              <col style={{ width: 120 }} />
+              <col style={{ width: 92 }} />
+              <col />
+              <col style={{ width: 62 }} />
+              <col style={{ width: 54 }} />
+              <col style={{ width: 116 }} />
+            </colgroup>
+            <thead className={s.thead}>
+              <tr>
+                <th>
+                  <input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
+                </th>
+                <th className={s.sortable} onClick={() => toggleSort('num')}>
+                  #<Arrow col="num" />
+                </th>
+                <th className={s.sortable} onClick={() => toggleSort('browser')}>
+                  Browser<Arrow col="browser" />
+                </th>
+                <th className={s.sortable} onClick={() => toggleSort('proxy')}>
+                  Proxy<Arrow col="proxy" />
+                </th>
+                <th>Exit IP</th>
+                <th>Location</th>
+                <th>Proxy status</th>
+                <th className={s.sortable} onClick={() => toggleSort('url')}>
+                  URL<Arrow col="url" />
+                </th>
+                <th>RAM</th>
+                <th>CPU</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((r) => {
+                const ps = PSTATUS[r.pstatus]
+                return (
+                  <tr
+                    key={r.i}
+                    className={cx(s.tr, selected.has(r.i) && s.trSelected, props.hoveredSlot === r.i && s.trHovered)}
+                    onMouseEnter={() => props.onHoverSlot(r.i)}
+                    onMouseLeave={() => props.onHoverSlot(null)}
+                    onClick={() => props.onSelectCell(r.i)}
+                  >
+                    <td className={s.td} onClick={(e) => e.stopPropagation()}>
+                      <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
+                    </td>
+                    <td className={cx(s.td, s.num)} style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}>
+                      {r.i + 1}
+                    </td>
+                    <td className={s.td}>
+                      <span className={s.statusCell}>
+                        <span className={s.dot} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />
+                        {r.statusLabel}
+                      </span>
+                    </td>
+                    <td className={cx(s.td, s.tdMono)} title={r.proxyText}>
+                      {r.proxyText}
+                    </td>
+                    <td className={cx(s.td, s.tdMono)}>
+                      {r.ip ? (
+                        <button className={s.ipBtn} title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>
+                          {r.ip}
+                        </button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className={s.td} title={r.geo}>
+                      {r.geo || '—'}
+                    </td>
+                    <td className={s.td}>
+                      <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>
+                        {ps.label}
+                      </span>
+                    </td>
+                    <td className={cx(s.td, s.tdMono)} title={r.url}>
+                      {r.host || '—'}
+                    </td>
+                    <td className={cx(s.td, s.tdMono)}>{r.ram != null ? `${r.ram.toFixed(0)}MB` : '—'}</td>
+                    <td className={cx(s.td, s.tdMono)}>{r.cpu != null ? `${r.cpu.toFixed(0)}%` : '—'}</td>
+                    <td className={s.td} onClick={(e) => e.stopPropagation()}>
+                      <span className={s.actions}>
+                        <button className={s.iconBtn} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
+                        <button className={s.iconBtn} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>
+                        <button className={s.iconBtn} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
+                        <button className={s.iconBtn} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
+    </div>
+  )
+}
+
+function ResourceBar({ stats, live, total, selected }: { stats: StatsPayload; live: number; total: number; selected: number }): JSX.Element {
+  return (
+    <div className={s.resourceBar}>
+      <span className={s.resStat}>
+        <span className={s.resStrong}>{live}</span> live
+      </span>
+      <span className={s.resStat}>
+        <span className={s.resStrong}>{total}</span> active
+      </span>
+      {selected > 0 && (
+        <span className={s.resStat}>
+          <span className={s.resStrong}>{selected}</span> selected
+        </span>
+      )}
+      <span className={s.resSpacer} />
+      {/* data-novisual: this live, non-deterministic stat mounts after the
+          visual spec's hideStats() runs, so we mark it directly — the global
+          [data-novisual]{display:none} rule hideStats adds then hides it.
+          Inert in production (no such rule exists there). */}
+      <span className={s.resStat} data-novisual>
+        CPU <span className={s.resStrong}>{stats.cpuPercent.toFixed(1)}%</span> · RAM{' '}
+        <span className={s.resStrong}>{stats.ramMb.toFixed(0)}MB</span>
+      </span>
+    </div>
+  )
+}
