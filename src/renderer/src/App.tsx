@@ -836,9 +836,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         exitSelectMode();
     }, [bulkSelected, exitSelectMode]);
 
-    // Select mode is grid-only; entering Split or Table exits it.
+    // Select mode acts on grid tiles (Grid + Split); entering Table exits it
+    // (the table has its own row-checkbox selection).
     useEffect(() => {
-        if (viewMode !== 'grid') exitSelectMode();
+        if (viewMode === 'table') exitSelectMode();
     }, [viewMode, exitSelectMode]);
 
     // ── First-run starter ───────────────────────────────────────────────────

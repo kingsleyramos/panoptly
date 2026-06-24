@@ -291,7 +291,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                   Status<Arrow col="browser" />
                 </th>
                 <th>Result</th>
-                <th>Nickname</th>
+                <th>Label</th>
                 <th className={s.sortable} onClick={() => toggleSort('proxy')}>
                   Proxy<Arrow col="proxy" />
                 </th>

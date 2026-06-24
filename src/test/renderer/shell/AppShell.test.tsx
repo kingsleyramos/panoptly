@@ -167,11 +167,13 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
   })
 })
 
-// Column visibility (table view): a "Columns ▾" popover wired to the column toggles.
-describe('AppShell — column visibility (table view)', () => {
-  it('shows the Columns control only in table view', () => {
+// Column visibility (Split + Table): a "Columns ▾" popover wired to the column toggles.
+describe('AppShell — column visibility (Split + Table)', () => {
+  it('shows the Columns control in Split + Table, not Grid', () => {
     const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.queryByRole('button', { name: 'Columns' })).toBeNull()
+    rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
+    expect(screen.getByRole('button', { name: 'Columns' })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.getByRole('button', { name: 'Columns' })).toBeTruthy()
   })
@@ -193,10 +195,12 @@ describe('AppShell — column visibility (table view)', () => {
   })
 })
 
-// Select mode (▤ Select) is a grid-view control for bulk actions.
-describe('AppShell — select mode (grid view)', () => {
-  it('shows the Select toggle only in grid view', () => {
+// Select mode (▤ Select) acts on grid tiles, so it shows in Grid + Split.
+describe('AppShell — select mode (Grid + Split)', () => {
+  it('shows the Select toggle in Grid + Split, not Table', () => {
     const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
+    expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()

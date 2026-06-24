@@ -721,15 +721,20 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Button>
         </Tooltip>
 
-        <div className={s.divider} />
-
-        <GridControl
-          rows={rows}
-          cols={cols}
-          setGridSize={setGridSize}
-          onResetGridLayout={onResetGridLayout}
-          onOverlayOpenChange={onOverlayOpenChange}
-        />
+        {/* Grid-size presets only make sense where a grid is visible (the mock
+            display:none's them in Table view). */}
+        {viewMode !== 'table' && (
+          <>
+            <div className={s.divider} />
+            <GridControl
+              rows={rows}
+              cols={cols}
+              setGridSize={setGridSize}
+              onResetGridLayout={onResetGridLayout}
+              onOverlayOpenChange={onOverlayOpenChange}
+            />
+          </>
+        )}
 
         <div className={s.divider} />
 
@@ -752,8 +757,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
           onOverlayOpenChange={onOverlayOpenChange}
         />
 
-        {/* Column visibility is table-only (the grid has no columns). */}
-        {viewMode === 'table' && (
+        {/* Column visibility applies wherever the table pane shows (Split + Table). */}
+        {viewMode !== 'grid' && (
           <>
             <div className={s.divider} />
             <ColumnsControl
@@ -765,8 +770,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </>
         )}
 
-        {/* Select mode is grid-only (the table has its own row selection). */}
-        {viewMode === 'grid' && (
+        {/* Select mode acts on grid tiles, so it shows where the grid is visible
+            (Grid + Split). Table has its own always-on row checkboxes. */}
+        {viewMode !== 'table' && (
           <>
             <div className={s.divider} />
             <Tooltip content="Select cells for bulk actions">
