@@ -20,6 +20,7 @@ import {
   Pill,
   ProgressMeter,
   SectionLabel,
+  KeyValueRow,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -303,22 +304,13 @@ export function Inspector({
         </div>
         {verified && (
           <>
-            <div className={s.kv}>
-              <span className={s.kvKey}>Exit IP</span>
-              <button className={cx(s.kvVal, s.copyBtn)} title="Copy" onClick={() => copy(pv?.ip)}>
+            <KeyValueRow label="Exit IP">
+              <button className={s.copyBtn} title="Copy" onClick={() => copy(pv?.ip)}>
                 {pv?.ip || '—'}
               </button>
-            </div>
-            <div className={s.kv}>
-              <span className={s.kvKey}>Geo</span>
-              <span className={s.kvVal}>{pv?.geo || '—'}</span>
-            </div>
-            {pv?.latencyMs != null && (
-              <div className={s.kv}>
-                <span className={s.kvKey}>Latency</span>
-                <span className={s.kvVal}>{pv.latencyMs} ms</span>
-              </div>
-            )}
+            </KeyValueRow>
+            <KeyValueRow label="Geo" value={pv?.geo || '—'} />
+            {pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
           </>
         )}
         <div style={{ marginTop: 6 }}>
@@ -342,16 +334,8 @@ export function Inspector({
                 {proxy.port ? `:${proxy.port}` : ''}
               </span>
             </div>
-            <div className={s.kv}>
-              <span className={s.kvKey}>Username</span>
-              <span className={s.kvVal}>{proxy.username || '(none)'}</span>
-            </div>
-            {proxy.label && (
-              <div className={s.kv}>
-                <span className={s.kvKey}>Label</span>
-                <span className={s.kvVal}>{proxy.label}</span>
-              </div>
-            )}
+            <KeyValueRow label="Username" value={proxy.username || '(none)'} />
+            {proxy.label && <KeyValueRow label="Label" value={proxy.label} />}
           </>
         ) : (
           <div className={s.empty} style={{ padding: '4px 0', justifyContent: 'flex-start' }}>
@@ -362,11 +346,9 @@ export function Inspector({
 
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
-        <div className={s.kv}>
-          <span className={s.kvKey}>
-            Device
-            {deviceOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}
-          </span>
+        <KeyValueRow
+          label={<>Device{deviceOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+        >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
               <button className={s.kvMenuBtn} aria-label="Set this cell's device class">
@@ -381,12 +363,10 @@ export function Inspector({
               <MenuItem onSelect={() => setOv({ device: 'mobile' })}>Mobile</MenuItem>
             </MenuContent>
           </Menu>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>
-            Viewport
-            {vpOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}
-          </span>
+        </KeyValueRow>
+        <KeyValueRow
+          label={<>Viewport{vpOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+        >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
               <button className={s.kvMenuBtn} aria-label="Set this cell's viewport">
@@ -405,12 +385,10 @@ export function Inspector({
               ))}
             </MenuContent>
           </Menu>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>
-            Zoom
-            {zoomOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}
-          </span>
+        </KeyValueRow>
+        <KeyValueRow
+          label={<>Zoom{zoomOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+        >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
               <button className={s.kvMenuBtn} aria-label="Set this cell's zoom">
@@ -426,23 +404,14 @@ export function Inspector({
               ))}
             </MenuContent>
           </Menu>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>Location</span>
-          <span className={s.kvVal}>{locationLabel || 'Real'}</span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>WebRTC guard</span>
-          <span className={s.kvVal}>{disableWebRtc ? 'On' : 'Off'}</span>
-        </div>
+        </KeyValueRow>
+        <KeyValueRow label="Location" value={locationLabel || 'Real'} />
+        <KeyValueRow label="WebRTC guard" value={disableWebRtc ? 'On' : 'Off'} />
       </Section>
 
       {/* SESSION & RESOURCES */}
       <Section label="Session & resources">
-        <div className={s.kv}>
-          <span className={s.kvKey}>Mode</span>
-          <span className={s.kvVal}>{persistent ? 'Persistent' : 'Fresh'}</span>
-        </div>
+        <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Fresh'} />
         <div style={{ marginTop: 9, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <ProgressMeter
             label="CPU"
