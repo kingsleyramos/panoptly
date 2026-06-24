@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Ban, Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
+import { AlertTriangle, Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
 import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Switch, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
   applyProbeResults,
-  launchableCells,
-  hasPairingError,
   gridForCount,
   type ImportCell,
   type ImportRow,
@@ -184,17 +182,16 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
       return cmp !== 0 ? cmp * dir : a.index - b.index
     })
   }, [cells, sortKey, sortDir])
+  // Every parsed cell needs a slot — those WITH a URL launch, those WITHOUT
+  // become placeholders ("NO URL SET"). No-URL no longer blocks launching.
   const count = cells.length
-  const launchable = launchableCells(cells)
-  const nLaunch = launchable.length
-  const pairingError = hasPairingError(cells)
 
   const base = gridMode === 'manual'
     ? { rows: manualRows, cols: manualCols }
-    : growToFit ? gridForCount(nLaunch || 1) : { rows: gridRows, cols: gridCols }
+    : growToFit ? gridForCount(count || 1) : { rows: gridRows, cols: gridCols }
   const baseCap = base.rows * base.cols
-  const grid = nLaunch > baseCap && overflow === 'expand' ? gridForCount(nLaunch) : base
-  const over = Math.max(0, nLaunch - grid.rows * grid.cols)
+  const grid = count > baseCap && overflow === 'expand' ? gridForCount(count) : base
+  const over = Math.max(0, count - grid.rows * grid.cols)
 
   const clampDim = (v: string, max: number): number => {
     const n = Math.round(Number(v))
@@ -214,9 +211,9 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
   }
 
   const launch = (): void => {
-    if (nLaunch === 0 || pairingError) return
-    const rows: ImportRow[] = launchable.map((c) => ({
-      url: c.url || 'about:blank',
+    if (count === 0) return
+    const rows: ImportRow[] = cells.map((c) => ({
+      url: c.url, // '' for a no-URL placeholder — never defaulted to about:blank
       display: c.display,
       proxyLine: c.proxyLine,
       type: c.type,
@@ -265,8 +262,8 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
               {verifying ? 'Verifying…' : verified ? 'Proxies verified' : 'Verify proxies'}
             </Button>
             <Button variant="subtle" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" disabled={nLaunch === 0 || pairingError} onClick={launch}>
-              {nLaunch > 0 ? `Launch ${nLaunch} cell${nLaunch !== 1 ? 's' : ''}` : 'Launch cells'}
+            <Button variant="primary" disabled={count === 0} onClick={launch}>
+              {count > 0 ? `Launch ${count} cell${count !== 1 ? 's' : ''}` : 'Launch cells'}
             </Button>
           </>
         }
@@ -322,13 +319,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
           </div>
 
           {/* Warnings */}
-          {pairingError && (
-            <div className={cx(s.banner, s.bannerBad)} role="alert">
-              <Ban size={14} />
-              A proxy row has no URL. Add a URL for every proxy (or a single URL to broadcast) to launch.
-            </div>
-          )}
-          {!pairingError && over > 0 && (
+          {over > 0 && (
             <div className={s.banner} role="status">
               <AlertTriangle size={14} className={s.warnIcon} />
               {over} cell{over !== 1 ? 's' : ''} over the {grid.rows}×{grid.cols} grid.{' '}

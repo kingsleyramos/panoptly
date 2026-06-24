@@ -12,6 +12,10 @@ export interface CellTileProps {
   /** Absolute position + size of the slot (computed by the grid layout). */
   style: React.CSSProperties
   isLive: boolean
+  /** Configured-but-not-launched cell (no browser) — renders the "NO URL SET" state. */
+  isPlaceholder?: boolean
+  /** The placeholder's configured URL, if any (a placeholder normally has none). */
+  placeholderUrl?: string
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
   /** This cell is expanded to fill the grid area. */
@@ -73,7 +77,7 @@ export interface CellTileProps {
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, density, proxyEnforce, onSelect,
     selecting, isBulkSelected, onToggleSelect,
@@ -150,7 +154,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       onMouseLeave={onHoverLeave}
       className={cx(
         cstyles.tile,
-        isLive ? cstyles.live : cstyles.empty,
+        isLive ? cstyles.live : isPlaceholder ? cstyles.placeholder : cstyles.empty,
         isHovered && cstyles.selected,
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
@@ -266,6 +270,25 @@ export function CellTile(props: CellTileProps): JSX.Element {
               </Button>
             </div>
           )}
+        </>
+      ) : isPlaceholder ? (
+        <>
+          {chromeVisible && (
+            <CellChrome
+              slotIndex={index}
+              browserStatus="idle"
+              muted={false}
+              hasProxy={hasProxy}
+              label={label}
+            />
+          )}
+          {/* No-URL state (design): a freshly-added cell with no page yet. The
+              whole tile selects the cell so its URL can be set in the inspector. */}
+          <div className={cstyles.noUrl}>
+            <span className={cstyles.noUrlIcon}>⊘</span>
+            <div className={cstyles.noUrlLabel}>NO URL SET</div>
+            <div className={cstyles.noUrlHint}>click URL to add one</div>
+          </div>
         </>
       ) : (
         <div className={cstyles.emptyInner}>

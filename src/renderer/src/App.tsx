@@ -67,7 +67,7 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {buildLaunchPlan, gridForCount, parseLines, hasUsableProxy, type ImportRow, type ImportOptions} from './lib/launchPlan';
+import {gridForCount, parseLines, hasUsableProxy, type ImportRow, type ImportOptions} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
 import {ImportSheet} from './surfaces/ImportSheet';
@@ -804,15 +804,26 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             }
 
             setGridSize(grid.rows, grid.cols);
-            items.forEach((r) => pushRecentUrl(r.url));
+            items.forEach((r) => { if (r.url) pushRecentUrl(r.url); });
 
-            const plan = buildLaunchPlan(
-                items.map((r) => r.url),
-                items.map((r) => r.proxyLine),
-            );
-            if (plan.length > 0) {
+            // Each row already carries its strict url + proxy pairing (no broadcast).
+            // Rows WITH a URL launch; rows with NO URL become not-yet-launched
+            // placeholders ("NO URL SET" — assign a URL to launch them).
+            const launchItems = items
+                .map((r, i) => ({slotIndex: i, proxyLine: r.proxyLine, url: r.url}))
+                .filter((it) => it.url);
+            items.forEach((r, i) => {
+                if (!r.url) {
+                    void window.panoptly.cell.createPlaceholder({
+                        slotIndex: i,
+                        proxyLine: r.proxyLine || undefined,
+                        label: r.label || undefined,
+                    });
+                }
+            });
+            if (launchItems.length > 0) {
                 window.panoptly.launchBatch({
-                    items: plan,
+                    items: launchItems,
                     concurrency: appSettings.launchConcurrency,
                     delayMs: appSettings.launchDelayMs,
                 });
@@ -1745,6 +1756,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         if (soloedSlot === null && slotVisible[i] === false) return null;
                         const info = cellMap.get(i);
                         const isLive = info?.state === 'live';
+                        const isPlaceholder = info?.state === 'placeholder';
                         const isHovered = hoveredSlot === i;
                         return (
                             <CellTile
@@ -1752,6 +1764,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 index={i}
                                 style={style}
                                 isLive={isLive}
+                                isPlaceholder={isPlaceholder}
+                                placeholderUrl={info?.url}
                                 isHovered={isHovered}
                                 soloed={soloedSlot === i}
                                 chromeVisible={chromeVisible}
