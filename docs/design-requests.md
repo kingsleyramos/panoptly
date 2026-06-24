@@ -279,6 +279,23 @@ request is designed, flip its status and link the design file under `design/`.
   omits it) or fold it into Status? (b) reorder to CPU·RAM·URL per the mock? Both are quick
   renderer-only follow-ups once decided — deferred to avoid inventing the column set.
 
+### DR-15 · Resizable rail + inspector (owner request, not in the design)
+- **Status:** `Implemented` (owner request, 2026-06-24) — Stage 8.9 QA.
+- **Context:** the design fixes the side panels (`readme.md`: "left rail 212px, right
+  inspector 304px") and documents only the **split divider** as draggable — interaction-map
+  §5/§8 describe rail/inspector *collapse* (to a 26px strip), not *resize*. The owner asked
+  for both panels to be drag-resizable, so this is an owner product call layered on top.
+- **Engineering choices (need designer sign-off):**
+  1. **Clamp band:** rail `168–340px` (default 212), inspector `248–440px` (default 304).
+  2. **Handle:** a 7px hit strip at each panel's inner edge, **transparent at rest** with an
+     `--accent-line` hairline on hover/focus (so it never alters the chrome at rest and keeps
+     the visual baselines unchanged). Grab area stays within the panel, clear of the native
+     cell views. Keyboard: `role="separator"`, arrows ±8px, Home/End to the clamp ends.
+  3. **Persistence:** `panoptly.railWidth` / `panoptly.inspectorWidth` in localStorage; the
+     native-view side insets follow the live width.
+- **Open question:** the designer may want a specific handle treatment (visible groove? wider
+  band? a different clamp range). Easy to retune — it's all in `uiState` + `app.module.css`.
+
 ---
 
-*Next id: DR-15.*
+*Next id: DR-16.*

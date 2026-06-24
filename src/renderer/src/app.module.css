@@ -76,3 +76,29 @@
 .splitDivider:focus-visible .splitGrip {
   background: var(--dim);
 }
+
+/* Rail / inspector vertical resize handle: a 7px hit strip at the panel's
+   inner edge, transparent at rest (so it doesn't alter the chrome) with an
+   accent hairline on hover/focus. Sits above the panels but its grab area
+   stays within the panel, clear of the native cell views. */
+.sideResizer {
+  position: absolute;
+  z-index: 10;
+  width: 7px;
+  display: flex;
+  justify-content: center;
+  cursor: col-resize;
+}
+.sideResizer:focus-visible {
+  outline: none;
+}
+.sideResizerGrip {
+  width: 1px;
+  height: 100%;
+  background: transparent;
+  transition: background-color 0.12s ease;
+}
+.sideResizer:hover .sideResizerGrip,
+.sideResizer:focus-visible .sideResizerGrip {
+  background: var(--accent-line);
+}

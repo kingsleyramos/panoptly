@@ -14,8 +14,6 @@ import {
     GRID_TOP_PAD,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_APP_SETTINGS,
-    RAIL_WIDTH,
-    INSPECTOR_WIDTH,
     SIDEBAR_COLLAPSED_WIDTH,
     STATUS_BAR_HEIGHT,
     BULK_BAR_HEIGHT,
@@ -32,6 +30,16 @@ import {
     clampSplitRatio,
     SPLIT_RATIO_MIN,
     SPLIT_RATIO_MAX,
+    getRailWidth,
+    setRailWidth as persistRailWidth,
+    clampRailWidth,
+    RAIL_WIDTH_MIN,
+    RAIL_WIDTH_MAX,
+    getInspectorWidth,
+    setInspectorWidth as persistInspectorWidth,
+    clampInspectorWidth,
+    INSPECTOR_WIDTH_MIN,
+    INSPECTOR_WIDTH_MAX,
     type ViewMode,
     getPanelHeight,
     setPanelHeight as persistPanelHeight,
@@ -229,6 +237,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [railCollapsed, setRailCollapsed] = useState(false);
     const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+    // Drag-resizable side-panel widths (owner request; design fixes them, so we
+    // clamp + persist — see DR-15). Collapsed overrides these to the 26px strip.
+    const [railSize, setRailSize] = useState<number>(() => getRailWidth());
+    const [inspectorSize, setInspectorSize] = useState<number>(() => getInspectorWidth());
     // Memory-governor detail panel — expands inline above the status row (the
     // status bar "grows"), reserving a bottom inset so cells move up, not under.
     const [govExpanded, setGovExpanded] = useState(false);
@@ -244,11 +256,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
-        const left = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : RAIL_WIDTH;
-        const right = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : INSPECTOR_WIDTH;
+        const left = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : railSize;
+        const right = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : inspectorSize;
         const bottom = (selectMode ? BULK_BAR_HEIGHT : 0) + (govExpanded ? GOV_PANEL_HEIGHT : 0);
         void window.panoptly.layout.setSideInsets({left, right, bottom});
-    }, [railCollapsed, inspectorCollapsed, selectMode, govExpanded]);
+    }, [railCollapsed, inspectorCollapsed, railSize, inspectorSize, selectMode, govExpanded]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
     // The live-search query has been committed (Enter) → the scope bar shows a
@@ -1087,6 +1099,86 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [splitRatio],
     );
 
+    // ── Rail / inspector horizontal resize (drag the inner edge) ────────────
+    const railDragRef = useRef<{startX: number; startW: number} | null>(null);
+    const startRailDrag = useCallback(
+        (e: React.MouseEvent): void => {
+            e.preventDefault();
+            railDragRef.current = {startX: e.clientX, startW: railSize};
+            let last = railSize;
+            const onMove = (ev: MouseEvent): void => {
+                if (!railDragRef.current) return;
+                last = clampRailWidth(railDragRef.current.startW + (ev.clientX - railDragRef.current.startX));
+                setRailSize(last);
+            };
+            const onUp = (): void => {
+                railDragRef.current = null;
+                persistRailWidth(last);
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        },
+        [railSize],
+    );
+    const inspectorDragRef = useRef<{startX: number; startW: number} | null>(null);
+    const startInspectorDrag = useCallback(
+        (e: React.MouseEvent): void => {
+            e.preventDefault();
+            inspectorDragRef.current = {startX: e.clientX, startW: inspectorSize};
+            let last = inspectorSize;
+            const onMove = (ev: MouseEvent): void => {
+                if (!inspectorDragRef.current) return;
+                // Inspector hugs the right edge: dragging its handle left grows it.
+                last = clampInspectorWidth(inspectorDragRef.current.startW - (ev.clientX - inspectorDragRef.current.startX));
+                setInspectorSize(last);
+            };
+            const onUp = (): void => {
+                inspectorDragRef.current = null;
+                persistInspectorWidth(last);
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        },
+        [inspectorSize],
+    );
+    const nudgeRail = useCallback(
+        (e: React.KeyboardEvent): void => {
+            const STEP = 8;
+            let next: number | null = null;
+            if (e.key === 'ArrowLeft') next = railSize - STEP;
+            else if (e.key === 'ArrowRight') next = railSize + STEP;
+            else if (e.key === 'Home') next = RAIL_WIDTH_MIN;
+            else if (e.key === 'End') next = RAIL_WIDTH_MAX;
+            if (next === null) return;
+            e.preventDefault();
+            const w = clampRailWidth(next);
+            setRailSize(w);
+            persistRailWidth(w);
+        },
+        [railSize],
+    );
+    const nudgeInspector = useCallback(
+        (e: React.KeyboardEvent): void => {
+            const STEP = 8;
+            let next: number | null = null;
+            // Left grows the right-hugging inspector; right shrinks it.
+            if (e.key === 'ArrowLeft') next = inspectorSize + STEP;
+            else if (e.key === 'ArrowRight') next = inspectorSize - STEP;
+            else if (e.key === 'Home') next = INSPECTOR_WIDTH_MIN;
+            else if (e.key === 'End') next = INSPECTOR_WIDTH_MAX;
+            if (next === null) return;
+            e.preventDefault();
+            const w = clampInspectorWidth(next);
+            setInspectorSize(w);
+            persistInspectorWidth(w);
+        },
+        [inspectorSize],
+    );
+
     const startDrag = useCallback(
         (e: React.MouseEvent): void => {
             e.preventDefault();
@@ -1169,8 +1261,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Guard against a one-frame array-length mismatch right after a resize.
     const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
     const rowW = rowWeights.length === gridState.rows ? rowWeights : Array(gridState.rows).fill(1);
-    const railWidth = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : RAIL_WIDTH;
-    const inspectorWidth = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : INSPECTOR_WIDTH;
+    const railWidth = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : railSize;
+    const inspectorWidth = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : inspectorSize;
     const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth - inspectorWidth;
     const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
 
@@ -1321,7 +1413,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             top: CHROME_HEIGHT,
                             left: 0,
                             bottom: bottomInset,
-                            width: RAIL_WIDTH,
+                            width: railSize,
                             zIndex: 9,
                         }}
                     >
@@ -1364,7 +1456,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             top: CHROME_HEIGHT,
                             right: 0,
                             bottom: bottomInset,
-                            width: INSPECTOR_WIDTH,
+                            width: inspectorSize,
                             zIndex: 9,
                         }}
                     >
@@ -1378,6 +1470,44 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             stats={cellStats.get(focusedSlot)}
                             onCollapse={() => setInspectorCollapsed(true)}
                         />
+                    </div>
+                )}
+
+                {/* ── Side-panel resize handles (drag the inner edge) ───────── */}
+                {!railCollapsed && (
+                    <div
+                        className={styles.sideResizer}
+                        style={{top: CHROME_HEIGHT, left: railSize - 7, bottom: bottomInset}}
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label="Resize the workspace rail"
+                        aria-valuemin={RAIL_WIDTH_MIN}
+                        aria-valuemax={RAIL_WIDTH_MAX}
+                        aria-valuenow={railSize}
+                        tabIndex={0}
+                        title="Drag to resize the workspace rail"
+                        onMouseDown={startRailDrag}
+                        onKeyDown={nudgeRail}
+                    >
+                        <span className={styles.sideResizerGrip} />
+                    </div>
+                )}
+                {!inspectorCollapsed && (
+                    <div
+                        className={styles.sideResizer}
+                        style={{top: CHROME_HEIGHT, right: inspectorSize - 7, bottom: bottomInset}}
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label="Resize the inspector"
+                        aria-valuemin={INSPECTOR_WIDTH_MIN}
+                        aria-valuemax={INSPECTOR_WIDTH_MAX}
+                        aria-valuenow={inspectorSize}
+                        tabIndex={0}
+                        title="Drag to resize the inspector"
+                        onMouseDown={startInspectorDrag}
+                        onKeyDown={nudgeInspector}
+                    >
+                        <span className={styles.sideResizerGrip} />
                     </div>
                 )}
 

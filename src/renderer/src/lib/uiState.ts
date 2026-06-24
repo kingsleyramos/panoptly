@@ -4,6 +4,8 @@
  * launched URLs) rather than the main-process settings store.
  */
 
+import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
+
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
   viewMode: 'panoptly.viewMode',
@@ -15,6 +17,8 @@ const KEY = {
   locationId: 'panoptly.locationId',
   launchUrl: 'panoptly.launchUrl',
   proxyText: 'panoptly.proxyText',
+  railWidth: 'panoptly.railWidth',
+  inspectorWidth: 'panoptly.inspectorWidth',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -76,6 +80,36 @@ export function getSplitRatio(): number {
 }
 export function setSplitRatio(v: number): void {
   write(KEY.splitRatio, clampSplitRatio(v))
+}
+
+/**
+ * Resizable side panels (rail + inspector). The design fixes these at 212 / 304
+ * px; the owner asked for drag-resize, so we clamp to a sane band around those
+ * defaults and persist the chosen width. See docs/design-requests.md (DR-15).
+ */
+export const RAIL_WIDTH_MIN = 168
+export const RAIL_WIDTH_MAX = 340
+export const INSPECTOR_WIDTH_MIN = 248
+export const INSPECTOR_WIDTH_MAX = 440
+export function clampRailWidth(w: number): number {
+  return Math.min(RAIL_WIDTH_MAX, Math.max(RAIL_WIDTH_MIN, Math.round(w)))
+}
+export function clampInspectorWidth(w: number): number {
+  return Math.min(INSPECTOR_WIDTH_MAX, Math.max(INSPECTOR_WIDTH_MIN, Math.round(w)))
+}
+export function getRailWidth(): number {
+  const v = read<unknown>(KEY.railWidth, RAIL_WIDTH)
+  return typeof v === 'number' && Number.isFinite(v) ? clampRailWidth(v) : RAIL_WIDTH
+}
+export function setRailWidth(v: number): void {
+  write(KEY.railWidth, clampRailWidth(v))
+}
+export function getInspectorWidth(): number {
+  const v = read<unknown>(KEY.inspectorWidth, INSPECTOR_WIDTH)
+  return typeof v === 'number' && Number.isFinite(v) ? clampInspectorWidth(v) : INSPECTOR_WIDTH
+}
+export function setInspectorWidth(v: number): void {
+  write(KEY.inspectorWidth, clampInspectorWidth(v))
 }
 
 export function getPanelHeight(): number | null {
