@@ -2,6 +2,12 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { AppShell, type AppShellProps } from '../../../renderer/src/shell/AppShell'
 import { EMPTY_FILTER } from '../../../renderer/src/table/filter'
+import type { SearchCellRow } from '../../../renderer/src/shell/searchCells'
+
+const SEARCH_SAMPLE: SearchCellRow[] = [
+  { slot: 0, live: true, statusKey: 'live', statusLabel: 'Live', nickname: 'persona-ber-01', geo: 'DE Berlin', ip: '104.21.45.82', proxyHost: 'gateway.io:8080' },
+  { slot: 1, live: false, statusKey: 'idle', statusLabel: 'Idle', nickname: 'persona-nyc-02', geo: 'US New York', ip: '198.51.10.4', proxyHost: 'edge.example:3128' },
+]
 
 /** Build AppShellProps with sane defaults; override per test. */
 function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
@@ -13,6 +19,11 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     workspaceName: 'Untitled',
     filterText: '',
     onFilterText: vi.fn(),
+    searchCells: [],
+    onSearchSelect: vi.fn(),
+    searchCommitted: false,
+    onCommitSearch: vi.fn(),
+    onClearSearch: vi.fn(),
     tableFilter: EMPTY_FILTER,
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
@@ -158,12 +169,64 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
   it('shows the workspace name + a filter input; Launch opens the Import sheet (no list mgmt in the toolbar)', () => {
     render(<AppShell {...makeProps({ workspaceName: 'ops-pool-3' })} />)
     expect(screen.getByText('ops-pool-3')).toBeTruthy()
-    expect(screen.getByPlaceholderText('Filter cells…')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search cells…')).toBeTruthy()
     // The Launch button is a launch control that opens the Import sheet — URLs +
     // proxies are managed there, not in a toolbar popover.
     expect(screen.getByRole('button', { name: 'Launch from list' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Launch options (URL, proxies)' })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick proxies/i })).toBeNull()
+  })
+})
+
+// Live-search dropdown (toolbar): focus → tips, type → results / no-match,
+// Enter → committed `⌕ N of M` scope chip, ✕ → clear. (search-dropdown.html)
+describe('AppShell — live-search dropdown', () => {
+  it('opens the tips state on focus (SEARCH ACROSS legend + TRY examples)', () => {
+    render(<AppShell {...makeProps()} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    expect(screen.getByText('Search across')).toBeTruthy()
+    expect(screen.getByText('Nickname')).toBeTruthy()
+    expect(screen.getByText('gateway.io')).toBeTruthy()
+  })
+
+  it('previews matching cells with an N-of-M count and a field badge', () => {
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE })} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    // Only persona-ber-01 contains "ber".
+    expect(screen.getByText('1 of 2 cells')).toBeTruthy()
+    expect(screen.getByText('Live · DE Berlin · 104.21.45.82')).toBeTruthy()
+  })
+
+  it('selects a result (focus cell + scroll) on row pick', () => {
+    const onSearchSelect = vi.fn()
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE, onSearchSelect })} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    fireEvent.mouseDown(screen.getByText('Live · DE Berlin · 104.21.45.82').closest('button')!)
+    expect(onSearchSelect).toHaveBeenCalledWith(0)
+  })
+
+  it('shows the no-match empty state with a Clear search action', () => {
+    const onClearSearch = vi.fn()
+    render(<AppShell {...makeProps({ filterText: 'zzzz', searchCells: SEARCH_SAMPLE, onClearSearch })} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    expect(screen.getByText('No cells match')).toBeTruthy()
+    fireEvent.mouseDown(screen.getByText('Clear search'))
+    expect(onClearSearch).toHaveBeenCalled()
+  })
+
+  it('commits the query on Enter', () => {
+    const onCommitSearch = vi.fn()
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE, onCommitSearch })} />)
+    const input = screen.getByLabelText('Search cells')
+    fireEvent.focus(input)
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onCommitSearch).toHaveBeenCalled()
+  })
+
+  it('shows the `⌕ N of M` scope chip once committed', () => {
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE, searchCommitted: true })} />)
+    expect(screen.getByText('1 of 2')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clear search filter' })).toBeTruthy()
   })
 })
 

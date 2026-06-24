@@ -75,6 +75,7 @@ import {TableView} from './table/TableView';
 import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
 import {AppShell} from './shell/AppShell';
+import {buildSearchRows} from './shell/searchCells';
 import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
     GridStatePayload,
@@ -250,6 +251,27 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [railCollapsed, inspectorCollapsed, selectMode, govExpanded]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
+    // The live-search query has been committed (Enter) → the scope bar shows a
+    // `⌕ N of M` chip. Editing the text to empty (or clearing) drops the chip.
+    const [searchCommitted, setSearchCommitted] = useState(false);
+    const onFilterText = useCallback((v: string): void => {
+        setFilterText(v);
+        if (v.trim() === '') setSearchCommitted(false);
+    }, []);
+    const clearSearch = useCallback((): void => {
+        setFilterText('');
+        setSearchCommitted(false);
+    }, []);
+    // Select a search result: focus the cell (drives the inspector) and scroll
+    // its grid tile into view (no-op when the tile isn't rendered, e.g. Table).
+    const onSearchSelect = useCallback((slot: number): void => {
+        setFocusedSlot(slot);
+        requestAnimationFrame(() => {
+            document
+                .querySelector(`[data-testid="cell-tile"][data-slot="${slot}"]`)
+                ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        });
+    }, []);
     const [tableFilter, setTableFilter] = useState<TableFilter>(EMPTY_FILTER);
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
     useEffect(() => {
@@ -630,6 +652,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         Array.from(cellMap.values())
             .filter((c) => c.state === 'live')
             .map((c) => c.slotIndex),
+    );
+
+    // Searchable rows for the toolbar live-search dropdown (active cells only).
+    const searchCells = useMemo(
+        () => buildSearchRows(gridState.cells, navStates, proxyVerified),
+        [gridState.cells, navStates, proxyVerified],
     );
 
     // Status summary counts — derived from the authoritative grid state, which
@@ -1197,7 +1225,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onResetGridLayout={resetGridLayout}
                     workspaceName={workspaceName}
                     filterText={filterText}
-                    onFilterText={setFilterText}
+                    onFilterText={onFilterText}
+                    searchCells={searchCells}
+                    onSearchSelect={onSearchSelect}
+                    searchCommitted={searchCommitted}
+                    onCommitSearch={() => setSearchCommitted(true)}
+                    onClearSearch={clearSearch}
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}

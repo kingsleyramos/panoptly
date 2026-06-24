@@ -42,6 +42,8 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { FilterControl } from '../table/FilterControl'
 import { StatusLegendDialog } from '../surfaces/StatusLegendDialog'
+import { STATUS_VAR } from '../lib/cellStatus'
+import { matchField, type SearchCellRow, type SearchMatchField } from './searchCells'
 import type { TableFilter } from '../table/filter'
 import type { ViewMode } from '../lib/uiState'
 import type { ThemeMode } from '../theme/tokens'
@@ -60,6 +62,16 @@ export interface AppShellProps {
   workspaceName: string
   filterText: string
   onFilterText: (v: string) => void
+  /** Normalized searchable rows for the live-search dropdown (active cells). */
+  searchCells: SearchCellRow[]
+  /** Pick a search result: select that cell (inspector) + scroll it into view. */
+  onSearchSelect: (slot: number) => void
+  /** Whether the current query has been committed (Enter) as a grid filter. */
+  searchCommitted: boolean
+  /** Commit the live query as a grid filter (drives the `⌕ N of M` scope chip). */
+  onCommitSearch: () => void
+  /** Clear the query + committed filter (the field ✕, Esc, or the scope chip ✕). */
+  onClearSearch: () => void
   tableFilter: TableFilter
   onTableFilterChange: (f: TableFilter) => void
   /** Open the Import sheet ("Launch from list"). The Launch button is a launch
@@ -122,8 +134,79 @@ const QUICK_PRESETS = [
 
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.
-const SEARCH_FIELDS = ['nickname', 'status', 'country', 'exit IP', 'proxy host']
-const SEARCH_EXAMPLES = ['live', 'loading', 'us', '203.', 'gateway']
+const SEARCH_FIELDS = ['Nickname', 'Status', 'Country / city', 'Exit IP', 'Proxy host']
+const SEARCH_EXAMPLES = ['live', 'US', 'gateway.io', '198.51']
+// How many result rows the dropdown lists before collapsing to "+ N more".
+const SEARCH_RESULT_CAP = 7
+const MATCH_BADGE: Record<SearchMatchField, string> = {
+  nick: 'nick',
+  status: 'status',
+  geo: 'geo',
+  ip: 'ip',
+  proxy: 'proxy',
+}
+
+/** Highlight every case-insensitive occurrence of `query` inside `text`. */
+function Highlighted({ text, query }: { text: string; query: string }): JSX.Element {
+  const q = query.trim()
+  if (!q) return <>{text}</>
+  const lower = text.toLowerCase()
+  const needle = q.toLowerCase()
+  const parts: JSX.Element[] = []
+  let from = 0
+  let at = lower.indexOf(needle, from)
+  let key = 0
+  while (at !== -1) {
+    if (at > from) parts.push(<span key={key++}>{text.slice(from, at)}</span>)
+    parts.push(
+      <span key={key++} className={s.searchHl}>
+        {text.slice(at, at + needle.length)}
+      </span>,
+    )
+    from = at + needle.length
+    at = lower.indexOf(needle, from)
+  }
+  if (from < text.length) parts.push(<span key={key++}>{text.slice(from)}</span>)
+  return <>{parts}</>
+}
+
+function SearchResultRow({
+  row,
+  query,
+  field,
+  onPick,
+}: {
+  row: SearchCellRow
+  query: string
+  field: SearchMatchField
+  onPick: () => void
+}): JSX.Element {
+  const secondary = [row.statusLabel, row.geo, row.ip].filter(Boolean).join(' · ')
+  return (
+    <button
+      type="button"
+      className={s.searchRow}
+      // mousedown (not click) so the row fires before the input's blur closes
+      // the panel and unmounts it.
+      onMouseDown={(e) => {
+        e.preventDefault()
+        onPick()
+      }}
+    >
+      <span
+        className={cx(s.searchDot, row.live && s.searchDotLive)}
+        style={{ background: STATUS_VAR[row.statusKey] ?? 'var(--faint)' }}
+      />
+      <span className={s.searchRowBody}>
+        <span className={s.searchRowName}>
+          <Highlighted text={row.nickname} query={query} />
+        </span>
+        {secondary && <span className={s.searchRowMeta}>{secondary}</span>}
+      </span>
+      <span className={s.searchBadge}>{MATCH_BADGE[field]}</span>
+    </button>
+  )
+}
 
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
@@ -410,6 +493,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
     workspaceName,
     filterText,
     onFilterText,
+    searchCells,
+    onSearchSelect,
+    searchCommitted,
+    onCommitSearch,
+    onClearSearch,
     tableFilter,
     onTableFilterChange,
     onOpenImport,
@@ -470,6 +558,31 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onFilterText(q)
     searchInputRef.current?.focus()
   }
+  const clearSearch = (): void => {
+    onClearSearch()
+    searchInputRef.current?.focus()
+  }
+  const pickResult = (slot: number): void => {
+    onSearchSelect(slot)
+    setSearch(false)
+    searchInputRef.current?.blur()
+  }
+
+  // Live results: every active cell whose query field matches, capped for the
+  // dropdown list. M = searchable population, N = matches (drives "N of M cells"
+  // and the committed `⌕ N of M` scope chip).
+  const query = filterText.trim()
+  const searchHits = React.useMemo(
+    () =>
+      query
+        ? searchCells
+            .map((row) => ({ row, field: matchField(row, query) }))
+            .filter((h): h is { row: SearchCellRow; field: SearchMatchField } => h.field !== null)
+        : [],
+    [searchCells, query],
+  )
+  const matchCount = searchHits.length
+  const totalCells = searchCells.length
 
   return (
     <div className={s.chrome} style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
@@ -584,26 +697,42 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <input
             ref={searchInputRef}
             className={s.filterInput}
-            placeholder="Filter cells…"
-            aria-label="Filter cells"
+            style={query ? { fontFamily: 'var(--font-mono)' } : undefined}
+            placeholder="Search cells…"
+            aria-label="Search cells"
             value={filterText}
             onChange={(e) => onFilterText(e.target.value)}
             onFocus={() => setSearch(true)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
-                if (filterText) onFilterText('')
+                onClearSearch()
                 setSearch(false)
                 searchInputRef.current?.blur()
               } else if (e.key === 'Enter') {
+                if (query) onCommitSearch()
                 setSearch(false)
+                searchInputRef.current?.blur()
               }
             }}
             spellCheck={false}
           />
+          {filterText !== '' && (
+            <button
+              type="button"
+              className={s.filterClear}
+              aria-label="Clear search"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                clearSearch()
+              }}
+            >
+              <X size={11} />
+            </button>
+          )}
           {searchOpen && (
             <div className={s.searchPanel}>
-              {filterText.trim() === '' ? (
-                <>
+              {query === '' ? (
+                <div className={s.searchTips}>
                   <div className={s.searchGroup}>
                     <div className={s.searchGroupLabel}>Search across</div>
                     <div className={s.searchChips}>
@@ -624,11 +753,53 @@ export function AppShell(props: AppShellProps): JSX.Element {
                       ))}
                     </div>
                   </div>
-                </>
-              ) : (
-                <div className={s.searchActive}>
-                  Filtering the grid live. Press ↵ to apply and view the results.
                 </div>
+              ) : (
+                <>
+                  <div className={s.searchSummary}>
+                    <span className={s.searchCount}>
+                      {matchCount} of {totalCells} cells
+                    </span>
+                    <span className={s.searchSpacer} />
+                    <span className={s.searchQuery}>&quot;{query}&quot;</span>
+                  </div>
+                  {matchCount > 0 ? (
+                    <div className={s.searchResults}>
+                      {searchHits.slice(0, SEARCH_RESULT_CAP).map(({ row, field }) => (
+                        <SearchResultRow
+                          key={row.slot}
+                          row={row}
+                          query={query}
+                          field={field}
+                          onPick={() => pickResult(row.slot)}
+                        />
+                      ))}
+                      {matchCount > SEARCH_RESULT_CAP && (
+                        <div className={s.searchMore}>+ {matchCount - SEARCH_RESULT_CAP} more matches</div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={s.searchEmpty}>
+                      <span className={s.searchEmptyIcon}>
+                        <Search size={18} />
+                      </span>
+                      <span className={s.searchEmptyTitle}>No cells match</span>
+                      <span className={s.searchEmptyHint}>
+                        Try a nickname, status, country code, IP, or proxy host.
+                      </span>
+                      <button
+                        type="button"
+                        className={s.searchClearLink}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          clearSearch()
+                        }}
+                      >
+                        Clear search
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
               <div className={s.searchFooter}>
                 <KeyHint keys="↵">filter grid</KeyHint>
@@ -756,6 +927,25 @@ export function AppShell(props: AppShellProps): JSX.Element {
           onChange={onTableFilterChange}
           onOverlayOpenChange={onOverlayOpenChange}
         />
+
+        {/* Committed live-search filter (Enter): a `⌕ N of M` scope chip the
+            user can dismiss to clear the grid filter. */}
+        {searchCommitted && query !== '' && (
+          <span className={s.scopeChip} title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
+            <Search size={12} />
+            <span className={s.scopeCount}>
+              {matchCount} of {totalCells}
+            </span>
+            <button
+              type="button"
+              className={s.scopeChipClear}
+              aria-label="Clear search filter"
+              onClick={onClearSearch}
+            >
+              <X size={11} />
+            </button>
+          </span>
+        )}
 
         {/* Column visibility applies wherever the table pane shows (Split + Table). */}
         {viewMode !== 'grid' && (

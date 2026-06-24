@@ -61,49 +61,241 @@
   border-radius: var(--radius-control);
 }
 
-/* Live search dropdown (opens on filter-input focus). */
+/* Live search dropdown (opens on filter-input focus). Edge-to-edge sections
+   (header / footer borders span the full width) — so no panel padding. */
 .searchPanel {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
   z-index: 50;
   width: 360px;
   max-width: 80vw;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  background: var(--panel);
+  background: var(--chrome);
   border: 1px solid var(--border);
-  border-radius: var(--radius-panel, 10px);
-  box-shadow: var(--shadow, 0 12px 32px rgba(0, 0, 0, 0.4));
+  border-radius: 11px;
+  box-shadow: var(--shadow, 0 18px 44px rgba(0, 0, 0, 0.5));
+  overflow: hidden;
+}
+.searchTips {
+  display: flex;
+  flex-direction: column;
 }
 .searchGroup {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+  padding: 11px 13px;
+}
+.searchGroup + .searchGroup {
+  padding-top: 0;
 }
 .searchGroupLabel {
   font: 700 9.5px/1 var(--font-ui);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--faint);
 }
 .searchChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
-.searchActive {
+
+/* Results header — "N of M cells" + the quoted query badge. */
+.searchSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--border);
+}
+.searchCount {
+  font: 11px/1 var(--font-ui);
   color: var(--dim);
-  font: 12px/1.5 var(--font-ui);
 }
+.searchSpacer {
+  flex: 1;
+}
+.searchQuery {
+  font: 10px/1 var(--font-mono);
+  color: var(--faint);
+  background: var(--page);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+/* Result rows */
+.searchResults {
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  max-height: 268px;
+  overflow-y: auto;
+}
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.searchRow:hover {
+  background: var(--btn);
+}
+.searchDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.searchDotLive {
+  box-shadow: 0 0 6px var(--status-live);
+}
+.searchRowBody {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.searchRowName {
+  font: 12px/1.3 var(--font-mono);
+  letter-spacing: -0.2px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.searchHl {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+  border-radius: 3px;
+  padding: 0 1px;
+  font-weight: 700;
+}
+.searchRowMeta {
+  margin-top: 2px;
+  font: 10px/1.3 var(--font-ui);
+  color: var(--faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.searchBadge {
+  flex: none;
+  font: 700 8.5px/1 var(--font-ui);
+  letter-spacing: 0.4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--dim);
+}
+.searchMore {
+  padding: 6px 11px 4px;
+  font: 10.5px/1 var(--font-ui);
+  color: var(--faint);
+}
+
+/* No-match empty state */
+.searchEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px;
+  text-align: center;
+}
+.searchEmptyIcon {
+  color: var(--text);
+  opacity: 0.5;
+}
+.searchEmptyTitle {
+  font: 600 12.5px/1 var(--font-ui);
+  color: var(--text);
+}
+.searchEmptyHint {
+  font: 11px/1.4 var(--font-ui);
+  color: var(--faint);
+}
+.searchClearLink {
+  margin-top: 2px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: transparent;
+  color: var(--accent);
+  font: 11.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.searchClearLink:hover {
+  background: var(--accent-soft);
+}
+
 .searchFooter {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borders);
+  gap: 12px;
+  padding: 8px 13px;
+  border-top: 1px solid var(--border);
+  background: var(--page);
+}
+
+/* Round ✕ that clears the query (right end of the search field). */
+.filterClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: var(--btn);
+  color: var(--faint);
+  cursor: pointer;
+}
+.filterClear:hover {
+  background: var(--btnh);
+  color: var(--text);
+}
+
+/* Committed-search scope chip (view bar): `⌕ N of M` + dismiss. */
+.scopeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 4px 0 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 11px/1 var(--font-mono);
+  white-space: nowrap;
+}
+.scopeCount {
+  font-variant-numeric: tabular-nums;
+}
+.scopeChipClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.scopeChipClear:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .filterWrap:focus-within {
   border-color: var(--accent);
