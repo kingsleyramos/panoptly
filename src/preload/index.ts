@@ -86,6 +86,7 @@ const api = {
       ipcRenderer.invoke(IPC.VERIFY_CELL, { slotIndex } as VerifyCellArgs),
     setMuted: (slotIndex: number, muted: boolean): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_SET_MUTED, { slotIndex, muted } as CellSetMutedArgs),
+    park: (slotIndex: number): Promise<void> => ipcRenderer.invoke(IPC.CELL_PARK, slotIndex),
     openDevTools: (slotIndex: number): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_OPEN_DEVTOOLS, { slotIndex }),
     solo: (slotIndex: number | null): Promise<void> =>

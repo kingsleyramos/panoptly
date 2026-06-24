@@ -1,16 +1,6 @@
 import { useState, useEffect } from 'react'
-import {
-  Dialog,
-  DialogSurface,
-  DialogBody,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Input,
-  Field,
-  makeStyles,
-} from '@fluentui/react-components'
+import { Dialog, DialogContent, Button, Input } from '../ui'
+import { Field } from './fields'
 import { parseProxyLine } from '../../../shared/proxyParser'
 
 export interface ProxyEditDialogProps {
@@ -23,16 +13,11 @@ export interface ProxyEditDialogProps {
   onClose: () => void
 }
 
-const useStyles = makeStyles({
-  surface: { maxWidth: '460px' },
-})
-
 /**
  * M5 — fix a failed cell's proxy without a trip to the Advanced table. Pre-filled
  * with the cell's current proxy; Save relaunches the cell through the new one.
  */
 export function ProxyEditDialog({ open, slotIndex, currentProxy, onApply, onClose }: ProxyEditDialogProps): JSX.Element {
-  const styles = useStyles()
   const [value, setValue] = useState(currentProxy)
   // Re-seed whenever the dialog (re)opens, so it always reflects the live proxy.
   useEffect(() => {
@@ -49,34 +34,33 @@ export function ProxyEditDialog({ open, slotIndex, currentProxy, onApply, onClos
   }
 
   return (
-    <Dialog open={open} onOpenChange={(_e, d) => { if (!d.open) onClose() }}>
-      <DialogSurface className={styles.surface}>
-        <DialogBody>
-          <DialogTitle>Edit proxy (cell {slotIndex + 1})</DialogTitle>
-          <DialogContent>
-            <Field
-              label="Proxy"
-              validationState={trimmed && !valid ? 'error' : 'none'}
-              validationMessage={trimmed && !valid ? 'Expected user:pass@host:port or host:port' : undefined}
-              hint="Saving relaunches this cell through the new proxy."
-            >
-              <Input
-                value={value}
-                placeholder="user:pass@host:port"
-                aria-label={`Proxy for cell ${slotIndex + 1}`}
-                onChange={(_e, d) => setValue(d.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') apply() }}
-              />
-            </Field>
-          </DialogContent>
-          <DialogActions>
-            <Button appearance="secondary" onClick={onClose}>Cancel</Button>
-            <Button appearance="primary" disabled={!valid} onClick={apply}>
-              Save &amp; relaunch
-            </Button>
-          </DialogActions>
-        </DialogBody>
-      </DialogSurface>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent
+        title={`Edit proxy (cell ${slotIndex + 1})`}
+        width={460}
+        footer={
+          <>
+            <Button variant="subtle" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" disabled={!valid} onClick={apply}>Save &amp; relaunch</Button>
+          </>
+        }
+      >
+        <Field
+          label="Proxy"
+          hint="Saving relaunches this cell through the new proxy."
+          error={trimmed && !valid ? 'Expected user:pass@host:port or host:port' : undefined}
+        >
+          <Input
+            mono
+            value={value}
+            placeholder="user:pass@host:port"
+            aria-label={`Proxy for cell ${slotIndex + 1}`}
+            invalid={!!trimmed && !valid}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') apply() }}
+          />
+        </Field>
+      </DialogContent>
     </Dialog>
   )
 }

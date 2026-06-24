@@ -1,25 +1,117 @@
-/* Cell header (the 32px chrome strip): status dot, cell name, LEADER/SYNC,
-   and the per-cell action icons. Token-styled; sits above the native body. */
+/* Cell header chrome — realigned to the prototype. */
 
 .chrome {
   display: flex;
   align-items: center;
-  gap: 1px;
-  height: 100%;
-  padding: 0 4px 0 9px;
+  gap: 6px;
+  padding: 0 8px;
+  flex: none;
   background: var(--cellhead);
   border-bottom: 1px solid var(--borders);
+  user-select: none;
 }
 
 .dot {
-  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  flex: none;
 }
 .dotPulse {
-  animation: cellDotPulse 1.4s ease-in-out infinite;
+  animation: cellDotPulse 1.2s ease-in-out infinite;
 }
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font: 600 10.5px/1 var(--font-mono);
+  letter-spacing: -0.3px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Real-IP leak badges */
+.leakLoud {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #ff5a52;
+  color: #fff;
+  font: 700 8px/1.2 var(--font-mono);
+  animation: leakPulse 2s ease-in-out infinite;
+}
+.leakQuiet {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(243, 165, 42, 0.1);
+  border: 1px solid rgba(243, 165, 42, 0.3);
+  color: #f3a52a;
+  font: 600 8px/1.2 var(--font-mono);
+}
+
+/* Session badge */
+.session {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font: 700 8.5px/1.2 var(--font-mono);
+  letter-spacing: 0.02em;
+}
+.sessPersist {
+  background: rgba(59, 155, 255, 0.12);
+  color: var(--accent);
+}
+.sessFresh {
+  background: rgba(243, 165, 42, 0.12);
+  color: #f3a52a;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+.icon:hover {
+  color: var(--text);
+}
+.icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.iconActive {
+  color: var(--status-loading);
+}
+.iconPark:hover {
+  color: var(--accent);
+}
+.iconClose:hover {
+  color: #ff5a52;
+}
+
 @keyframes cellDotPulse {
   0%,
   100% {
@@ -29,55 +121,12 @@
     opacity: 0.4;
   }
 }
-
-.name {
-  margin-left: 8px;
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text);
-  font: 600 12px/1 var(--font-mono);
-}
-
-.role {
-  margin-left: 8px;
-  flex: none;
-}
-.syncBtn {
-  margin-left: 8px;
-  flex: none;
-  height: 17px;
-  padding: 0 7px;
-  border: 1px solid var(--accent-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--accent);
-  font: 600 10px/1 var(--font-ui);
-  letter-spacing: 0.04em;
-  cursor: pointer;
-}
-.syncBtn:hover {
-  background: var(--accent-soft);
-}
-
-.spacer {
-  flex: 1;
-  min-width: 4px;
-}
-.actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  flex: none;
-}
-.ok {
-  color: var(--status-live);
-}
-.bad {
-  color: var(--status-dead);
-}
-.pending {
-  color: var(--dim);
+@keyframes leakPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }

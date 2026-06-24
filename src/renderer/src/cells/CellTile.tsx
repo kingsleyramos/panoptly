@@ -4,9 +4,8 @@ import { Warning16Filled } from '@fluentui/react-icons'
 import { Plus, Ban } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
-import { statusBarColor } from '../lib/cellStatus'
 import { Button, cx } from '../ui'
-import { CELL_STATUS_BAR_WIDTH, CELL_FOOTER_HEIGHT, CELL_CHROME_HEIGHT } from '../../../shared/constants'
+import { CELL_FOOTER_HEIGHT, CELL_CHROME_HEIGHT } from '../../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
 import cstyles from './celltile.module.css'
 
@@ -51,6 +50,8 @@ export interface CellTileProps {
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
+  /** Session mode for the chrome session badge (persistent vs fresh). */
+  persistent?: boolean
   /** Select this cell for the inspector (click anywhere in the chrome). */
   onSelect?: () => void
 }
@@ -269,7 +270,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, onSelect,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, onSelect,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
@@ -331,20 +332,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
     >
       {isLive ? (
         <>
-          {/* Always-visible 3px left-edge status bar (green/amber/red/blue). The
-              native view is inset by CELL_STATUS_BAR_WIDTH so this never hides. */}
-          <div
-            aria-hidden
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: CELL_STATUS_BAR_WIDTH,
-              background: statusBarColor(browserStatus, proxyVerified, hasProxy),
-              zIndex: 6,
-            }}
-          />
           {loadError && (
             <div
               className={styles.errorBadge}
@@ -380,19 +367,14 @@ export function CellTile(props: CellTileProps): JSX.Element {
               navState={navState}
               proxyVerified={proxyVerified}
               browserStatus={browserStatus}
-              loadError={loadError}
               muted={muted}
               hasProxy={hasProxy}
-              proxyRaw={proxyRaw}
+              persistent={persistent}
               soloed={soloed}
-              mirroring={mirroring}
-              isLeader={isLeader}
-              onMakeLeader={onMakeLeader}
-              cellLabel={cellLabel}
             />
           )}
           {chromeVisible && (
-            <div className={cstyles.footer} style={{ left: CELL_STATUS_BAR_WIDTH, height: CELL_FOOTER_HEIGHT }}>
+            <div className={cstyles.footer} style={{ left: 0, height: CELL_FOOTER_HEIGHT }}>
               <span className={cstyles.geo} title={proxyVerified?.geo}>
                 {footerGeo}
               </span>
@@ -407,14 +389,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
                   {footerIp}
                 </button>
               )}
-              <span className={cstyles.badge}>{mobile ? 'MOB' : 'DSK'}</span>
             </div>
           )}
           {errored && (
             <div
               className={cstyles.error}
               style={{
-                left: CELL_STATUS_BAR_WIDTH,
+                left: 0,
                 right: 0,
                 top: chromeVisible ? CELL_CHROME_HEIGHT : 0,
                 bottom: chromeVisible ? CELL_FOOTER_HEIGHT : 0,
