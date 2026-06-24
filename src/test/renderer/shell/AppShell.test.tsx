@@ -44,7 +44,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onSetLocation: vi.fn(),
     isMaximized: false,
     stats: { cpuPercent: 0, ramMb: 0 },
-    statusCounts: { live: 0, loading: 0, dead: 0, crashed: 0, proxyDead: 0 },
+    statusCounts: { live: 0, loading: 0, idle: 0, dead: 0, crashed: 0, proxyDead: 0, parked: 0 },
     openMenu: null,
     onMenuOpenChange: vi.fn(),
     switchMenu: vi.fn(),
@@ -113,16 +113,21 @@ describe('AppShell — batch ops', () => {
 // M4 — a crashed renderer is headlined in the view-bar status legend.
 describe('AppShell — status legend (M4)', () => {
   it('headlines crashed cells', () => {
-    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, dead: 0, crashed: 3, proxyDead: 0 } })} />)
+    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, idle: 0, dead: 0, crashed: 3, proxyDead: 0, parked: 0 } })} />)
     expect(screen.getByText('Crashed')).toBeTruthy()
     expect(screen.getByTitle('3 Crashed')).toBeTruthy()
     expect(screen.getByText('Live')).toBeTruthy()
   })
 
-  it('shows no legend when nothing is running', () => {
+  // The design keeps the five canonical status tallies always visible in the
+  // scope bar (Live / Loading / Idle / Dead / Crashed), even at zero.
+  it('always shows the canonical status counts, even when nothing is running', () => {
     render(<AppShell {...makeProps()} />)
-    expect(screen.queryByText('Crashed')).toBeNull()
-    expect(screen.queryByText('Live')).toBeNull()
+    expect(screen.getByText('Live')).toBeTruthy()
+    expect(screen.getByText('Idle')).toBeTruthy()
+    expect(screen.getByText('Crashed')).toBeTruthy()
+    // The app-specific "Proxy fail" tally only appears when non-zero.
+    expect(screen.queryByText('Proxy fail')).toBeNull()
   })
 })
 
@@ -208,15 +213,15 @@ describe('AppShell — select mode (grid view)', () => {
 // Grid presets live in the view bar; the active one is marked.
 describe('AppShell — grid presets (view bar)', () => {
   it('marks the active preset', () => {
-    render(<AppShell {...makeProps({ rows: 5, cols: 6 })} />)
-    expect(screen.getByRole('button', { name: '5×6' })).toHaveAttribute('aria-current', 'true')
+    render(<AppShell {...makeProps({ rows: 6, cols: 4 })} />)
+    expect(screen.getByRole('button', { name: '6×4' })).toHaveAttribute('aria-current', 'true')
   })
 
   it('changes the grid on preset click', () => {
     const setGridSize = vi.fn()
     render(<AppShell {...makeProps({ setGridSize })} />)
-    fireEvent.click(screen.getByRole('button', { name: '3×4' }))
-    expect(setGridSize).toHaveBeenCalledWith(3, 4)
+    fireEvent.click(screen.getByRole('button', { name: '2×2' }))
+    expect(setGridSize).toHaveBeenCalledWith(2, 2)
   })
 
   it('has no standalone spinbutton in the always-visible bars (folded into Custom…)', () => {

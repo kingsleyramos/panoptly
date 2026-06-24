@@ -1,93 +1,272 @@
 /*
- * Panoptly design tokens as CSS custom properties.
+ * Panoptly design tokens.
  *
- * Source of truth for the values is theme/tokens.ts (kept in sync). The custom
- * component library reads these via var(--…). Keyed on <html data-theme>, which
- * the renderer sets in main.tsx. Default (no attribute) = dark.
+ * Source of truth is the delivered design system at
+ * docs/design/project/tokens/*.css. This file mirrors those canonical tokens
+ * 1:1 (consolidated into one file to match the app's single-import load path)
+ * and adds a BRIDGE that maps the app's earlier short token names onto the
+ * canonical ones, so existing component CSS keeps working while we migrate it to
+ * the --color-, --space-, --text- vocabulary surface by surface.
  *
+ * Keyed on <html data-theme> (set in main.tsx). Default (no attribute) = dark.
  * Loaded before index.css so the document reset can reference these tokens.
+ *
+ * Fonts are bundled via @fontsource (main.tsx) for offline Electron, so the
+ * design's Google-Fonts @import is intentionally omitted here.
  */
 
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --page: #0d0f13;
-  --chrome: #1b1e24;
-  --chrome2: #202329;
-  --rail: #181b20;
-  --panel: #181b20;
-  --canvas: #0f1217;
-  --cell: #1d2128;
-  --cellhead: #23272f;
+  /* ════════════════════════════════════════════════════════════════════════
+     CANONICAL DESIGN TOKENS  —  the design system's vocabulary.
+     Components should reference THESE names going forward.
+     ════════════════════════════════════════════════════════════════════════ */
 
-  /* Lines */
-  --border: #2a2f37;
-  --borders: #262b33;
+  /* ─── Color · background layers (tokens/colors.css) ─── */
+  --color-bg-desktop:     linear-gradient(180deg, #0e1014, #08090c);
+  --color-bg-deep:        #090a0d;
+  --color-bg-app:         #0e1014;
+  --color-canvas:         #101318;
+  --color-surface-rail:   #181b20;
+  --color-surface-panel:  #181b20;
+  --color-surface-chrome: #1b1e24;
+  --color-surface-cell:   #1d2128;
+  --color-surface-scope:  #22262e;
+  --color-surface-hover:  #23272f;
 
-  /* Text ramp */
-  --text: #e7ebf2;
-  --dim: #9aa3b1;
-  --faint: #646d7a;
+  /* ─── Color · borders ─── */
+  --color-border-subtle:  #23272f;
+  --color-border-default: #2a2f37;
 
-  /* Controls */
-  --btn: #2a2f38;
-  --btnh: #343b46;
+  /* ─── Color · interactive surfaces ─── */
+  --color-btn-bg:         #2a2f38;
+  --color-btn-hover:      #333a45;
 
-  /* Brand accent (single token by design) */
-  --accent: #3b9bff;
-  --accent-rgb: 59, 155, 255;
-  --accent-soft: rgba(59, 155, 255, 0.2);
-  --accent-line: rgba(59, 155, 255, 0.55);
-  /* Darker accent for SOLID fills with white text — passes WCAG AA (~4.65:1).
-     The bright --accent is for outlines, tints, focus rings, and on-dark text. */
+  /* ─── Color · text hierarchy ─── */
+  --color-text-primary:   #e7ebf2;
+  --color-text-secondary: #9aa3b1;
+  --color-text-tertiary:  #626b78;
+
+  /* ─── Color · accent (blue) ─── */
+  --color-accent:               #3b9bff;
+  --color-accent-soft:          rgba(59, 155, 255, 0.12);
+  --color-accent-soft-hover:    rgba(59, 155, 255, 0.22);
+  --color-accent-border:        rgba(59, 155, 255, 0.40);
+  --color-accent-border-strong: rgba(59, 155, 255, 0.50);
+
+  /* ─── Color · status palette (shared across themes) ─── */
+  --color-status-live:    #33c46b;
+  --color-status-loading: #f3a52a;
+  --color-status-idle:    #7b8694;
+  --color-status-dead:    #ff5a52;
+  --color-status-crashed: #cf5ce8;
+
+  /* ─── Color · semantic aliases ─── */
+  --color-success: var(--color-status-live);
+  --color-warning: var(--color-status-loading);
+  --color-danger:  var(--color-status-dead);
+  --color-info:    var(--color-accent);
+
+  /* ─── Spacing · 4px grid (tokens/spacing.css) ─── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+
+  /* ─── Radius ─── */
+  --radius-xs:   3px;
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   7px;
+  --radius-xl:   9px;
+  --radius-2xl:  11px;
+  --radius-3xl:  12px;
+  --radius-full: 9999px;
+
+  /* ─── Component heights ─── */
+  --h-btn-sm:    26px;
+  --h-btn-md:    28px;
+  --h-btn-lg:    30px;
+  --h-btn-xl:    32px;
+  --h-input-sm:  28px;
+  --h-input-md:  30px;
+  --h-input-lg:  32px;
+  --h-toolbar:   52px;
+  --h-scopebar:  37px;
+  --h-row-panel: 34px;
+  --h-table-row: 36px;
+
+  /* ─── Panel / overlay widths ─── */
+  --w-rail:      212px;
+  --w-inspector: 304px;
+  --w-dropdown:  340px;
+  --w-search:    360px;
+  --w-filter:    320px;
+
+  /* ─── Grid ─── */
+  --grid-gap:     12px;
+  --grid-padding: 14px;
+
+  /* ─── Typography (tokens/typography.css; fonts bundled, no @import) ─── */
+  --font-ui:   -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Fira Code', ui-monospace, monospace;
+
+  --text-2xs:  8px;
+  --text-xs:   9.5px;
+  --text-sm:   11px;
+  --text-base: 12.5px;
+  --text-md:   13px;
+  --text-lg:   15px;
+  --text-xl:   18px;
+
+  --weight-normal:    400;
+  --weight-medium:    500;
+  --weight-semibold:  600;
+  --weight-bold:      700;
+  --weight-extrabold: 800;
+
+  --tracking-tight:  -0.3px;
+  --tracking-normal:  0;
+  --tracking-label:   0.5px;
+  --tracking-wide:    0.7px;
+  --tracking-badge:   0.3px;
+
+  --leading-tight:  1.25;
+  --leading-normal: 1.4;
+
+  /* ─── Elevation (tokens/shadows.css) ─── */
+  --shadow-window:   0 30px 90px rgba(0, 0, 0, 0.6);
+  --shadow-chrome:   0 30px 80px rgba(0, 0, 0, 0.55);
+  --shadow-dropdown: 0 12px 40px rgba(0, 0, 0, 0.40);
+  --shadow-popover:  0 8px  24px rgba(0, 0, 0, 0.30);
+  --shadow-card:     0 2px  8px  rgba(0, 0, 0, 0.24);
+
+  /* ─── Status glow (box-shadow on status dots; idle omitted) ─── */
+  --glow-live:    #33c46b;
+  --glow-loading: #f3a52a;
+  --glow-dead:    #ff5a52;
+  --glow-crashed: #cf5ce8;
+
+  /* ─── Motion (tokens/motion.css) ─── */
+  --duration-fast: 100ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --ease-out:      ease-out;
+  --ease-in-out:   ease-in-out;
+  --ease-linear:   linear;
+
+  /* ════════════════════════════════════════════════════════════════════════
+     BRIDGE  —  legacy short names → canonical tokens.
+     These keep existing component CSS intact and automatically pick up the
+     corrected canonical values (and the light-theme remap, since they resolve
+     through the --color-* vars below). Migrate consumers to --color-* over time.
+     ════════════════════════════════════════════════════════════════════════ */
+
+  /* surfaces */
+  --page:     var(--color-bg-app);
+  --chrome:   var(--color-surface-chrome);
+  --chrome2:  var(--color-surface-scope);
+  --rail:     var(--color-surface-rail);
+  --panel:    var(--color-surface-panel);
+  --canvas:   var(--color-canvas);
+  --cell:     var(--color-surface-cell);
+  --cellhead: var(--color-surface-hover);
+
+  /* lines */
+  --border:  var(--color-border-default);
+  --borders: var(--color-border-subtle);
+
+  /* text ramp */
+  --text:  var(--color-text-primary);
+  --dim:   var(--color-text-secondary);
+  --faint: var(--color-text-tertiary);
+
+  /* controls */
+  --btn:  var(--color-btn-bg);
+  --btnh: var(--color-btn-hover);
+
+  /* accent */
+  --accent:      var(--color-accent);
+  --accent-soft: var(--color-accent-soft);
+  --accent-line: var(--color-accent-border-strong);
+
+  /* status */
+  --loading:           var(--color-status-loading);
+  --status-live:       var(--color-status-live);
+  --status-loading:    var(--color-status-loading);
+  --status-idle:       var(--color-status-idle);
+  --status-dead:       var(--color-status-dead);
+  --status-crashed:    var(--color-status-crashed);
+  --status-unverified: var(--color-accent);
+
+  /* elevation + radii */
+  --shadow:         var(--shadow-window);
+  --radius-control: var(--radius-lg);
+  --radius-card:    var(--radius-3xl);
+  --radius-pill:    var(--radius-full);
+
+  /* ─── A11y additions (not in the reference, kept intentionally) ───
+     Darker accent for SOLID fills with white text — passes WCAG AA (~4.65:1).
+     The bright --accent is for outlines, tints, focus rings, on-dark text. */
   --accent-strong: #1f6feb;
-
-  /* Status palette */
-  --loading: #f3a52a;
-  --status-live: #3fb950;
-  --status-loading: #f3a52a;
-  --status-idle: #9aa3b1;
-  --status-dead: #f85149;
-  --status-crashed: #a371f7;
-  --status-unverified: #3b9bff;
-
-  /* Elevation */
-  --shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
-
-  /* Radii (from the prototype: 7px controls, 12px cards) */
-  --radius-control: 7px;
-  --radius-card: 12px;
-  --radius-pill: 999px;
-
-  /* Type */
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', monospace;
+  --accent-rgb:    59, 155, 255;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --page: #fafbfc;
-  --chrome: #f6f7f9;
-  --chrome2: #eeeef2;
-  --rail: #f0f1f5;
-  --panel: #f8f9fc;
-  --canvas: #dcdfe8;
-  --cell: #ffffff;
-  --cellhead: #f3f4f7;
+  /* Canonical light overrides (tokens/colors-light.css). The bridge above
+     resolves through these, so the legacy names re-theme automatically. Status
+     palette + accent hue are intentionally shared with dark. */
+  --color-bg-desktop:     linear-gradient(160deg, #dde1e9, #c6cbd6);
+  --color-bg-deep:        #c6cbd6;
+  --color-bg-app:         #fafbfc;
+  --color-canvas:         #dcdfe8;
+  --color-surface-rail:   #f0f1f5;
+  --color-surface-panel:  #f8f9fc;
+  --color-surface-chrome: #f6f7f9;
+  --color-surface-cell:   #ffffff;
+  --color-surface-scope:  #eeeef2;
+  --color-surface-hover:  #f3f4f7;
 
-  --border: #c8ccd4;
-  --borders: #dde0e8;
+  --color-border-subtle:  #dde0e8;
+  --color-border-default: #c8ccd4;
 
-  --text: #191d25;
-  --dim: #4d5768;
-  --faint: #8c95a4;
+  --color-btn-bg:    #ffffff;
+  --color-btn-hover: #e9ebf0;
 
-  --btn: #ffffff;
-  --btnh: #e9ebf0;
+  --color-text-primary:   #191d25;
+  --color-text-secondary: #4d5768;
+  --color-text-tertiary:  #8c95a4;
 
-  --accent-soft: rgba(59, 155, 255, 0.13);
+  --color-accent-soft:       rgba(59, 155, 255, 0.13);
+  --color-accent-soft-hover: rgba(59, 155, 255, 0.20);
 
-  --shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+  --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ─── Keyframes (tokens/motion.css) — canonical animation names ───
+   pan-pulse: opacity breathe (live dots, warning badges)
+   pan-shimmer: horizontal sweep (loading bar)
+   pan-spin: rotation (spinner)
+   pan-floaty: gentle float (mirror follower indicator) */
+@keyframes pan-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+@keyframes pan-shimmer {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes pan-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes pan-floaty {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(7px, -6px); }
 }

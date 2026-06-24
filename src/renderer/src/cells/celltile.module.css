@@ -68,12 +68,17 @@
   background: var(--cell);
   overflow: hidden;
 }
-.errorIcon {
-  color: var(--status-loading);
-  margin-bottom: 2px;
+/* Crashed is its own status (purple), distinct from a red page-load failure. */
+.errorCrashed {
+  background: color-mix(in srgb, var(--status-crashed) 7%, var(--cell));
 }
 .errorIconDead {
   color: var(--status-dead);
+  margin-bottom: 2px;
+}
+.errorIconCrashed {
+  color: var(--status-crashed);
+  margin-bottom: 2px;
 }
 .errorTitle {
   color: var(--text);
@@ -101,7 +106,7 @@
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-xl);
   /* M16 — the cell is the core metaphor; its boundary must clear 3:1 non-text
      (Stroke2 was ~1.32:1 in light). Stroke1 is the visible, meaningful stroke. */
   border: 1px solid var(--border);

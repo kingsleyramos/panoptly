@@ -18,7 +18,7 @@
   flex: none;
 }
 .dotPulse {
-  animation: cellDotPulse 1.2s ease-in-out infinite;
+  animation: pan-pulse 1.6s ease-in-out infinite;
 }
 
 .name {
@@ -72,6 +72,24 @@
   color: #f3a52a;
 }
 
+/* Mirror role badge — LEADER (filled) drives, SYNC (outline) follows. */
+.role {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font: 700 8.5px/1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.roleLeader {
+  background: var(--accent-strong);
+  color: #fff;
+}
+.roleSync {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+}
+
 .spacer {
   flex: 1;
 }
@@ -112,15 +130,6 @@
   color: #ff5a52;
 }
 
-@keyframes cellDotPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
-  }
-}
 @keyframes leakPulse {
   0%,
   100% {

@@ -4,8 +4,9 @@
 
 /** Top toolbar (identity, launch, batch, emulation, mirror, theme, window). */
 export const TOOLBAR_HEIGHT = 52;
-/** View bar below the toolbar (view toggle, presets, label, status legend). */
-export const VIEWBAR_HEIGHT = 34;
+/** View bar below the toolbar (view toggle, presets, label, status legend).
+ *  37px per the design (engineering-handoff §6.2 "Scope bar (37px)"). */
+export const VIEWBAR_HEIGHT = 37;
 /** Total height of the global React chrome at the top of the window. Imported by
  *  both the main process (native cell bounds) and the renderer (grid top), so
  *  the two can never drift. */
@@ -26,8 +27,9 @@ export const CELL_FOOTER_HEIGHT = 26;
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260;
 
-/** Width of the left workspace rail when expanded (px). */
-export const RAIL_WIDTH = 264;
+/** Width of the left workspace rail when expanded (px). Matches the design
+ *  bundle (engineering-handoff §6.3: "Left rail (212px, collapsible)"). */
+export const RAIL_WIDTH = 212;
 
 /** Width of the right inspector panel when expanded (px). Matches the design
  *  bundle (engineering-handoff §6.6: "Right inspector (304px, collapsible)"). */

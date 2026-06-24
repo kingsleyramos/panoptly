@@ -14,6 +14,7 @@ import {
   Download,
   Search,
   ListChecks,
+  Pause,
 } from 'lucide-react'
 import {
   Button,
@@ -90,7 +91,7 @@ export interface AppShellProps {
   onSetLocation: (locationId: string | null) => void
   isMaximized: boolean
   stats: { cpuPercent: number; ramMb: number }
-  statusCounts: { live: number; loading: number; dead: number; crashed: number; proxyDead: number }
+  statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; parked: number }
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
   switchMenu: (id: MenuId) => void
@@ -110,9 +111,9 @@ const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('
 
 const QUICK_PRESETS = [
   { r: 1, c: 1, label: '1×1' },
-  { r: 2, c: 3, label: '2×3' },
-  { r: 3, c: 4, label: '3×4' },
-  { r: 5, c: 6, label: '5×6' },
+  { r: 2, c: 2, label: '2×2' },
+  { r: 3, c: 3, label: '3×3' },
+  { r: 6, c: 4, label: '6×4' },
 ]
 
 const w = (): typeof window.panoptly.window => window.panoptly.window
@@ -357,25 +358,34 @@ function GridControl({
 }
 
 // ── Status legend ────────────────────────────────────────────────────────────
-function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JSX.Element | null {
-  const total = counts.live + counts.loading + counts.dead + counts.crashed + counts.proxyDead
-  if (total === 0) return null
+function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JSX.Element {
+  // The design's scope bar keeps the five canonical status tallies always
+  // visible (Live / Loading / Idle / Dead / Crashed); the app-specific
+  // "Proxy fail" only appears when non-zero, and "⏸ N parked" trails the row.
   const items = [
-    { n: counts.live, label: 'Live', c: 'var(--status-live)' },
-    { n: counts.loading, label: 'Loading', c: 'var(--status-loading)' },
-    { n: counts.dead, label: 'Dead', c: 'var(--status-dead)' },
-    { n: counts.crashed, label: 'Crashed', c: 'var(--status-crashed)' },
-    { n: counts.proxyDead, label: 'Proxy fail', c: 'var(--status-dead)' },
-  ].filter((i) => i.n > 0)
+    { n: counts.live, label: 'Live', c: 'var(--status-live)', pulse: false, always: true },
+    { n: counts.loading, label: 'Loading', c: 'var(--status-loading)', pulse: true, always: true },
+    { n: counts.idle, label: 'Idle', c: 'var(--status-idle)', pulse: false, always: true },
+    { n: counts.dead, label: 'Dead', c: 'var(--status-dead)', pulse: false, always: true },
+    { n: counts.crashed, label: 'Crashed', c: 'var(--status-crashed)', pulse: false, always: true },
+    { n: counts.proxyDead, label: 'Proxy fail', c: 'var(--status-dead)', pulse: false, always: false },
+  ].filter((i) => i.always || i.n > 0)
   return (
     <div className={s.legend} role="status" aria-live="polite">
       {items.map((i) => (
         <span key={i.label} className={s.legendItem} title={`${i.n} ${i.label}`}>
-          <Dot color={i.c} pulse={i.label === 'Loading'} />
+          <Dot color={i.c} pulse={i.pulse} />
           <span className={s.legendCount}>{i.n}</span>
           <span>{i.label}</span>
         </span>
       ))}
+      {counts.parked > 0 && (
+        <span className={cx(s.legendItem, s.legendParked)} title={`${counts.parked} parked`}>
+          <Pause size={11} />
+          <span className={s.legendCount}>{counts.parked}</span>
+          <span>parked</span>
+        </span>
+      )}
     </div>
   )
 }

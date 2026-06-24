@@ -15,6 +15,10 @@ export interface CellChromeProps {
   /** Session mode for the badge (persistent = cookies kept; fresh = clean). */
   persistent?: boolean
   soloed?: boolean
+  /** Mirror mode active for this (live) cell. */
+  mirroring?: boolean
+  /** This cell is the mirror leader (drives the others); else it's a follower. */
+  isLeader?: boolean
 }
 
 /**
@@ -36,7 +40,7 @@ function cellName(slotIndex: number, navState?: CellNavStatePayload): string {
 }
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -44,6 +48,9 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   const crashed = browserStatus === 'crashed'
   const statusKey = browserStatus === 'dead' ? 'error' : browserStatus ?? 'idle'
   const dotColor = isDead ? 'var(--status-dead)' : STATUS_VAR[statusKey] ?? 'var(--status-idle)'
+  // Design: live and loading dots pulse; idle (gray) shows no glow.
+  const dotPulsing = statusKey === 'live' || statusKey === 'loading'
+  const dotGlow = statusKey === 'idle' ? 'none' : `0 0 7px ${dotColor}`
 
   // Real-IP leak signalling (owner decision): loud when a proxy is configured
   // but the cell egresses direct (a real leak); quiet when no proxy was chosen.
@@ -55,8 +62,8 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   return (
     <div className={s.chrome} style={{ height: CELL_CHROME_HEIGHT }} onContextMenu={(e) => e.preventDefault()}>
       <span
-        className={cx(s.dot, statusKey === 'loading' && s.dotPulse)}
-        style={{ background: dotColor, boxShadow: `0 0 7px ${dotColor}` }}
+        className={cx(s.dot, dotPulsing && s.dotPulse)}
+        style={{ background: dotColor, boxShadow: dotGlow }}
         role="img"
         aria-label={`Browser status: ${statusKey}`}
         data-status={statusKey}
@@ -64,6 +71,15 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       <span className={s.name} title={navState?.url}>
         {cellName(slotIndex, navState)}
       </span>
+
+      {mirroring && (
+        <span
+          className={cx(s.role, isLeader ? s.roleLeader : s.roleSync)}
+          title={isLeader ? 'Mirror leader — drives the other cells' : 'Mirror follower — replays the leader'}
+        >
+          {isLeader ? 'LEADER' : 'SYNC'}
+        </span>
+      )}
 
       {leakLoud && (
         <span className={s.leakLoud} title="Proxy not in use — leaking your real IP">

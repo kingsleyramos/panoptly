@@ -14,6 +14,7 @@ export * from './IconButton'
 export * from './Pill'
 export * from './Dot'
 export * from './Spinner'
+export * from './ProgressMeter'
 export * from './SegmentedControl'
 
 // forms
