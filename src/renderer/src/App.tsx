@@ -829,10 +829,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 });
             }
 
-            // #19 — a no-proxy launch sends every cell out on the real IP; warn
-            // once per session (dismissible, never blocking).
-            const proxies = items.map((r) => r.proxyLine);
-            if (!hasUsableProxy(proxies) && !noProxyWarnedRef.current) {
+            // #19 — a no-proxy LAUNCH sends a cell out on the real IP; warn once
+            // per session. Placeholders (no URL) don't launch, so a label-only or
+            // proxyless-but-URL-less import never triggers this.
+            const launchedNoProxy =
+                launchItems.length > 0 && !hasUsableProxy(launchItems.map((it) => it.proxyLine));
+            if (launchedNoProxy && !noProxyWarnedRef.current) {
                 noProxyWarnedRef.current = true;
                 toast.warning('Launched without a proxy', {
                     description: 'Every cell uses your real IP. Add a proxy after each URL to route them.',

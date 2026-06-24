@@ -311,7 +311,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
 
           {/* Three paste columns */}
           <div className={s.cols}>
-            <PasteColumn title="Labels" optional value={labels} onChange={setLabels} />
+            <PasteColumn title="Labels" value={labels} onChange={setLabels} />
             <span className={s.colResize} aria-hidden><span /></span>
             <PasteColumn title="Proxies" help={PROXY_HELP} value={proxies} onChange={setProxies} />
             <span className={s.colResize} aria-hidden><span /></span>
