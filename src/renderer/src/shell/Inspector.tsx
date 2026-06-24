@@ -20,6 +20,7 @@ import {
   Pill,
   ProgressMeter,
   SectionLabel,
+  KeyValueRow,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -30,6 +31,7 @@ import {
 } from '../ui'
 import { ProxyEditDialog } from '../surfaces/ProxyEditDialog'
 import { CHROME_HEIGHT } from '../../../shared/constants'
+import { VIEWPORT_PRESETS } from '../../../shared/emulation'
 import type {
   CellNavStatePayload,
   CellProxyVerifiedPayload,
@@ -54,6 +56,8 @@ export interface InspectorCell {
   isLeader: boolean
   /** Session mode — true = Persistent (cookies survive), false = Fresh. */
   persistent?: boolean
+  /** M14 — active per-cell emulation override (viewport / zoom / device), if any. */
+  override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
 
 export interface InspectorProps {
@@ -70,6 +74,9 @@ export interface InspectorProps {
 
 /** Soft reference for the RAM meter fill (the exact MB value is authoritative). */
 const RAM_METER_REF_MB = 1024
+
+/** Page-zoom steps offered in the inspector's per-cell zoom menu (1 = reset). */
+const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5] as const
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   live: { label: 'LIVE', color: 'var(--status-live)' },
@@ -161,6 +168,21 @@ export function Inspector({
   const verified = !!pv && !isDead
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
+
+  // Per-cell emulation override (M14). A dropdown is a DOM overlay over the grid,
+  // so hide native cells while it's open (same as the reload menu above).
+  const ov = cell.override
+  const setOv = (patch: { viewportWidth?: number | null; zoomFactor?: number; device?: EmulationMode | null }): void =>
+    void c.setOverride({ slotIndex, ...patch })
+  const cellsOverlay = (o: boolean): void => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())
+  const vpOverridden = ov?.viewportWidth !== undefined
+  const vpLabel = ov?.viewportWidth === undefined ? 'Inherit' : ov.viewportWidth === 0 ? 'Auto' : `${ov.viewportWidth}px`
+  const globalVpLabel = viewportWidth > 0 ? `${viewportWidth}px` : 'Auto'
+  const zoomOverridden = ov?.zoomFactor !== undefined
+  const zoomLabel = `${Math.round((ov?.zoomFactor ?? 1) * 100)}%`
+  const deviceOverridden = ov?.device !== undefined
+  const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
+  const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
 
   const checks: Array<{ label: string; ok: boolean }> = [
     { label: 'Traffic proxied', ok: hasProxy && verified },
@@ -282,22 +304,13 @@ export function Inspector({
         </div>
         {verified && (
           <>
-            <div className={s.kv}>
-              <span className={s.kvKey}>Exit IP</span>
-              <button className={cx(s.kvVal, s.copyBtn)} title="Copy" onClick={() => copy(pv?.ip)}>
+            <KeyValueRow label="Exit IP">
+              <button className={s.copyBtn} title="Copy" onClick={() => copy(pv?.ip)}>
                 {pv?.ip || '—'}
               </button>
-            </div>
-            <div className={s.kv}>
-              <span className={s.kvKey}>Geo</span>
-              <span className={s.kvVal}>{pv?.geo || '—'}</span>
-            </div>
-            {pv?.latencyMs != null && (
-              <div className={s.kv}>
-                <span className={s.kvKey}>Latency</span>
-                <span className={s.kvVal}>{pv.latencyMs} ms</span>
-              </div>
-            )}
+            </KeyValueRow>
+            <KeyValueRow label="Geo" value={pv?.geo || '—'} />
+            {pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
           </>
         )}
         <div style={{ marginTop: 6 }}>
@@ -321,16 +334,8 @@ export function Inspector({
                 {proxy.port ? `:${proxy.port}` : ''}
               </span>
             </div>
-            <div className={s.kv}>
-              <span className={s.kvKey}>Username</span>
-              <span className={s.kvVal}>{proxy.username || '(none)'}</span>
-            </div>
-            {proxy.label && (
-              <div className={s.kv}>
-                <span className={s.kvKey}>Label</span>
-                <span className={s.kvVal}>{proxy.label}</span>
-              </div>
-            )}
+            <KeyValueRow label="Username" value={proxy.username || '(none)'} />
+            {proxy.label && <KeyValueRow label="Label" value={proxy.label} />}
           </>
         ) : (
           <div className={s.empty} style={{ padding: '4px 0', justifyContent: 'flex-start' }}>
@@ -341,30 +346,72 @@ export function Inspector({
 
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
-        <div className={s.kv}>
-          <span className={s.kvKey}>Device</span>
-          <span className={s.kvVal}>{emulationMode === 'mobile' ? 'Mobile' : 'Desktop'}</span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>Viewport</span>
-          <span className={s.kvVal}>{viewportWidth > 0 ? `${viewportWidth}px` : 'Auto'}</span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>Location</span>
-          <span className={s.kvVal}>{locationLabel || 'Real'}</span>
-        </div>
-        <div className={s.kv}>
-          <span className={s.kvKey}>WebRTC guard</span>
-          <span className={s.kvVal}>{disableWebRtc ? 'On' : 'Off'}</span>
-        </div>
+        <KeyValueRow
+          label={<>Device{deviceOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+        >
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className={s.kvMenuBtn} aria-label="Set this cell's device class">
+                {deviceLabel}
+                <ChevronDown size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onSelect={() => setOv({ device: null })}>Inherit (global {globalDeviceLabel})</MenuItem>
+              <MenuSeparator />
+              <MenuItem onSelect={() => setOv({ device: 'desktop' })}>Desktop</MenuItem>
+              <MenuItem onSelect={() => setOv({ device: 'mobile' })}>Mobile</MenuItem>
+            </MenuContent>
+          </Menu>
+        </KeyValueRow>
+        <KeyValueRow
+          label={<>Viewport{vpOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+        >
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className={s.kvMenuBtn} aria-label="Set this cell's viewport">
+                {vpLabel}
+                <ChevronDown size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onSelect={() => setOv({ viewportWidth: null })}>Inherit (global {globalVpLabel})</MenuItem>
+              <MenuItem onSelect={() => setOv({ viewportWidth: 0 })}>Auto (fit cell)</MenuItem>
+              <MenuSeparator />
+              {VIEWPORT_PRESETS.map((wPx) => (
+                <MenuItem key={wPx} onSelect={() => setOv({ viewportWidth: wPx })}>
+                  {wPx}px
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </KeyValueRow>
+        <KeyValueRow
+          label={<>Zoom{zoomOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+        >
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className={s.kvMenuBtn} aria-label="Set this cell's zoom">
+                {zoomLabel}
+                <ChevronDown size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              {ZOOM_PRESETS.map((z) => (
+                <MenuItem key={z} onSelect={() => setOv({ zoomFactor: z })}>
+                  {Math.round(z * 100)}%{z === 1 ? ' (reset)' : ''}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </KeyValueRow>
+        <KeyValueRow label="Location" value={locationLabel || 'Real'} />
+        <KeyValueRow label="WebRTC guard" value={disableWebRtc ? 'On' : 'Off'} />
       </Section>
 
       {/* SESSION & RESOURCES */}
       <Section label="Session & resources">
-        <div className={s.kv}>
-          <span className={s.kvKey}>Mode</span>
-          <span className={s.kvVal}>{persistent ? 'Persistent' : 'Fresh'}</span>
-        </div>
+        <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Fresh'} />
         <div style={{ marginTop: 9, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <ProgressMeter
             label="CPU"

@@ -1077,6 +1077,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   soloed: soloedSlot === focusedSlot,
                   isLeader: mirror.leaderSlot === focusedSlot,
                   persistent: fInfo.persistent ?? false,
+                  override: fInfo.override,
               }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
@@ -1394,7 +1395,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onToggleSelect={() => toggleSelectSlot(i)}
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
-                                mobile={emulationMode === 'mobile'}
+                                mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
                                 persistent={info?.persistent}
                             />
                         );

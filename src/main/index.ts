@@ -165,7 +165,13 @@ let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this 
 let locationId: string | null = null; // M8: spoof geolocation + locale to a built-in city; null = off
 // M14: per-cell overrides on top of the global emulation defaults, keyed by slot.
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
-const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number}>();
+// device: undefined = inherit global emulationMode, else forces this cell's class.
+const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number; device?: EmulationMode}>();
+
+/** The effective device class for a cell: its per-cell override, or the global. */
+function effectiveDevice(slotIndex: number): EmulationMode {
+    return cellOverrides.get(slotIndex)?.device ?? emulationMode;
+}
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 // Phase M — Mirror / Co-pilot mode. Transient (never persisted across restart).
 let mirrorMode = false;
@@ -517,6 +523,7 @@ function buildGridState(): GridStatePayload {
             persistent: a?.persistent ?? false,
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
+            override: a ? cellOverrides.get(i) : undefined,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
@@ -1015,9 +1022,9 @@ function syncCellEmulation(
         /* zoom unsupported in this state — ignore */
     }
     if (!frameReady.has(wc)) return;
-    // Per-cell viewport overrides the global default (undefined = inherit).
+    // Per-cell viewport + device override the global defaults (undefined = inherit).
     const vw = ov?.viewportWidth ?? viewportWidth;
-    const p = emulationParams(emulationMode, vw, b);
+    const p = emulationParams(effectiveDevice(slotIndex), vw, b);
     if (p) {
         // P1 — only re-emulate when the computed params changed (a drag fires
         // layoutAllCells every ~8 ms; most ticks don't change the size class).
@@ -1037,7 +1044,7 @@ function syncCellEmulation(
 // Call once per freshly created cell WebContents: sets the initial UA and
 // defers device metrics until the first frame commits.
 function wireEmulation(wc: WebContents, slotIndex: number): void {
-    wc.setUserAgent(emulationUserAgent(emulationMode));
+    wc.setUserAgent(emulationUserAgent(effectiveDevice(slotIndex)));
     // Keep popups inside the cell: a target=_blank / window.open (e.g. a search
     // result) navigates this same cell instead of spawning a stray native
     // window. Everything stays proxied and inside the grid.
@@ -1061,7 +1068,8 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
 function applyEmulationToAll(): void {
     for (const cell of activeCells.values()) {
         if (!cell.view.webContents.isDestroyed())
-            cell.view.webContents.setUserAgent(emulationUserAgent(emulationMode));
+            // A cell with a device override keeps its own UA, not the global one.
+            cell.view.webContents.setUserAgent(emulationUserAgent(effectiveDevice(cell.slotIndex)));
     }
     layoutAllCells();
 }
@@ -2612,16 +2620,24 @@ ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
         if (a.zoomFactor === 1) delete cur.zoomFactor; // 1 = reset to default
         else cur.zoomFactor = Math.max(0.25, Math.min(a.zoomFactor, 5));
     }
-    if (cur.viewportWidth === undefined && cur.zoomFactor === undefined)
+    if ('device' in a) {
+        if (a.device === null || a.device === undefined) delete cur.device; // inherit global
+        else cur.device = a.device;
+    }
+    if (cur.viewportWidth === undefined && cur.zoomFactor === undefined && cur.device === undefined)
         cellOverrides.delete(a.slotIndex);
     else cellOverrides.set(a.slotIndex, cur);
 
     const cell = activeCells.get(a.slotIndex);
     if (cell && !cell.view.webContents.isDestroyed()) {
+        // A device change also flips the UA (takes effect on the cell's next request).
+        if ('device' in a)
+            cell.view.webContents.setUserAgent(emulationUserAgent(effectiveDevice(a.slotIndex)));
         const b =
             soloedSlot === a.slotIndex ? getSoloViewBounds() : getCellViewBounds(a.slotIndex);
         syncCellEmulation(cell.view.webContents, b, a.slotIndex);
     }
+    pushGridState(); // reflect the override's ◆ marker in the inspector
 });
 
 ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
