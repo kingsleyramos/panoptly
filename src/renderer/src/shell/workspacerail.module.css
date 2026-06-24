@@ -36,13 +36,6 @@
   justify-content: space-between;
   margin-bottom: 8px;
 }
-.sectionLabel {
-  color: var(--faint);
-  font: 600 11px/1 var(--font-ui);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 /* Workspace selector */
 .wsButton {
   display: flex;

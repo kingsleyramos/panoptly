@@ -19,6 +19,7 @@ import {
   IconButton,
   Pill,
   ProgressMeter,
+  SectionLabel,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -110,7 +111,7 @@ function Section({
       <div className={s.accHead}>
         <button type="button" className={s.accToggle} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <ChevronDown size={12} className={cx(s.chevron, !open && s.chevronClosed)} />
-          <span className={s.sectionLabel}>{label}</span>
+          <SectionLabel>{label}</SectionLabel>
         </button>
         {action && (
           <button type="button" className={s.accAction} onClick={action.onClick}>
