@@ -593,6 +593,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const statusCounts = {
         live: liveCells.filter((c) => c.status === 'live').length,
         loading: liveCells.filter((c) => c.status === 'loading').length,
+        // Idle = grid slots with no active session (design's gray "idle" count).
+        idle: Math.max(0, gridState.rows * gridState.cols - liveCells.length),
         dead: liveCells.filter((c) => c.status === 'dead' || c.status === 'error')
             .length,
         // M4 — a crashed renderer is its own headline (distinct from a failed
@@ -600,6 +602,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         crashed: countCrashed(liveCells),
         // #14 — proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
+        // Dormant cells set aside in the rail (design's "⏸ N parked").
+        parked: parkedCells.length,
     };
     // #23 — drives the always-visible bulk Mute toggle in the toolbar.
     const anyMuted = liveCells.some((c) => c.muted);

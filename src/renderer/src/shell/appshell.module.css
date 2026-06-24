@@ -314,6 +314,11 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* Parked tally trails the status counts behind a thin divider. */
+.legendParked {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
 
 /* Grid/Custom popover */
 .gridPop {
