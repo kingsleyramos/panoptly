@@ -16,6 +16,7 @@ import {
     DEFAULT_APP_SETTINGS,
     RAIL_WIDTH,
     INSPECTOR_WIDTH,
+    SIDEBAR_COLLAPSED_WIDTH,
     STATUS_BAR_HEIGHT,
     BULK_BAR_HEIGHT,
 } from '../../shared/constants';
@@ -238,8 +239,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
-        const left = railCollapsed ? 0 : RAIL_WIDTH;
-        const right = inspectorCollapsed ? 0 : INSPECTOR_WIDTH;
+        const left = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : RAIL_WIDTH;
+        const right = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : INSPECTOR_WIDTH;
         const bottom = selectMode ? BULK_BAR_HEIGHT : 0;
         void window.panoptly.layout.setSideInsets({left, right, bottom});
     }, [railCollapsed, inspectorCollapsed, selectMode]);
@@ -1136,8 +1137,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Guard against a one-frame array-length mismatch right after a resize.
     const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
     const rowW = rowWeights.length === gridState.rows ? rowWeights : Array(gridState.rows).fill(1);
-    const railWidth = railCollapsed ? 0 : RAIL_WIDTH;
-    const inspectorWidth = inspectorCollapsed ? 0 : INSPECTOR_WIDTH;
+    const railWidth = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : RAIL_WIDTH;
+    const inspectorWidth = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : INSPECTOR_WIDTH;
     const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth - inspectorWidth;
     const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
 
@@ -1265,7 +1266,18 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* ── Left workspace rail (new IA) ─────────────────────────── */}
                 {railCollapsed ? (
-                    <RailReopenButton onClick={() => setRailCollapsed(false)} />
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: CHROME_HEIGHT,
+                            left: 0,
+                            bottom: bottomInset,
+                            width: SIDEBAR_COLLAPSED_WIDTH,
+                            zIndex: 9,
+                        }}
+                    >
+                        <RailReopenButton onClick={() => setRailCollapsed(false)} />
+                    </div>
                 ) : (
                     <div
                         style={{
@@ -1297,7 +1309,18 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* ── Right inspector (new IA) ─────────────────────────────── */}
                 {inspectorCollapsed ? (
-                    <InspectorReopenButton onClick={() => setInspectorCollapsed(false)} />
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: CHROME_HEIGHT,
+                            right: 0,
+                            bottom: bottomInset,
+                            width: SIDEBAR_COLLAPSED_WIDTH,
+                            zIndex: 9,
+                        }}
+                    >
+                        <InspectorReopenButton onClick={() => setInspectorCollapsed(false)} />
+                    </div>
                 ) : (
                     <div
                         style={{

@@ -88,10 +88,13 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
 }
 
 export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
+  // Collapsed = a 26px strip (interaction-map §8) carrying the expand chevron.
   return (
-    <button className={s.reopen} style={{ top: CHROME_HEIGHT + 8 }} onClick={onClick} aria-label="Open inspector">
-      <ChevronRight size={16} style={{ transform: 'rotate(180deg)' }} />
-    </button>
+    <div className={s.collapsedStrip}>
+      <button className={s.collapsedExpand} onClick={onClick} aria-label="Open inspector">
+        <ChevronRight size={16} style={{ transform: 'rotate(180deg)' }} />
+      </button>
+    </div>
   )
 }
 

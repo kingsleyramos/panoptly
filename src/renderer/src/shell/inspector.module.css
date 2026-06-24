@@ -276,22 +276,29 @@
   font: 13px/1.5 var(--font-ui);
 }
 
-.reopen {
-  position: absolute;
-  right: 6px;
-  z-index: 11;
+/* Collapsed inspector = a 26px strip (design §8) carrying the expand chevron. */
+.collapsedStrip {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+}
+.collapsedExpand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 30px;
+  width: 22px;
+  height: 28px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: var(--chrome2);
   color: var(--dim);
   cursor: pointer;
 }
-.reopen:hover {
+.collapsedExpand:hover {
   background: var(--btnh);
   color: var(--text);
 }

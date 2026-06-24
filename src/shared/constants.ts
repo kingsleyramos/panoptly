@@ -37,6 +37,11 @@ export const RAIL_WIDTH = 212;
  *  bundle (engineering-handoff §6.6: "Right inspector (304px, collapsible)"). */
 export const INSPECTOR_WIDTH = 304;
 
+/** Width of a collapsed rail / inspector strip (px). The design collapses each
+ *  side panel to a 26px strip with an expand chevron (interaction-map §5/§8),
+ *  not to zero — so the strip stays as a persistent affordance + edge inset. */
+export const SIDEBAR_COLLAPSED_WIDTH = 26;
+
 /** Height of the bulk-action bar shown in grid select mode (px). It docks above
  *  the status bar and reserves a bottom inset so the native cells stay visible. */
 export const BULK_BAR_HEIGHT = 50;
