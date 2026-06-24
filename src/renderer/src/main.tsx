@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
-import { FluentProvider } from '@fluentui/react-components'
 import App from './App'
-import { panoptlyDarkTheme, panoptlyLightTheme, type ThemeMode } from './theme/theme'
+import { type ThemeMode } from './theme/tokens'
 // Design-token layer (custom design language) — loaded before index.css so the
 // document reset can reference the new CSS variables. IBM Plex Mono is the data
 // typeface; the UI font stays on the system stack.
@@ -24,10 +23,10 @@ function getInitialTheme(): ThemeMode {
 }
 
 /**
- * Owns the active Fluent theme above the FluentProvider so the whole app can
- * switch dark/light. The choice is persisted and mirrored onto <html data-theme>
- * so the bits outside the Fluent scope (body background, scrollbars in
- * index.css) track the theme too.
+ * Owns the active theme so the whole app can switch dark/light. The choice is
+ * persisted and mirrored onto <html data-theme>, which drives the design-token
+ * CSS variables (tokens.css) — the entire (now Fluent-free) UI reads colours via
+ * var(--…), so no provider is needed.
  */
 function Root(): JSX.Element {
   const [mode, setMode] = useState<ThemeMode>(getInitialTheme)
@@ -61,14 +60,7 @@ function Root(): JSX.Element {
     setMode((m) => (m === 'dark' ? 'light' : 'dark'))
   }, [])
 
-  return (
-    <FluentProvider
-      theme={mode === 'light' ? panoptlyLightTheme : panoptlyDarkTheme}
-      style={{ height: '100vh', overflow: 'hidden' }}
-    >
-      <App themeMode={mode} onToggleTheme={toggleTheme} />
-    </FluentProvider>
-  )
+  return <App themeMode={mode} onToggleTheme={toggleTheme} />
 }
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

@@ -33,8 +33,10 @@ describe('ExportResultsDialog (C4)', () => {
 
   it('disables Save when no columns are selected', () => {
     render(<ExportResultsDialog open onClose={vi.fn()} onExport={vi.fn()} />)
+    // The kit Checkbox is a Radix <button role="checkbox" aria-checked>, not a
+    // native <input>, so read aria-checked rather than .checked.
     for (const cb of screen.getAllByRole('checkbox')) {
-      if ((cb as HTMLInputElement).checked) fireEvent.click(cb)
+      if (cb.getAttribute('aria-checked') === 'true') fireEvent.click(cb)
     }
     expect(screen.getByRole('button', { name: /Save to file/ })).toBeDisabled()
   })

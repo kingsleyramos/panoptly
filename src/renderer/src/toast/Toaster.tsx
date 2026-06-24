@@ -1,28 +1,13 @@
-import * as React from 'react'
-import { useEffect } from 'react'
-import {
-  Toaster,
-  useToastController,
-  Toast,
-  ToastTitle,
-  ToastBody,
-  ToastFooter,
-  Link,
-  Spinner,
-  type ToastIntent,
-} from '@fluentui/react-components'
+import { useEffect, useReducer, useRef, type ReactNode } from 'react'
+import { Spinner, cx } from '../ui'
+import s from './toaster.module.css'
 
 /**
- * Fluent toast bridge.
- *
- * Fluent's toast API is hook-based (`useToastController`), but the app fires
- * toasts from plain functions in containers (`ConfigPanel`, `App`). This module
- * exposes a sonner-shaped `toast` object backed by a module-level controller
- * that `PanoptlyToaster` registers on mount — so callers keep a simple
- * `toast.success('…')` ergonomics while rendering through Fluent.
- *
- * The loading → success/error hand-off (`const id = toast.loading(); … toast
- * .success(msg, { id })`) maps onto Fluent's `dispatchToast`/`updateToast`.
+ * Custom toast surface (migrated off Fluent in Stage 8). Keeps the same
+ * sonner-shaped `toast` API the app already calls (`toast.success('…')`,
+ * `const id = toast.loading(); … toast.success(msg, { id })`) — backed by a
+ * module-level store so callers fire toasts from plain functions, with
+ * `PanoptlyToaster` rendering the bottom-right stack.
  */
 
 export const TOASTER_ID = 'panoptly-toaster'
@@ -35,24 +20,17 @@ interface ToastOpts {
   /** ms before auto-dismiss; -1 keeps it until updated/dismissed. */
   duration?: number
   /** Secondary line under the title. */
-  description?: React.ReactNode
-  /** Optional footer action (e.g. "Undo") rendered as a link. */
+  description?: ReactNode
+  /** Optional action (e.g. "Undo") rendered as a link. */
   action?: { label: string; onClick: () => void }
 }
 
-type Controller = ReturnType<typeof useToastController>
-
-let controller: Controller | null = null
-const dispatched = new Set<string>()
-let counter = 0
-const nextId = (): string => `pt-${++counter}`
-
-const INTENT: Record<Kind, ToastIntent> = {
-  info: 'info',
-  success: 'success',
-  error: 'error',
-  warning: 'warning',
-  loading: 'info',
+interface ToastItem {
+  id: string
+  kind: Kind
+  message: ReactNode
+  description?: ReactNode
+  action?: { label: string; onClick: () => void }
 }
 
 // Mirrors sonner's feel: results linger briefly, errors longer, loading persists.
@@ -64,69 +42,97 @@ const DEFAULT_TIMEOUT: Record<Kind, number> = {
   loading: -1,
 }
 
-function content(
-  kind: Kind,
-  message: React.ReactNode,
-  description?: React.ReactNode,
-  action?: { label: string; onClick: () => void },
-): React.ReactElement {
-  return (
-    <Toast>
-      <ToastTitle media={kind === 'loading' ? <Spinner size="tiny" /> : undefined}>
-        {message}
-      </ToastTitle>
-      {description ? <ToastBody>{description}</ToastBody> : null}
-      {action ? (
-        <ToastFooter>
-          <Link onClick={action.onClick}>{action.label}</Link>
-        </ToastFooter>
-      ) : null}
-    </Toast>
-  )
+// ── module-level store ──────────────────────────────────────────────────────
+let items: ToastItem[] = []
+const subscribers = new Set<() => void>()
+const timers = new Map<string, ReturnType<typeof setTimeout>>()
+let counter = 0
+const nextId = (): string => `pt-${++counter}`
+
+const emit = (): void => subscribers.forEach((f) => f())
+
+function clearTimer(id: string): void {
+  const t = timers.get(id)
+  if (t) {
+    clearTimeout(t)
+    timers.delete(id)
+  }
+}
+function arm(id: string, timeout: number): void {
+  clearTimer(id)
+  if (timeout > 0) timers.set(id, setTimeout(() => remove(id), timeout))
+}
+function remove(id: string): void {
+  clearTimer(id)
+  if (items.some((i) => i.id === id)) {
+    items = items.filter((i) => i.id !== id)
+    emit()
+  }
 }
 
-function show(kind: Kind, message: React.ReactNode, opts?: ToastOpts): string {
+function show(kind: Kind, message: ReactNode, opts?: ToastOpts): string {
   const id = opts?.id ?? nextId()
-  if (!controller) return id
-  const timeout = opts?.duration ?? DEFAULT_TIMEOUT[kind]
-  const body = content(kind, message, opts?.description, opts?.action)
-  if (opts?.id && dispatched.has(opts.id)) {
-    controller.updateToast({ toastId: id, content: body, intent: INTENT[kind], timeout })
-  } else {
-    dispatched.add(id)
-    controller.dispatchToast(body, { toastId: id, intent: INTENT[kind], timeout })
-  }
+  const item: ToastItem = { id, kind, message, description: opts?.description, action: opts?.action }
+  const exists = items.some((i) => i.id === id)
+  items = exists ? items.map((i) => (i.id === id ? item : i)) : [...items, item]
+  arm(id, opts?.duration ?? DEFAULT_TIMEOUT[kind])
+  emit()
   return id
 }
 
 /** sonner-compatible surface: callable for a neutral toast, with intent helpers. */
 export const toast = Object.assign(
-  (message: React.ReactNode, opts?: ToastOpts): string => show('info', message, opts),
+  (message: ReactNode, opts?: ToastOpts): string => show('info', message, opts),
   {
-    success: (m: React.ReactNode, o?: ToastOpts): string => show('success', m, o),
-    error: (m: React.ReactNode, o?: ToastOpts): string => show('error', m, o),
-    warning: (m: React.ReactNode, o?: ToastOpts): string => show('warning', m, o),
-    info: (m: React.ReactNode, o?: ToastOpts): string => show('info', m, o),
-    loading: (m: React.ReactNode, o?: ToastOpts): string => show('loading', m, o),
-    dismiss: (id: string): void => controller?.dismissToast(id),
+    success: (m: ReactNode, o?: ToastOpts): string => show('success', m, o),
+    error: (m: ReactNode, o?: ToastOpts): string => show('error', m, o),
+    warning: (m: ReactNode, o?: ToastOpts): string => show('warning', m, o),
+    info: (m: ReactNode, o?: ToastOpts): string => show('info', m, o),
+    loading: (m: ReactNode, o?: ToastOpts): string => show('loading', m, o),
+    dismiss: (id: string): void => remove(id),
   },
 )
 
-/** Mounts the Fluent toast surface and registers the module-level controller. */
+/** Mounts the toast surface; subscribes to the module-level store. */
 export function PanoptlyToaster(): JSX.Element {
-  const ctl = useToastController(TOASTER_ID)
+  const [, force] = useReducer((x: number) => x + 1, 0)
+  const paused = useRef<Set<string>>(new Set())
   useEffect(() => {
-    controller = ctl
-    return () => {
-      controller = null
-    }
-  }, [ctl])
+    subscribers.add(force)
+    return () => void subscribers.delete(force)
+  }, [])
+
   return (
-    <Toaster
-      toasterId={TOASTER_ID}
-      position="bottom-end"
-      offset={{ horizontal: 16, vertical: 16 }}
-      pauseOnHover
-    />
+    <div className={s.toaster} role="region" aria-label="Notifications">
+      {items.map((t) => (
+        <div
+          key={t.id}
+          className={cx(s.toast, s[t.kind])}
+          // Pause-on-hover: stop the dismiss timer; restart when the pointer leaves.
+          onMouseEnter={() => {
+            paused.current.add(t.id)
+            clearTimer(t.id)
+          }}
+          onMouseLeave={() => {
+            paused.current.delete(t.id)
+            arm(t.id, DEFAULT_TIMEOUT[t.kind])
+          }}
+        >
+          {t.kind === 'loading' && <Spinner size={16} />}
+          <div className={s.body}>
+            <div className={s.title}>{t.message}</div>
+            {t.description != null && <div className={s.desc}>{t.description}</div>}
+            {t.action && (
+              <button className={s.action} onClick={t.action.onClick}>
+                {t.action.label}
+              </button>
+            )}
+          </div>
+          <button className={s.close} aria-label="Dismiss" onClick={() => remove(t.id)}>
+            ×
+          </button>
+        </div>
+      ))}
+    </div>
   )
 }

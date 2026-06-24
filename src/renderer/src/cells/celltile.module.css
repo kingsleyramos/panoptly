@@ -92,3 +92,231 @@
 .errorBtn {
   margin-top: 6px;
 }
+
+/* ── Tile + overlays (migrated off Fluent makeStyles) ───────────────────────── */
+
+.tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 6px;
+  /* M16 — the cell is the core metaphor; its boundary must clear 3:1 non-text
+     (Stroke2 was ~1.32:1 in light). Stroke1 is the visible, meaningful stroke. */
+  border: 1px solid var(--border);
+  transition-property: box-shadow, border-color, background-color;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
+  z-index: 1;
+}
+/* C12 — the roving-tabindex tile shows its focus ring ONLY on real keyboard
+   focus (:focus-visible), never just because it's the default tab stop. */
+.tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: 4;
+}
+
+.live {
+  background-color: var(--cell);
+}
+.empty {
+  background-color: var(--cellhead);
+}
+
+.selected {
+  /* #42 — transient hover/selection is low-emphasis NEUTRAL, so it can't be
+     mistaken for the brand mirror-leader ring (especially while mirroring). */
+  outline: 2px solid var(--dim);
+  outline-offset: -2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+}
+
+/* The live cell currently shown in the right Inspector (last-clicked /
+   focused). Accent ring; the mirror rings below take precedence while
+   mirroring so the brand "who's driving" ring still wins (see #42). */
+.inspected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+}
+
+/* Mirror mode (Phase M): leader gets a solid brand ring; followers a subtler
+   dashed ring so the "who's driving" relationship reads at a glance. */
+.mirrorLeader {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  z-index: 3;
+}
+.mirrorFollower {
+  /* N41 — the dashed follower ring was colorNeutralStroke1 (~2.53:1 on the dark
+     cell bg). StrokeAccessible clears the 3:1 non-text floor; still dashed so it
+     stays distinct from the solid brand leader ring. */
+  outline: 2px dashed var(--dim);
+  outline-offset: -2px;
+}
+
+/* #43 — three overlays share the top edge; give each an explicit, non-
+   overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
+   click-through so it never blocks the strip; only the Lead button opts back in. */
+.mirrorBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  max-width: 30%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 11;
+  user-select: none;
+  /* #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
+     to the nav row. The interactive "Lead" button re-enables pointer events. */
+  pointer-events: none;
+}
+.leaderPill {
+  font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background-color: var(--accent-strong);
+  padding: 1px 6px;
+  border-radius: 9999px;
+}
+.leadButton {
+  font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+  background-color: var(--panel);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 9999px;
+  cursor: pointer;
+  pointer-events: auto; /* re-enable clicks (parent badge is pointer-events:none) */
+}
+.leadButton:hover {
+  background-color: var(--btnh);
+}
+
+.emptyInner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  user-select: none;
+}
+
+/* The launch affordance is its own button so clicking elsewhere in the cell
+   does nothing — avoids accidentally opening a browser. */
+.launchButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--dim);
+}
+.launchButton:hover {
+  background-color: var(--btnh);
+}
+.launchButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.addCircle {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background-color: var(--panel);
+  color: var(--dim);
+  transition-property: background-color, color;
+  transition-duration: 0.15s;
+  transition-timing-function: ease;
+}
+.launchRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hint {
+  /* P8 — Foreground4 is watermark-tier (it read as disabled/decorative); the
+     empty-cell hint is real guidance, so lift it to Foreground3. */
+  color: var(--dim);
+  text-align: center;
+  max-width: 80%;
+  line-height: 1.4;
+}
+
+.badges {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+  max-width: 30%; /* #43 — right zone */
+}
+/* N3 — drop brand from the muted icon (the speaker-mute shape already encodes
+   it); brand blue was overloaded across too many signals. */
+.mutedIcon {
+  color: var(--dim);
+  font-size: 12px;
+}
+.labelText {
+  font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
+  font-style: italic;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* Load-failure chip — visible in the chrome strip even though the web view (which
+   shows Chromium's own error page) covers the body. */
+.errorBadge {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  z-index: 12;
+  max-width: 40%; /* #43 — center zone (left/center/right no longer collide) */
+  pointer-events: none;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
+  font-weight: 600;
+  color: #fff;
+  background-color: var(--status-dead);
+  user-select: none;
+}
+.errorBadgeIcon {
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.errorText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

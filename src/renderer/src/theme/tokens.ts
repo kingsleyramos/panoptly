@@ -13,6 +13,9 @@
  * so the design is easy to cross-reference during the migration.
  */
 
+/** App theme mode (drives <html data-theme> + the design-token CSS vars). */
+export type ThemeMode = 'dark' | 'light'
+
 export interface SurfacePalette {
   /** App backdrop behind everything. */
   page: string

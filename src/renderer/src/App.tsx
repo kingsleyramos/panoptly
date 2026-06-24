@@ -1,9 +1,9 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
-import {makeStyles, tokens} from '@fluentui/react-components';
+import styles from './app.module.css';
 import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
-import {type ThemeMode} from './theme/theme';
+import {type ThemeMode} from './theme/tokens';
 import {computeLayout} from '../../shared/layout';
 import {
     CHROME_HEIGHT,
@@ -84,52 +84,6 @@ import type {
 const DEFAULT_COLS = 3;
 const DEFAULT_ROWS = 2;
 
-const useStyles = makeStyles({
-    root: {
-        position: 'relative',
-        width: '100vw',
-        height: '100vh',
-        overflow: 'hidden',
-        backgroundColor: tokens.colorNeutralBackground1,
-    },
-    panelWrap: {
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        zIndex: 9,
-    },
-    dragHandle: {
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        zIndex: 20,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        cursor: 'ns-resize',
-        backgroundColor: tokens.colorNeutralBackground2,
-        borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
-        borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
-        ':hover': { backgroundColor: tokens.colorNeutralBackground2Hover },
-    },
-    dragDots: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '3px',
-    },
-    dot: {
-        width: '4px',
-        height: '4px',
-        borderRadius: tokens.borderRadiusCircular,
-        backgroundColor: tokens.colorNeutralForeground4,
-    },
-    gridOverlay: {
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-    },
-})
 
 function useWindowSize(): {width: number; height: number} {
     const [size, setSize] = useState({
@@ -151,7 +105,6 @@ interface AppProps {
 }
 
 export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
-    const styles = useStyles();
     const {width, height} = useWindowSize();
     const [gridState, setGridState] = useState<GridStatePayload>({
         rows: DEFAULT_ROWS,

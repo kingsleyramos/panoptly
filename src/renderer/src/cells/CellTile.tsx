@@ -1,7 +1,5 @@
 import * as React from 'react'
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
-import { Warning16Filled } from '@fluentui/react-icons'
-import { Plus, Ban } from 'lucide-react'
+import { Plus, Ban, TriangleAlert } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
@@ -60,217 +58,12 @@ export interface CellTileProps {
   onToggleSelect?: () => void
 }
 
-const useStyles = makeStyles({
-  tile: {
-    position: 'absolute',
-    display: 'flex',
-    flexDirection: 'column',
-    boxSizing: 'border-box',
-    overflow: 'hidden',
-    borderRadius: tokens.borderRadiusMedium,
-    // M16 — the cell is the core metaphor; its boundary must clear 3:1 non-text
-    // (Stroke2 was ~1.32:1 in light). Stroke1 is the visible, meaningful stroke.
-    border: `1px solid ${tokens.colorNeutralStroke1}`,
-    transitionProperty: 'box-shadow, border-color, background-color',
-    transitionDuration: tokens.durationNormal,
-    transitionTimingFunction: tokens.curveEasyEase,
-    zIndex: 1,
-    // C12 — the roving-tabindex tile shows its focus ring ONLY on real keyboard
-    // focus (:focus-visible), never just because it's the default tab stop.
-    ':focus-visible': {
-      outline: `2px solid ${tokens.colorStrokeFocus2}`,
-      outlineOffset: '-2px',
-      zIndex: 4,
-    },
-  },
-  live: { backgroundColor: tokens.colorNeutralBackground1 },
-  empty: {
-    backgroundColor: tokens.colorNeutralBackground2,
-  },
-  selected: {
-    // #42 — transient hover/selection is low-emphasis NEUTRAL, so it can't be
-    // mistaken for the brand mirror-leader ring (especially while mirroring).
-    outline: `2px solid ${tokens.colorNeutralStrokeAccessible}`,
-    outlineOffset: '-2px',
-    boxShadow: tokens.shadow8,
-    zIndex: 2,
-  },
-  // The live cell currently shown in the right Inspector (last-clicked /
-  // focused). Accent ring; the mirror rings below take precedence while
-  // mirroring so the brand "who's driving" ring still wins (see #42).
-  inspected: {
-    outline: '2px solid var(--accent)',
-    outlineOffset: '-2px',
-    boxShadow: tokens.shadow8,
-    zIndex: 2,
-  },
-  // Mirror mode (Phase M): leader gets a solid brand ring; followers a subtler
-  // dashed ring so the "who's driving" relationship reads at a glance.
-  mirrorLeader: {
-    outline: `2px solid ${tokens.colorBrandStroke1}`,
-    outlineOffset: '-2px',
-    boxShadow: tokens.shadow16,
-    zIndex: 3,
-  },
-  mirrorFollower: {
-    // N41 — the dashed follower ring was colorNeutralStroke1 (~2.53:1 on the dark
-    // cell bg). StrokeAccessible clears the 3:1 non-text floor; still dashed so it
-    // stays distinct from the solid brand leader ring.
-    outline: `2px dashed ${tokens.colorNeutralStrokeAccessible}`,
-    outlineOffset: '-2px',
-  },
-  // #43 — three overlays share the top edge; give each an explicit, non-
-  // overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
-  // click-through so it never blocks the strip; only the Lead button opts back in.
-  mirrorBadge: {
-    position: 'absolute',
-    top: '6px',
-    left: '6px',
-    maxWidth: '30%',
-    display: 'flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalXS,
-    zIndex: 11,
-    userSelect: 'none',
-    // #54 — the badge overlaps the Back/Forward buttons; let clicks fall through
-    // to the nav row. The interactive "Lead" button re-enables pointer events.
-    pointerEvents: 'none',
-  },
-  leaderPill: {
-    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
-    fontWeight: tokens.fontWeightSemibold,
-    letterSpacing: '0.04em',
-    color: tokens.colorNeutralForegroundOnBrand,
-    backgroundColor: tokens.colorBrandBackground,
-    padding: '1px 6px',
-    borderRadius: tokens.borderRadiusCircular,
-  },
-  leadButton: {
-    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
-    fontWeight: tokens.fontWeightSemibold,
-    letterSpacing: '0.04em',
-    color: tokens.colorNeutralForeground2,
-    backgroundColor: tokens.colorNeutralBackground3,
-    border: `1px solid ${tokens.colorNeutralStroke1}`,
-    padding: '1px 6px',
-    borderRadius: tokens.borderRadiusCircular,
-    cursor: 'pointer',
-    pointerEvents: 'auto', // re-enable clicks (parent badge is pointer-events:none)
-    ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
-  },
-  emptyInner: {
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: tokens.spacingVerticalM,
-    userSelect: 'none',
-  },
-  // The launch affordance is its own button so clicking elsewhere in the cell
-  // does nothing — avoids accidentally opening a browser.
-  launchButton: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: tokens.spacingVerticalS,
-    padding: tokens.spacingVerticalS,
-    border: 'none',
-    background: 'transparent',
-    borderRadius: tokens.borderRadiusMedium,
-    cursor: 'pointer',
-    color: tokens.colorNeutralForeground2,
-    ':hover': {
-      backgroundColor: tokens.colorNeutralBackground2Hover,
-    },
-    ':focus-visible': {
-      outline: `2px solid ${tokens.colorStrokeFocus2}`,
-      outlineOffset: '2px',
-    },
-  },
-  addCircle: {
-    width: '44px',
-    height: '44px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralBackground3,
-    color: tokens.colorNeutralForeground3,
-    transitionProperty: 'background-color, color',
-    transitionDuration: tokens.durationNormal,
-    transitionTimingFunction: tokens.curveEasyEase,
-  },
-  launchRow: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalXS,
-  },
-  hint: {
-    // P8 — Foreground4 is watermark-tier (it read as disabled/decorative); the
-    // empty-cell hint is real guidance, so lift it to Foreground3.
-    color: tokens.colorNeutralForeground3,
-    textAlign: 'center',
-    maxWidth: '80%',
-    lineHeight: tokens.lineHeightBase200,
-  },
-  badges: {
-    position: 'absolute',
-    top: '6px',
-    right: '6px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: tokens.spacingVerticalXXS,
-    zIndex: 10,
-    pointerEvents: 'none',
-    userSelect: 'none',
-    maxWidth: '30%', // #43 — right zone
-  },
-  // N3 — drop brand from the muted icon (the speaker-mute shape already encodes
-  // it); brand blue was overloaded across too many signals.
-  mutedIcon: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
-  labelText: {
-    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
-    fontStyle: 'italic',
-    color: tokens.colorNeutralForeground3,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    maxWidth: '100%',
-  },
-  // Load-failure chip — visible in the chrome strip even though the web view (which
-  // shows Chromium's own error page) covers the body.
-  errorBadge: {
-    position: 'absolute',
-    top: '6px',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '3px',
-    zIndex: 12,
-    maxWidth: '40%', // #43 — center zone (left/center/right no longer collide)
-    pointerEvents: 'none',
-    padding: '1px 7px',
-    borderRadius: tokens.borderRadiusCircular,
-    fontSize: tokens.fontSizeBase100, // #53 — on the Fluent ramp (10px), not 9px
-    fontWeight: tokens.fontWeightSemibold,
-    color: tokens.colorNeutralForegroundOnBrand,
-    backgroundColor: tokens.colorStatusDangerBackground3,
-    userSelect: 'none',
-  },
-  errorIcon: { fontSize: '11px', flexShrink: 0 },
-  errorText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-})
-
 /**
  * A single grid slot. Live cells are covered by a native browser view, so the
  * DOM tile renders only the chrome strip + status overlays; empty slots get a
  * Fluent empty-state with a launch affordance. Selection mirrors table hover.
  */
 export function CellTile(props: CellTileProps): JSX.Element {
-  const styles = useStyles()
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
@@ -327,25 +120,25 @@ export function CellTile(props: CellTileProps): JSX.Element {
       onKeyDown={onKeyDown}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
-      className={mergeClasses(
-        styles.tile,
-        isLive ? styles.live : styles.empty,
-        isHovered && styles.selected,
+      className={cx(
+        cstyles.tile,
+        isLive ? cstyles.live : cstyles.empty,
+        isHovered && cstyles.selected,
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
-        selecting ? isBulkSelected && styles.inspected : isLive && isFocused && styles.inspected,
-        mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
+        selecting ? isBulkSelected && cstyles.inspected : isLive && isFocused && cstyles.inspected,
+        mirroring && (isLeader ? cstyles.mirrorLeader : cstyles.mirrorFollower),
       )}
     >
       {isLive ? (
         <>
           {loadError && (
             <div
-              className={styles.errorBadge}
+              className={cstyles.errorBadge}
               title={`Page failed to load: ${loadError.description} (${loadError.code})`}
             >
-              <Warning16Filled className={styles.errorIcon} />
-              <span className={styles.errorText}>{friendlyLoadError(loadError)}</span>
+              <TriangleAlert size={16} className={cstyles.errorBadgeIcon} />
+              <span className={cstyles.errorText}>{friendlyLoadError(loadError)}</span>
             </div>
           )}
           {/* #16 — when the chrome strip is shown, the leader/lead indicator is
@@ -353,13 +146,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
               This floating badge is only the fallback for when the chrome bar is
               hidden — then there are no controls beneath it to collide with. */}
           {mirroring && !chromeVisible && (
-            <div className={styles.mirrorBadge}>
+            <div className={cstyles.mirrorBadge}>
               {isLeader ? (
-                <span className={styles.leaderPill}>LEADER</span>
+                <span className={cstyles.leaderPill}>LEADER</span>
               ) : (
                 <button
                   type="button"
-                  className={styles.leadButton}
+                  className={cstyles.leadButton}
                   onClick={onMakeLeader}
                   aria-label={`Make cell ${index + 1} the mirror leader`}
                 >
@@ -428,20 +221,20 @@ export function CellTile(props: CellTileProps): JSX.Element {
           )}
         </>
       ) : (
-        <div className={styles.emptyInner}>
+        <div className={cstyles.emptyInner}>
           <button
             type="button"
-            className={styles.launchButton}
+            className={cstyles.launchButton}
             onClick={onLaunch}
             aria-label={`Launch cell ${index + 1}`}
           >
-            <div className={styles.addCircle}>
+            <div className={cstyles.addCircle}>
               <Plus size={24} />
             </div>
-            <span className={styles.launchRow}>Launch</span>
+            <span className={cstyles.launchRow}>Launch</span>
           </button>
           {showHint && (
-            <span className={styles.hint}>Click Launch above, or the + in any cell</span>
+            <span className={cstyles.hint}>Click Launch above, or the + in any cell</span>
           )}
         </div>
       )}

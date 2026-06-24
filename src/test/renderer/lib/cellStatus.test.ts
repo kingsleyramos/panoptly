@@ -1,43 +1,23 @@
 import { describe, it, expect } from 'vitest'
-import { tokens } from '@fluentui/react-components'
 import * as cellStatus from '../../../renderer/src/lib/cellStatus'
-import { STATUS_TOKEN, STATUS_ICON, countProxyDead, countCrashed } from '../../../renderer/src/lib/cellStatus'
+import { STATUS_VAR, countProxyDead, countCrashed } from '../../../renderer/src/lib/cellStatus'
 
 describe('cellStatus palette', () => {
-  // Backlog #33 — STATUS_COLOR / STATUS_BG were a dead parallel palette (only
-  // this test referenced them; STATUS_TOKEN drives the real dot + table). They
-  // had also drifted from the Fluent tokens, so reusing them would silently
-  // fail in one theme. They must be removed; STATUS_TOKEN is the single source
-  // of truth, and STATUS_BG held a Tailwind class string in a Tailwind-free app.
-  it('no longer exports the dead STATUS_COLOR / STATUS_BG parallel palette', () => {
+  // Backlog #33 — STATUS_COLOR / STATUS_BG were a dead parallel palette. Stage 8
+  // also removed the Fluent-token STATUS_TOKEN + the Fluent-icon STATUS_ICON
+  // (only the deleted config table used them); STATUS_VAR (design tokens) is now
+  // the single source of truth for the cell dot.
+  it('no longer exports the dead/Fluent palettes', () => {
     expect('STATUS_COLOR' in cellStatus).toBe(false)
     expect('STATUS_BG' in cellStatus).toBe(false)
+    expect('STATUS_TOKEN' in cellStatus).toBe(false)
+    expect('STATUS_ICON' in cellStatus).toBe(false)
   })
 
-  it('STATUS_TOKEN covers every browser status used by the dot and table', () => {
+  it('STATUS_VAR covers every browser status used by the cell dot', () => {
     for (const key of ['live', 'loading', 'error', 'dead', 'crashed', 'idle', 'empty']) {
-      expect(STATUS_TOKEN[key]).toBeTruthy()
+      expect(STATUS_VAR[key]).toBeTruthy()
     }
-  })
-
-  // #42 — brand is reserved for the mirror-leader signal; the idle dot must not
-  // sit on the brand token (and stays distinct from the empty neutral).
-  it('keeps the idle dot off the brand token', () => {
-    expect(STATUS_TOKEN.idle).not.toBe(tokens.colorBrandForeground1)
-    expect(STATUS_TOKEN.idle).not.toBe(STATUS_TOKEN.empty)
-  })
-})
-
-describe('STATUS_ICON (#16 — distinct shape per status, not color-only)', () => {
-  it('uses a distinct glyph for live / error / idle', () => {
-    expect(STATUS_ICON.live).not.toBe(STATUS_ICON.error)
-    expect(STATUS_ICON.live).not.toBe(STATUS_ICON.idle)
-    expect(STATUS_ICON.error).not.toBe(STATUS_ICON.idle)
-  })
-
-  it('aliases dead + crashed to the error glyph', () => {
-    expect(STATUS_ICON.dead).toBe(STATUS_ICON.error)
-    expect(STATUS_ICON.crashed).toBe(STATUS_ICON.error)
   })
 })
 

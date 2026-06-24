@@ -147,14 +147,17 @@ Each live cell has a 32 px strip at the top:
 | ↺ ▾ | Relaunch — **Fresh session** (clean) or **Reuse session** (keeps cookies) |
 | ✕ | Close cell (destroys session) |
 
-The left edge of each cell shows a **3 px status bar** and a **dot badge**:
+The cell header shows a **glowing status dot** for the browser nav state, plus real-IP **leak
+badges** (red = a configured proxy is leaking your real IP; amber = no proxy) and a session badge:
 
-| Colour | Meaning |
+| Dot colour | Meaning |
 |--------|---------|
-| Green | Live and proxy verified |
-| Amber (pulsing) | Loading or verifying |
-| Red | Browser error or proxy unreachable |
-| Blue | Live but not yet verified |
+| Green | Live (page loaded) |
+| Amber (pulsing) | Loading |
+| Red | Browser error or crashed |
+| Neutral | Idle (open, nothing loaded yet) |
+
+Proxy health (verified / down / latency) lives in the right **inspector**, not on the dot.
 
 ---
 
@@ -498,9 +501,9 @@ launch bar's current URL + proxies are also remembered and restored.
 | Shell | Electron 36 |
 | Renderer | React 18 + TypeScript (strict) |
 | Build | electron-vite + Vite 6 |
-| UI components | Fluent UI v9 (`@fluentui/react-components`) + Griffel |
-| Icons | `@fluentui/react-icons` |
-| Toasts | Fluent `Toaster` |
+| UI components | Custom design system — CSS Modules over design-token CSS vars, on Radix UI headless primitives |
+| Icons | `lucide-react` |
+| Toasts | Custom toast store + renderer (`toast/Toaster.tsx`) |
 | Packaging | electron-builder — portable Windows `.exe` |
 
 Architecture constraints (enforced throughout):
