@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Ban, Check, Loader2 } from 'lucide-react'
+import { AlertTriangle, Ban, Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
 import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Switch, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
@@ -46,6 +46,29 @@ function statusLabel(c: ImportCell): string {
 }
 
 const nonEmptyLines = (t: string): number => t.split('\n').filter((l) => l.trim() !== '').length
+
+/** Preview columns, each click-to-sort. 'index' is the natural paste order. */
+type PvSortKey = 'index' | 'label' | 'proxy' | 'url' | 'type' | 'geo' | 'status'
+const PV_COLS: { key: PvSortKey; label: string }[] = [
+  { key: 'index', label: '#' },
+  { key: 'label', label: 'LABEL' },
+  { key: 'proxy', label: 'PROXY' },
+  { key: 'url', label: 'URL' },
+  { key: 'type', label: 'TYPE' },
+  { key: 'geo', label: 'GEO' },
+  { key: 'status', label: 'STATUS' },
+]
+function pvSortValue(c: ImportCell, key: PvSortKey): string | number {
+  switch (key) {
+    case 'index': return c.index
+    case 'label': return c.label ?? ''
+    case 'proxy': return c.host ?? ''
+    case 'url': return c.display ?? ''
+    case 'type': return c.type ?? ''
+    case 'geo': return c.cc ?? ''
+    case 'status': return c.status
+  }
+}
 
 export interface ImportSheetProps {
   open: boolean
@@ -127,12 +150,22 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
   const [overflow, setOverflow] = useState<'park' | 'expand'>('park')
   const [results, setResults] = useState<ProxyTestResult[] | null>(null)
   const [verifying, setVerifying] = useState(false)
+  const [sortKey, setSortKey] = useState<PvSortKey>('index')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const toggleSort = (k: PvSortKey): void => {
+    if (k === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else {
+      setSortKey(k)
+      setSortDir('asc')
+    }
+  }
 
   useEffect(() => {
     if (!open) return
     setLabels(''); setProxies(''); setUrls('')
     setGridMode('auto'); setManualRows(gridRows); setManualCols(gridCols)
     setGrowToFit(true); setOverflow('park'); setResults(null); setVerifying(false)
+    setSortKey('index'); setSortDir('asc')
   }, [open, gridRows, gridCols])
 
   // Editing the inputs invalidates any prior probe — drop the results so the
@@ -141,6 +174,16 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
 
   const parseCells = useMemo(() => buildImportCells(labels, proxies, urls), [labels, proxies, urls])
   const cells = useMemo(() => (results ? applyProbeResults(parseCells, results) : parseCells), [parseCells, results])
+  // Preview rows, sorted by the active column (ties keep paste order).
+  const sortedCells = useMemo(() => {
+    const dir = sortDir === 'asc' ? 1 : -1
+    return [...cells].sort((a, b) => {
+      const ka = pvSortValue(a, sortKey)
+      const kb = pvSortValue(b, sortKey)
+      const cmp = ka < kb ? -1 : ka > kb ? 1 : 0
+      return cmp !== 0 ? cmp * dir : a.index - b.index
+    })
+  }, [cells, sortKey, sortDir])
   const count = cells.length
   const launchable = launchableCells(cells)
   const nLaunch = launchable.length
@@ -296,13 +339,30 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
           {/* Preview table */}
           <div className={s.preview}>
             <div className={cx(s.pvRow, s.pvHead)}>
-              <span>#</span><span>LABEL</span><span>PROXY</span><span>URL</span><span>TYPE</span><span>GEO</span><span>STATUS</span>
+              {PV_COLS.map((col) => (
+                <button
+                  key={col.key}
+                  type="button"
+                  className={s.pvSort}
+                  aria-label={`Sort by ${col.label === '#' ? 'cell number' : col.label.toLowerCase()}`}
+                  onClick={() => toggleSort(col.key)}
+                >
+                  {col.label}
+                  {/* Hide the caret on the natural #-ascending order so the
+                      default preview matches the mock; show it once sorted. */}
+                  {sortKey === col.key && !(col.key === 'index' && sortDir === 'asc') && (
+                    <span className={s.pvSortArrow}>
+                      {sortDir === 'asc' ? <ArrowUp size={10} /> : <ArrowDown size={10} />}
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
             <div className={s.pvBody}>
               {count === 0 ? (
                 <div className={s.pvEmpty}>Paste proxies and a URL to preview the cells that will launch.</div>
               ) : (
-                cells.map((c) => (
+                sortedCells.map((c) => (
                   <div className={s.pvRow} key={c.index}>
                     <span className={s.pvNum}>{String(c.index).padStart(2, '0')}</span>
                     <span className={cx(s.pvLabel, !c.label && s.muted)}>{c.label || '—'}</span>

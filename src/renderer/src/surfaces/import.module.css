@@ -273,6 +273,29 @@
   font: 12.5px/1.5 var(--font-ui);
 }
 
+/* Click-to-sort header cell (inherits the .pvHead caps style). */
+.pvSort {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pvSort:hover {
+  color: var(--dim);
+}
+.pvSortArrow {
+  display: inline-flex;
+  color: var(--accent);
+}
+
 /* status badge */
 .stat {
   display: inline-flex;
