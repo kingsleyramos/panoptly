@@ -212,9 +212,11 @@ request is designed, flip its status and link the design file under `design/`.
      `slow·980ms` but no cutoff. Confirm the value.
   2. **Invalid-proxy rows DO launch, as dead cells** (owner decision, 2026-06-24). The
      button counts them (matching the mock's "Launch 8 cells"); main routes a specified-
-     but-unparseable proxy through the B1 fail-closed dead-loopback, so the cell shows as
-     **dead** for the user to fix — never a real-IP leak. Only `no-url` rows are excluded
-     (and they hard-block Launch via the pairing-error banner).
+     but-unparseable proxy through the B1 dead-loopback, so the cell shows as **dead** for
+     the user to fix. This is fail-closed **by default** — the opt-in DANGER "Allow direct
+     fallback" setting only lets a *valid proxy that fails at connection time* redirect to
+     direct; an *unparseable* proxy fails closed via B1 regardless of that setting. Only
+     `no-url` rows are excluded (they hard-block Launch via the pairing-error banner).
   3. **`duplicate` rows still launch** (same proxy+URL twice) — flagged in STATUS only.
 - **Deferred (polish / backend):** column- and row-**resize drag** (handles render but
   aren't draggable yet); **per-row inline edit**; and **Label → cell nickname**
