@@ -1,0 +1,24 @@
+/* Keyboard hint: a small kbd glyph + label (design: KeyHint). */
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font: 11px/1 var(--font-ui);
+}
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--btn);
+  color: var(--dim);
+  font: 600 10px/1 var(--font-mono);
+}
+.label {
+  white-space: nowrap;
+}
