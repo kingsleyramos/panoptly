@@ -8,16 +8,14 @@
  * which the renderer sets alongside the FluentProvider theme.
  */
 
+/* Surface tokens + color-scheme live in theme/tokens.css; this file only adds
+   the scrollbar colours, which are theme-dependent but not part of the palette. */
 :root {
-  color-scheme: dark;
-  --pano-body-bg: #141414;
   --pano-scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --pano-scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
 }
 
 :root[data-theme='light'] {
-  color-scheme: light;
-  --pano-body-bg: #f5f5f5;
   --pano-scrollbar-thumb: rgba(0, 0, 0, 0.22);
   --pano-scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
 }
@@ -35,8 +33,9 @@ body,
 }
 
 body {
-  background-color: var(--pano-body-bg);
-  font-family: 'Segoe UI', 'Segoe WPC', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--page);
+  color: var(--text);
+  font-family: var(--font-ui);
   font-size: 14px;
   line-height: 1.5;
   overflow: hidden;

@@ -4,6 +4,58 @@ import {
   createDarkTheme,
   createLightTheme,
 } from '@fluentui/react-components'
+import {
+  type SurfacePalette,
+  darkPalette,
+  lightPalette,
+  FONT_UI,
+  FONT_MONO,
+} from './tokens'
+
+/**
+ * Token *bridge* (incremental migration).
+ *
+ * Until each surface is rebuilt on the custom component library, the remaining
+ * Fluent components are recoloured by overriding Fluent's core neutral
+ * surface / text / stroke tokens (and the font families) with the new design
+ * palette. This makes the whole app adopt the new look immediately — even the
+ * not-yet-migrated screens — so the app stays coherent and shippable through
+ * the branch chain. The bridge is deleted in the final de-Fluent stage.
+ *
+ * Only the high-impact tokens are mapped; Fluent derives the rest. The brand
+ * (blue) is left to Fluent's ramp since it already matches the accent closely.
+ */
+function bridgeTokens(p: SurfacePalette): Partial<Theme> {
+  return {
+    fontFamilyBase: FONT_UI,
+    fontFamilyMonospace: FONT_MONO,
+
+    // Neutral backgrounds — bg1 is the most common surface (toolbar, panels,
+    // table, dialogs); cell is the closest single match.
+    colorNeutralBackground1: p.cell,
+    colorNeutralBackground1Hover: p.btnh,
+    colorNeutralBackground1Pressed: p.btn,
+    colorNeutralBackground1Selected: p.cellhead,
+    colorNeutralBackground2: p.cellhead,
+    colorNeutralBackground3: p.panel,
+    colorNeutralBackground4: p.page,
+    colorNeutralBackground5: p.page,
+    colorNeutralBackground6: p.page,
+    colorSubtleBackgroundHover: p.btnh,
+    colorSubtleBackgroundPressed: p.btn,
+
+    // Text ramp.
+    colorNeutralForeground1: p.text,
+    colorNeutralForeground2: p.dim,
+    colorNeutralForeground3: p.dim,
+    colorNeutralForeground4: p.faint,
+
+    // Strokes.
+    colorNeutralStroke1: p.border,
+    colorNeutralStroke2: p.borders,
+    colorNeutralStroke3: p.borders,
+  }
+}
 
 /**
  * Panoptly brand ramp — Fluent communication blue.
@@ -34,7 +86,10 @@ export const panoptlyBrand: BrandVariants = {
   160: '#EBF3FC',
 }
 
-export const panoptlyLightTheme: Theme = createLightTheme(panoptlyBrand)
+export const panoptlyLightTheme: Theme = {
+  ...createLightTheme(panoptlyBrand),
+  ...bridgeTokens(lightPalette),
+}
 
 /**
  * #8 — Fluent's default dark danger foreground (#dc626d) measures only 4.16:1 on
@@ -51,7 +106,9 @@ export const panoptlyDarkTheme: Theme = {
   // (#292929) but dips to 4.31:1 on the lighter hover row (#383838), failing AA for
   // the "Verified" text. #5EBA5E clears 4.5:1 on the hover surface (~4.83:1) and
   // stays comfortably above on resting rows + the cell-chrome verified badge.
+  // (The bridge darkens row surfaces to #1d2128, which only raises this contrast.)
   colorStatusSuccessForeground1: '#5EBA5E',
+  ...bridgeTokens(darkPalette),
 }
 
 export type ThemeMode = 'dark' | 'light'

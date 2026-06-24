@@ -3,6 +3,13 @@ import ReactDOM from 'react-dom/client'
 import { FluentProvider } from '@fluentui/react-components'
 import App from './App'
 import { panoptlyDarkTheme, panoptlyLightTheme, type ThemeMode } from './theme/theme'
+// Design-token layer (custom design language) — loaded before index.css so the
+// document reset can reference the new CSS variables. IBM Plex Mono is the data
+// typeface; the UI font stays on the system stack.
+import './theme/tokens.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource/ibm-plex-mono/600.css'
 import './index.css'
 
 const THEME_STORAGE_KEY = 'panoptly.theme'
