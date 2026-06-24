@@ -263,6 +263,22 @@ request is designed, flip its status and link the design file under `design/`.
 - **When revisited:** decide picker placement, then wire active-hue switch + persistence
   (`accent` setting) + alpha recompute. Tokens are already in place.
 
+### DR-14 · Table view — column updates (v2)
+- **Status:** `Implemented` (Geo/City split + Request-result) with one open question — Stage 8.9.
+- **Built to spec (§6.5 + split-view table mock):**
+  - **Geo / City split** — the single "Location" column became two: **Geo** (2-letter
+    country code, mono) and **City**, from the proxy-verified `countryCode` / `city`.
+  - **Request-result** — new column after Status showing the live page's main-frame HTTP
+    status (green 2xx / amber otherwise), plumbed from `did-navigate`'s `httpResponseCode`
+    through `CellNavStatePayload.httpStatus`. "—" while loading / not live.
+- **Open question (didn't guess):** §6.5's column order is Status · Result · Nickname · Proxy ·
+  Type · Exit IP · Geo · City · Latency · **CPU · RAM · URL** · Actions, and lists **no
+  "Proxy status" column**. The live table currently keeps a **Proxy status** column (proxy
+  verification: VERIFIED / DOWN / CHECKING / DIRECT) after Latency, and orders **URL before
+  RAM/CPU**. Two small calls for you: (a) keep the Proxy-status column (useful, design just
+  omits it) or fold it into Status? (b) reorder to CPU·RAM·URL per the mock? Both are quick
+  renderer-only follow-ups once decided — deferred to avoid inventing the column set.
+
 ---
 
-*Next id: DR-14.*
+*Next id: DR-15.*
