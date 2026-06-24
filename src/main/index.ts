@@ -285,12 +285,14 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     const direct = !activeCells.get(slotIndex)?.proxy?.raw;
 
     try {
+        const started = Date.now();
         const res = await Promise.race([
             ses.fetch(getSettings().ipEchoUrl),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
         ]);
+        const latencyMs = Date.now() - started;
 
         if (!res.ok) {
             // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
@@ -329,7 +331,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
             const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
                 ? ccRaw.toUpperCase()
                 : '';
-            result = {slotIndex, ip, geo, countryCode, city, dead: false, direct};
+            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct};
         }
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

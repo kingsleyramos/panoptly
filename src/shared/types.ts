@@ -152,6 +152,8 @@ export interface CellProxyVerifiedPayload {
   countryCode?: string
   /** City alone (e.g. "San Francisco"); '' when unknown. Footer/table split. */
   city?: string
+  /** Round-trip ms of the verification fetch (proxy responsiveness). */
+  latencyMs?: number
   dead: boolean
   /** Feedback #7 — true when this cell has NO proxy, so `ip` is the user's REAL
    *  (direct) IP, not a proxy exit IP. The UI marks it distinctly. */

@@ -23,7 +23,7 @@ import type {
 import s from './tableview.module.css'
 
 type CellInfoT = GridStatePayload['cells'][number]
-type SortCol = 'num' | 'browser' | 'url' | 'proxy'
+type SortCol = 'num' | 'browser' | 'url' | 'proxy' | 'latency'
 
 export interface TableViewProps {
   totalSlots: number
@@ -56,6 +56,7 @@ interface Row {
   geo: string
   cc: string
   city: string
+  latencyMs: number | null
   pstatus: 'verified' | 'down' | 'checking' | 'none'
   label: string
   ram: number | null
@@ -128,6 +129,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         geo: pv && !pv.dead ? (pv.geo ?? '') : '',
         cc: pv && !pv.dead ? (pv.countryCode ?? '') : '',
         city: pv && !pv.dead ? (pv.city ?? '') : '',
+        latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
         pstatus,
         label: proxy?.label ?? '',
         ram: stat ? stat.ramMb : null,
@@ -149,7 +151,15 @@ export function TableView(props: TableViewProps): JSX.Element {
     })
     const dir = sortDir === 'asc' ? 1 : -1
     const key = (r: Row): string | number =>
-      sortCol === 'num' ? r.i : sortCol === 'url' ? r.host : sortCol === 'proxy' ? r.proxyText : r.statusLabel
+      sortCol === 'num'
+        ? r.i
+        : sortCol === 'url'
+          ? r.host
+          : sortCol === 'proxy'
+            ? r.proxyText
+            : sortCol === 'latency'
+              ? (r.latencyMs ?? Number.POSITIVE_INFINITY)
+              : r.statusLabel
     return [...base].sort((a, b) => {
       const ka = key(a)
       const kb = key(b)
@@ -251,6 +261,7 @@ export function TableView(props: TableViewProps): JSX.Element {
               <col style={{ width: 60 }} />
               <col style={{ width: 106 }} />
               <col style={{ width: 120 }} />
+              <col style={{ width: 72 }} />
               <col style={{ width: 92 }} />
               <col />
               <col style={{ width: 74 }} />
@@ -275,6 +286,9 @@ export function TableView(props: TableViewProps): JSX.Element {
                 <th>Type</th>
                 <th>Exit IP</th>
                 <th>Location</th>
+                <th className={s.sortable} onClick={() => toggleSort('latency')}>
+                  Latency<Arrow col="latency" />
+                </th>
                 <th>Proxy status</th>
                 <th className={s.sortable} onClick={() => toggleSort('url')}>
                   URL<Arrow col="url" />
@@ -334,6 +348,9 @@ export function TableView(props: TableViewProps): JSX.Element {
                       ) : (
                         r.geo || '—'
                       )}
+                    </td>
+                    <td className={cx(s.td, s.tdMono)}>
+                      {r.latencyMs != null ? `${r.latencyMs}ms` : '—'}
                     </td>
                     <td className={s.td}>
                       <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>

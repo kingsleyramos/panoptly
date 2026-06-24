@@ -291,6 +291,12 @@ export function Inspector({
               <span className={s.kvKey}>Geo</span>
               <span className={s.kvVal}>{pv?.geo || '—'}</span>
             </div>
+            {pv?.latencyMs != null && (
+              <div className={s.kv}>
+                <span className={s.kvKey}>Latency</span>
+                <span className={s.kvVal}>{pv.latencyMs} ms</span>
+              </div>
+            )}
           </>
         )}
         <div style={{ marginTop: 6 }}>
