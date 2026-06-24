@@ -27,6 +27,8 @@ export const IPC = {
   CELL_STATUS_UPDATE: 'cell:status-update',
   CELL_NAV_STATE: 'cell:nav-state',
   CELL_PROXY_VERIFIED: 'cell:proxy-verified',
+  // main → renderer push: a cell was clicked (incl. its live body) → select it
+  CELL_SELECTED: 'cell:selected',
 
   // Per-cell devtools + solo/expand (renderer → main, invoke)
   CELL_OPEN_DEVTOOLS: 'cell:open-devtools',
@@ -75,6 +77,8 @@ export const IPC = {
   // Hide/show a cell's native body so a designed DOM error state can cover it
   // (renderer → main, invoke). Hidden cells stay hidden across relayouts.
   CELL_SET_BODY_VISIBLE: 'cell:set-body-visible',
+  // cell agent → main: the user pressed inside the cell's web body
+  CELL_AGENT_CLICK: 'cell:agent-click',
   CELLS_MUTE_ALL:   'cells:mute-all',
   CELLS_UNMUTE_ALL: 'cells:unmute-all',
 

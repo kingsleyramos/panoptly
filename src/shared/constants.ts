@@ -26,6 +26,9 @@ export const CONFIG_PANEL_HEIGHT = 260;
 /** Width of the left workspace rail when expanded (px). */
 export const RAIL_WIDTH = 264;
 
+/** Width of the right inspector panel when expanded (px). */
+export const INSPECTOR_WIDTH = 320;
+
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
 

@@ -73,6 +73,7 @@ const CH = {
     AGENT_STATE: 'mirror:agent-state',
     AGENT_PROMOTE: 'mirror:agent-promote',
     AGENT_READY: 'mirror:agent-ready',
+    AGENT_CLICK: 'cell:agent-click',
 } satisfies Record<string, IpcChannel>;
 
 let role: MirrorAgentState = {enabled: false, isLeader: false};
@@ -458,6 +459,19 @@ function applyRole(next: MirrorAgentState): void {
 
 ipcRenderer.on(CH.AGENT_STATE, (_e: unknown, next: MirrorAgentState) =>
     applyRole(next),
+);
+
+// Any genuine press inside the cell body selects this cell for the inspector
+// (independent of mirror). Capture + passive so the page still gets the click;
+// skip mirror-injected clicks (injectingUntil) so mirroring never hijacks the
+// inspector selection.
+window.addEventListener(
+    'pointerdown',
+    () => {
+        if (performance.now() < injectingUntil) return;
+        ipcRenderer.send(CH.AGENT_CLICK);
+    },
+    {capture: true, passive: true},
 );
 
 // On (re)injection after a navigation the agent starts blank; ask main to resend

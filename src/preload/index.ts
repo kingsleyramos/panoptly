@@ -204,6 +204,10 @@ const api = {
       const l = (_: IpcRendererEvent, d: CellProxyVerifiedPayload): void => cb(d)
       ipcRenderer.on(IPC.CELL_PROXY_VERIFIED, l); return () => ipcRenderer.removeListener(IPC.CELL_PROXY_VERIFIED, l)
     },
+    cellSelected: (cb: (slot: number) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, slot: number): void => cb(slot)
+      ipcRenderer.on(IPC.CELL_SELECTED, l); return () => ipcRenderer.removeListener(IPC.CELL_SELECTED, l)
+    },
     gridStateUpdate: (cb: (d: GridStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: GridStatePayload): void => cb(d)
       ipcRenderer.on(IPC.GRID_STATE_UPDATE, l); return () => ipcRenderer.removeListener(IPC.GRID_STATE_UPDATE, l)

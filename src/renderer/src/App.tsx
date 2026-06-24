@@ -15,6 +15,7 @@ import {
     DEFAULT_IP_ECHO_URL,
     DEFAULT_APP_SETTINGS,
     RAIL_WIDTH,
+    INSPECTOR_WIDTH,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
@@ -58,6 +59,8 @@ import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
+import {Inspector, InspectorReopenButton} from './shell/Inspector';
+import {findLocation} from '../../shared/locations';
 import {AppShell} from './shell/AppShell';
 import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
@@ -242,12 +245,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // dialog (where re-entered passwords would otherwise silently fail to persist).
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [railCollapsed, setRailCollapsed] = useState(false);
-    // Report the rail's footprint so the main process insets the native cell
-    // views (they must never sit under the rail).
+    const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+    // Report the rail + inspector footprints so the main process insets the
+    // native cell views (they must never sit under either side panel).
     useEffect(() => {
         const left = railCollapsed ? 0 : RAIL_WIDTH;
-        void window.panoptly.layout.setSideInsets({left, right: 0});
-    }, [railCollapsed]);
+        const right = inspectorCollapsed ? 0 : INSPECTOR_WIDTH;
+        void window.panoptly.layout.setSideInsets({left, right});
+    }, [railCollapsed, inspectorCollapsed]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
     const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
@@ -508,6 +513,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             }),
         [],
     );
+
+    // A press anywhere in a cell (incl. its native body, reported by the cell
+    // agent) selects that cell for the inspector.
+    useEffect(() => window.panoptly.on.cellSelected((slot) => setFocusedSlot(slot)), []);
 
     // Sync the restored panel state to the main process on mount.
     useEffect(() => {
@@ -971,10 +980,31 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
     const rowW = rowWeights.length === gridState.rows ? rowWeights : Array(gridState.rows).fill(1);
     const railWidth = railCollapsed ? 0 : RAIL_WIDTH;
-    const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth;
+    const inspectorWidth = inspectorCollapsed ? 0 : INSPECTOR_WIDTH;
+    const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth - inspectorWidth;
     const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD;
 
     const slotRects = computeLayout(colW, rowW, gridState.gap, gridAreaW, gridAreaH);
+
+    // The right inspector reflects the focused (last-clicked) cell.
+    const fInfo = cellMap.get(focusedSlot);
+    const inspectorCell =
+        fInfo && fInfo.state === 'live'
+            ? {
+                  slotIndex: focusedSlot,
+                  isLive: true,
+                  status: fInfo.status,
+                  url: navStates.get(focusedSlot)?.url,
+                  navState: navStates.get(focusedSlot),
+                  proxyVerified: proxyVerified.get(focusedSlot),
+                  proxy: fInfo.proxy,
+                  hasProxy: !!fInfo.proxy?.raw,
+                  muted: fInfo.muted ?? false,
+                  soloed: soloedSlot === focusedSlot,
+                  isLeader: mirror.leaderSlot === focusedSlot,
+              }
+            : null;
+    const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 
     const sendWeights = (c: number[], r: number[]): void => {
         void window.panoptly.grid.setWeights(c, r);
@@ -1096,6 +1126,32 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     </div>
                 )}
 
+                {/* ── Right inspector (new IA) ─────────────────────────────── */}
+                {inspectorCollapsed ? (
+                    <InspectorReopenButton onClick={() => setInspectorCollapsed(false)} />
+                ) : (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: CHROME_HEIGHT,
+                            right: 0,
+                            bottom: 0,
+                            width: INSPECTOR_WIDTH,
+                            zIndex: 9,
+                        }}
+                    >
+                        <Inspector
+                            cell={inspectorCell}
+                            mirroring={mirror.enabled}
+                            disableWebRtc={appSettings.disableWebRtc}
+                            emulationMode={emulationMode}
+                            viewportWidth={viewportWidth}
+                            locationLabel={inspectorLocationLabel}
+                            onCollapse={() => setInspectorCollapsed(true)}
+                        />
+                    </div>
+                )}
+
                 {/* ── Config panel + drag handle ──────────────────────────── */}
                 {panelOpen && (
                     <>
@@ -1104,6 +1160,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             style={{
                                 top: CHROME_HEIGHT,
                                 left: railWidth,
+                                right: inspectorWidth,
                                 height: currentPanelHeight,
                             }}
                         >
@@ -1146,6 +1203,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             style={{
                                 top: CHROME_HEIGHT + currentPanelHeight,
                                 left: railWidth,
+                                right: inspectorWidth,
                                 height: GRID_DRAG_HANDLE_HEIGHT,
                             }}
                         >
@@ -1164,7 +1222,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     cells (handled per-tile via onKeyDown). */}
                 <div
                     className={styles.gridOverlay}
-                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth}}
+                    style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth}}
                     role="group"
                     aria-label="Cell grid, use arrow keys to move between cells"
                 >
@@ -1222,6 +1280,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onLaunch={() => launchSlot(i)}
                                 isFocused={focusedSlot === i}
                                 onFocus={() => setFocusedSlot(i)}
+                                onSelect={() => setFocusedSlot(i)}
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
                                 mobile={emulationMode === 'mobile'}

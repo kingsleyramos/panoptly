@@ -51,6 +51,8 @@ export interface CellTileProps {
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
+  /** Select this cell for the inspector (click anywhere in the chrome). */
+  onSelect?: () => void
 }
 
 const useStyles = makeStyles({
@@ -84,6 +86,15 @@ const useStyles = makeStyles({
     // #42 — transient hover/selection is low-emphasis NEUTRAL, so it can't be
     // mistaken for the brand mirror-leader ring (especially while mirroring).
     outline: `2px solid ${tokens.colorNeutralStrokeAccessible}`,
+    outlineOffset: '-2px',
+    boxShadow: tokens.shadow8,
+    zIndex: 2,
+  },
+  // The live cell currently shown in the right Inspector (last-clicked /
+  // focused). Accent ring; the mirror rings below take precedence while
+  // mirroring so the brand "who's driving" ring still wins (see #42).
+  inspected: {
+    outline: '2px solid var(--accent)',
     outlineOffset: '-2px',
     boxShadow: tokens.shadow8,
     zIndex: 2,
@@ -258,7 +269,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, onSelect,
   } = props
 
   const mirroring = !!mirrorEnabled && isLive
@@ -306,6 +317,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
+      onClick={onSelect}
       onKeyDown={onKeyDown}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
@@ -313,6 +325,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
         styles.tile,
         isLive ? styles.live : styles.empty,
         isHovered && styles.selected,
+        isLive && isFocused && styles.inspected,
         mirroring && (isLeader ? styles.mirrorLeader : styles.mirrorFollower),
       )}
     >
