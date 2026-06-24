@@ -55,8 +55,8 @@ export interface InspectorCell {
   isLeader: boolean
   /** Session mode — true = Persistent (cookies survive), false = Fresh. */
   persistent?: boolean
-  /** M14 — active per-cell emulation override (viewport / zoom), if any. */
-  override?: { viewportWidth?: number; zoomFactor?: number }
+  /** M14 — active per-cell emulation override (viewport / zoom / device), if any. */
+  override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
 
 export interface InspectorProps {
@@ -171,7 +171,7 @@ export function Inspector({
   // Per-cell emulation override (M14). A dropdown is a DOM overlay over the grid,
   // so hide native cells while it's open (same as the reload menu above).
   const ov = cell.override
-  const setOv = (patch: { viewportWidth?: number | null; zoomFactor?: number }): void =>
+  const setOv = (patch: { viewportWidth?: number | null; zoomFactor?: number; device?: EmulationMode | null }): void =>
     void c.setOverride({ slotIndex, ...patch })
   const cellsOverlay = (o: boolean): void => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())
   const vpOverridden = ov?.viewportWidth !== undefined
@@ -179,6 +179,9 @@ export function Inspector({
   const globalVpLabel = viewportWidth > 0 ? `${viewportWidth}px` : 'Auto'
   const zoomOverridden = ov?.zoomFactor !== undefined
   const zoomLabel = `${Math.round((ov?.zoomFactor ?? 1) * 100)}%`
+  const deviceOverridden = ov?.device !== undefined
+  const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
+  const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
 
   const checks: Array<{ label: string; ok: boolean }> = [
     { label: 'Traffic proxied', ok: hasProxy && verified },
@@ -360,8 +363,24 @@ export function Inspector({
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
         <div className={s.kv}>
-          <span className={s.kvKey}>Device</span>
-          <span className={s.kvVal}>{emulationMode === 'mobile' ? 'Mobile' : 'Desktop'}</span>
+          <span className={s.kvKey}>
+            Device
+            {deviceOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}
+          </span>
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className={s.kvMenuBtn} aria-label="Set this cell's device class">
+                {deviceLabel}
+                <ChevronDown size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onSelect={() => setOv({ device: null })}>Inherit (global {globalDeviceLabel})</MenuItem>
+              <MenuSeparator />
+              <MenuItem onSelect={() => setOv({ device: 'desktop' })}>Desktop</MenuItem>
+              <MenuItem onSelect={() => setOv({ device: 'mobile' })}>Mobile</MenuItem>
+            </MenuContent>
+          </Menu>
         </div>
         <div className={s.kv}>
           <span className={s.kvKey}>

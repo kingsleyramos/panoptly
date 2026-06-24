@@ -185,18 +185,17 @@ request is designed, flip its status and link the design file under `design/`.
 ### DR-10 · Inspector IDENTITY — per-cell overrides (scope split)
 - **Status:** `Implemented (partial)` — Stage 8.7.
 - **Surface:** Inspector › IDENTITY & EMULATION.
-- **Built:** **Viewport** and **Zoom** are now interactive per-cell controls (dropdowns)
-  with a **◆ marker** when the cell overrides the global default, on the existing,
-  tested `SET_CELL_OVERRIDE` backend (`cellOverrides` map). Viewport offers Inherit /
-  Auto / presets; Zoom offers 50–150% (100% resets).
-- **Deferred (needs new backend):** per-cell **Device** (mobile/desktop), **Location**
-  (geo), and **Block images** overrides. These are **global** today — device via
-  `emulationMode` + UA, location + block-images via session-scoped `webRequest`
-  handlers reading globals. Making them per-cell means threading a session→slot
-  override lookup into those handlers (block-images/location) and a per-cell device +
-  UA path (device). Device is the most feasible next step (extends `cellOverrides`);
-  location/block-images touch the privacy/hardening path and want a deliberate pass.
-  Until then those three rows stay read-only (showing the global value, no ◆).
+- **Built:** **Device**, **Viewport**, and **Zoom** are now interactive per-cell
+  controls (dropdowns) with a **◆ marker** when the cell overrides the global default,
+  on the `SET_CELL_OVERRIDE` backend (`cellOverrides` map, extended with `device`).
+  Device offers Inherit / Desktop / Mobile (per-cell UA + device metrics; the cell
+  footer DSK/MOB badge follows it); Viewport offers Inherit / Auto / presets; Zoom
+  offers 50–150% (100% resets).
+- **Deferred (needs new backend):** per-cell **Location** (geo) and **Block images**
+  overrides. These live in **session-scoped `webRequest` handlers reading globals**, so
+  making them per-cell means threading a session→slot override lookup into those
+  handlers — and they touch the privacy/hardening path, so they want a deliberate
+  pass. Until then those two rows stay read-only (showing the global value, no ◆).
 
 ---
 

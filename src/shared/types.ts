@@ -182,9 +182,9 @@ export interface CellInfo {
    *  Present only while `status === 'crashed'`; lets the overlay show "attempt N of
    *  M" vs "recovery failed" instead of a static message. */
   crashAttempt?: number
-  /** M14 — active per-cell emulation override (viewport width / page zoom), if the
-   *  cell diverges from the global default. Absent = fully inherits the global. */
-  override?: { viewportWidth?: number; zoomFactor?: number }
+  /** M14 — active per-cell emulation override (viewport width / page zoom / device),
+   *  if the cell diverges from the global default. Absent = fully inherits global. */
+  override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
 
 export interface CellSetMutedArgs {
@@ -280,12 +280,14 @@ export interface ProxiesTestArgs { lines: string[] }
 /**
  * Per-cell override patch (M14). Overrides the global emulation defaults for one
  * cell. `viewportWidth`: null = inherit global, 0 = force auto, >0 = fixed width.
- * `zoomFactor`: page zoom (1 = reset). Omitted keys are left unchanged.
+ * `zoomFactor`: page zoom (1 = reset). `device`: null = inherit global, otherwise
+ * forces this cell's device class. Omitted keys are left unchanged.
  */
 export interface CellOverridePatch {
   slotIndex: number
   viewportWidth?: number | null
   zoomFactor?: number
+  device?: EmulationMode | null
 }
 
 // ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────

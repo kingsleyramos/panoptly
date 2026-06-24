@@ -1395,7 +1395,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onToggleSelect={() => toggleSelectSlot(i)}
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
-                                mobile={emulationMode === 'mobile'}
+                                mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
                                 persistent={info?.persistent}
                             />
                         );
