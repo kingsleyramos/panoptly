@@ -770,6 +770,7 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
         canGoForward: history.canGoForward(),
         isLoading: wc.isLoading(),
         httpStatus: httpStatusBySlot.get(slotIndex),
+        pageTitle: wc.getTitle(),
     } as CellNavStatePayload);
 }
 
@@ -918,6 +919,7 @@ async function remountCell(
     wc.on('did-finish-load', nav);
     wc.on('did-navigate', (_e, _u, code) => onCellNavigated(targetSlotIndex, wc, code));
     wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', nav);
     wc.on('did-start-loading', () => {
         cell.status = 'loading';
         pushGridState();
@@ -2326,6 +2328,7 @@ async function launchOneCell(
     wc.on('did-finish-load', nav);
     wc.on('did-navigate', (_e, _u, code) => onCellNavigated(slotIndex, wc, code));
     wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', nav);
     wc.on('did-start-loading', () => pushStatus('loading'));
     wc.on('did-finish-load', () => pushStatus('live'));
     wc.on('did-stop-loading', () => {
@@ -2821,6 +2824,7 @@ ipcMain.handle(
         wc.on('did-finish-load', nav);
         wc.on('did-navigate', nav);
         wc.on('did-navigate-in-page', nav);
+        wc.on('page-title-updated', nav);
         wc.on('did-start-loading', () => pushStatus('loading'));
         wc.on('did-finish-load', () => pushStatus('live'));
         wc.on('did-stop-loading', () => {

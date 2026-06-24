@@ -143,6 +143,10 @@ export interface CellNavStatePayload {
    *  Request-result column). Undefined until the first did-navigate; stays at the
    *  last completed navigation's code while reloading. */
   httpStatus?: number
+  /** Current document title of the live page (the inspector's Live Page line).
+   *  Read from webContents.getTitle(); may equal the URL before the page sets a
+   *  <title>. Updates on navigation, load, and page-title-updated. */
+  pageTitle?: string
 }
 
 export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'

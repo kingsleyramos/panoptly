@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import {
   ChevronRight,
   ArrowLeft,
@@ -13,6 +13,7 @@ import {
   Pause,
   Crown,
   Check,
+  CornerDownLeft,
 } from 'lucide-react'
 import {
   Button,
@@ -100,6 +101,56 @@ export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX
 
 function copy(text?: string): void {
   if (text) void navigator.clipboard.writeText(text).catch(() => {})
+}
+
+/**
+ * LIVE PAGE — the cell's current URL as an editable field (Enter, or the ↵
+ * button, loads it into the live cell) with the page title beneath it. The
+ * draft re-syncs whenever the cell navigates or the selected cell changes.
+ */
+function LivePage({ slotIndex, url, title }: { slotIndex: number; url: string; title?: string }): JSX.Element {
+  const [draft, setDraft] = useState(url)
+  useEffect(() => setDraft(url), [url])
+  const next = draft.trim()
+  const dirty = next !== '' && next !== url
+  const submit = (): void => {
+    if (dirty) void window.panoptly.cell.loadUrl(slotIndex, next)
+  }
+  return (
+    <>
+      <div className={s.livePageRow}>
+        <input
+          className={s.livePageUrl}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              submit()
+            } else if (e.key === 'Escape') {
+              setDraft(url)
+              ;(e.target as HTMLInputElement).blur()
+            }
+          }}
+          spellCheck={false}
+          placeholder="Enter a URL…"
+          aria-label="Live page URL (press Enter to load)"
+        />
+        <Tooltip content="Load URL (Enter)">
+          <button
+            type="button"
+            className={cx(s.livePageGo, dirty && s.livePageGoActive)}
+            aria-label="Load URL"
+            disabled={!dirty}
+            onClick={submit}
+          >
+            <CornerDownLeft size={13} />
+          </button>
+        </Tooltip>
+      </div>
+      {title && title !== url && <div className={s.livePageTitle}>{title}</div>}
+    </>
+  )
 }
 
 /** A collapsible inspector accordion section (SectionLabel header + rotating
@@ -287,9 +338,7 @@ export function Inspector({
 
       {/* LIVE PAGE */}
       <Section label="Live page">
-        <button className={s.copyBtn} style={{ color: 'var(--accent)', wordBreak: 'break-all', textAlign: 'left' }} onClick={() => copy(cell.url)}>
-          {cell.url || '—'}
-        </button>
+        <LivePage slotIndex={slotIndex} url={cell.url ?? ''} title={navState?.pageTitle} />
       </Section>
 
       {/* PROXY VERIFICATION */}
