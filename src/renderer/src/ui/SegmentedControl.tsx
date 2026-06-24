@@ -7,6 +7,8 @@ export interface SegmentOption<T extends string> {
   value: T
   label: ReactNode
   'aria-label'?: string
+  /** Optional stable hook for tests on a specific segment. */
+  testid?: string
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -41,6 +43,7 @@ export function SegmentedControl<T extends string>({
           value={o.value}
           className={styles.segmentItem}
           aria-label={o['aria-label']}
+          data-testid={o.testid}
         >
           {o.label}
         </ToggleGroup.Item>

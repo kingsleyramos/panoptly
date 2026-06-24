@@ -2,9 +2,14 @@
 // Both main process (setBounds) and renderer (CSS layout) import from here
 // so they can never drift apart — satisfying §3 rule 3.
 
-/** Height of the global React toolbar at the top of the window. */
-export const CHROME_HEIGHT = 80;
-export const TOOLBAR_ROW_HEIGHT = 40;
+/** Top toolbar (identity, launch, batch, emulation, mirror, theme, window). */
+export const TOOLBAR_HEIGHT = 52;
+/** View bar below the toolbar (view toggle, presets, label, status legend). */
+export const VIEWBAR_HEIGHT = 34;
+/** Total height of the global React chrome at the top of the window. Imported by
+ *  both the main process (native cell bounds) and the renderer (grid top), so
+ *  the two can never drift. */
+export const CHROME_HEIGHT = TOOLBAR_HEIGHT + VIEWBAR_HEIGHT;
 
 /** Height of the per-cell chrome strip (back/fwd/reload/URL bar) inside each slot. */
 export const CELL_CHROME_HEIGHT = 34;

@@ -19,6 +19,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     togglePanel: vi.fn(),
     showProxyLabels: false,
     onToggleProxyLabels: vi.fn(),
+    cellLabel: 'both',
+    onSetCellLabel: vi.fn(),
     chromeVisible: true,
     onToggleChrome: vi.fn(),
     columnToggles: [],
@@ -55,140 +57,113 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
   }
 }
 
-// M2 — the primary "Launch all" stays in its fixed launch-bar slot in EVERY state
-// (the per-cell table's button is just a secondary duplicate now). The earlier #7
-// fix hid it when the table opened, which destroyed the muscle-memory target.
+// M2 — the primary "Launch all" stays in its fixed launch slot in every state.
 describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
-  it('shows the toolbar Launch button when the per-cell table is closed', () => {
-    render(<AppShell {...makeProps({ panelOpen: false })} />)
-    expect(screen.queryByTestId('launch-button')).toBeTruthy()
+  it('shows the Launch button whether the per-cell panel is closed or open', () => {
+    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    expect(screen.getByTestId('launch-button')).toBeTruthy()
+    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    expect(screen.getByTestId('launch-button')).toBeTruthy()
   })
 
-  it('keeps the toolbar Launch button visible while the per-cell table is open', () => {
-    render(<AppShell {...makeProps({ panelOpen: true })} />)
-    expect(screen.queryByTestId('launch-button')).toBeTruthy()
+  it('launches from the toolbar URL', () => {
+    const quickLaunch = vi.fn()
+    render(<AppShell {...makeProps({ quickLaunch })} />)
+    fireEvent.click(screen.getByTestId('launch-button'))
+    expect(quickLaunch).toHaveBeenCalled()
   })
 })
 
-// #23 — Mute-all was buried (Advanced table / View menu only). Surface it as an
-// always-visible bulk cluster once cells are live. (D7 removed the Throttle
-// toggle that used to sit beside it.)
-describe('AppShell — always-visible bulk cluster (#23)', () => {
-  it('hides the bulk cluster when there are no live cells', () => {
+// Batch ops are always present in the flat toolbar (Mute disabled until live).
+describe('AppShell — batch ops', () => {
+  it('disables Mute all when no cells are live', () => {
     render(<AppShell {...makeProps({ liveCount: 0 })} />)
-    expect(screen.queryByRole('button', { name: /mute all cells/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /mute all cells/i })).toBeDisabled()
   })
 
-  it('surfaces Mute-all in the toolbar when cells are live', () => {
+  it('invokes onToggleMuteAll when cells are live', () => {
     const onToggleMuteAll = vi.fn()
     render(<AppShell {...makeProps({ liveCount: 4, onToggleMuteAll })} />)
     fireEvent.click(screen.getByRole('button', { name: /mute all cells/i }))
     expect(onToggleMuteAll).toHaveBeenCalled()
   })
 
-  it('no longer offers a Throttle toggle (D7 removed it)', () => {
-    render(<AppShell {...makeProps({ liveCount: 4 })} />)
-    expect(screen.queryByRole('button', { name: /throttle/i })).toBeNull()
-  })
-
   it('reflects the muted state as Unmute', () => {
     render(<AppShell {...makeProps({ liveCount: 4, anyMuted: true })} />)
     expect(screen.getByRole('button', { name: /unmute all cells/i })).toBeTruthy()
   })
+
+  it('verify all + reload all drive IPC', () => {
+    render(<AppShell {...makeProps()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Verify all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reload all' }))
+    expect(window.panoptly.verifyAll).toHaveBeenCalled()
+    expect(window.panoptly.reloadAll).toHaveBeenCalledWith('normal')
+  })
+
+  it('no longer offers a Throttle toggle', () => {
+    render(<AppShell {...makeProps({ liveCount: 4 })} />)
+    expect(screen.queryByRole('button', { name: /throttle/i })).toBeNull()
+  })
 })
 
-// M4 — a crashed renderer is invisible in a 20–30-cell batch unless the toolbar
-// headlines it; surface a danger "N crashed" badge alongside live/loading/dead.
-describe('AppShell — crashed-cell headline badge (M4)', () => {
-  it('shows a "N crashed" badge when cells have crashed', () => {
+// M4 — a crashed renderer is headlined in the view-bar status legend.
+describe('AppShell — status legend (M4)', () => {
+  it('headlines crashed cells', () => {
     render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, dead: 0, crashed: 3, proxyDead: 0 } })} />)
-    expect(screen.getByText('3 crashed')).toBeTruthy()
+    expect(screen.getByText('Crashed')).toBeTruthy()
+    expect(screen.getByTitle('3 Crashed')).toBeTruthy()
+    expect(screen.getByText('Live')).toBeTruthy()
   })
 
-  it('shows no crashed badge when nothing crashed', () => {
-    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, dead: 0, crashed: 0, proxyDead: 0 } })} />)
-    expect(screen.queryByText(/crashed/i)).toBeNull()
-  })
-})
-
-// C4 — one workspace persistence model with standard desktop document commands.
-// File exposes Save / Save As… / Export Workspace… / Open Workspace… (the
-// arrangement) and Export Results… (the per-cell table), plus the named
-// Workspaces quick-reopen. The earlier "Save Workspace…", "Export / Share
-// Workspace" and "Export Data…" labels are gone.
-describe('AppShell — one workspace persistence model (C4)', () => {
-  it('shows Save, Save As…, Export Workspace…, Open Workspace…, Export Results…, Copy exit IPs, Workspaces', () => {
-    render(<AppShell {...makeProps({ openMenu: 'file' })} />)
-    expect(screen.getByText('Save')).toBeTruthy()
-    expect(screen.getByText('Save As…')).toBeTruthy()
-    expect(screen.getByText('Export Workspace…')).toBeTruthy()
-    expect(screen.getByText('Open Workspace…')).toBeTruthy()
-    expect(screen.getByText('Export Results…')).toBeTruthy()
-    expect(screen.getByText('Copy exit IPs')).toBeTruthy()
-    expect(screen.getByText('Workspaces')).toBeTruthy()
-  })
-
-  it('copies exit IPs via callback', () => {
-    const onCopyIps = vi.fn()
-    render(<AppShell {...makeProps({ openMenu: 'file', onCopyIps })} />)
-    fireEvent.click(screen.getByText('Copy exit IPs'))
-    expect(onCopyIps).toHaveBeenCalled()
-  })
-
-  it('opens the export modals via callbacks (not direct IPC)', () => {
-    const onExportWorkspace = vi.fn()
-    const onExportResults = vi.fn()
-    render(<AppShell {...makeProps({ openMenu: 'file', onExportWorkspace, onExportResults })} />)
-    fireEvent.click(screen.getByText('Export Workspace…'))
-    fireEvent.click(screen.getByText('Export Results…'))
-    expect(onExportWorkspace).toHaveBeenCalled()
-    expect(onExportResults).toHaveBeenCalled()
-  })
-
-  it('drops the old labels (Save Workspace…, Export / Share Workspace, Export Data…)', () => {
-    render(<AppShell {...makeProps({ openMenu: 'file' })} />)
-    expect(screen.queryByText('Save Workspace…')).toBeNull()
-    expect(screen.queryByText(/Export \/ Share Workspace/)).toBeNull()
-    expect(screen.queryByText('Export Data…')).toBeNull()
-  })
-})
-
-// C6 — menu IA: the Edit menu (only "Settings…") folds into File; the "Grid"
-// menu splits into "Cells" (bulk actions) + "Layout" (presets). N11 / N13.
-describe('AppShell — menu structure (C6)', () => {
-  it('exposes Cells + Layout menus, not Edit/Grid', () => {
+  it('shows no legend when nothing is running', () => {
     render(<AppShell {...makeProps()} />)
-    expect(screen.getByText('Cells')).toBeTruthy()
-    expect(screen.getByText('Layout')).toBeTruthy()
+    expect(screen.queryByText('Crashed')).toBeNull()
+    expect(screen.queryByText('Live')).toBeNull()
+  })
+})
+
+// The menu bar is gone; its functions are direct controls (or the app menu).
+describe('AppShell — flat toolbar (no menu bar)', () => {
+  it('drops the File/Cells/Layout menu-bar triggers', () => {
+    render(<AppShell {...makeProps()} />)
+    expect(screen.queryByText('Cells')).toBeNull()
+    expect(screen.queryByText('Layout')).toBeNull()
     expect(screen.queryByText('Edit')).toBeNull()
-    expect(screen.queryByText('Grid')).toBeNull()
   })
 
-  it('moves Settings… into the File menu', () => {
-    render(<AppShell {...makeProps({ openMenu: 'file' })} />)
-    expect(screen.getByText('Settings…')).toBeTruthy()
-  })
-
-  it('relabels the per-cell setup toggle (was "Advanced")', () => {
-    render(<AppShell {...makeProps({ liveCount: 0 })} />)
+  it('exposes Settings, the theme toggle, and the Grid/Table view switch directly', () => {
+    render(<AppShell {...makeProps()} />)
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
+    expect(screen.getByText('Dark')).toBeTruthy()
+    expect(screen.getByText('Light')).toBeTruthy()
     expect(screen.getByTestId('advanced-toggle')).toBeTruthy()
-    expect(screen.queryByText('Advanced')).toBeNull()
+  })
+
+  it('opens settings via the gear', () => {
+    const openSettings = vi.fn()
+    render(<AppShell {...makeProps({ openSettings })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(openSettings).toHaveBeenCalled()
   })
 })
 
-// #41 — there were two parallel cell-count models in the always-visible toolbar:
-// a standalone "Tabs" spinner and the R×C grid popover, with no visible link.
-// The Tabs spinner is folded into the grid popover; the toolbar now exposes one
-// grid control (the R×C button).
-describe('AppShell — single grid source of truth (#41)', () => {
-  it('exposes one R×C grid button as the always-visible grid control', () => {
-    render(<AppShell {...makeProps({ rows: 2, cols: 3 })} />)
-    expect(screen.getByRole('button', { name: /grid layout/i })).toBeTruthy()
+// Grid presets live in the view bar; the active one is marked.
+describe('AppShell — grid presets (view bar)', () => {
+  it('marks the active preset', () => {
+    render(<AppShell {...makeProps({ rows: 5, cols: 6 })} />)
+    expect(screen.getByRole('button', { name: '5×6' })).toHaveAttribute('aria-current', 'true')
   })
 
-  it('has no standalone cell-count spinner in the toolbar (folded into the popover)', () => {
+  it('changes the grid on preset click', () => {
+    const setGridSize = vi.fn()
+    render(<AppShell {...makeProps({ setGridSize })} />)
+    fireEvent.click(screen.getByRole('button', { name: '3×4' }))
+    expect(setGridSize).toHaveBeenCalledWith(3, 4)
+  })
+
+  it('has no standalone spinbutton in the always-visible bars (folded into Custom…)', () => {
     render(<AppShell {...makeProps()} />)
-    // Tabs/Rows/Cols spinbuttons now live inside the closed grid popover.
     expect(screen.queryAllByRole('spinbutton')).toHaveLength(0)
   })
 })

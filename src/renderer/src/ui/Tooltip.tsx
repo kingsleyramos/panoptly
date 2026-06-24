@@ -27,15 +27,19 @@ export function Tooltip({
   align = 'center',
   className,
 }: TooltipProps): JSX.Element {
+  // Self-provide so a Tooltip works anywhere without a separate root provider
+  // (Radix Tooltip.Root throws otherwise). Nesting under TooltipProvider is fine.
   return (
-    <RTooltip.Root>
-      <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
-      <RTooltip.Portal>
-        <RTooltip.Content className={cx(styles.tooltip, className)} side={side} align={align} sideOffset={6}>
-          {content}
-          <RTooltip.Arrow className={styles.tooltipArrow} />
-        </RTooltip.Content>
-      </RTooltip.Portal>
-    </RTooltip.Root>
+    <RTooltip.Provider delayDuration={400} skipDelayDuration={300}>
+      <RTooltip.Root>
+        <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
+        <RTooltip.Portal>
+          <RTooltip.Content className={cx(styles.tooltip, className)} side={side} align={align} sideOffset={6}>
+            {content}
+            <RTooltip.Arrow className={styles.tooltipArrow} />
+          </RTooltip.Content>
+        </RTooltip.Portal>
+      </RTooltip.Root>
+    </RTooltip.Provider>
   )
 }

@@ -27,7 +27,10 @@ async function setAdvanced(h: Harness, open: boolean): Promise<void> {
   const table = h.win.locator('[aria-label="Proxy slots"]')
   const isOpen = await table.isVisible().catch(() => false)
   if (isOpen !== open) {
-    await h.win.getByTestId('toolbar').getByTestId('advanced-toggle').click().catch(() => {})
+    // View bar Grid|Table segmented control: Table opens the per-cell panel,
+    // Grid closes it. (Re-clicking the active segment is a no-op, so each
+    // direction targets its own segment.)
+    await h.win.getByTestId('toolbar').getByTestId(open ? 'advanced-toggle' : 'grid-toggle').click().catch(() => {})
     if (open) await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
     else await table.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
   }
@@ -116,12 +119,13 @@ for (const theme of THEMES) {
       // Proxies popover (launch bar)
       await setAdvanced(h, false)
       await win.getByTestId('toolbar').locator('button:has-text("Proxies")').first().click()
-      await win.locator('.fui-PopoverSurface textarea').first().waitFor({ state: 'visible', timeout: 5000 })
+      // The quick-proxies popover is now a Radix popover; wait on its textarea.
+      await win.locator('textarea').first().waitFor({ state: 'visible', timeout: 5000 })
       await win.waitForTimeout(250)
       await parkMouse(h)
       await expect(win).toHaveScreenshot(`proxies-popover-${theme}.png`)
       await win.keyboard.press('Escape')
-      await win.locator('.fui-PopoverSurface').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+      await win.locator('textarea').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
       await win.waitForTimeout(150)
 
       // Settings dialog (General) — opened via the toolbar gear (Settings moved

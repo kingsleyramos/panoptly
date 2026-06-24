@@ -102,6 +102,14 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+.iconBtnPrimary {
+  background: var(--accent-strong);
+  color: #fff;
+}
+.iconBtnPrimary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-strong) 88%, #fff);
+  color: #fff;
+}
 
 /* ── Pill / tag ─────────────────────────────────────────────────────────── */
 .pill {

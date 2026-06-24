@@ -1,0 +1,258 @@
+/* App chrome: 52px toolbar + 34px view bar. Token-styled; the custom component
+   library supplies the controls. The whole bar is a window drag region; every
+   interactive element opts out with WebkitAppRegion:no-drag (set inline). */
+
+.chrome {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+/* ── Toolbar (row 1) ────────────────────────────────────────────────────── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 8px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: 700 14px/1 var(--font-ui);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.brand:hover {
+  background: var(--btn);
+}
+.brandAccent {
+  color: var(--accent);
+}
+
+.launchGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.url {
+  flex: 1;
+  min-width: 160px;
+  max-width: 520px;
+}
+
+.spacer {
+  flex: 1;
+  min-width: 8px;
+}
+
+.stats {
+  flex-shrink: 0;
+  color: var(--dim);
+  font: 11.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  flex-shrink: 0;
+  background: var(--border);
+  margin: 0 2px;
+}
+
+/* ── EMUL / Mirror pills ────────────────────────────────────────────────── */
+.pillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--btn);
+  color: var(--text);
+  font: 500 12.5px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pillBtn:hover {
+  background: var(--btnh);
+}
+.pillLabel {
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pillActive {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pillActive .pillLabel {
+  color: var(--accent);
+}
+
+/* ── Window controls ────────────────────────────────────────────────────── */
+.winControls {
+  display: inline-flex;
+  align-self: stretch;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+.winBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  align-self: stretch;
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+.winBtn:hover {
+  background: var(--btnh);
+  color: var(--text);
+}
+.winClose:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+.trafficLights {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 4px;
+  flex-shrink: 0;
+}
+.light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.lightClose {
+  background: #ff5f57;
+}
+.lightMin {
+  background: #febc2e;
+}
+.lightMax {
+  background: #28c840;
+}
+
+/* ── View bar (row 2) ───────────────────────────────────────────────────── */
+.viewbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  background: var(--chrome2);
+  border-top: 1px solid var(--borders);
+}
+.dimLabel {
+  color: var(--faint);
+  font: 11px/1 var(--font-ui);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.presetBtn {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font: 500 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.presetBtn:hover {
+  background: var(--btn);
+  color: var(--text);
+}
+.presetActive {
+  background: var(--accent-strong);
+  color: #fff;
+}
+.presetActive:hover {
+  background: var(--accent-strong);
+  color: #fff;
+}
+
+/* ── Status legend ──────────────────────────────────────────────────────── */
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+  font: 12px/1 var(--font-ui);
+  white-space: nowrap;
+}
+.legendCount {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grid/Custom popover */
+.gridPop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 240px;
+}
+.gridPopRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.emulPop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 260px;
+}
+.emulSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.emulRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
