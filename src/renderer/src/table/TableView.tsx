@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Button, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
+import { type TableFilter, filterCount } from './filter'
 import type {
   GridStatePayload,
   CellNavStatePayload,
@@ -31,6 +32,7 @@ export interface TableViewProps {
   cellStats: Map<number, { ramMb: number; cpuPercent: number }>
   stats: StatsPayload
   filterText: string
+  filter: TableFilter
   onClearFilter: () => void
   hoveredSlot: number | null
   onHoverSlot: (s: number | null) => void
@@ -76,7 +78,7 @@ function copy(text: string): void {
 }
 
 export function TableView(props: TableViewProps): JSX.Element {
-  const { cells, navStates, proxyVerified, cellStats, filterText, onClearFilter } = props
+  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter } = props
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -130,14 +132,13 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   const filtered = useMemo<Row[]>(() => {
     const q = filterText.trim().toLowerCase()
-    const base = q
-      ? rows.filter((r) =>
-          [r.url, r.proxyText, r.ip, r.geo, r.label, r.statusLabel]
-            .join(' ')
-            .toLowerCase()
-            .includes(q),
-        )
-      : rows
+    const has = (hay: string, needle: string): boolean =>
+      !needle.trim() || hay.toLowerCase().includes(needle.trim().toLowerCase())
+    const base = rows.filter((r) => {
+      if (q && ![r.url, r.proxyText, r.ip, r.geo, r.label, r.statusLabel].join(' ').toLowerCase().includes(q)) return false
+      if (filter.status.length && !filter.status.includes(r.statusLabel)) return false
+      return has(r.geo, filter.geo) && has(r.ip, filter.ip) && has(r.url, filter.url) && has(r.proxyText, filter.proxyHost)
+    })
     const dir = sortDir === 'asc' ? 1 : -1
     const key = (r: Row): string | number =>
       sortCol === 'num' ? r.i : sortCol === 'url' ? r.host : sortCol === 'proxy' ? r.proxyText : r.statusLabel
@@ -146,7 +147,7 @@ export function TableView(props: TableViewProps): JSX.Element {
       const kb = key(b)
       return (ka < kb ? -1 : ka > kb ? 1 : 0) * dir
     })
-  }, [rows, filterText, sortCol, sortDir])
+  }, [rows, filterText, filter, sortCol, sortDir])
 
   const toggleSort = (col: SortCol): void => {
     if (col === sortCol) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
@@ -168,9 +169,12 @@ export function TableView(props: TableViewProps): JSX.Element {
       return next
     })
 
-  const targets = (): number[] => filteredSlots.filter((i) => selected.has(i))
+  const filterActive = filterText.trim() !== '' || filterCount(filter) > 0
+  // Bulk acts on the explicit checkbox selection, or — if none — the active
+  // filter's result set ("N filtered"), mirroring the prototype's scoping.
+  const bulkTargets = selCount > 0 ? filteredSlots.filter((i) => selected.has(i)) : filterActive ? filteredSlots : []
   const bulk = (fn: (slot: number) => void): void => {
-    targets().forEach(fn)
+    bulkTargets.forEach(fn)
     setSelected(new Set())
   }
 
@@ -182,9 +186,11 @@ export function TableView(props: TableViewProps): JSX.Element {
   return (
     <div className={s.wrap} data-testid="table-view">
       <div className={s.bulkBar}>
-        {selCount > 0 ? (
+        {bulkTargets.length > 0 ? (
           <>
-            <span className={s.bulkCount}>{selCount} selected</span>
+            <span className={s.bulkCount}>
+              {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
+            </span>
             <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
               Verify
             </Button>
@@ -197,9 +203,11 @@ export function TableView(props: TableViewProps): JSX.Element {
             <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
               Close
             </Button>
-            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
-              Clear
-            </button>
+            {selCount > 0 && (
+              <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+            )}
           </>
         ) : (
           <span>
