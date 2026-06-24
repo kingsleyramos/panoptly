@@ -1,0 +1,105 @@
+/* Settings modal: a single scrollable column of labelled sections (settings.html),
+   replacing the former 4-tab layout. */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-height: 64vh;
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* A label-left / control-right row (sliders, segmented, grid dims). */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 13px/1.2 var(--font-ui);
+  color: var(--text);
+}
+.rowHint {
+  font: 11.5px/1.45 var(--font-ui);
+  color: var(--faint);
+}
+.info {
+  display: inline-flex;
+  color: var(--faint);
+  cursor: help;
+}
+
+/* Slider + numeric readout on the right of a row. */
+.sliderControl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 240px;
+  flex: none;
+}
+.sliderVal {
+  width: 60px;
+  flex: none;
+  text-align: right;
+  font: 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* cols × rows pair. */
+.gridDims {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.gridX {
+  color: var(--faint);
+  font-family: var(--font-mono);
+}
+
+/* Indented sub-options under a parent toggle (kept functional extras). */
+.sub {
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resetLink {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font: 12px/1 var(--font-ui);
+  cursor: pointer;
+  padding: 0;
+}
+.resetLink:hover {
+  filter: brightness(1.1);
+}

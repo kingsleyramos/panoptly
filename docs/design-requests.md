@@ -296,6 +296,29 @@ request is designed, flip its status and link the design file under `design/`.
 - **Open question:** the designer may want a specific handle treatment (visible groove? wider
   band? a different clamp range). Easy to retune — it's all in `uiState` + `app.module.css`.
 
+### DR-16 · Settings modal — restructure + control gaps
+- **Status:** `Implemented (with deviations)` — Stage 8.9 QA.
+- **Built to settings.html:** the 4-tab dialog became a **single scrollable column**
+  of six labelled sections (DEFAULTS / LAUNCH / PRIVACY / CRASH RECOVERY / MEMORY GOVERNOR /
+  VERIFICATION ENDPOINT) at **720px**; session mode and max-retries are **segmented**
+  controls; concurrency, inter-launch delay, and the memory governor are **sliders** with a
+  value readout; "Allow direct fallback" carries a red **DANGER** pill.
+- **Skipped — shown in the mock but with no backing (didn't ship dead UI):**
+  1. **Cell density (Compact / Cozy / Roomy)** — no density setting exists; it implies a real
+     cell-chrome sizing feature. Needs an owner call + implementation before it's wired.
+  2. **Proxy enforcement warnings** toggle — no such setting today (the status bar already
+     derives fail-closed from "Allow direct fallback"). Confirm whether this is a distinct
+     setting or just the existing fail-closed signal.
+- **Deviations to preserve function (the mock omits these, the app needs them):** the dialog
+  keeps **Retry delay** (under Crash recovery) and **System memory cap %** + **RAM warning**
+  (under Memory governor) as sub-options — they're wired to real governor behaviour; removing
+  them would silently drop functionality. Trim later if the owner wants the mock's exact set.
+- **Wording:** kept **"Fresh"** (not the mock's "Ephemeral") to match the cell session badge
+  (FRESH / PERSIST) elsewhere in the app.
+- **Slider ranges:** concurrency 1–16, delay 0–2000ms, max-awake 1–64, RAM budget 0–32 GB —
+  bounded for the slider; a previously-saved value above a slider's max is preserved unless the
+  user drags it (the readout shows the true value).
+
 ---
 
-*Next id: DR-16.*
+*Next id: DR-17.*
