@@ -58,6 +58,8 @@ export interface PanoptlyAPI {
     verify: (slotIndex: number) => Promise<void>
     setMuted: (slotIndex: number, muted: boolean) => Promise<void>
     setLabel: (slotIndex: number, label: string) => Promise<void>
+    createPlaceholder: (args: { slotIndex: number; proxyLine?: string; label?: string; url?: string }) => Promise<void>
+    setPlaceholder: (args: { slotIndex: number; url?: string; proxyLine?: string; label?: string }) => Promise<void>
     park: (slotIndex: number) => Promise<void>
     openDevTools: (slotIndex: number) => Promise<void>
     solo: (slotIndex: number | null) => Promise<void>

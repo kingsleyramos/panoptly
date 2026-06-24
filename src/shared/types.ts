@@ -72,7 +72,9 @@ export interface StartupNotices {
 export type CellLabelMode = 'url' | 'exitip' | 'both'
 
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
-export type CellState = 'empty' | 'live' | 'parked'
+/** 'placeholder' = a configured cell (proxy/label, maybe a URL) that is NOT
+ *  launched — no browser. Used for a no-URL import row; assign a URL + launch. */
+export type CellState = 'empty' | 'live' | 'parked' | 'placeholder'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
 
 /** Proxy connection scheme. Absent = plain HTTP (the historical default). */
@@ -188,6 +190,9 @@ export interface CellInfo {
   status: CellStatus
   label?: string    // proxy nickname if set at launch time
   proxy?: ProxyConfig
+  /** Configured URL for a `placeholder` cell (a not-yet-launched cell). Live
+   *  cells report their URL via CellNavStatePayload, not here. */
+  url?: string
   muted?: boolean   // audio mute state
   /** Session mode for the cell's chrome badge (persistent vs fresh cookie store). */
   persistent?: boolean
@@ -211,6 +216,22 @@ export interface CellSetLabelArgs {
   slotIndex: number
   /** New label; an empty/blank string clears the override (reverts to default). */
   label: string
+}
+
+/** Create a not-yet-launched placeholder cell (e.g. a no-URL import row). */
+export interface CellCreatePlaceholderArgs {
+  slotIndex: number
+  proxyLine?: string
+  label?: string
+  url?: string
+}
+
+/** Update a placeholder's config in place (inline URL / proxy / label edit). */
+export interface CellPlaceholderSetArgs {
+  slotIndex: number
+  url?: string
+  proxyLine?: string
+  label?: string
 }
 
 export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }

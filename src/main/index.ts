@@ -111,6 +111,8 @@ import type {
     ExportResultsArgs,
     CellSetMutedArgs,
     CellSetLabelArgs,
+    CellCreatePlaceholderArgs,
+    CellPlaceholderSetArgs,
     CellsLaunchBatchArgs,
     BatchLaunchItem,
     StartupNotices,
@@ -243,6 +245,18 @@ const activeCells = new Map<number, ActiveCell>();
 /** Slots whose native body is hidden so a designed DOM error state covers it. */
 const errorHiddenSlots = new Set<number>();
 const parkedCells = new Map<string, ParkedCell>();
+/** Configured-but-not-launched cells (no WebContentsView). A no-URL import row
+ *  lands here; assigning a URL launches it (then it leaves this map). Kept in a
+ *  SEPARATE map from activeCells so every live-cell path (governor, mirror, mute,
+ *  solo, persistence) never sees a view-less cell. */
+interface PlaceholderCell {
+    slotIndex: number;
+    proxyRaw?: string;
+    proxy?: ProxyConfig;
+    label?: string;
+    url?: string;
+}
+const placeholderCells = new Map<number, PlaceholderCell>();
 const sessionCredentials = new Map<
     string,
     {username: string; password: string}
@@ -549,16 +563,19 @@ function buildGridState(): GridStatePayload {
     const total = gridRows * gridCols;
     for (let i = 0; i < total; i++) {
         const a = activeCells.get(i);
+        const p = a ? undefined : placeholderCells.get(i);
         cells.push({
             slotIndex: i,
-            state: a ? 'live' : 'empty',
+            state: a ? 'live' : p ? 'placeholder' : 'empty',
             status: a?.status ?? 'idle',
-            // Inline rename wins over the proxy-derived label (active slots only).
-            label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : undefined,
+            // Inline rename wins over the proxy-derived label (active + placeholder).
+            label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : p ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label) : undefined,
             // #20 — the renderer never receives the password/cred-bearing raw;
             // it gets host:port (+ username/label) and round-trips that, while
             // main keeps the secret in the keychain.
-            proxy: redactProxy(a?.proxy),
+            proxy: redactProxy(a?.proxy ?? p?.proxy),
+            // A placeholder's configured URL (live cells report it via nav-state).
+            url: p?.url,
             muted: a?.muted ?? false,
             persistent: a?.persistent ?? false,
             loadError: a?.loadError,
@@ -2286,10 +2303,11 @@ async function maybeClearCookies(ses: Session): Promise<void> {
 
 async function launchOneCell(
     item: BatchLaunchItem,
-    _event: Electron.IpcMainInvokeEvent,
+    _event?: Electron.IpcMainInvokeEvent,
 ): Promise<void> {
     if (!mainWindow) return;
     const {slotIndex, proxyLine, url, reuseSession = false} = item;
+    placeholderCells.delete(slotIndex); // launching replaces any placeholder here
 
     // Inline of CELL_LAUNCH logic to avoid double IPC overhead
     const proxy = parseProxyLine(proxyLine);
@@ -2386,7 +2404,10 @@ async function launchOneCell(
     await maybeClearCookies(ses);
 
     pushStatus('loading');
-    wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
+    // Design: an un-navigated cell shows the New Tab page, never about:blank —
+    // so an empty URL skips navigation rather than loading about:blank.
+    const safeUrl = sanitizeWebUrl(url, '');
+    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
     verifyProxy(slotIndex, ses);
 }
 
@@ -2420,10 +2441,61 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
 
 // Inline table rename: set (or, when blank, clear) the per-slot label override.
 ipcMain.handle(IPC.CELL_SET_LABEL, (_e, args: CellSetLabelArgs): void => {
-    if (!activeCells.has(args.slotIndex)) return;
+    if (!activeCells.has(args.slotIndex) && !placeholderCells.has(args.slotIndex)) return;
     const label = args.label.trim();
     if (label) labelBySlot.set(args.slotIndex, label);
     else labelBySlot.delete(args.slotIndex);
+    pushGridState();
+});
+
+// Create a not-yet-launched placeholder cell (e.g. a no-URL import row).
+ipcMain.handle(IPC.CELL_CREATE_PLACEHOLDER, (_e, a: CellCreatePlaceholderArgs): void => {
+    // Replace anything already in this slot (a live cell or an older placeholder).
+    const existing = activeCells.get(a.slotIndex);
+    if (existing) {
+        mainWindow?.contentView.removeChildView(existing.view);
+        existing.view.webContents.close();
+        disposeCellSession(existing.partition, existing.persistent);
+        activeCells.delete(a.slotIndex);
+    }
+    const proxyRaw = a.proxyLine?.trim() || undefined;
+    const proxy = proxyRaw ? parseProxyLine(proxyRaw) : undefined;
+    resolveProxyCreds(proxy);
+    placeholderCells.set(a.slotIndex, {
+        slotIndex: a.slotIndex,
+        proxyRaw,
+        proxy, // kept even when invalid, for the proxy badge/footer
+        label: a.label?.trim() || undefined,
+        url: sanitizeWebUrl(a.url ?? '', '') || undefined,
+    });
+    pushGridState();
+});
+
+// Update a placeholder's config (inline edit). Assigning a URL launches it now.
+ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): Promise<void> => {
+    const p = placeholderCells.get(a.slotIndex);
+    if (!p) return;
+    if (a.label !== undefined) {
+        const l = a.label.trim();
+        if (l) labelBySlot.set(a.slotIndex, l);
+        else labelBySlot.delete(a.slotIndex);
+        p.label = l || undefined;
+    }
+    if (a.proxyLine !== undefined) {
+        p.proxyRaw = a.proxyLine.trim() || undefined;
+        p.proxy = p.proxyRaw ? parseProxyLine(p.proxyRaw) : undefined;
+        resolveProxyCreds(p.proxy);
+    }
+    if (a.url !== undefined) {
+        const url = sanitizeWebUrl(a.url, '');
+        if (url) {
+            // A URL was assigned → launch immediately (placeholder → live cell).
+            await launchOneCell({slotIndex: a.slotIndex, proxyLine: p.proxyRaw ?? '', url, reuseSession: false});
+            pushGridState();
+            return; // launchOneCell already cleared the placeholder
+        }
+        p.url = undefined;
+    }
     pushGridState();
 });
 
@@ -2748,7 +2820,14 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     const cell = activeCells.get(a.slotIndex);
-    if (!cell) return;
+    if (!cell) {
+        // A not-yet-launched placeholder has no browser to tear down.
+        if (placeholderCells.delete(a.slotIndex)) {
+            labelBySlot.delete(a.slotIndex);
+            pushGridState();
+        }
+        return;
+    }
     mainWindow?.contentView.removeChildView(cell.view);
     cell.view.webContents.close();
     disposeCellSession(cell.partition, cell.persistent);
@@ -2872,6 +2951,7 @@ ipcMain.handle(
             muted: false,
         };
         activeCells.set(slotIndex, cell);
+        placeholderCells.delete(slotIndex); // launching replaces any placeholder here
 
         const wc = view.webContents;
         const pushStatus = (status: ActiveCell['status']): void => {
@@ -2911,7 +2991,10 @@ ipcMain.handle(
 
         pushStatus('loading');
         // No URL yet → blank page (an empty cell, not an error).
-        wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
+        // Design: an un-navigated cell shows the New Tab page, never about:blank —
+    // so an empty URL skips navigation rather than loading about:blank.
+    const safeUrl = sanitizeWebUrl(url, '');
+    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
         return {cellId};
     },

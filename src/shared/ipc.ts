@@ -81,6 +81,10 @@ export const IPC = {
   // Per-cell label / nickname override (renderer → main, invoke). Independent of
   // the proxy label so a cell can be renamed inline even without a proxy.
   CELL_SET_LABEL:   'cell:set-label',
+  // Configured-but-not-launched placeholder cells (renderer → main, invoke).
+  // Create one (no-URL import row); update its config (assigning a URL launches it).
+  CELL_CREATE_PLACEHOLDER: 'cell:create-placeholder',
+  CELL_PLACEHOLDER_SET:    'cell:placeholder-set',
   // Manually park a live cell (renderer → main, invoke) — suspend to ~0 memory
   CELL_PARK:        'cell:park',
   // Hide/show a cell's native body so a designed DOM error state can cover it

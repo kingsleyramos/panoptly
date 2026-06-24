@@ -14,6 +14,7 @@ import type {
   ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
   MirrorStatePayload, MirrorSetModeArgs, MirrorSetLeaderArgs, MirrorNavArgs,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs, CellSetLabelArgs,
+  CellCreatePlaceholderArgs, CellPlaceholderSetArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
@@ -88,6 +89,10 @@ const api = {
       ipcRenderer.invoke(IPC.CELL_SET_MUTED, { slotIndex, muted } as CellSetMutedArgs),
     setLabel: (slotIndex: number, label: string): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_SET_LABEL, { slotIndex, label } as CellSetLabelArgs),
+    createPlaceholder: (args: CellCreatePlaceholderArgs): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_CREATE_PLACEHOLDER, args),
+    setPlaceholder: (args: CellPlaceholderSetArgs): Promise<void> =>
+      ipcRenderer.invoke(IPC.CELL_PLACEHOLDER_SET, args),
     park: (slotIndex: number): Promise<void> => ipcRenderer.invoke(IPC.CELL_PARK, slotIndex),
     openDevTools: (slotIndex: number): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_OPEN_DEVTOOLS, { slotIndex }),
