@@ -23,25 +23,72 @@
   padding: 0 8px;
 }
 
+/* Workspace-name trigger (top-left; also the app menu) */
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 7px;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 10px;
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
-  font: 700 14px/1 var(--font-ui);
-  letter-spacing: -0.01em;
+  font: 600 13.5px/1 var(--font-ui);
   cursor: pointer;
+  white-space: nowrap;
 }
 .brand:hover {
   background: var(--btn);
 }
-.brandAccent {
-  color: var(--accent);
+.brandCaret {
+  color: var(--dim);
+  display: inline-flex;
+}
+
+/* Filter-cells hero input (center, flex) */
+.filterWrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 160px;
+  height: 30px;
+  padding: 0 10px;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.filterWrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+.filterIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--faint);
+}
+.filterInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: 13px/1 var(--font-ui);
+}
+.filterInput::placeholder {
+  color: var(--faint);
+}
+
+/* Mirror pill in its active (filled) state, matching the prototype */
+.mirrorActive {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #fff;
+}
+.mirrorActive:hover {
+  background: var(--accent-strong);
 }
 
 .launchGroup {

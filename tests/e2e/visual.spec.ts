@@ -116,14 +116,13 @@ for (const theme of THEMES) {
       await neutralize(h)
       await expect(win).toHaveScreenshot(`config-panel-${theme}.png`)
 
-      // Proxies popover (launch bar)
+      // Launch dropdown (URL + proxies) — the prototype's launch model
       await setAdvanced(h, false)
-      await win.getByTestId('toolbar').locator('button:has-text("Proxies")').first().click()
-      // The quick-proxies popover is now a Radix popover; wait on its textarea.
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Launch options (URL, proxies)' }).click()
       await win.locator('textarea').first().waitFor({ state: 'visible', timeout: 5000 })
       await win.waitForTimeout(250)
       await parkMouse(h)
-      await expect(win).toHaveScreenshot(`proxies-popover-${theme}.png`)
+      await expect(win).toHaveScreenshot(`launch-popover-${theme}.png`)
       await win.keyboard.press('Escape')
       await win.locator('textarea').first().waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
       await win.waitForTimeout(150)
