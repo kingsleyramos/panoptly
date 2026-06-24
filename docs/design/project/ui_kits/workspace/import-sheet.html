@@ -731,7 +731,7 @@ body {
   </div>
 </div>
 
-<!-- ===== IMPORT SHEET OVERLAY ===== -->
+<!-- ===== IMPORT / LAUNCH-FROM-LIST SHEET (current build) ===== -->
 <div style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px;">
   <div style="width:1240px;max-width:96%;height:90%;display:flex;flex-direction:column;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55);">
 
@@ -739,151 +739,177 @@ body {
     <div style="flex:none;display:flex;align-items:flex-start;gap:12px;padding:17px 20px;border-bottom:1px solid #2a2f37;">
       <div style="flex:1;">
         <div style="font-size:16px;font-weight:600;color:#e7ebf2;">Launch from list</div>
-        <div style="font-size:12px;color:#9aa3b1;margin-top:3px;">Paste URLs and proxies — Panoptly pairs each line into its own isolated cell. Passwords go straight to the system credential store.</div>
+        <div style="font-size:12px;color:#9aa3b1;margin-top:3px;">Paste URLs and proxies — Panoptly pairs each line into its own isolated cell.</div>
       </div>
-      <span style="cursor:pointer;color:#646d7a;font-size:16px;line-height:1;padding:2px 5px;">✕</span>
+      <span style="cursor:pointer;color:#626b78;font-size:16px;line-height:1;padding:2px 5px;">✕</span>
     </div>
 
     <!-- body -->
-    <div style="flex:1;min-height:0;padding:18px 20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;">
+    <div style="flex:1;min-height:0;padding:18px 20px;display:flex;flex-direction:column;gap:14px;overflow:hidden;">
 
-      <!-- three paste columns: URLs / Proxies / Labels -->
-      <div style="display:flex;gap:10px;">
-        <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;">URLs</span><span style="font-size:10.5px;color:#646d7a;font-family:'IBM Plex Mono',monospace;">5 lines</span></div>
-          <textarea spellcheck="false" style="height:172px;resize:none;border:1px solid #2a2f37;border-radius:8px;background:#0f1217;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;">https://marketplace.example/seller/dashboard
-https://marketplace.example/seller/dashboard
-https://m.marketplace.example/seller
-https://marketplace.example/seller/dashboard
-https://marketplace.example/seller/dashboard</textarea>
-        </div>
-        <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;">Proxies</span><span style="font-size:10.5px;color:#646d7a;font-family:'IBM Plex Mono',monospace;">5 lines</span></div>
-          <textarea spellcheck="false" style="height:172px;resize:none;border:1px solid #2a2f37;border-radius:8px;background:#0f1217;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;">socks5://user:pass@res-us.gateway.io:7001
-socks5://res-eu.gateway.io:7110
-socks5://user:pass@mobile-jp.gateway.io:9001
-http://user:pass@dc-eu.gateway.io:8080
-socks5://user:pass@res-au.gateway.io:7330</textarea>
-        </div>
-        <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;">Labels <span style="font-size:10px;font-weight:400;color:#646d7a;">(optional)</span></span><span style="font-size:10.5px;color:#646d7a;font-family:'IBM Plex Mono',monospace;">5 lines</span></div>
-          <textarea spellcheck="false" style="height:172px;resize:none;border:1px solid #2a2f37;border-radius:8px;background:#0f1217;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;">persona-ny-01
-persona-ldn-02
-persona-tok-01
-persona-fra-01
-persona-syd-03</textarea>
-        </div>
-      </div>
-      <div style="font-size:10.5px;color:#646d7a;margin-top:-6px;">Accepts HTTP · HTTPS · SOCKS4 · SOCKS5 — with or without embedded credentials.</div>
-
-      <!-- options: pairing / session / grow / launch rate -->
-      <div style="display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap;padding:13px 15px;border-radius:9px;background:#0f1217;border:1px solid #2a2f37;">
-        <div style="display:flex;flex-direction:column;gap:7px;">
-          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#646d7a;">PAIRING</span>
-          <div style="display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden;">
-            <span style="padding:6px 11px;font-size:11.5px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37;">Pair line-by-line</span>
-            <span style="padding:6px 11px;font-size:11.5px;font-weight:600;background:transparent;color:#9aa3b1;border-right:1px solid #2a2f37;">Round-robin</span>
-            <span style="padding:6px 11px;font-size:11.5px;font-weight:600;background:transparent;color:#9aa3b1;">Same URL × all</span>
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:7px;">
-          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#646d7a;">SESSION</span>
-          <div style="display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden;">
-            <span style="padding:6px 11px;font-size:11.5px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37;">Persistent</span>
-            <span style="padding:6px 11px;font-size:11.5px;font-weight:600;background:transparent;color:#9aa3b1;">Ephemeral</span>
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:7px;">
-          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#646d7a;">GROW GRID TO FIT</span>
-          <div style="width:44px;height:24px;border-radius:13px;background:#3b9bff;position:relative;">
-            <span style="position:absolute;top:2px;left:22px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:7px;">
-          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#646d7a;">LAUNCH RATE</span>
-          <span style="font-size:11.5px;color:#9aa3b1;font-family:'IBM Plex Mono',monospace;line-height:1.9;">4 at a time · 250ms</span>
-        </div>
-      </div>
-
-      <!-- grid picker + overflow policy -->
-      <div style="padding:13px 15px;border-radius:9px;background:#0f1217;border:1px solid #2a2f37;display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <!-- TOOLBAR: grid · grow · overflow -->
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 13px;border-radius:9px;background:#101318;border:1px solid #2a2f37;">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;white-space:nowrap;">GRID</span>
           <div style="display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden;flex:none;">
-            <span style="padding:5px 14px;font-size:11.5px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37;">Auto fit</span>
-            <span style="padding:5px 14px;font-size:11.5px;font-weight:600;background:transparent;color:#9aa3b1;">R × C</span>
+            <span style="padding:5px 10px;font-size:11.5px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37;">Auto fit</span>
+            <span style="padding:5px 10px;font-size:11.5px;font-weight:600;background:transparent;color:#9aa3b1;">R × C</span>
           </div>
-          <span style="font-size:12.5px;font-weight:700;color:#3b9bff;font-family:'IBM Plex Mono',monospace;">→ 3×2</span>
-          <span style="font-size:12px;color:#e7ebf2;">5 URLs · 5 proxies · 5 labels · 5 cells · 1 need passwords</span>
+          <span style="font-size:12.5px;font-weight:700;color:#3b9bff;font-family:'IBM Plex Mono',monospace;white-space:nowrap;">→ 3×3</span>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span style="font-size:11px;color:#9aa3b1;">If cells &gt; grid capacity:</span>
+        <span style="width:1px;height:22px;background:#2a2f37;flex:none;"></span>
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;white-space:nowrap;">GROW TO FIT</span>
+          <div style="width:42px;height:23px;border-radius:13px;background:#3b9bff;position:relative;flex:none;">
+            <span style="position:absolute;top:2px;left:21px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;margin-left:auto;">
+          <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;white-space:nowrap;">IF OVER CAPACITY</span>
           <div style="display:flex;gap:6px;">
-            <span style="padding:4px 11px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.20);color:#3b9bff;font-size:11.5px;font-weight:600;">⏸ Park overflow</span>
-            <span style="padding:4px 11px;border-radius:6px;border:1px solid #2a2f37;background:transparent;color:#9aa3b1;font-size:11.5px;font-weight:600;">↗ Expand grid</span>
+            <span style="padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.20);color:#3b9bff;font-size:11.5px;font-weight:600;white-space:nowrap;">⏸ Park overflow</span>
+            <span style="padding:5px 10px;border-radius:6px;border:1px solid #2a2f37;background:transparent;color:#9aa3b1;font-size:11.5px;font-weight:600;white-space:nowrap;">↗ Expand grid</span>
           </div>
         </div>
       </div>
 
-      <!-- preview table -->
-      <div style="border:1px solid #2a2f37;border-radius:9px;overflow:hidden;">
-        <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;background:#23272f;border-bottom:1px solid #2a2f37;padding:8px 13px;font-size:10px;font-weight:700;letter-spacing:.4px;color:#646d7a;">
-          <span>#</span><span>LABEL</span><span>URL</span><span>PROXY</span><span>TYPE</span><span>GEO</span><span>STATUS</span>
+      <!-- THREE PASTE COLUMNS: Labels · Proxies · URLs (line-numbered, resizable) -->
+      <div style="display:flex;flex:none;height:168px;min-height:0;">
+        <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;">Labels <span style="font-size:10px;font-weight:400;color:#626b78;">(optional)</span></span><span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace;">8 lines</span></div>
+          <div style="flex:1;display:flex;border:1px solid #2a2f37;border-radius:8px;background:#101318;overflow:hidden;"><div style="flex:none;padding:10px 8px 10px 10px;text-align:right;color:#626b78;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;border-right:1px solid #2a2f37;">01
+02
+03
+04
+05
+06
+07
+08</div><textarea spellcheck="false" wrap="off" style="flex:1;resize:none;border:none;background:transparent;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;white-space:pre;overflow:auto;">persona-us-01
+persona-eu-02
+persona-eu-03
+persona-jp-04
+persona-us-05
+persona-ca-06
+persona-eu-07
+persona-us-08</textarea></div>
         </div>
-        <div>
-          <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #262b33;">
-            <span style="font-family:'IBM Plex Mono',monospace;color:#646d7a;font-size:11px;">01</span>
-            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-ny-01</span>
-            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
+        <div title="Drag to resize" style="flex:none;width:11px;cursor:col-resize;align-self:stretch;display:flex;align-items:center;justify-content:center;"><div style="width:2px;height:48px;border-radius:2px;background:#2a2f37;"></div></div>
+        <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;"><span title="Supports HTTP, HTTPS, SOCKS4 and SOCKS5 proxies — with or without embedded credentials (passwords optional)." style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;cursor:help;display:inline-flex;align-items:center;gap:4px;">Proxies <span style="font-size:9px;font-weight:600;color:#626b78;border:1px solid #2a2f37;border-radius:50%;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;">?</span></span><span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace;">8 lines</span></div>
+          <div style="flex:1;display:flex;border:1px solid #2a2f37;border-radius:8px;background:#101318;overflow:hidden;"><div style="flex:none;padding:10px 8px 10px 10px;text-align:right;color:#626b78;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;border-right:1px solid #2a2f37;">01
+02
+03
+04
+05
+06
+07
+08</div><textarea spellcheck="false" wrap="off" style="flex:1;resize:none;border:none;background:transparent;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;white-space:pre;overflow:auto;">198.51.100.23:7001:acme:s3cr3t
+socks5://res-eu.gateway.io:7110
+http://user:pass@dc-eu.gateway.io:8080
+mobile-jp.gateway.io:9001
+45.83.91.12:7050
+socks5://res-ca.gateway.io:7200:tor:pw
+res-eu.gateway.io:7250
+not-a-proxy</textarea></div>
+        </div>
+        <div title="Drag to resize" style="flex:none;width:11px;cursor:col-resize;align-self:stretch;display:flex;align-items:center;justify-content:center;"><div style="width:2px;height:48px;border-radius:2px;background:#2a2f37;"></div></div>
+        <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;"><span title="If a single URL is provided, it is applied to every row/cell. Otherwise URLs pair line-by-line with each row." style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;cursor:help;display:inline-flex;align-items:center;gap:4px;">URLs <span style="font-size:9px;font-weight:600;color:#626b78;border:1px solid #2a2f37;border-radius:50%;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;">?</span></span><span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace;">1 line</span></div>
+          <div style="flex:1;display:flex;border:1px solid #2a2f37;border-radius:8px;background:#101318;overflow:hidden;"><div style="flex:none;padding:10px 8px 10px 10px;text-align:right;color:#626b78;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;border-right:1px solid #2a2f37;">01</div><textarea spellcheck="false" wrap="off" style="flex:1;resize:none;border:none;background:transparent;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;white-space:pre;overflow:auto;">https://marketplace.example/seller/dashboard</textarea></div>
+        </div>
+      </div>
+
+      <!-- row-resize handle (text fields ↔ table) -->
+      <div title="Drag to resize" style="flex:none;height:13px;margin:-12px 0;cursor:row-resize;display:flex;align-items:center;justify-content:center;"><div style="height:2px;width:48px;border-radius:2px;background:#2a2f37;"></div></div>
+
+      <!-- PREVIEW TABLE: # · LABEL · PROXY · URL · TYPE · GEO · STATUS (post-verify) -->
+      <div style="border:1px solid #2a2f37;border-radius:9px;overflow:hidden;flex:1 1 0;min-height:120px;display:flex;flex-direction:column;">
+        <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;background:#23272f;border-bottom:1px solid #2a2f37;padding:8px 13px;font-size:10px;font-weight:700;letter-spacing:.4px;color:#626b78;">
+          <span>#</span><span>LABEL</span><span>PROXY</span><span>URL</span><span>TYPE</span><span>GEO</span><span>STATUS</span>
+        </div>
+        <div style="flex:1;overflow-y:auto;">
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">01</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-us-01</span>
             <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">res-us.gateway.io:7001</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
             <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">SOCKS5</span></span>
             <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">US</span>
-            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,.14);color:#33c46b;white-space:nowrap;">ready</span></span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,0.14);color:#33c46b;white-space:nowrap;">live · 121ms</span></span>
           </div>
-          <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #262b33;">
-            <span style="font-family:'IBM Plex Mono',monospace;color:#646d7a;font-size:11px;">02</span>
-            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-ldn-02</span>
-            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">02</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-eu-02</span>
             <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">res-eu.gateway.io:7110</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
             <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">SOCKS5</span></span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">GB</span>
-            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(243,165,42,.14);color:#f3a52a;white-space:nowrap;">needs password</span></span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">DE</span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,0.14);color:#33c46b;white-space:nowrap;">live · 203ms</span></span>
           </div>
-          <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #262b33;">
-            <span style="font-family:'IBM Plex Mono',monospace;color:#646d7a;font-size:11px;">03</span>
-            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-tok-01</span>
-            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">m.marketplace.example/seller</span>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">03</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-eu-03</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">dc-eu.gateway.io:8080</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
+            <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">HTTP</span></span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">NL</span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(243,165,42,0.14);color:#f3a52a;white-space:nowrap;">slow · 980ms</span></span>
+          </div>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">04</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-jp-04</span>
             <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">mobile-jp.gateway.io:9001</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">m.marketplace.example/seller</span>
             <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">SOCKS5</span></span>
             <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">JP</span>
-            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,.14);color:#33c46b;white-space:nowrap;">ready</span></span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,0.14);color:#33c46b;white-space:nowrap;">live · 64ms</span></span>
           </div>
-          <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #262b33;">
-            <span style="font-family:'IBM Plex Mono',monospace;color:#646d7a;font-size:11px;">04</span>
-            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-fra-01</span>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">05</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-us-05</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">45.83.91.12:7050</span>
             <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
-            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">dc-eu.gateway.io:8080</span>
             <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">HTTP</span></span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">DE</span>
-            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,.14);color:#33c46b;white-space:nowrap;">ready</span></span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">US</span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,0.14);color:#33c46b;white-space:nowrap;">live · 134ms</span></span>
           </div>
-          <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;align-items:center;padding:7px 13px;">
-            <span style="font-family:'IBM Plex Mono',monospace;color:#646d7a;font-size:11px;">05</span>
-            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-syd-03</span>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">06</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-ca-06</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">res-ca.gateway.io:7200</span>
             <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
-            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">res-au.gateway.io:7330</span>
             <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">SOCKS5</span></span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">AU</span>
-            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,.14);color:#33c46b;white-space:nowrap;">ready</span></span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">CA</span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(51,196,107,0.14);color:#33c46b;white-space:nowrap;">live · 199ms</span></span>
+          </div>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid #23272f;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">07</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-eu-07</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">res-eu.gateway.io:7250</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
+            <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:rgba(59,155,255,.16);color:#3b9bff;">SOCKS5</span></span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#e7ebf2;">FR</span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(255,90,82,0.14);color:#ff5a52;white-space:nowrap;">unreachable</span></span>
+          </div>
+          <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;">
+            <span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:11px;">08</span>
+            <span style="color:#e7ebf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;">persona-us-08</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">not-a-proxy</span>
+            <span style="color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">marketplace.example/seller/dashboard</span>
+            <span><span style="font-family:'IBM Plex Mono',monospace;color:#626b78;font-size:10.5px;">—</span></span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#626b78;">—</span>
+            <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(255,90,82,0.14);color:#ff5a52;white-space:nowrap;">invalid</span></span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- footer -->
-    <div style="flex:none;display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid #2a2f37;">
-      <span style="font-size:11px;color:#646d7a;flex:1;">Broken proxies fail closed — cells never fall back to your real IP.</span>
+    <!-- footer: summary · Verify proxies · Cancel · Launch -->
+    <div style="flex:none;display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid #2a2f37;">
+      <span style="font-size:12px;font-weight:600;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">1 URL · 8 proxies · 8 labels · 8 cells · 5 live · 1 slow · 1 unreachable · 1 invalid</span>
+      <button style="height:34px;padding:0 15px;border-radius:8px;border:1px solid rgba(51,196,107,.5);background:rgba(51,196,107,.12);color:#33c46b;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;">✓ Proxies verified</button>
       <button style="height:34px;padding:0 16px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#e7ebf2;font-size:13px;font-weight:500;cursor:pointer;">Cancel</button>
-      <button style="height:34px;padding:0 18px;border-radius:8px;border:1px solid #3b9bff;background:#3b9bff;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Launch 5 cells</button>
+      <button style="height:34px;padding:0 18px;border-radius:8px;border:1px solid #3b9bff;background:#3b9bff;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Launch 8 cells</button>
     </div>
 
   </div>

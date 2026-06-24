@@ -1038,115 +1038,119 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
           <div style="flex:none;display:flex;align-items:flex-start;gap:12px;padding:17px 20px;border-bottom:1px solid var(--border,#2a2f37);">
             <div style="flex:1;">
               <div style="font-size:16px;font-weight:600;color:var(--text,#e7ebf2);">Launch from list</div>
-              <div style="font-size:12px;color:var(--dim,#9aa3b1);margin-top:3px;">Paste URLs and proxies — Panoptly pairs each line into its own isolated cell. Passwords go straight to the OS keychain.</div>
+              <div style="font-size:12px;color:var(--dim,#9aa3b1);margin-top:3px;">Paste URLs and proxies — Panoptly pairs each line into its own isolated cell.</div>
             </div>
             <span onClick="{{closeImport}}" style="cursor:pointer;color:var(--faint,#626b78);font-size:16px;line-height:1;padding:2px 5px;" style-hover="color:var(--text,#e7ebf2);">✕</span>
           </div>
 
           <div style="flex:1;min-height:0;padding:18px 20px;display:flex;flex-direction:column;gap:14px;overflow:hidden;">
-            <div style="display:flex;gap:10px;flex:1;min-height:0;">
-              <div style="flex:1;display:flex;flex-direction:column;gap:7px;min-height:0;">
-                <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--dim,#9aa3b1);">URLs</span><span style="font-size:10.5px;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;">{{urlCount}} lines</span></div>
-                <textarea value="{{urlsText}}" onInput="{{onUrls}}" spellcheck="false" placeholder="https://example.com/page-1&#10;https://example.com/page-2" style="flex:1;resize:none;border:1px solid var(--border,#2a2f37);border-radius:8px;background:var(--canvas,#101318);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;min-height:160px;"></textarea>
-              </div>
-              <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--dim,#9aa3b1);">Proxies</span><span style="font-size:10.5px;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;">{{proxCount}} lines</span></div>
-                <textarea value="{{proxText}}" onInput="{{onProx}}" spellcheck="false" placeholder="host:port&#10;host:port:user:pass&#10;socks5://user:pass@host:port" style="flex:1;resize:none;border:1px solid var(--border,#2a2f37);border-radius:8px;background:var(--canvas,#101318);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;min-height:160px;"></textarea>
-              </div>
-              <div style="flex:1;display:flex;flex-direction:column;gap:7px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--dim,#9aa3b1);">Labels <span style="font-size:10px;font-weight:400;color:var(--faint,#626b78);">(optional)</span></span><span style="font-size:10.5px;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;">{{labelCount}} lines</span></div>
-                <textarea value="{{labelsText}}" onInput="{{onLabels}}" spellcheck="false" placeholder="persona-us-01&#10;persona-eu-02&#10;" style="flex:1;resize:none;border:1px solid var(--border,#2a2f37);border-radius:8px;background:var(--canvas,#101318);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;min-height:160px;"></textarea>
-              </div>
-            </div>
-            <div style="font-size:10.5px;color:var(--faint,#626b78);margin-top:-6px;">Accepts HTTP · HTTPS · SOCKS4 · SOCKS5 — with or without embedded credentials.</div>
-
-            <div style="display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap;padding:13px 15px;border-radius:9px;background:var(--canvas,#101318);border:1px solid var(--border,#2a2f37);">
-              <div style="display:flex;flex-direction:column;gap:7px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">PAIRING</span>
-                <div style="display:flex;border:1px solid var(--border,#2a2f37);border-radius:7px;overflow:hidden;">
-                  <sc-for list="{{pairingOpts}}" as="po" hint-placeholder-count="3">
-                    <span onClick="{{po.onClick}}" style="padding:6px 11px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;background:{{po.bg}};color:{{po.color}};border-right:1px solid var(--border,#2a2f37);">{{po.label}}</span>
-                  </sc-for>
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:7px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">SESSION</span>
-                <div style="display:flex;border:1px solid var(--border,#2a2f37);border-radius:7px;overflow:hidden;">
-                  <sc-for list="{{sessionOpts}}" as="so" hint-placeholder-count="2">
-                    <span onClick="{{so.onClick}}" style="padding:6px 11px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;background:{{so.bg}};color:{{so.color}};border-right:1px solid var(--border,#2a2f37);">{{so.label}}</span>
-                  </sc-for>
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:7px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">GROW GRID TO FIT</span>
-                <div onClick="{{toggleGrow}}" style="width:44px;height:24px;border-radius:13px;background:{{growBg}};position:relative;cursor:pointer;transition:background .15s;">
-                  <span style="position:absolute;top:2px;left:{{growKnob}};width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:7px;">
-                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">LAUNCH RATE</span>
-                <span style="font-size:11.5px;color:var(--dim,#9aa3b1);font-family:'IBM Plex Mono',monospace;line-height:1.9;">4 at a time · 250ms</span>
-              </div>
-            </div>
-
-            <!-- Grid picker -->
-            <div style="padding:13px 15px;border-radius:9px;background:var(--canvas,#101318);border:1px solid var(--border,#2a2f37);display:flex;flex-direction:column;gap:10px;">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <!-- toolbar (session / grid / grow / overflow) -->
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:8px 13px;border-radius:9px;background:var(--canvas,#101318);border:1px solid var(--border,#2a2f37);">
+              <div style="display:flex;align-items:center;gap:9px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);white-space:nowrap;">GRID</span>
                 <div style="display:flex;border:1px solid var(--border,#2a2f37);border-radius:7px;overflow:hidden;flex:none;">
-                  <span onClick="{{setImportGridModeAuto}}" style="padding:5px 14px;font-size:11.5px;font-weight:600;cursor:pointer;background:{{importGridModeBgAuto}};color:{{importGridModeColorAuto}};border-right:1px solid var(--border,#2a2f37);">Auto fit</span>
-                  <span onClick="{{setImportGridModeManual}}" style="padding:5px 14px;font-size:11.5px;font-weight:600;cursor:pointer;background:{{importGridModeBgManual}};color:{{importGridModeColorManual}};">R × C</span>
+                  <span onClick="{{setImportGridModeAuto}}" style="padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;background:{{importGridModeBgAuto}};color:{{importGridModeColorAuto}};border-right:1px solid var(--border,#2a2f37);">Auto fit</span>
+                  <span onClick="{{setImportGridModeManual}}" style="padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;background:{{importGridModeBgManual}};color:{{importGridModeColorManual}};">R × C</span>
                 </div>
                 <sc-if value="{{importManualMode}}" hint-placeholder-val="{{false}}">
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <input type="number" value="{{importManualCols}}" onInput="{{setImportManualCols}}" min="1" max="30" style="width:52px;height:30px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--chrome,#1b1e24);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;outline:none;" />
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input type="number" value="{{importManualCols}}" onInput="{{setImportManualCols}}" min="1" max="30" style="width:44px;height:28px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--chrome,#1b1e24);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12.5px;text-align:center;outline:none;" />
                     <span style="color:var(--dim,#9aa3b1);">×</span>
-                    <input type="number" value="{{importManualRows}}" onInput="{{setImportManualRows}}" min="1" max="20" style="width:52px;height:30px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--chrome,#1b1e24);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:center;outline:none;" />
+                    <input type="number" value="{{importManualRows}}" onInput="{{setImportManualRows}}" min="1" max="20" style="width:44px;height:28px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--chrome,#1b1e24);color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12.5px;text-align:center;outline:none;" />
                   </div>
                 </sc-if>
-                <span style="font-size:12.5px;font-weight:700;color:var(--accent,#3b9bff);font-family:'IBM Plex Mono',monospace;">→ {{importGrid}}</span>
-                <span style="font-size:12px;color:var(--text,#e7ebf2);">{{importSummary}}</span>
+                <span style="font-size:12.5px;font-weight:700;color:var(--accent,#3b9bff);font-family:'IBM Plex Mono',monospace;white-space:nowrap;">→ {{importGrid}}</span>
               </div>
-              <!-- overflow policy -->
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span style="font-size:11px;color:var(--dim,#9aa3b1);">If cells &gt; grid capacity:</span>
+              <span style="width:1px;height:22px;background:var(--border,#2a2f37);flex:none;"></span>
+              <div style="display:flex;align-items:center;gap:9px;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);white-space:nowrap;">GROW TO FIT</span>
+                <div onClick="{{toggleGrow}}" style="width:42px;height:23px;border-radius:13px;background:{{growBg}};position:relative;cursor:pointer;transition:background .15s;flex:none;">
+                  <span style="position:absolute;top:2px;left:{{growKnob}};width:19px;height:19px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:9px;margin-left:auto;">
+                <span style="font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);white-space:nowrap;">IF OVER CAPACITY</span>
                 <div style="display:flex;gap:6px;">
-                  <span onClick="{{setImportOverflowPark}}" style="padding:4px 11px;border-radius:6px;border:1px solid {{importOverflowParkBorder}};background:{{importOverflowParkBg}};color:{{importOverflowParkColor}};font-size:11.5px;font-weight:600;cursor:pointer;">⏸ Park overflow</span>
-                  <span onClick="{{setImportOverflowExpand}}" style="padding:4px 11px;border-radius:6px;border:1px solid {{importOverflowExpandBorder}};background:{{importOverflowExpandBg}};color:{{importOverflowExpandColor}};font-size:11.5px;font-weight:600;cursor:pointer;">↗ Expand grid</span>
+                  <span onClick="{{setImportOverflowPark}}" style="padding:5px 10px;border-radius:6px;border:1px solid {{importOverflowParkBorder}};background:{{importOverflowParkBg}};color:{{importOverflowParkColor}};font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;">⏸ Park overflow</span>
+                  <span onClick="{{setImportOverflowExpand}}" style="padding:5px 10px;border-radius:6px;border:1px solid {{importOverflowExpandBorder}};background:{{importOverflowExpandBg}};color:{{importOverflowExpandColor}};font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;">↗ Expand grid</span>
                 </div>
               </div>
-              <!-- overflow warning -->
-              <sc-if value="{{importHasOverflow}}" hint-placeholder-val="{{false}}">
-                <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(243,165,42,.1);border:1px solid rgba(243,165,42,.3);">
-                  <span style="color:#f3a52a;font-size:13px;">⚠</span>
-                  <span style="font-size:11.5px;color:#f3a52a;font-weight:500;">{{importOverflowMsg}}</span>
-                </div>
-              </sc-if>
             </div>
 
-            <div style="border:1px solid var(--border,#2a2f37);border-radius:9px;overflow:hidden;">
-              <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;background:var(--cellhead,#23272f);border-bottom:1px solid var(--border,#2a2f37);padding:8px 13px;font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--faint,#626b78);">
-                <span>#</span><span>LABEL</span><span>URL</span><span>PROXY</span><span>TYPE</span><span>GEO</span><span>STATUS</span>
+            <div style="display:flex;flex:none;height:{{importBoxH}}px;min-height:0;">
+              <div style="flex:{{importCol0}} 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--dim,#9aa3b1);">Labels <span style="font-size:10px;font-weight:400;color:var(--faint,#626b78);">(optional)</span></span><span style="font-size:10.5px;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;">{{labelCount}} lines</span></div>
+                <div style="flex:1;display:flex;border:1px solid var(--border,#2a2f37);border-radius:8px;background:var(--canvas,#101318);overflow:hidden;">
+                  <div style="flex:none;padding:10px 8px 10px 10px;text-align:right;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;user-select:none;overflow:hidden;border-right:1px solid var(--border,#2a2f37);">{{labelLineNums}}</div>
+                  <textarea value="{{labelsText}}" onInput="{{onLabels}}" onScroll="{{syncGutter}}" wrap="off" spellcheck="false" placeholder="persona-us-01&#10;persona-eu-02&#10;" style="flex:1;resize:none;border:none;background:transparent;color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;white-space:pre;overflow:auto;"></textarea>
+                </div>
               </div>
-              <div style="max-height:178px;overflow-y:auto;">
+              <div onMouseDown="{{importColDrag0}}" title="Drag to resize" style="flex:none;width:11px;cursor:col-resize;align-self:stretch;display:flex;align-items:center;justify-content:center;" style-hover="background:rgba(59,155,255,.07);">
+                <div style="width:2px;height:48px;border-radius:2px;background:var(--border,#2a2f37);"></div>
+              </div>
+              <div style="flex:{{importCol1}} 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><span title="Supports HTTP, HTTPS, SOCKS4 and SOCKS5 proxies — with or without embedded credentials (passwords optional)." style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--dim,#9aa3b1);cursor:help;display:inline-flex;align-items:center;gap:4px;">Proxies <span style="font-size:9px;font-weight:600;color:var(--faint,#626b78);border:1px solid var(--border,#2a2f37);border-radius:50%;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;">?</span></span><span style="font-size:10.5px;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;">{{proxCount}} lines</span></div>
+                <div style="flex:1;display:flex;border:1px solid var(--border,#2a2f37);border-radius:8px;background:var(--canvas,#101318);overflow:hidden;">
+                  <div style="flex:none;padding:10px 8px 10px 10px;text-align:right;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;user-select:none;overflow:hidden;border-right:1px solid var(--border,#2a2f37);">{{proxLineNums}}</div>
+                  <textarea value="{{proxText}}" onInput="{{onProx}}" onScroll="{{syncGutter}}" wrap="off" spellcheck="false" placeholder="host:port&#10;host:port:user:pass&#10;socks5://user:pass@host:port" style="flex:1;resize:none;border:none;background:transparent;color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;white-space:pre;overflow:auto;"></textarea>
+                </div>
+              </div>
+              <div onMouseDown="{{importColDrag1}}" title="Drag to resize" style="flex:none;width:11px;cursor:col-resize;align-self:stretch;display:flex;align-items:center;justify-content:center;" style-hover="background:rgba(59,155,255,.07);">
+                <div style="width:2px;height:48px;border-radius:2px;background:var(--border,#2a2f37);"></div>
+              </div>
+              <div style="flex:{{importCol2}} 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;"><span title="If a single URL is provided, it is applied to every row/cell. Otherwise URLs pair line-by-line with each row." style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--dim,#9aa3b1);cursor:help;display:inline-flex;align-items:center;gap:4px;">URLs <span style="font-size:9px;font-weight:600;color:var(--faint,#626b78);border:1px solid var(--border,#2a2f37);border-radius:50%;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;">?</span></span><span style="font-size:10.5px;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;">{{urlCount}} lines</span></div>
+                <div style="flex:1;display:flex;border:1px solid var(--border,#2a2f37);border-radius:8px;background:var(--canvas,#101318);overflow:hidden;">
+                  <div style="flex:none;padding:10px 8px 10px 10px;text-align:right;color:var(--faint,#626b78);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;user-select:none;overflow:hidden;border-right:1px solid var(--border,#2a2f37);">{{urlLineNums}}</div>
+                  <textarea value="{{urlsText}}" onInput="{{onUrls}}" onScroll="{{syncGutter}}" wrap="off" spellcheck="false" placeholder="https://example.com/page-1&#10;https://example.com/page-2" style="flex:1;resize:none;border:none;background:transparent;color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;padding:10px 12px;outline:none;white-space:pre;overflow:auto;"></textarea>
+                </div>
+              </div>
+            </div>
+            <div onMouseDown="{{startBoxDrag}}" title="Drag to resize" style="flex:none;height:13px;margin:-12px 0;cursor:row-resize;display:flex;align-items:center;justify-content:center;" style-hover="background:rgba(59,155,255,.07);">
+              <div style="height:2px;width:48px;border-radius:2px;background:var(--border,#2a2f37);"></div>
+            </div>
+
+            <!-- warnings -->
+            <sc-if value="{{importHasOverflow}}" hint-placeholder-val="{{false}}">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(243,165,42,.1);border:1px solid rgba(243,165,42,.3);">
+                <span style="color:#f3a52a;font-size:13px;">⚠</span>
+                <span style="font-size:11.5px;color:#f3a52a;font-weight:500;">{{importOverflowMsg}}</span>
+              </div>
+            </sc-if>
+            <sc-if value="{{importPairingError}}" hint-placeholder-val="{{false}}">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(255,90,82,.1);border:1px solid rgba(255,90,82,.4);">
+                <span style="color:#ff5a52;font-size:13px;">⛔</span>
+                <span style="font-size:11.5px;color:#ff5a52;font-weight:600;">{{importPairingMsg}}</span>
+              </div>
+            </sc-if>
+
+            <div style="border:1px solid var(--border,#2a2f37);border-radius:9px;overflow:hidden;flex:1 1 0;min-height:120px;display:flex;flex-direction:column;">
+              <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;background:var(--cellhead,#23272f);border-bottom:1px solid var(--border,#2a2f37);padding:8px 13px;font-size:10px;font-weight:700;letter-spacing:.4px;color:var(--faint,#626b78);">
+                <span>#</span><span>LABEL</span><span>PROXY</span><span>URL</span><span>TYPE</span><span>GEO</span><span>STATUS</span>
+              </div>
+              <div style="flex:1;overflow-y:auto;">
                 <sc-for list="{{importRows}}" as="r" hint-placeholder-count="6">
-                  <div style="display:grid;grid-template-columns:36px 130px 1fr 160px 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid var(--borders,#23272f);">
+                  <div style="display:grid;grid-template-columns:36px 130px 160px 1fr 52px 36px 110px;align-items:center;padding:7px 13px;border-bottom:1px solid var(--borders,#23272f);">
                     <span style="font-family:'IBM Plex Mono',monospace;color:var(--faint,#626b78);font-size:11px;">{{r.idx}}</span>
-                    <span style="color:{{r.hasLabel?'var(--text,#e7ebf2)':'var(--faint,#626b78)'}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;font-style:{{r.hasLabel?'normal':'italic'}};">{{r.label}}</span>
-                    <span style="color:var(--dim,#9aa3b1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">{{r.url}}</span>
+                    <span style="color:{{r.labelColor}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-right:8px;font-style:{{r.labelStyle}};">{{r.label}}</span>
                     <span style="color:var(--dim,#9aa3b1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">{{r.proxy}}</span>
+                    <span style="color:{{r.urlColor}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding-right:8px;">{{r.url}}</span>
                     <span><span style="font-size:8px;font-weight:800;padding:2px 4px;border-radius:4px;background:{{r.typeBg}};color:var(--accent,#3b9bff);">{{r.type}}</span></span>
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:var(--text,#e7ebf2);">{{r.geo}}</span>
-                    <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:{{r.statusBg}};color:{{r.statusColor}};white-space:nowrap;">{{r.status}}</span></span>
+                    <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:{{r.geoCellColor}};">{{r.geoCell}}</span>
+                    <span><span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:{{r.statusCellBg}};color:{{r.statusCellColor}};white-space:nowrap;">{{r.statusCell}}</span></span>
                   </div>
                 </sc-for>
               </div>
             </div>
           </div>
 
-          <div style="flex:none;display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--border,#2a2f37);">
-            <span style="font-size:11px;color:var(--faint,#626b78);flex:1;">Broken proxies fail closed — cells never fall back to your real IP.</span>
+          <div style="flex:none;display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--border,#2a2f37);">
+            <div style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;">
+              <span style="font-size:12px;font-weight:600;color:var(--text,#e7ebf2);font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{importSummary}}</span>
+            </div>
+            <button onClick="{{verifyImportProxies}}" style="height:34px;padding:0 15px;border-radius:8px;border:1px solid {{importVerifyBorder}};background:{{importVerifyBg}};color:{{importVerifyColor}};font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;" style-hover="filter:brightness(1.08);">{{importVerifyLabel}}</button>
             <button onClick="{{closeImport}}" style="height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:13px;font-weight:500;cursor:pointer;" style-hover="background:var(--btnh,#333a45);">Cancel</button>
-            <button onClick="{{closeImport}}" style="height:34px;padding:0 18px;border-radius:8px;border:1px solid var(--accent,#3b9bff);background:var(--accent,#3b9bff);color:#fff;font-size:13px;font-weight:600;cursor:pointer;" style-hover="filter:brightness(1.08);">Launch {{importCount}} cells</button>
+            <button onClick="{{launchCells}}" style="height:34px;padding:0 18px;border-radius:8px;border:1px solid {{launchBorder}};background:{{launchBg}};color:{{launchColor}};font-size:13px;font-weight:600;cursor:{{launchCursor}};opacity:{{launchOpacity}};" style-hover="filter:brightness(1.08);">Launch {{importCount}} cells</button>
           </div>
 
         </div>
@@ -1341,10 +1345,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
             </div>
 
             <div>
-              <div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:var(--faint,#626b78);margin-bottom:12px;">LAUNCH</div>
+              <div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:var(--faint,#626b78);margin-bottom:12px;">LAUNCH RATE</div>
               <div style="display:flex;gap:20px;">
-                <div style="flex:1;display:flex;flex-direction:column;gap:6px;"><span style="font-size:12px;color:var(--dim,#9aa3b1);">Concurrency</span><div style="display:flex;align-items:center;gap:10px;"><input type="range" min="1" max="16" value="{{concurrency}}" style="flex:1;" /><span style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--text,#e7ebf2);min-width:18px;">{{concurrency}}</span></div></div>
-                <div style="flex:1;display:flex;flex-direction:column;gap:6px;"><span style="font-size:12px;color:var(--dim,#9aa3b1);">Inter-launch delay</span><div style="display:flex;align-items:center;gap:10px;"><input type="range" min="0" max="2000" step="50" value="{{launchDelay}}" style="flex:1;" /><span style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--text,#e7ebf2);min-width:42px;">{{launchDelay}}ms</span></div></div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:6px;"><span style="font-size:12px;color:var(--dim,#9aa3b1);">Concurrency (cells at a time)</span><div style="display:flex;align-items:center;gap:10px;"><input type="range" min="1" max="16" value="{{concurrency}}" onInput="{{setConcurrency}}" style="flex:1;" /><span style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--text,#e7ebf2);min-width:18px;">{{concurrency}}</span></div></div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:6px;"><span style="font-size:12px;color:var(--dim,#9aa3b1);">Inter-launch delay</span><div style="display:flex;align-items:center;gap:10px;"><input type="range" min="0" max="2000" step="50" value="{{launchDelay}}" onInput="{{setLaunchDelay}}" style="flex:1;" /><span style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--text,#e7ebf2);min-width:42px;">{{launchDelay}}ms</span></div></div>
               </div>
             </div>
 
@@ -1872,7 +1876,9 @@ class Component extends DCLogic {
     verifyEndpoint: 'https://api.ipify.org?format=json',
     urlsText: 'https://marketplace.example/seller/dashboard\nhttps://marketplace.example/listings/new\nhttps://app.analytics.example/overview\nhttps://m.marketplace.example/seller\nhttps://checkout.example/cart\nhttps://social.example/feed\nhttps://ads.example/campaigns\nhttps://search.example/?q=running+shoes',
     labelsText: 'persona-us-01\npersona-eu-02\npersona-eu-03\npersona-jp-04\npersona-us-05\npersona-ca-06\npersona-eu-07\npersona-us-08',
-    proxText: '198.51.100.23:7001:acme:s3cr3t\nsocks5://res-eu.gateway.io:7110\nhttp://user:pass@dc-eu.gateway.io:8080\nmobile-jp.gateway.io:9001\n45.83.91.12:7050\nsocks5://res-ca.gateway.io:7200:tor:pw\n185.40.22.9:8081\nnot-a-proxy'
+    proxText: '198.51.100.23:7001:acme:s3cr3t\nsocks5://res-eu.gateway.io:7110\nhttp://user:pass@dc-eu.gateway.io:8080\nmobile-jp.gateway.io:9001\n45.83.91.12:7050\nsocks5://res-ca.gateway.io:7200:tor:pw\n185.40.22.9:8081\nnot-a-proxy',
+    proxiesVerified: false, verifyingProxies: false,
+    importCols: [1, 1, 1], importBoxH: 168
   };
 
   get dark(){ return (this.state.theme ?? (this.props.theme || 'dark')) === 'dark'; }
@@ -2283,6 +2289,17 @@ class Component extends DCLogic {
   selectByStatus(status){ const ids={}; this.baseCells().forEach(c=>{ if(status==='all'||c.status===status) ids[c.id]=true; }); this.setState({sel:ids}); }
   selectNone(){ this.setState({sel:{}}); }
 
+  probeProxy(p){
+    // Deterministic pseudo-probe so the same proxy always yields the same "live" result.
+    let h=2166136261; const s=(p.hostport||p.raw||'');
+    for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); }
+    h=h>>>0; const r=h%100; const lat=42+(h%188);
+    if(r<64) return {label:'live · '+lat+'ms', cat:'live', color:'#33c46b'};
+    if(r<80) return {label:'slow · '+(720+(h%1100))+'ms', cat:'slow', color:'#f3a52a'};
+    if(r<92) return {label:'unreachable', cat:'dead', color:'#ff5a52'};
+    return {label:'timed out', cat:'dead', color:'#ff5a52'};
+  }
+
   parseProxy(line){
     const raw=(line||'').trim(); if(!raw) return null;
     let rest=raw, type='HTTP';
@@ -2300,28 +2317,55 @@ class Component extends DCLogic {
   }
 
   buildImport(){
-    const urls=this.state.urlsText.split('\n').map(s=>s.trim()).filter(Boolean);
-    const plines=this.state.proxText.split('\n').map(s=>s.trim()).filter(Boolean);
-    const lbls=(this.state.labelsText||'').split('\n').map(s=>s.trim()).filter(Boolean);
-    const prox=plines.map(l=>this.parseProxy(l));
+    const rawUrls=this.state.urlsText.split('\n').map(s=>s.trim());
+    const rawProx=this.state.proxText.split('\n').map(s=>s.trim());
+    const rawLbls=(this.state.labelsText||'').split('\n').map(s=>s.trim());
+    const urls=rawUrls.filter(Boolean);
+    const plines=rawProx.filter(Boolean);
+    const lbls=rawLbls.filter(Boolean);
+    const prox=plines.map(l=>this.parseProxy(l));               // filtered (for same/rr modes)
+    const rawProxParsed=rawProx.map(l=> l ? this.parseProxy(l) : null); // index-aligned (for line-by-line)
     const mode=this.state.pairing;
-    let n; if(mode==='same') n=prox.length||0; else if(mode==='rr') n=urls.length; else n=Math.max(urls.length,prox.length,lbls.length);
+    // effective row count = index of last non-empty line + 1 (trailing blanks ignored, inner blanks kept)
+    const eff=(arr)=>{let last=-1;for(let i=0;i<arr.length;i++)if(arr[i])last=i;return last+1;};
+    // Single URL applied to every row/cell (line-by-line mode)
+    let n;
+    if(mode==='same') n=plines.length||0;
+    else if(mode==='rr') n=urls.length;
+    else n=Math.max(eff(rawUrls),eff(rawProx),eff(rawLbls)); // line-by-line: max rows across the three
+    const broadcast = (mode==='zip' && urls.length===1 && n>1);
     const seen={}, rows=[];
+    const verified=!!this.state.proxiesVerified;
+    let pairBad=0;
     for(let i=0;i<n;i++){
       let url,p,lbl;
       if(mode==='same'){ url=urls[0]||'(no URL)'; p=prox[i]; lbl=lbls[i]||''; }
       else if(mode==='rr'){ url=urls[i]||'(no URL)'; p=prox.length?prox[i%prox.length]:null; lbl=lbls[i]||''; }
-      else { url=urls[i]||'(no URL)'; p=prox[i]||null; lbl=lbls[i]||''; }
-      let status,sc; const key=(p&&p.valid)?p.hostport:null;
-      if(!p||!p.valid){ status='invalid'; sc='#ff5a52'; }
-      else if(key&&seen[key]){ status='duplicate'; sc='#f3a52a'; }
-      else if(!p.hasPass){ status='needs password'; sc='#f3a52a'; }
-      else { status='ready'; sc='#33c46b'; }
+      else if(broadcast){ url=urls[0]||'(no URL)'; p=rawProxParsed[i]||null; lbl=rawLbls[i]||''; }
+      else { url=rawUrls[i]||'(no URL)'; p=rawProxParsed[i]||null; lbl=rawLbls[i]||''; }
+      const noUrl = (url==='(no URL)'); const hasProx = !!p;
+      const pairBroken = hasProx && noUrl; if(pairBroken) pairBad++;
+      let status,sc,cat; const key=(p&&p.valid)?p.hostport:null;
+      if(!p||!p.valid){ status='invalid'; sc='#ff5a52'; cat='invalid'; }
+      else if(key&&seen[key]){ status='duplicate'; sc='#f3a52a'; cat='duplicate'; }
+      else if(p.user && !p.pass){ status='auth error'; sc='#ff5a52'; cat='auth'; }
+      else if(verified){ const pr=this.probeProxy(p); status=pr.label; sc=pr.color; cat=pr.cat; }
+      else { status='ready'; sc='#33c46b'; cat='ready'; }
+      // Parse-time problems surface immediately; network status waits for verification.
+      const parseStatus = (cat==='invalid'||cat==='duplicate'||cat==='auth');
       if(key) seen[key]=true;
-      const autoLabel='cell-'+String(i+1).padStart(2,'0');
-      rows.push({ idx:String(i+1).padStart(2,'0'), label:lbl||autoLabel, hasLabel:!!lbl, url, proxy:p?(p.valid?p.hostport:p.raw):'—', type:p?p.type:'—', typeBg:this.hexA('#3b9bff',0.16), geo:p?p.cc:'—', status, statusColor:sc, statusBg:this.hexA(sc,0.14) });
+      const autoLabel=String(i+1).padStart(2,'0');
+      const lblColor=lbl?'var(--text,#e7ebf2)':'var(--faint,#626b78)';
+      const lblStyle=lbl?'normal':'italic';
+      rows.push({ idx:String(i+1).padStart(2,'0'), label:lbl||autoLabel, hasLabel:!!lbl, labelColor:lblColor, labelStyle:lblStyle, url, urlColor: pairBroken?'#ff5a52':'var(--dim,#9aa3b1)', proxy:p?(p.valid?p.hostport:p.raw):'—', type:p?p.type:'—', typeBg:this.hexA('#3b9bff',0.16), geo:p?p.cc:'—', status, statusColor:sc, statusBg:this.hexA(sc,0.14), cat,
+        geoCell: verified ? (p?p.cc:'—') : '—',
+        geoCellColor: verified ? 'var(--text,#e7ebf2)' : 'var(--faint,#626b78)',
+        statusCell: pairBroken ? 'no URL' : ((verified||parseStatus) ? status : 'unchecked'),
+        statusCellColor: pairBroken ? '#ff5a52' : ((verified||parseStatus) ? sc : 'var(--faint,#626b78)'),
+        statusCellBg: pairBroken ? this.hexA('#ff5a52',0.14) : ((verified||parseStatus) ? this.hexA(sc,0.14) : 'transparent') });
     }
     const cnt=(s)=>rows.filter(r=>r.status===s).length;
+    const ccat=(c)=>rows.filter(r=>r.cat===c).length;
     const autoCols=Math.min(8,Math.max(1,Math.ceil(Math.sqrt(n||1)))); const autoRws=Math.ceil((n||1)/autoCols);
     const gridMode=this.state.importGridMode||'auto';
     const manCols=this.state.importManualCols||4; const manRws=this.state.importManualRows||4;
@@ -2330,10 +2374,60 @@ class Component extends DCLogic {
     const overflow=Math.max(0,n-gridCapacity);
     const overflowPolicy=this.state.importOverflow||'park';
     const parts=[urls.length+' URLs', plines.length+' proxies', lbls.length?lbls.length+' labels':'no labels', n+' cells'];
-    if(cnt('needs password')) parts.push(cnt('needs password')+' need passwords');
+    if(verified){
+      if(ccat('live')) parts.push(ccat('live')+' live');
+      if(ccat('slow')) parts.push(ccat('slow')+' slow');
+      if(ccat('dead')) parts.push(ccat('dead')+' unreachable');
+    }
+    if(cnt('auth error')) parts.push(cnt('auth error')+' auth error'+(cnt('auth error')>1?'s':''));
     if(cnt('invalid')) parts.push(cnt('invalid')+' invalid');
     if(cnt('duplicate')) parts.push(cnt('duplicate')+' duplicate');
-    return { rows, count:n, summary:parts.join(' · '), grid:gridCols+'×'+gridRws, gridCapacity, overflow, overflowPolicy, autoGrid:autoCols+'×'+autoRws };
+    if(pairBad) parts.push(pairBad+' missing URL');
+    const pairingError = pairBad>0;
+    const pairingMsg = pairBad===1
+      ? '1 proxy has no URL — every proxy needs a URL to launch. Add a URL on that line or remove the proxy.'
+      : pairBad+' proxies have no URL — every proxy needs a URL to launch. Add URLs (one per proxy) or remove the extra proxies.';
+    return { rows, count:n, verified, summary:parts.join(' · '), grid:gridCols+'×'+gridRws, gridCapacity, overflow, overflowPolicy, autoGrid:autoCols+'×'+autoRws,
+      pairingError, pairingMsg, broadcast, broadcastMsg: broadcast?('1 URL applied to all '+n+' cells'):'' };
+  }
+
+  startColDrag(idx, e){
+    e.preventDefault();
+    const row = e.currentTarget.parentElement;
+    const totalW = row.getBoundingClientRect().width || 1;
+    const startX = e.clientX;
+    const cols = this.state.importCols.slice();
+    const a = idx, b = idx + 1;
+    const startA = cols[a], startB = cols[b];
+    const pair = startA + startB;
+    const sum = cols.reduce((s,x)=>s+x, 0);
+    const min = 0.35;
+    const move = (ev)=>{
+      const dFrac = ((ev.clientX - startX) / totalW) * sum;
+      let na = startA + dFrac, nb = startB - dFrac;
+      if (na < min) { na = min; nb = pair - min; }
+      if (nb < min) { nb = min; na = pair - min; }
+      const nc = this.state.importCols.slice();
+      nc[a] = na; nc[b] = nb;
+      this.setState({ importCols: nc });
+    };
+    const up = ()=>{ document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  }
+
+  startTableDrag(e){
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = this.state.importBoxH;
+    const move = (ev)=>{
+      let h = startH + (ev.clientY - startY);
+      if (h < 88) h = 88; if (h > 460) h = 460;
+      this.setState({ importBoxH: h });
+    };
+    const up = ()=>{ document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
   }
 
   buildSel(d){
@@ -2469,15 +2563,42 @@ class Component extends DCLogic {
       darkTabBg: dt.bg, darkTabColor: dt.color, lightTabBg: lt.bg, lightTabColor: lt.color,
       cells,
       importOpen: this.state.overlay==='import',
-      openImport: ()=>this.setState({overlay:'import'}),
+      openImport: ()=>this.setState({overlay:'import', proxiesVerified:false, verifyingProxies:false}),
       closeImport: ()=>this.setState({overlay:null}),
       onUrls: (e)=>this.setState({urlsText:e.target.value}),
-      onProx: (e)=>this.setState({proxText:e.target.value}),
+      onProx: (e)=>this.setState({proxText:e.target.value, proxiesVerified:false}),
       onLabels: (e)=>this.setState({labelsText:e.target.value}),
       urlsText: this.state.urlsText, proxText: this.state.proxText, labelsText: this.state.labelsText,
+      urlLineNums: (()=>{const n=Math.max(1,(this.state.urlsText||'').split('\n').length);let s='';for(let i=1;i<=n;i++)s+=(i+(i<n?'\n':''));return s;})(),
+      proxLineNums: (()=>{const n=Math.max(1,(this.state.proxText||'').split('\n').length);let s='';for(let i=1;i<=n;i++)s+=(i+(i<n?'\n':''));return s;})(),
+      labelLineNums: (()=>{const n=Math.max(1,(this.state.labelsText||'').split('\n').length);let s='';for(let i=1;i<=n;i++)s+=(i+(i<n?'\n':''));return s;})(),
+      syncGutter: (e)=>{const g=e.target.previousElementSibling; if(g) g.scrollTop=e.target.scrollTop;},
+      importCol0: this.state.importCols[0], importCol1: this.state.importCols[1], importCol2: this.state.importCols[2],
+      importColDrag0: (e)=>this.startColDrag(0, e),
+      importColDrag1: (e)=>this.startColDrag(1, e),
+      importBoxH: this.state.importBoxH,
+      startBoxDrag: (e)=>this.startTableDrag(e),
       urlCount: ul, proxCount: pl,
       labelCount: (this.state.labelsText||'').split('\n').filter(s=>s.trim()).length,
       importRows: imp.rows, importSummary: imp.summary, importCount: imp.count, importGrid: imp.grid,
+      importBroadcast: imp.broadcast, importBroadcastMsg: imp.broadcastMsg,
+      importPairingError: imp.pairingError, importPairingMsg: imp.pairingMsg,
+      launchCells: ()=>{ if(imp.pairingError){ this.addToast({type:'error',msg:imp.pairingMsg}); return; } this.setState({overlay:null}); },
+      launchBg: imp.pairingError ? 'var(--btn,#2a2f38)' : 'var(--accent,#3b9bff)',
+      launchBorder: imp.pairingError ? 'var(--border,#2a2f37)' : 'var(--accent,#3b9bff)',
+      launchColor: imp.pairingError ? 'var(--faint,#626b78)' : '#fff',
+      launchCursor: imp.pairingError ? 'not-allowed' : 'pointer',
+      launchOpacity: imp.pairingError ? '0.6' : '1',
+      importVerified: imp.verified, verifyingProxies: this.state.verifyingProxies,
+      importVerifyLabel: this.state.verifyingProxies ? 'Checking…' : (imp.verified ? '✓ Proxies verified' : 'Verify proxies'),
+      importVerifyBg: imp.verified ? 'rgba(51,196,107,.12)' : 'var(--btn,#2a2f38)',
+      importVerifyBorder: imp.verified ? 'rgba(51,196,107,.5)' : 'var(--border,#2a2f37)',
+      importVerifyColor: imp.verified ? '#33c46b' : 'var(--text,#e7ebf2)',
+      verifyImportProxies: ()=>{
+        if(this.state.proxiesVerified||this.state.verifyingProxies) return;
+        this.setState({verifyingProxies:true});
+        setTimeout(()=>this.setState({verifyingProxies:false, proxiesVerified:true}), 900);
+      },
       importManualMode: (this.state.importGridMode||'auto')==='manual',
       importHasOverflow: imp.overflow>0,
       importOverflowMsg: imp.overflow>0?(imp.overflowPolicy==='park'?imp.overflow+' cells will be parked - restore them after launch':imp.overflow+' extra cells - grid will expand to '+imp.grid):'',
@@ -2622,6 +2743,8 @@ class Component extends DCLogic {
       defSession: this.state.defSession,
       sessionOpts2: [['persistent','Persistent'],['ephemeral','Ephemeral']].map(x=>Object.assign({label:x[1],onClick:()=>this.setState({defSession:x[0]})},segOpt(this.state.defSession===x[0]))),
       concurrency: this.state.concurrency, launchDelay: this.state.launchDelay,
+      setConcurrency: (e)=>this.setState({concurrency:parseInt(e.target.value,10)}),
+      setLaunchDelay: (e)=>this.setState({launchDelay:parseInt(e.target.value,10)}),
       verifyEndpoint: this.state.verifyEndpoint, onVerifyEndpoint: (e)=>this.setState({verifyEndpoint:e.target.value}),
       maxAwake: this.state.maxAwake, ramBudget: this.state.ramBudget,
       st: (()=>{const t=(k)=>({on:!!this.state[k],bg:this.state[k]?'var(--accent,#3b9bff)':'var(--border,#2a2f37)',knob:this.state[k]?'22px':'2px'});return {webrtc:t('webrtcGuard'),clearCookies:t('clearCookies'),imgBlocking:t('imgBlocking'),directFallback:t('directFallback'),crashRecovery:t('crashRecovery'),proxyEnforcement:t('proxyEnforcement')};})(),

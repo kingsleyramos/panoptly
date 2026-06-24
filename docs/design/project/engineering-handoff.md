@@ -59,6 +59,8 @@ Two **session-persistence** sub-states annotate a cell:
 
 The full reference is shown to users in the **Status Legend** modal (opened from the `?` button in the scope bar).
 
+> **Note — import-preview statuses are a separate set.** The launch sheet's preview table (§7.1) has its own STATUS values, distinct from the cell states above: parse-time `ready` / `invalid` / `duplicate` / `auth error` / `no URL` / `unchecked`, and (after **Verify proxies**) the probe results `live · Nms` / `slow · Nms` / `unreachable` / `timed out`. These describe a *proxy line*, not a running cell.
+
 ---
 
 ## 4. Security & privacy model
@@ -187,9 +189,15 @@ Every dialog uses the **Modal** shell (overlay + blur + panel + header + scroll 
 
 ### 7.1 Import / launch-from-list sheet
 **Trigger:** "Launch ▾" (toolbar), or onboarding "Import list" / "Same URL".
-**Purpose:** turn pasted lines (URL + proxy + optional label) into one cell each.
-**Contents:** large paste textarea; grid mode (auto-by-count / manual cols×rows) with live `→ N×M` summary; overflow policy (Park extras / Expand grid) with a ⚠ warning when cells exceed capacity; a parsed preview table (index, status, label, URL, type, geo, proxy).
-**Footer note:** "Broken proxies fail closed — cells never fall back to your real IP." → Cancel / **Launch N cells**.
+**Purpose:** turn pasted lines (proxy + URL + optional label) into one cell each.
+**Layout (top→bottom):**
+1. **Toolbar** — GRID mode (**Auto fit** / **R × C** with manual cols×rows inputs) + live `→ N×M` chip; **GROW TO FIT** toggle; **IF OVER CAPACITY** policy (**⏸ Park overflow** / **↗ Expand grid**).
+2. **Three paste columns** — **Labels** (optional) · **Proxies** · **URLs**, each a mono **Textarea** with a synced line-number gutter. Proxies & URLs headers carry a **?** help tooltip. Columns are width-resizable (drag handles between them); a row-resize handle below sets the paste-box vs preview-table split.
+3. **Warnings** — amber ⚠ overflow banner (cells > capacity) and red ⛔ pairing-error banner (a proxy row has no URL → Launch disabled).
+4. **Preview table** — `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`, one row per parsed cell, index-aligned to the paste lines (blank lines kept as positional gaps).
+5. **Footer** — mono summary (`N URLs · N proxies · N labels · N cells` + status tallies) → **Verify proxies** / Cancel / **Launch N cells**.
+
+**Pairing is automatic** (no control): a single URL broadcasts to every cell; multiple URLs pair line-by-line by row index. **Verify proxies** runs a per-proxy probe that resolves the GEO + STATUS columns to live results (`live · Nms` / `slow · Nms` / `unreachable` / `timed out`); before verifying, STATUS shows only parse-time states (`ready` / `invalid` / `duplicate` / `auth error` / `no URL` / `unchecked`).
 
 ### 7.2 Grid picker
 **Trigger:** "Custom…" (scope bar).
@@ -266,7 +274,7 @@ Every dialog uses the **Modal** shell (overlay + blur + panel + header + scroll 
 ## 8. Key flows (step by step)
 
 **A. First launch → cells running**
-Onboarding → "Import list" → Import sheet → paste URLs+proxies → choose grid (auto/manual) + overflow policy → "Launch N cells" → cells appear (loading → live/dead) → toast confirms.
+Onboarding → "Import list" → Import sheet → paste proxies (+ optional labels) and a URL (one URL broadcasts to all; many pair line-by-line) → optionally **Verify proxies** (per-proxy probe resolves geo + live/slow/unreachable status) → choose grid (auto/manual) + grow/overflow policy → "Launch N cells" (disabled if any proxy row lacks a URL) → cells appear (loading → live/dead) → toast confirms.
 
 **B. Broadcast one URL to all cells**
 Onboarding → "Same URL · all cells" → enter URL → all cells navigate together.
