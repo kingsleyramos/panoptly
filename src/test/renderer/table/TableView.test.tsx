@@ -76,6 +76,15 @@ describe('TableView — inline cell editing', () => {
     expect(mockPanoptly.cell.loadUrl).toHaveBeenCalledWith(0, 'https://other.test')
   })
 
+  it('prepends https:// to a schemeless URL before loading', () => {
+    renderTable()
+    fireEvent.click(screen.getByRole('button', { name: 'URL for cell 1' }))
+    const input = screen.getByRole('textbox', { name: 'URL for cell 1' })
+    fireEvent.change(input, { target: { value: 'kingsleyramos.com' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockPanoptly.cell.loadUrl).toHaveBeenCalledWith(0, 'https://kingsleyramos.com')
+  })
+
   it('cancels on Escape without firing IPC', () => {
     renderTable()
     fireEvent.click(screen.getByRole('button', { name: 'Label for cell 1' }))

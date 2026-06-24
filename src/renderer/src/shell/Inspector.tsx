@@ -31,6 +31,7 @@ import {
   cx,
 } from '../ui'
 import { ProxyEditDialog } from '../surfaces/ProxyEditDialog'
+import { normalizeUrl } from '../lib/launchPlan'
 import { CHROME_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS } from '../../../shared/emulation'
 import type {
@@ -119,10 +120,13 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
   const dirty = next !== '' && next !== url
   const submit = (): void => {
     if (!dirty) return
-    // A placeholder has no browser: setting its URL launches it; a live cell
-    // just navigates.
-    if (placeholderMode) void window.panoptly.cell.setPlaceholder({ slotIndex, url: next })
-    else void window.panoptly.cell.loadUrl(slotIndex, next)
+    // Prepend https:// to a schemeless host (else main's http(s)-only sanitizer
+    // drops it and nothing loads). A placeholder has no browser: setting its URL
+    // launches it; a live cell just navigates.
+    const target = normalizeUrl(next)
+    if (!target) return
+    if (placeholderMode) void window.panoptly.cell.setPlaceholder({ slotIndex, url: target })
+    else void window.panoptly.cell.loadUrl(slotIndex, target)
   }
   return (
     <>

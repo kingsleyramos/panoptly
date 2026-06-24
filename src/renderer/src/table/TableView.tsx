@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Button, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
+import { normalizeUrl } from '../lib/launchPlan'
 import { type TableFilter, filterCount } from './filter'
 import type {
   GridStatePayload,
@@ -521,7 +522,10 @@ export function TableView(props: TableViewProps): JSX.Element {
                         editValue={r.url}
                         placeholder="https://…"
                         ariaLabel={`URL for cell ${r.i + 1}`}
-                        onCommit={(v) => v && void c.loadUrl(r.i, v)}
+                        onCommit={(v) => {
+                          const u = normalizeUrl(v)
+                          if (u) void c.loadUrl(r.i, u)
+                        }}
                       >
                         {r.host || '—'}
                       </EditableCell>
