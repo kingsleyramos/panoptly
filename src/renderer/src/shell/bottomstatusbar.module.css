@@ -25,6 +25,52 @@
   height: 7px;
   border-radius: 50%;
 }
+.govBtn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.govBtn:hover {
+  color: var(--text);
+}
+.govChevron {
+  color: var(--faint);
+  margin-left: 1px;
+}
+.govPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  padding: 2px;
+}
+.govPanelTitle {
+  color: var(--text);
+  font: 600 12px/1 var(--font-ui);
+  margin-bottom: 2px;
+}
+.govRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: 12px/1 var(--font-ui);
+}
+.govRowK {
+  color: var(--dim);
+}
+.govRowV {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.govNote {
+  color: var(--faint);
+  font: 11px/1.4 var(--font-ui);
+  margin-top: 2px;
+}
 .num {
   color: var(--text);
   font-weight: 600;

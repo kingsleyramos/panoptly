@@ -1293,6 +1293,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     total={liveCount + parkedCells.length}
                     failed={failedSlots.length}
                     governorEnabled={appSettings.memGovernorEnabled}
+                    maxAwakeCells={appSettings.memMaxAwakeCells}
                     failClosed={!appSettings.proxyFallbackDirect}
                     webrtcGuard={appSettings.disableWebRtc}
                     ramBudgetMb={appSettings.memRamWarnMb}
