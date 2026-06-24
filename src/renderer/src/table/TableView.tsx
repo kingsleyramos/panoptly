@@ -46,6 +46,8 @@ interface Row {
   live: boolean
   status: CellInfoT['status']
   statusLabel: string
+  /** Main-frame HTTP status of the live page, or null (loading / not live). */
+  httpStatus: number | null
   url: string
   host: string
   proxyText: string
@@ -68,6 +70,12 @@ const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
   down: { label: 'DOWN', color: 'var(--status-dead)' },
   checking: { label: 'CHECKING', color: 'var(--status-loading)' },
   none: { label: 'DIRECT', color: 'var(--faint)' },
+}
+
+/** Request-result badge colour: 2xx reads as healthy (green), everything else
+ *  (3xx redirects, 4xx/5xx) as a caution amber — matching the design mock. */
+function resultColor(code: number): string {
+  return code >= 200 && code < 300 ? 'var(--status-live)' : 'var(--status-loading)'
 }
 
 function host(url: string): string {
@@ -119,6 +127,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         live,
         status,
         statusLabel: status ?? 'idle',
+        httpStatus: live ? (nav?.httpStatus ?? null) : null,
         url,
         host: url ? host(url) : '',
         proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : 'Direct',
@@ -256,6 +265,7 @@ export function TableView(props: TableViewProps): JSX.Element {
               <col style={{ width: 34 }} />
               <col style={{ width: 40 }} />
               <col style={{ width: 82 }} />
+              <col style={{ width: 64 }} />
               <col style={{ width: 110 }} />
               <col style={{ width: 140 }} />
               <col style={{ width: 60 }} />
@@ -280,6 +290,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                 <th className={s.sortable} onClick={() => toggleSort('browser')}>
                   Status<Arrow col="browser" />
                 </th>
+                <th>Result</th>
                 <th>Nickname</th>
                 <th className={s.sortable} onClick={() => toggleSort('proxy')}>
                   Proxy<Arrow col="proxy" />
@@ -322,6 +333,15 @@ export function TableView(props: TableViewProps): JSX.Element {
                         <span className={s.dot} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />
                         {r.statusLabel}
                       </span>
+                    </td>
+                    <td className={s.td}>
+                      {r.httpStatus != null ? (
+                        <span className={s.resultBadge} style={{ color: resultColor(r.httpStatus) }}>
+                          {r.httpStatus}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className={s.td} title={r.label || r.host}>
                       {r.label || r.host || '—'}

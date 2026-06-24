@@ -744,6 +744,19 @@ function pushParkedTray(): void {
     } as ParkedTrayPayload);
 }
 
+// Last main-frame HTTP status per slot (the table's Request-result column).
+// Captured from did-navigate's httpResponseCode; overwritten on each navigation,
+// so a relaunched slot self-corrects on its first nav (no cross-cell stale leak).
+const httpStatusBySlot = new Map<number, number>();
+
+/** did-navigate handler: record the main-frame HTTP status, then push nav state.
+ *  Electron supplies code ≤ 0 when it has none (e.g. about:blank) — ignore those
+ *  so the column keeps the last real code rather than flashing a 0. */
+function onCellNavigated(slotIndex: number, wc: WebContents, code: number): void {
+    if (typeof code === 'number' && code > 0) httpStatusBySlot.set(slotIndex, code);
+    pushNavState(slotIndex, wc);
+}
+
 function pushNavState(slotIndex: number, wc: WebContents): void {
     // N22 — a queued nav event can fire after the cell's wc (or the window) is
     // torn down; reading navigationHistory/getURL on a destroyed wc throws an
@@ -756,6 +769,7 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
         canGoBack: history.canGoBack(),
         canGoForward: history.canGoForward(),
         isLoading: wc.isLoading(),
+        httpStatus: httpStatusBySlot.get(slotIndex),
     } as CellNavStatePayload);
 }
 
@@ -902,7 +916,7 @@ async function remountCell(
     wc.on('did-start-loading', nav);
     wc.on('did-stop-loading', nav); // needed: wc.isLoading() only becomes false here, not at did-finish-load
     wc.on('did-finish-load', nav);
-    wc.on('did-navigate', nav);
+    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(targetSlotIndex, wc, code));
     wc.on('did-navigate-in-page', nav);
     wc.on('did-start-loading', () => {
         cell.status = 'loading';
@@ -2302,7 +2316,7 @@ async function launchOneCell(
     wc.on('did-start-loading', nav);
     wc.on('did-stop-loading', nav);
     wc.on('did-finish-load', nav);
-    wc.on('did-navigate', nav);
+    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(slotIndex, wc, code));
     wc.on('did-navigate-in-page', nav);
     wc.on('did-start-loading', () => pushStatus('loading'));
     wc.on('did-finish-load', () => pushStatus('live'));

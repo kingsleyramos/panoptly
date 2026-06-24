@@ -139,6 +139,10 @@ export interface CellCloseArgs { slotIndex: number }
 export interface CellNavStatePayload {
   slotIndex: number; url: string
   canGoBack: boolean; canGoForward: boolean; isLoading: boolean
+  /** Main-frame HTTP response status of the last navigation (the table's
+   *  Request-result column). Undefined until the first did-navigate; stays at the
+   *  last completed navigation's code while reloading. */
+  httpStatus?: number
 }
 
 export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'
