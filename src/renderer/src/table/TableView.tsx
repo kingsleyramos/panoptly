@@ -42,7 +42,33 @@ export interface TableViewProps {
   /** In Split view the app-wide status bar already shows live/CPU/RAM, so the
    *  table pane omits its own ResourceBar (per the split mock). */
   inSplit?: boolean
+  /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
+  columnWidths?: Record<string, number>
+  /** Persist a dragged column width (App merges it into the table-column prefs). */
+  onColumnWidth?: (id: string, width: number) => void
 }
+
+/** Ordered table columns: stable id + default width (px). `url` is the flexible
+ *  column (no width) that absorbs slack; check/num/url/actions aren't resizable. */
+const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
+  { id: 'check', w: 34 },
+  { id: 'num', w: 40 },
+  { id: 'status', w: 82, resizable: true },
+  { id: 'result', w: 64, resizable: true },
+  { id: 'label', w: 110, resizable: true },
+  { id: 'proxy', w: 140, resizable: true },
+  { id: 'type', w: 60, resizable: true },
+  { id: 'ip', w: 106, resizable: true },
+  { id: 'geo', w: 50, resizable: true },
+  { id: 'city', w: 110, resizable: true },
+  { id: 'latency', w: 72, resizable: true },
+  { id: 'pstatus', w: 92, resizable: true },
+  { id: 'url' },
+  { id: 'ram', w: 74, resizable: true },
+  { id: 'cpu', w: 74, resizable: true },
+  { id: 'actions', w: 140 },
+]
+const COL_MIN_W = 40
 
 interface Row {
   i: number
@@ -165,11 +191,47 @@ function EditableCell({
 }
 
 export function TableView(props: TableViewProps): JSX.Element {
-  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter } = props
+  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth } = props
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const c = window.panoptly.cell
+
+  // Resizable columns: effective width = persisted override ?? default. Dragging a
+  // header's right-edge handle updates the width live; the flexible URL column
+  // absorbs the slack (table-layout: fixed), and the App debounce persists it.
+  const colWidths = columnWidths ?? {}
+  const colWidth = (col: { id: string; w?: number }): number | undefined => colWidths[col.id] ?? col.w
+  const colDragRef = useRef<{ id: string; startX: number; startW: number } | null>(null)
+  const startColResize = (col: { id: string; w?: number }, e: React.MouseEvent): void => {
+    e.preventDefault()
+    e.stopPropagation()
+    colDragRef.current = { id: col.id, startX: e.clientX, startW: colWidth(col) ?? COL_MIN_W }
+    const onMove = (ev: MouseEvent): void => {
+      if (!colDragRef.current || !onColumnWidth) return
+      const w = Math.max(COL_MIN_W, colDragRef.current.startW + (ev.clientX - colDragRef.current.startX))
+      onColumnWidth(colDragRef.current.id, Math.round(w))
+    }
+    const onUp = (): void => {
+      colDragRef.current = null
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+    }
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup', onUp)
+  }
+  const resizer = (id: string): JSX.Element | null => {
+    const col = TABLE_COLS.find((co) => co.id === id)
+    if (!onColumnWidth || !col?.resizable) return null
+    return (
+      <span
+        className={s.colResize}
+        aria-hidden
+        onMouseDown={(e) => startColResize(col, e)}
+        onClick={(e) => e.stopPropagation()}
+      />
+    )
+  }
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = []
@@ -331,22 +393,9 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.scroll}>
           <table className={s.table}>
             <colgroup>
-              <col style={{ width: 34 }} />
-              <col style={{ width: 40 }} />
-              <col style={{ width: 82 }} />
-              <col style={{ width: 64 }} />
-              <col style={{ width: 110 }} />
-              <col style={{ width: 140 }} />
-              <col style={{ width: 60 }} />
-              <col style={{ width: 106 }} />
-              <col style={{ width: 50 }} />
-              <col style={{ width: 110 }} />
-              <col style={{ width: 72 }} />
-              <col style={{ width: 92 }} />
-              <col />
-              <col style={{ width: 74 }} />
-              <col style={{ width: 74 }} />
-              <col style={{ width: 140 }} />
+              {TABLE_COLS.map((col) => (
+                <col key={col.id} style={{ width: colWidth(col) }} />
+              ))}
             </colgroup>
             <thead className={s.thead}>
               <tr>
@@ -358,25 +407,28 @@ export function TableView(props: TableViewProps): JSX.Element {
                 </th>
                 <th className={s.sortable} onClick={() => toggleSort('browser')}>
                   Status<Arrow col="browser" />
+                  {resizer('status')}
                 </th>
-                <th>Result</th>
-                <th>Label</th>
+                <th>Result{resizer('result')}</th>
+                <th>Label{resizer('label')}</th>
                 <th className={s.sortable} onClick={() => toggleSort('proxy')}>
                   Proxy<Arrow col="proxy" />
+                  {resizer('proxy')}
                 </th>
-                <th>Type</th>
-                <th>Exit IP</th>
-                <th>Geo</th>
-                <th>City</th>
+                <th>Type{resizer('type')}</th>
+                <th>Exit IP{resizer('ip')}</th>
+                <th>Geo{resizer('geo')}</th>
+                <th>City{resizer('city')}</th>
                 <th className={s.sortable} onClick={() => toggleSort('latency')}>
                   Latency<Arrow col="latency" />
+                  {resizer('latency')}
                 </th>
-                <th>Proxy status</th>
+                <th>Proxy status{resizer('pstatus')}</th>
                 <th className={s.sortable} onClick={() => toggleSort('url')}>
                   URL<Arrow col="url" />
                 </th>
-                <th>RAM</th>
-                <th>CPU</th>
+                <th>RAM{resizer('ram')}</th>
+                <th>CPU{resizer('cpu')}</th>
                 <th>Actions</th>
               </tr>
             </thead>

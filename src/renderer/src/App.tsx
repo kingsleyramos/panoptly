@@ -1539,6 +1539,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             soloedSlot={soloedSlot}
                             onSelectCell={setFocusedSlot}
                             inSplit={splitOpen}
+                            columnWidths={tableColumns.widths}
+                            onColumnWidth={(id, w) =>
+                                setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
+                            }
                         />
                         {/* ConfigPanel kept mounted but hidden purely for its side
                             effects (Export registration + the periodic re-verify

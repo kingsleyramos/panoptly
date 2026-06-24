@@ -58,6 +58,31 @@
   white-space: nowrap;
   user-select: none;
 }
+
+/* Column resize grab handle: a 7px strip at the header's right edge, transparent
+   at rest with an accent hairline on hover/drag. */
+.colResize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  z-index: 2;
+  cursor: col-resize;
+}
+.colResize::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  right: 0;
+  width: 1px;
+  background: transparent;
+  transition: background-color 0.12s ease;
+}
+.colResize:hover::after {
+  background: var(--accent-line);
+}
 .sortable {
   cursor: pointer;
 }
