@@ -66,6 +66,41 @@ export const STATUS_ICON: Record<string, FluentIcon> = {
 }
 
 /**
+ * Browser-status colour as a design-token CSS variable (custom design system),
+ * for the cell header dot. Mirrors STATUS_TOKEN but uses --status-* vars.
+ */
+export const STATUS_VAR: Record<string, string> = {
+  live: 'var(--status-live)',
+  loading: 'var(--status-loading)',
+  idle: 'var(--status-idle)',
+  dead: 'var(--status-dead)',
+  error: 'var(--status-dead)',
+  crashed: 'var(--status-crashed)',
+  empty: 'var(--faint)',
+}
+
+/**
+ * Left-edge 3px status bar colour (README mapping): green = live + proxy
+ * verified, amber = loading/verifying, red = browser error or proxy down,
+ * blue = live but not yet verified. Idle is neutral.
+ */
+export function statusBarColor(
+  status: CellStatus | undefined,
+  verified: { dead: boolean } | undefined,
+  hasProxy: boolean,
+): string {
+  if (status === 'dead' || status === 'error' || status === 'crashed' || verified?.dead) {
+    return 'var(--status-dead)'
+  }
+  if (status === 'loading') return 'var(--status-loading)'
+  if (status === 'live') {
+    if (!hasProxy) return 'var(--status-live)'
+    return verified ? 'var(--status-live)' : 'var(--status-unverified)'
+  }
+  return 'var(--status-idle)'
+}
+
+/**
  * #14 — count of live cells whose proxy verification is dead. Browser-load
  * ("N live") and proxy-health ("N proxy-dead") are separate signals; the toolbar
  * surfaces both so a working page through a dead proxy can't read as all-clear.

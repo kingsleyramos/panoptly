@@ -1,8 +1,11 @@
 import * as React from 'react'
-import { makeStyles, mergeClasses, tokens, Text } from '@fluentui/react-components'
-import { Add24Regular, SpeakerMute16Filled, Warning16Filled } from '@fluentui/react-icons'
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components'
+import { Warning16Filled } from '@fluentui/react-icons'
+import { Plus } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
+import { statusBarColor } from '../lib/cellStatus'
+import { CELL_STATUS_BAR_WIDTH } from '../../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
 
 export interface CellTileProps {
@@ -292,6 +295,20 @@ export function CellTile(props: CellTileProps): JSX.Element {
     >
       {isLive ? (
         <>
+          {/* Always-visible 3px left-edge status bar (green/amber/red/blue). The
+              native view is inset by CELL_STATUS_BAR_WIDTH so this never hides. */}
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: CELL_STATUS_BAR_WIDTH,
+              background: statusBarColor(browserStatus, proxyVerified, hasProxy),
+              zIndex: 6,
+            }}
+          />
           {loadError && (
             <div
               className={styles.errorBadge}
@@ -321,12 +338,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
               )}
             </div>
           )}
-          {(muted || label) && (
-            <div className={styles.badges}>
-              {muted && <SpeakerMute16Filled className={styles.mutedIcon} />}
-              {label && <span className={styles.labelText}>{label}</span>}
-            </div>
-          )}
           {chromeVisible && (
             <CellChrome
               slotIndex={index}
@@ -354,16 +365,12 @@ export function CellTile(props: CellTileProps): JSX.Element {
             aria-label={`Launch cell ${index + 1}`}
           >
             <div className={styles.addCircle}>
-              <Add24Regular />
+              <Plus size={24} />
             </div>
-            <span className={styles.launchRow}>
-              <Text size={200}>Launch</Text>
-            </span>
+            <span className={styles.launchRow}>Launch</span>
           </button>
           {showHint && (
-            <Text size={200} className={styles.hint}>
-              Type a URL above and click Launch, or click the + in any cell
-            </Text>
+            <span className={styles.hint}>Click Launch above, or the + in any cell</span>
           )}
         </div>
       )}

@@ -11,8 +11,11 @@ export const VIEWBAR_HEIGHT = 34;
  *  the two can never drift. */
 export const CHROME_HEIGHT = TOOLBAR_HEIGHT + VIEWBAR_HEIGHT;
 
-/** Height of the per-cell chrome strip (back/fwd/reload/URL bar) inside each slot. */
+/** Height of the per-cell chrome strip (status dot, name, actions) inside each slot. */
 export const CELL_CHROME_HEIGHT = 34;
+
+/** Always-visible status bar on each cell's left edge (green/amber/red/blue). */
+export const CELL_STATUS_BAR_WIDTH = 3;
 
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260;

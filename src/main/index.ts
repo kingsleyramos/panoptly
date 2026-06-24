@@ -33,6 +33,7 @@ import type {ProxyPool} from '../shared/proxyPools';
 import {
     CHROME_HEIGHT,
     CELL_CHROME_HEIGHT,
+    CELL_STATUS_BAR_WIDTH,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_GRID_GAP,
     GRID_DRAG_HANDLE_HEIGHT,
@@ -432,12 +433,14 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const rect = rects[slotIndex];
     if (!rect) return null;
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
-    // Inset 1px on each side so the React cell border is not covered by the native WebContentsView.
-    // Without this inset the WCV is flush with the cell edges and the CSS border is invisible.
+    // Inset the always-visible 3px status bar on the left + a 1px border on the
+    // other edges, so the React cell's left bar / border are never covered by the
+    // native WebContentsView.
+    const bar = CELL_STATUS_BAR_WIDTH;
     return {
-        x: rect.x + 1,
+        x: rect.x + bar,
         y: rect.y + CHROME_HEIGHT + panelHeight + cch,
-        width: Math.max(0, rect.width - 2),
+        width: Math.max(0, rect.width - bar - 1),
         height: Math.max(0, rect.height - cch - 1),
     };
 }
@@ -452,10 +455,11 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
+    const bar = CELL_STATUS_BAR_WIDTH;
     return {
-        x: GRID_OUTER_PAD + sideInsetLeft + 1,
+        x: GRID_OUTER_PAD + sideInsetLeft + bar,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
-        width: Math.max(0, areaW - 2),
+        width: Math.max(0, areaW - bar - 1),
         height: Math.max(0, areaH - cch - 1),
     };
 }
