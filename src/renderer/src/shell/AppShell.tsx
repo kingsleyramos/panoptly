@@ -39,6 +39,7 @@ import { CHROME_HEIGHT, TOOLBAR_HEIGHT, VIEWBAR_HEIGHT } from '../../../shared/c
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { FilterControl } from '../table/FilterControl'
+import { StatusLegendDialog } from '../surfaces/StatusLegendDialog'
 import type { TableFilter } from '../table/filter'
 import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
@@ -701,6 +702,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
         </Tooltip>
 
         <StatusLegend counts={statusCounts} />
+
+        {/* Design: a status-legend reference next to the help guide. */}
+        <StatusLegendDialog />
 
         <Tooltip content="Help (F1)">
           <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>
