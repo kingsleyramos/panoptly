@@ -260,7 +260,8 @@ export function TableView(props: TableViewProps): JSX.Element {
               <col style={{ width: 140 }} />
               <col style={{ width: 60 }} />
               <col style={{ width: 106 }} />
-              <col style={{ width: 120 }} />
+              <col style={{ width: 50 }} />
+              <col style={{ width: 110 }} />
               <col style={{ width: 72 }} />
               <col style={{ width: 92 }} />
               <col />
@@ -285,7 +286,8 @@ export function TableView(props: TableViewProps): JSX.Element {
                 </th>
                 <th>Type</th>
                 <th>Exit IP</th>
-                <th>Location</th>
+                <th>Geo</th>
+                <th>City</th>
                 <th className={s.sortable} onClick={() => toggleSort('latency')}>
                   Latency<Arrow col="latency" />
                 </th>
@@ -340,13 +342,15 @@ export function TableView(props: TableViewProps): JSX.Element {
                       )}
                     </td>
                     <td className={s.td} title={r.geo}>
-                      {r.cc || r.city ? (
-                        <span className={s.geoCell}>
-                          {r.cc && <span className={s.geoCC}>{r.cc}</span>}
-                          {r.city && <span className={s.geoCity}>{r.city}</span>}
-                        </span>
+                      {r.cc ? <span className={s.geoCC}>{r.cc}</span> : '—'}
+                    </td>
+                    <td className={s.td} title={r.geo}>
+                      {r.city ? (
+                        <span className={s.geoCity}>{r.city}</span>
+                      ) : !r.cc && r.geo ? (
+                        r.geo
                       ) : (
-                        r.geo || '—'
+                        '—'
                       )}
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
