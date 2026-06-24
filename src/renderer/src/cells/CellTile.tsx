@@ -75,6 +75,11 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const isProxyDead = proxyVerified?.dead === true
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
   const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
+  // Design: footer leads with a bold 2-letter country code + dim city. Falls
+  // back to the combined geo string when the echo gave no split (or pre-verify).
+  const footerCC = isProxyDead ? '' : proxyVerified?.countryCode
+  const footerCity = isProxyDead ? '' : proxyVerified?.city
+  const hasGeoSplit = !!(footerCC || footerCity)
   const crashed = browserStatus === 'crashed'
   const errored = isLive && (browserStatus === 'dead' || browserStatus === 'error' || crashed)
   const errTitle = crashed ? 'This cell crashed' : "This page can't load"
@@ -177,9 +182,16 @@ export function CellTile(props: CellTileProps): JSX.Element {
           )}
           {chromeVisible && (
             <div className={cstyles.footer} style={{ left: 0, height: CELL_FOOTER_HEIGHT }}>
-              <span className={cstyles.geo} title={proxyVerified?.geo}>
-                {footerGeo}
-              </span>
+              {hasGeoSplit ? (
+                <span className={cstyles.geoWrap} title={proxyVerified?.geo}>
+                  {footerCC && <span className={cstyles.geoCC}>{footerCC}</span>}
+                  {footerCity && <span className={cstyles.geoCity}>{footerCity}</span>}
+                </span>
+              ) : (
+                <span className={cstyles.geo} title={proxyVerified?.geo}>
+                  {footerGeo}
+                </span>
+              )}
               <span className={cstyles.spacer} />
               {muted && <span className={cx(cstyles.badge, cstyles.mute)}>MUTE</span>}
               {footerIp && (

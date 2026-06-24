@@ -21,6 +21,26 @@
   white-space: nowrap;
   max-width: 55%;
 }
+/* Split geo: bold 2-letter country code + dim, ellipsized city (design). */
+.geoWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  max-width: 55%;
+}
+.geoCC {
+  flex: none;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.geoCity {
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .spacer {
   flex: 1;
   min-width: 4px;

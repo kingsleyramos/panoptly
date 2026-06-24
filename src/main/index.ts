@@ -319,7 +319,17 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
                 '') as string;
             const city = (data['city'] ?? '') as string;
             const geo = [city, region, country].filter(Boolean).join(', ');
-            result = {slotIndex, ip, geo, dead: false, direct};
+            // 2-letter ISO code for the compact footer/table badge. ipapi.co
+            // exposes it as `country_code` (also a 2-char `country`); guard so a
+            // full country *name* never leaks in as a "code".
+            const ccRaw = (data['country_code'] ??
+                data['countryCode'] ??
+                data['country'] ??
+                '') as string;
+            const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
+                ? ccRaw.toUpperCase()
+                : '';
+            result = {slotIndex, ip, geo, countryCode, city, dead: false, direct};
         }
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

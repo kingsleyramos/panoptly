@@ -146,7 +146,12 @@ export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'
 export interface CellProxyVerifiedPayload {
   slotIndex: number
   ip: string
+  /** Combined human geo (e.g. "San Francisco, California, United States"). */
   geo: string
+  /** 2-letter ISO country code (e.g. "US"); '' when the echo didn't expose one. */
+  countryCode?: string
+  /** City alone (e.g. "San Francisco"); '' when unknown. Footer/table split. */
+  city?: string
   dead: boolean
   /** Feedback #7 — true when this cell has NO proxy, so `ip` is the user's REAL
    *  (direct) IP, not a proxy exit IP. The UI marks it distinctly. */

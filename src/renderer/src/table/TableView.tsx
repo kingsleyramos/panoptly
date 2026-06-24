@@ -54,6 +54,8 @@ interface Row {
   muted: boolean
   ip: string
   geo: string
+  cc: string
+  city: string
   pstatus: 'verified' | 'down' | 'checking' | 'none'
   label: string
   ram: number | null
@@ -124,6 +126,8 @@ export function TableView(props: TableViewProps): JSX.Element {
         muted: cell.muted ?? false,
         ip: pv && !pv.dead ? (pv.ip ?? '') : '',
         geo: pv && !pv.dead ? (pv.geo ?? '') : '',
+        cc: pv && !pv.dead ? (pv.countryCode ?? '') : '',
+        city: pv && !pv.dead ? (pv.city ?? '') : '',
         pstatus,
         label: proxy?.label ?? '',
         ram: stat ? stat.ramMb : null,
@@ -138,9 +142,10 @@ export function TableView(props: TableViewProps): JSX.Element {
     const has = (hay: string, needle: string): boolean =>
       !needle.trim() || hay.toLowerCase().includes(needle.trim().toLowerCase())
     const base = rows.filter((r) => {
-      if (q && ![r.url, r.proxyText, r.ip, r.geo, r.label, r.statusLabel].join(' ').toLowerCase().includes(q)) return false
+      if (q && ![r.url, r.proxyText, r.ip, r.geo, r.cc, r.label, r.statusLabel].join(' ').toLowerCase().includes(q)) return false
       if (filter.status.length && !filter.status.includes(r.statusLabel)) return false
-      return has(r.geo, filter.geo) && has(r.ip, filter.ip) && has(r.url, filter.url) && has(r.proxyText, filter.proxyHost)
+      const geoOk = has(r.geo, filter.geo) || has(r.cc, filter.geo)
+      return geoOk && has(r.ip, filter.ip) && has(r.url, filter.url) && has(r.proxyText, filter.proxyHost)
     })
     const dir = sortDir === 'asc' ? 1 : -1
     const key = (r: Row): string | number =>
@@ -321,7 +326,14 @@ export function TableView(props: TableViewProps): JSX.Element {
                       )}
                     </td>
                     <td className={s.td} title={r.geo}>
-                      {r.geo || '—'}
+                      {r.cc || r.city ? (
+                        <span className={s.geoCell}>
+                          {r.cc && <span className={s.geoCC}>{r.cc}</span>}
+                          {r.city && <span className={s.geoCity}>{r.city}</span>}
+                        </span>
+                      ) : (
+                        r.geo || '—'
+                      )}
                     </td>
                     <td className={s.td}>
                       <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>
