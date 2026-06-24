@@ -68,12 +68,17 @@
   background: var(--cell);
   overflow: hidden;
 }
-.errorIcon {
-  color: var(--status-loading);
-  margin-bottom: 2px;
+/* Crashed is its own status (purple), distinct from a red page-load failure. */
+.errorCrashed {
+  background: color-mix(in srgb, var(--status-crashed) 7%, var(--cell));
 }
 .errorIconDead {
   color: var(--status-dead);
+  margin-bottom: 2px;
+}
+.errorIconCrashed {
+  color: var(--status-crashed);
+  margin-bottom: 2px;
 }
 .errorTitle {
   color: var(--text);

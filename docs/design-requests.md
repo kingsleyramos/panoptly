@@ -142,6 +142,24 @@ request is designed, flip its status and link the design file under `design/`.
   Unicode glyphs (↻ ⤢ ⏸ ✕ …) is treated as an intentional, sanctioned production
   choice and is *not* listed as a request.
 
+### DR-8 · Cell loading state — production treatment (real browser, no % data)
+- **Status:** `Requested` (open decision) — Stage 8.5d audit.
+- **Surface:** grid `CellCard` while a cell is navigating/loading.
+- **What's needed:** the production loading treatment. The reference shows a
+  **full-cover loading panel** (centered spinner + shimmer bar + "loading · N%")
+  because the prototype has no real browser. In the app, each cell IS a real
+  Chromium view that **renders the page progressively** underneath, and a
+  full-cover overlay would hide that. Also there is **no load-progress percentage
+  available** (the nav state is a boolean `isLoading`, not a number), so "N%"
+  can't be shown truthfully.
+- **Options:** (a) a thin, non-covering **top progress/shimmer bar** across the
+  cell's top edge (browser-style, lets the page show through) — recommended;
+  (b) the full-cover overlay only for the brief pre-first-paint window; (c) rely
+  on the pulsing amber status dot alone (current behaviour). The status dot
+  already pulses amber while loading.
+- **Context:** today the cell shows no body-level loading affordance beyond the
+  dot. Engineering can build (a) quickly once confirmed.
+
 ---
 
-*Next id: DR-8.*
+*Next id: DR-9.*

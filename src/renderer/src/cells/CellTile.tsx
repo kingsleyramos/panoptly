@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Plus, Ban, TriangleAlert } from 'lucide-react'
+import { Plus, Ban, Zap, TriangleAlert } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
@@ -198,7 +198,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
           )}
           {errored && (
             <div
-              className={cstyles.error}
+              className={cx(cstyles.error, crashed && cstyles.errorCrashed)}
               style={{
                 left: 0,
                 right: 0,
@@ -206,7 +206,11 @@ export function CellTile(props: CellTileProps): JSX.Element {
                 bottom: chromeVisible ? CELL_FOOTER_HEIGHT : 0,
               }}
             >
-              <Ban size={26} className={crashed ? cstyles.errorIconDead : cstyles.errorIcon} />
+              {crashed ? (
+                <Zap size={26} className={cstyles.errorIconCrashed} />
+              ) : (
+                <Ban size={26} className={cstyles.errorIconDead} />
+              )}
               <div className={cstyles.errorTitle}>{errTitle}</div>
               <div className={cstyles.errorMsg}>{errMsg}</div>
               {errCode && <div className={cstyles.errorCode}>{errCode}</div>}
