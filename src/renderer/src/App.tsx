@@ -1368,6 +1368,20 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   persistent: fInfo.persistent ?? false,
                   override: fInfo.override,
               }
+            : fInfo && fInfo.state === 'placeholder'
+            ? {
+                  slotIndex: focusedSlot,
+                  isLive: false,
+                  isPlaceholder: true,
+                  status: 'idle' as const,
+                  url: fInfo.url,
+                  proxy: fInfo.proxy,
+                  hasProxy: !!fInfo.proxy?.raw,
+                  muted: false,
+                  soloed: false,
+                  isLeader: false,
+                  label: fInfo.label,
+              }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 

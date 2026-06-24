@@ -46,6 +46,10 @@ import s from './inspector.module.css'
 export interface InspectorCell {
   slotIndex: number
   isLive: boolean
+  /** Configured-but-not-launched placeholder (no browser yet). */
+  isPlaceholder?: boolean
+  /** Label / persona (used for the placeholder header). */
+  label?: string
   status?: CellStatus
   url?: string
   navState?: CellNavStatePayload
@@ -108,13 +112,17 @@ function copy(text?: string): void {
  * button, loads it into the live cell) with the page title beneath it. The
  * draft re-syncs whenever the cell navigates or the selected cell changes.
  */
-function LivePage({ slotIndex, url, title }: { slotIndex: number; url: string; title?: string }): JSX.Element {
+function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: number; url: string; title?: string; placeholderMode?: boolean }): JSX.Element {
   const [draft, setDraft] = useState(url)
   useEffect(() => setDraft(url), [url])
   const next = draft.trim()
   const dirty = next !== '' && next !== url
   const submit = (): void => {
-    if (dirty) void window.panoptly.cell.loadUrl(slotIndex, next)
+    if (!dirty) return
+    // A placeholder has no browser: setting its URL launches it; a live cell
+    // just navigates.
+    if (placeholderMode) void window.panoptly.cell.setPlaceholder({ slotIndex, url: next })
+    else void window.panoptly.cell.loadUrl(slotIndex, next)
   }
   return (
     <>
@@ -133,7 +141,7 @@ function LivePage({ slotIndex, url, title }: { slotIndex: number; url: string; t
             }
           }}
           spellCheck={false}
-          placeholder="Enter a URL…"
+          placeholder={placeholderMode ? 'No URL — click to set one' : 'Enter a URL…'}
           aria-label="Live page URL (press Enter to load)"
         />
         <Tooltip content="Load URL (Enter)">
@@ -206,6 +214,37 @@ export function Inspector({
       </IconButton>
     </div>
   )
+
+  // No-URL placeholder: a configured cell with no browser yet. Only the Live
+  // Page (assign a URL → launches it) + the Proxy summary apply.
+  if (cell && cell.isPlaceholder) {
+    return (
+      <div className={s.panel} data-testid="inspector">
+        {header}
+        <div className={s.section}>
+          <div className={s.sectionHead}>
+            <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+            <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
+          </div>
+          <div className={s.name}>{cell.label || `Cell ${cell.slotIndex + 1}`}</div>
+        </div>
+        <Section label="Live page">
+          <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
+        </Section>
+        {cell.hasProxy && cell.proxy && (
+          <Section label="Proxy">
+            <div className={s.proxyLine}>
+              <Pill variant="soft">{(cell.proxy.scheme || 'http').toUpperCase()}</Pill>
+              <span className={s.proxyHost}>
+                {cell.proxy.host}
+                {cell.proxy.port ? `:${cell.proxy.port}` : ''}
+              </span>
+            </div>
+          </Section>
+        )}
+      </div>
+    )
+  }
 
   if (!cell || !cell.isLive) {
     return (
