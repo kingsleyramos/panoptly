@@ -10,6 +10,7 @@ import {
   Volume2,
   VolumeX,
   X,
+  Pause,
   Crown,
   Check,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ import {
   Button,
   IconButton,
   Pill,
+  ProgressMeter,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -33,6 +35,7 @@ import type {
   CellStatus,
   EmulationMode,
   ProxyConfig,
+  ReloadMode,
 } from '../../../shared/types'
 import s from './inspector.module.css'
 
@@ -155,7 +158,7 @@ export function Inspector({
   const st = STATUS_LABEL[status === 'dead' ? 'error' : status ?? 'idle'] ?? STATUS_LABEL.idle
   const isDead = pv?.dead === true
   const verified = !!pv && !isDead
-  const reload = (mode: 'normal' | 'hard'): void => void c.reload(slotIndex, mode)
+  const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
   const checks: Array<{ label: string; ok: boolean }> = [
@@ -178,6 +181,11 @@ export function Inspector({
           <Pill variant="solid" color={st.color}>
             {st.label}
           </Pill>
+          {mirroring && (
+            <Pill variant={isLeader ? 'solid' : 'outline'} color="var(--accent)">
+              {isLeader ? 'LEADER' : 'SYNC'}
+            </Pill>
+          )}
         </div>
         <div className={s.name}>{cell.url ? safeHost(cell.url) : `Cell ${slotIndex + 1}`}</div>
         <div className={s.row} style={{ marginTop: 10 }}>
@@ -196,6 +204,8 @@ export function Inspector({
               </MenuTrigger>
               <MenuContent align="end">
                 <MenuItem onSelect={() => reload('hard')}>Hard reload (ignore cache)</MenuItem>
+                <MenuItem onSelect={() => reload('hard-clear-cookies')}>Reload + clear cookies</MenuItem>
+                <MenuItem onSelect={() => reload('clear-all')}>Reload + clear all storage</MenuItem>
                 <MenuSeparator />
                 <MenuItem onSelect={() => relaunch(false)}>Relaunch (fresh session)</MenuItem>
                 <MenuItem onSelect={() => relaunch(true)}>Relaunch (reuse session)</MenuItem>
@@ -212,6 +222,9 @@ export function Inspector({
           </Button>
           <Button size="sm" variant="subtle" iconLeft={muted ? <VolumeX size={15} /> : <Volume2 size={15} />} onClick={() => void c.setMuted(slotIndex, !muted)}>
             {muted ? 'Unmute' : 'Mute'}
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<Pause size={15} />} onClick={() => void c.park(slotIndex)}>
+            Park
           </Button>
           <Button size="sm" variant="subtle" iconLeft={<X size={15} />} onClick={() => void c.close(slotIndex)}>
             Close
@@ -323,23 +336,19 @@ export function Inspector({
           <span className={s.kvKey}>Mode</span>
           <span className={s.kvVal}>{persistent ? 'Persistent' : 'Fresh'}</span>
         </div>
-        <div className={s.resRow} style={{ marginTop: 9 }}>
-          <div className={s.resHead}>
-            <span>CPU</span>
-            <span className={s.resVal} data-novisual>{stats ? `${stats.cpuPercent.toFixed(0)}%` : '—'}</span>
-          </div>
-          <div className={s.resTrack}>
-            <div className={s.resFill} data-novisual style={{ width: `${Math.min(100, stats?.cpuPercent ?? 0)}%`, background: 'var(--status-live)' }} />
-          </div>
-        </div>
-        <div className={s.resRow}>
-          <div className={s.resHead}>
-            <span>RAM</span>
-            <span className={s.resVal} data-novisual>{stats ? `${stats.ramMb.toFixed(0)}MB` : '—'}</span>
-          </div>
-          <div className={s.resTrack}>
-            <div className={s.resFill} data-novisual style={{ width: `${Math.min(100, ((stats?.ramMb ?? 0) / RAM_METER_REF_MB) * 100)}%`, background: 'var(--status-loading)' }} />
-          </div>
+        <div style={{ marginTop: 9, display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <ProgressMeter
+            label="CPU"
+            value={stats?.cpuPercent ?? 0}
+            display={stats ? `${stats.cpuPercent.toFixed(0)}%` : '—'}
+            novisual
+          />
+          <ProgressMeter
+            label="RAM"
+            value={stats ? (stats.ramMb / RAM_METER_REF_MB) * 100 : 0}
+            display={stats ? `${stats.ramMb.toFixed(0)}MB` : '—'}
+            novisual
+          />
         </div>
       </Section>
 
