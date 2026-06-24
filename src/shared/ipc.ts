@@ -74,6 +74,9 @@ export const IPC = {
 
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
+  // Per-cell label / nickname override (renderer → main, invoke). Independent of
+  // the proxy label so a cell can be renamed inline even without a proxy.
+  CELL_SET_LABEL:   'cell:set-label',
   // Manually park a live cell (renderer → main, invoke) — suspend to ~0 memory
   CELL_PARK:        'cell:park',
   // Hide/show a cell's native body so a designed DOM error state can cover it

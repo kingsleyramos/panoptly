@@ -109,6 +109,7 @@ import type {
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
+    CellSetLabelArgs,
     CellsLaunchBatchArgs,
     BatchLaunchItem,
     StartupNotices,
@@ -521,7 +522,8 @@ function buildGridState(): GridStatePayload {
             slotIndex: i,
             state: a ? 'live' : 'empty',
             status: a?.status ?? 'idle',
-            label: a?.proxy?.label,
+            // Inline rename wins over the proxy-derived label (active slots only).
+            label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : undefined,
             // #20 — the renderer never receives the password/cred-bearing raw;
             // it gets host:port (+ username/label) and round-trips that, while
             // main keeps the secret in the keychain.
@@ -748,6 +750,11 @@ function pushParkedTray(): void {
 // Captured from did-navigate's httpResponseCode; overwritten on each navigation,
 // so a relaunched slot self-corrects on its first nav (no cross-cell stale leak).
 const httpStatusBySlot = new Map<number, number>();
+
+// Per-slot label override (inline table rename). Independent of the proxy label
+// so a cell can be renamed even without a proxy; survives a proxy-edit relaunch
+// and a park/remount, and is cleared only when the slot is closed.
+const labelBySlot = new Map<number, string>();
 
 /** did-navigate handler: record the main-frame HTTP status, then push nav state.
  *  Electron supplies code ≤ 0 when it has none (e.g. about:blank) — ignore those
@@ -2380,6 +2387,15 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
     pushGridState();
 });
 
+// Inline table rename: set (or, when blank, clear) the per-slot label override.
+ipcMain.handle(IPC.CELL_SET_LABEL, (_e, args: CellSetLabelArgs): void => {
+    if (!activeCells.has(args.slotIndex)) return;
+    const label = args.label.trim();
+    if (label) labelBySlot.set(args.slotIndex, label);
+    else labelBySlot.delete(args.slotIndex);
+    pushGridState();
+});
+
 // Manually park a live cell (the header park control) — suspend it to ~0 memory;
 // it reappears in the parked tray and can be restored. Reuses the governor's path.
 ipcMain.handle(IPC.CELL_PARK, (_e: unknown, slotIndex: number): void => {
@@ -2690,6 +2706,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     cell.view.webContents.close();
     disposeCellSession(cell.partition, cell.persistent);
     activeCells.delete(a.slotIndex);
+    labelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
     pushGridState();

@@ -104,6 +104,45 @@
   border-left: 3px solid transparent;
 }
 
+/* Inline-editable cell (Label / Proxy / URL): a borderless button that reads as
+   plain text until hovered, then hints it's editable; click swaps in .editInput. */
+.editCell {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 1px 5px;
+  margin: 0 -5px;
+  border-radius: 4px;
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editCell:hover {
+  background: var(--btn);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.editCell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.editInput {
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  padding: 1px 5px;
+  margin: 0 -5px;
+  outline: none;
+}
+
 .statusCell {
   display: inline-flex;
   align-items: center;

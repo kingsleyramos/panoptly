@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   RotateCw,
   Maximize2,
@@ -91,6 +91,77 @@ function host(url: string): string {
 
 function copy(text: string): void {
   if (text) void navigator.clipboard.writeText(text).catch(() => {})
+}
+
+/**
+ * An inline-editable table cell (interaction-map §7): shows `children` until
+ * clicked, then swaps to an input. Enter / blur commits (only when changed),
+ * Esc cancels. Click is stopped so editing never doubles as a row-select.
+ */
+function EditableCell({
+  editValue,
+  placeholder,
+  ariaLabel,
+  title,
+  onCommit,
+  children,
+}: {
+  editValue: string
+  placeholder?: string
+  ariaLabel: string
+  title?: string
+  onCommit: (v: string) => void
+  children: React.ReactNode
+}): JSX.Element {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(editValue)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (editing) inputRef.current?.select()
+  }, [editing])
+  const commit = (): void => {
+    setEditing(false)
+    const v = draft.trim()
+    if (v !== editValue.trim()) onCommit(v)
+  }
+  if (editing) {
+    return (
+      <input
+        ref={inputRef}
+        className={s.editInput}
+        value={draft}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        spellCheck={false}
+        onChange={(e) => setDraft(e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') commit()
+          else if (e.key === 'Escape') {
+            setDraft(editValue)
+            setEditing(false)
+          }
+        }}
+        onBlur={commit}
+      />
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={s.editCell}
+      title={title}
+      aria-label={ariaLabel}
+      onClick={(e) => {
+        e.stopPropagation()
+        setDraft(editValue)
+        setEditing(true)
+      }}
+    >
+      {children}
+    </button>
+  )
 }
 
 export function TableView(props: TableViewProps): JSX.Element {
@@ -342,10 +413,24 @@ export function TableView(props: TableViewProps): JSX.Element {
                       )}
                     </td>
                     <td className={s.td} title={r.label || r.host}>
-                      {r.label || String(r.i + 1).padStart(2, '0')}
+                      <EditableCell
+                        editValue={r.label}
+                        placeholder={String(r.i + 1).padStart(2, '0')}
+                        ariaLabel={`Label for cell ${r.i + 1}`}
+                        onCommit={(v) => void c.setLabel(r.i, v)}
+                      >
+                        {r.label || String(r.i + 1).padStart(2, '0')}
+                      </EditableCell>
                     </td>
                     <td className={cx(s.td, s.tdMono)} title={r.proxyText}>
-                      {r.proxyText || '—'}
+                      <EditableCell
+                        editValue={r.proxyText}
+                        placeholder="host:port:user:pass"
+                        ariaLabel={`Proxy for cell ${r.i + 1}`}
+                        onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}
+                      >
+                        {r.proxyText || '—'}
+                      </EditableCell>
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
                       {r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}
@@ -380,7 +465,14 @@ export function TableView(props: TableViewProps): JSX.Element {
                       </span>
                     </td>
                     <td className={cx(s.td, s.tdMono)} title={r.url}>
-                      {r.host || '—'}
+                      <EditableCell
+                        editValue={r.url}
+                        placeholder="https://…"
+                        ariaLabel={`URL for cell ${r.i + 1}`}
+                        onCommit={(v) => v && void c.loadUrl(r.i, v)}
+                      >
+                        {r.host || '—'}
+                      </EditableCell>
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
                       {r.ram != null ? (

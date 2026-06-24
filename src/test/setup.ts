@@ -39,6 +39,7 @@ const mockPanoptly = {
     loadUrl:        vi.fn().mockResolvedValue(undefined),
     verify:         vi.fn().mockResolvedValue(undefined),
     setMuted:       vi.fn().mockResolvedValue(undefined),
+    setLabel:       vi.fn().mockResolvedValue(undefined),
     park:           vi.fn().mockResolvedValue(undefined),
     openDevTools:   vi.fn().mockResolvedValue(undefined),
     solo:           vi.fn().mockResolvedValue(undefined),

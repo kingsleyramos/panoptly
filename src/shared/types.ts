@@ -200,6 +200,12 @@ export interface CellSetMutedArgs {
   muted: boolean
 }
 
+export interface CellSetLabelArgs {
+  slotIndex: number
+  /** New label; an empty/blank string clears the override (reverts to default). */
+  label: string
+}
+
 export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }
 
 export interface PanelHeightArgs { panelHeight: number }
