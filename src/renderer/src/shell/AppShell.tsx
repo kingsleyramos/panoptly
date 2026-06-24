@@ -15,6 +15,8 @@ import {
   Search,
   ListChecks,
   Pause,
+  Maximize,
+  Plus,
 } from 'lucide-react'
 import {
   Button,
@@ -42,7 +44,11 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { FilterControl } from '../table/FilterControl'
 import { StatusLegendDialog } from '../surfaces/StatusLegendDialog'
+import { STATUS_VAR } from '../lib/cellStatus'
+import { matchField, type SearchCellRow, type SearchMatchField } from './searchCells'
+import { CELL_SIZE_MIN, CELL_SIZE_MAX } from '../../../shared/layout'
 import type { TableFilter } from '../table/filter'
+import type { ViewMode, GridSizingPref } from '../lib/uiState'
 import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 import s from './appshell.module.css'
@@ -56,9 +62,22 @@ export interface AppShellProps {
   cols: number
   setGridSize: (rows: number, cols: number) => void
   onResetGridLayout: () => void
+  /** Grid sizing mode + locked cell size (the ⛶ menu). */
+  gridSizing: GridSizingPref
+  onSetGridSizing: (next: GridSizingPref) => void
   workspaceName: string
   filterText: string
   onFilterText: (v: string) => void
+  /** Normalized searchable rows for the live-search dropdown (active cells). */
+  searchCells: SearchCellRow[]
+  /** Pick a search result: select that cell (inspector) + scroll it into view. */
+  onSearchSelect: (slot: number) => void
+  /** Whether the current query has been committed (Enter) as a grid filter. */
+  searchCommitted: boolean
+  /** Commit the live query as a grid filter (drives the `⌕ N of M` scope chip). */
+  onCommitSearch: () => void
+  /** Clear the query + committed filter (the field ✕, Esc, or the scope chip ✕). */
+  onClearSearch: () => void
   tableFilter: TableFilter
   onTableFilterChange: (f: TableFilter) => void
   /** Open the Import sheet ("Launch from list"). The Launch button is a launch
@@ -68,8 +87,9 @@ export interface AppShellProps {
   /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
   selectMode: boolean
   onToggleSelectMode: () => void
-  panelOpen: boolean
-  togglePanel: () => void
+  /** Active main view: Grid (cells) / Split (table over grid) / Table (rows). */
+  viewMode: ViewMode
+  onViewModeChange: (v: ViewMode) => void
   showProxyLabels: boolean
   onToggleProxyLabels: () => void
   cellLabel: CellLabelMode
@@ -93,7 +113,6 @@ export interface AppShellProps {
   locationId: string | null
   onSetLocation: (locationId: string | null) => void
   isMaximized: boolean
-  stats: { cpuPercent: number; ramMb: number }
   statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; parked: number }
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -121,8 +140,79 @@ const QUICK_PRESETS = [
 
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.
-const SEARCH_FIELDS = ['nickname', 'status', 'country', 'exit IP', 'proxy host']
-const SEARCH_EXAMPLES = ['live', 'loading', 'us', '203.', 'gateway']
+const SEARCH_FIELDS = ['Nickname', 'Status', 'Country / city', 'Exit IP', 'Proxy host']
+const SEARCH_EXAMPLES = ['live', 'US', 'gateway.io', '198.51']
+// How many result rows the dropdown lists before collapsing to "+ N more".
+const SEARCH_RESULT_CAP = 7
+const MATCH_BADGE: Record<SearchMatchField, string> = {
+  nick: 'nick',
+  status: 'status',
+  geo: 'geo',
+  ip: 'ip',
+  proxy: 'proxy',
+}
+
+/** Highlight every case-insensitive occurrence of `query` inside `text`. */
+function Highlighted({ text, query }: { text: string; query: string }): JSX.Element {
+  const q = query.trim()
+  if (!q) return <>{text}</>
+  const lower = text.toLowerCase()
+  const needle = q.toLowerCase()
+  const parts: JSX.Element[] = []
+  let from = 0
+  let at = lower.indexOf(needle, from)
+  let key = 0
+  while (at !== -1) {
+    if (at > from) parts.push(<span key={key++}>{text.slice(from, at)}</span>)
+    parts.push(
+      <span key={key++} className={s.searchHl}>
+        {text.slice(at, at + needle.length)}
+      </span>,
+    )
+    from = at + needle.length
+    at = lower.indexOf(needle, from)
+  }
+  if (from < text.length) parts.push(<span key={key++}>{text.slice(from)}</span>)
+  return <>{parts}</>
+}
+
+function SearchResultRow({
+  row,
+  query,
+  field,
+  onPick,
+}: {
+  row: SearchCellRow
+  query: string
+  field: SearchMatchField
+  onPick: () => void
+}): JSX.Element {
+  const secondary = [row.statusLabel, row.geo, row.ip].filter(Boolean).join(' · ')
+  return (
+    <button
+      type="button"
+      className={s.searchRow}
+      // mousedown (not click) so the row fires before the input's blur closes
+      // the panel and unmounts it.
+      onMouseDown={(e) => {
+        e.preventDefault()
+        onPick()
+      }}
+    >
+      <span
+        className={cx(s.searchDot, row.live && s.searchDotLive)}
+        style={{ background: STATUS_VAR[row.statusKey] ?? 'var(--faint)' }}
+      />
+      <span className={s.searchRowBody}>
+        <span className={s.searchRowName}>
+          <Highlighted text={row.nickname} query={query} />
+        </span>
+        {secondary && <span className={s.searchRowMeta}>{secondary}</span>}
+      </span>
+      <span className={s.searchBadge}>{MATCH_BADGE[field]}</span>
+    </button>
+  )
+}
 
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
@@ -273,7 +363,7 @@ function ColumnsControl({
       onOpenChange={onOverlayOpenChange}
       align="end"
       trigger={
-        <Button variant="subtle" size="sm" iconRight={<ChevronDown size={13} />} aria-label="Columns">
+        <Button variant="default" size="sm" className={s.dimBtn} iconRight={<ChevronDown size={13} />} aria-label="Columns">
           Columns
         </Button>
       }
@@ -307,6 +397,7 @@ function GridControl({
   return (
     <div className={s.presets}>
       <span className={s.dimLabel}>Grid</span>
+      <div className={s.presetGroup}>
       {QUICK_PRESETS.map((p) => {
         const isActive = p.r === rows && p.c === cols
         return (
@@ -361,7 +452,96 @@ function GridControl({
           </Button>
         </div>
       </Popover>
+      </div>
     </div>
+  )
+}
+
+// ── Grid sizing & scroll (⛶ menu) ───────────────────────────────────────────
+const SIZING_MODES: { value: GridSizingPref['mode']; label: string; hint: string }[] = [
+  { value: 'fit', label: 'Fit', hint: 'One screen, no scroll' },
+  { value: 'horizontal', label: 'Horizontal', hint: 'Lock width, scroll sideways' },
+  { value: 'vertical', label: 'Vertical', hint: 'Lock height, scroll down' },
+  { value: 'free', label: 'Free', hint: 'Lock both, scroll freely' },
+]
+
+function CellStepper({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }): JSX.Element {
+  const clamp = (v: number): number => Math.min(CELL_SIZE_MAX, Math.max(CELL_SIZE_MIN, v))
+  return (
+    <div className={s.stepper}>
+      <span className={s.dimLabel}>{label}</span>
+      <div className={s.stepperControl}>
+        <button type="button" className={s.stepperBtn} aria-label={`Decrease ${label}`} onClick={() => onChange(clamp(value - 20))}>
+          <Minus size={13} />
+        </button>
+        <Input
+          type="number"
+          mono
+          value={String(value)}
+          min={CELL_SIZE_MIN}
+          max={CELL_SIZE_MAX}
+          aria-label={label}
+          onChange={(e) => {
+            const v = parseInt(e.target.value, 10)
+            if (Number.isFinite(v)) onChange(clamp(v))
+          }}
+          style={{ width: 64, textAlign: 'center' }}
+        />
+        <button type="button" className={s.stepperBtn} aria-label={`Increase ${label}`} onClick={() => onChange(clamp(value + 20))}>
+          <Plus size={13} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function GridSizingControl({
+  sizing,
+  onChange,
+  onOverlayOpenChange,
+}: {
+  sizing: GridSizingPref
+  onChange: (next: GridSizingPref) => void
+  onOverlayOpenChange: (open: boolean) => void
+}): JSX.Element {
+  const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
+  const lockW = sizing.mode === 'horizontal' || sizing.mode === 'free'
+  const lockH = sizing.mode === 'vertical' || sizing.mode === 'free'
+  return (
+    <Popover
+      onOpenChange={onOverlayOpenChange}
+      trigger={
+        <button className={cx(s.pillBtn, sizing.mode !== 'fit' && s.pillActive)} style={noDrag} aria-label="Grid sizing and scroll">
+          <Maximize size={14} />
+          {active.label}
+          <ChevronDown size={14} />
+        </button>
+      }
+    >
+      <div className={s.sizingPop}>
+        <span className={s.dimLabel}>Grid sizing &amp; scroll</span>
+        <div className={s.sizingModes}>
+          {SIZING_MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              className={cx(s.sizingMode, sizing.mode === m.value && s.sizingModeActive)}
+              aria-current={sizing.mode === m.value ? 'true' : undefined}
+              onClick={() => onChange({ ...sizing, mode: m.value })}
+            >
+              <span className={s.sizingModeLabel}>{m.label}</span>
+              <span className={s.sizingModeHint}>{m.hint}</span>
+            </button>
+          ))}
+        </div>
+        {(lockW || lockH) && (
+          <div className={s.sizingSteppers}>
+            {lockW && <CellStepper label="Cell width" value={sizing.cellW} onChange={(v) => onChange({ ...sizing, cellW: v })} />}
+            {lockH && <CellStepper label="Cell height" value={sizing.cellH} onChange={(v) => onChange({ ...sizing, cellH: v })} />}
+          </div>
+        )}
+      </div>
+    </Popover>
   )
 }
 
@@ -404,16 +584,23 @@ export function AppShell(props: AppShellProps): JSX.Element {
     cols,
     setGridSize,
     onResetGridLayout,
+    gridSizing,
+    onSetGridSizing,
     workspaceName,
     filterText,
     onFilterText,
+    searchCells,
+    onSearchSelect,
+    searchCommitted,
+    onCommitSearch,
+    onClearSearch,
     tableFilter,
     onTableFilterChange,
     onOpenImport,
     selectMode,
     onToggleSelectMode,
-    panelOpen,
-    togglePanel,
+    viewMode,
+    onViewModeChange,
     showProxyLabels,
     onToggleProxyLabels,
     cellLabel,
@@ -437,7 +624,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     locationId,
     onSetLocation,
     isMaximized,
-    stats,
     statusCounts,
     onOverlayOpenChange,
     onExportWorkspace,
@@ -468,6 +654,31 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onFilterText(q)
     searchInputRef.current?.focus()
   }
+  const clearSearch = (): void => {
+    onClearSearch()
+    searchInputRef.current?.focus()
+  }
+  const pickResult = (slot: number): void => {
+    onSearchSelect(slot)
+    setSearch(false)
+    searchInputRef.current?.blur()
+  }
+
+  // Live results: every active cell whose query field matches, capped for the
+  // dropdown list. M = searchable population, N = matches (drives "N of M cells"
+  // and the committed `⌕ N of M` scope chip).
+  const query = filterText.trim()
+  const searchHits = React.useMemo(
+    () =>
+      query
+        ? searchCells
+            .map((row) => ({ row, field: matchField(row, query) }))
+            .filter((h): h is { row: SearchCellRow; field: SearchMatchField } => h.field !== null)
+        : [],
+    [searchCells, query],
+  )
+  const matchCount = searchHits.length
+  const totalCells = searchCells.length
 
   return (
     <div className={s.chrome} style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
@@ -541,21 +752,31 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Batch ops */}
         <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
-          <Button variant="subtle" size="sm" onClick={() => window.panoptly.verifyAll()}>
-            Verify all
-          </Button>
-          <Button variant="subtle" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
-            Reload all
-          </Button>
-          <Button
-            variant="subtle"
-            size="sm"
-            disabled={liveCount === 0}
-            onClick={onToggleMuteAll}
-            aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-          >
-            {anyMuted ? 'Unmute all' : 'Mute all'}
-          </Button>
+          <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
+            <Button variant="default" size="sm" onClick={() => window.panoptly.verifyAll()}>
+              Verify all
+            </Button>
+          </Tooltip>
+          <Tooltip content="Reload the current page in every live cell.">
+            <Button variant="default" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
+              Reload all
+            </Button>
+          </Tooltip>
+          {/* Span trigger so the tooltip still shows when the button is disabled. */}
+          <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
+            <span style={{ display: 'inline-flex' }}>
+              <Button
+                variant="default"
+                size="sm"
+                disabled={liveCount === 0}
+                onClick={onToggleMuteAll}
+                aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+                className={cx(anyMuted ? s.muteActive : s.dimBtn)}
+              >
+                {anyMuted ? 'Unmute all' : 'Mute all'}
+              </Button>
+            </span>
+          </Tooltip>
         </div>
 
         {/* Filter cells (hero, flex) + live search dropdown */}
@@ -572,26 +793,42 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <input
             ref={searchInputRef}
             className={s.filterInput}
-            placeholder="Filter cells…"
-            aria-label="Filter cells"
+            style={query ? { fontFamily: 'var(--font-mono)' } : undefined}
+            placeholder="Search cells…"
+            aria-label="Search cells"
             value={filterText}
             onChange={(e) => onFilterText(e.target.value)}
             onFocus={() => setSearch(true)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
-                if (filterText) onFilterText('')
+                onClearSearch()
                 setSearch(false)
                 searchInputRef.current?.blur()
               } else if (e.key === 'Enter') {
+                if (query) onCommitSearch()
                 setSearch(false)
+                searchInputRef.current?.blur()
               }
             }}
             spellCheck={false}
           />
+          {filterText !== '' && (
+            <button
+              type="button"
+              className={s.filterClear}
+              aria-label="Clear search"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                clearSearch()
+              }}
+            >
+              <X size={11} />
+            </button>
+          )}
           {searchOpen && (
             <div className={s.searchPanel}>
-              {filterText.trim() === '' ? (
-                <>
+              {query === '' ? (
+                <div className={s.searchTips}>
                   <div className={s.searchGroup}>
                     <div className={s.searchGroupLabel}>Search across</div>
                     <div className={s.searchChips}>
@@ -612,11 +849,53 @@ export function AppShell(props: AppShellProps): JSX.Element {
                       ))}
                     </div>
                   </div>
-                </>
-              ) : (
-                <div className={s.searchActive}>
-                  Filtering the grid live. Press ↵ to apply and view the results.
                 </div>
+              ) : (
+                <>
+                  <div className={s.searchSummary}>
+                    <span className={s.searchCount}>
+                      {matchCount} of {totalCells} cells
+                    </span>
+                    <span className={s.searchSpacer} />
+                    <span className={s.searchQuery}>&quot;{query}&quot;</span>
+                  </div>
+                  {matchCount > 0 ? (
+                    <div className={s.searchResults}>
+                      {searchHits.slice(0, SEARCH_RESULT_CAP).map(({ row, field }) => (
+                        <SearchResultRow
+                          key={row.slot}
+                          row={row}
+                          query={query}
+                          field={field}
+                          onPick={() => pickResult(row.slot)}
+                        />
+                      ))}
+                      {matchCount > SEARCH_RESULT_CAP && (
+                        <div className={s.searchMore}>+ {matchCount - SEARCH_RESULT_CAP} more matches</div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={s.searchEmpty}>
+                      <span className={s.searchEmptyIcon}>
+                        <Search size={18} />
+                      </span>
+                      <span className={s.searchEmptyTitle}>No cells match</span>
+                      <span className={s.searchEmptyHint}>
+                        Try a nickname, status, country code, IP, or proxy host.
+                      </span>
+                      <button
+                        type="button"
+                        className={s.searchClearLink}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          clearSearch()
+                        }}
+                      >
+                        Clear search
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
               <div className={s.searchFooter}>
                 <KeyHint keys="↵">filter grid</KeyHint>
@@ -695,28 +974,39 @@ export function AppShell(props: AppShellProps): JSX.Element {
       <div className={s.viewbar} style={{ ...noDrag, height: VIEWBAR_HEIGHT }}>
         <SegmentedControl
           aria-label="View"
-          value={panelOpen ? 'table' : 'grid'}
-          onValueChange={(v) => (v === 'table') !== panelOpen && togglePanel()}
+          value={viewMode}
+          onValueChange={(v) => v !== viewMode && onViewModeChange(v as ViewMode)}
           options={[
             { value: 'grid', label: 'Grid', testid: 'grid-toggle' },
+            { value: 'split', label: 'Split', testid: 'split-toggle' },
             { value: 'table', label: 'Table', testid: 'advanced-toggle' },
           ]}
         />
         <Tooltip content="Export workspace (proxies, URLs, emulation)">
-          <Button variant="subtle" size="sm" iconLeft={<Download size={14} />} onClick={onExportWorkspace}>
+          <Button variant="default" size="sm" className={s.dimBtn} iconLeft={<Download size={14} />} onClick={onExportWorkspace}>
             Export…
           </Button>
         </Tooltip>
 
-        <div className={s.divider} />
-
-        <GridControl
-          rows={rows}
-          cols={cols}
-          setGridSize={setGridSize}
-          onResetGridLayout={onResetGridLayout}
-          onOverlayOpenChange={onOverlayOpenChange}
-        />
+        {/* Grid-size presets only make sense where a grid is visible (the mock
+            display:none's them in Table view). */}
+        {viewMode !== 'table' && (
+          <>
+            <div className={s.divider} />
+            <GridControl
+              rows={rows}
+              cols={cols}
+              setGridSize={setGridSize}
+              onResetGridLayout={onResetGridLayout}
+              onOverlayOpenChange={onOverlayOpenChange}
+            />
+            <GridSizingControl
+              sizing={gridSizing}
+              onChange={onSetGridSizing}
+              onOverlayOpenChange={onOverlayOpenChange}
+            />
+          </>
+        )}
 
         <div className={s.divider} />
 
@@ -739,8 +1029,27 @@ export function AppShell(props: AppShellProps): JSX.Element {
           onOverlayOpenChange={onOverlayOpenChange}
         />
 
-        {/* Column visibility is table-only (the grid has no columns). */}
-        {panelOpen && (
+        {/* Committed live-search filter (Enter): a `⌕ N of M` scope chip the
+            user can dismiss to clear the grid filter. */}
+        {searchCommitted && query !== '' && (
+          <span className={s.scopeChip} title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
+            <Search size={12} />
+            <span className={s.scopeCount}>
+              {matchCount} of {totalCells}
+            </span>
+            <button
+              type="button"
+              className={s.scopeChipClear}
+              aria-label="Clear search filter"
+              onClick={onClearSearch}
+            >
+              <X size={11} />
+            </button>
+          </span>
+        )}
+
+        {/* Column visibility applies wherever the table pane shows (Split + Table). */}
+        {viewMode !== 'grid' && (
           <>
             <div className={s.divider} />
             <ColumnsControl
@@ -752,8 +1061,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </>
         )}
 
-        {/* Select mode is grid-only (the table has its own row selection). */}
-        {!panelOpen && (
+        {/* Select mode acts on grid tiles, so it shows where the grid is visible
+            (Grid + Split). Table has its own always-on row checkboxes. */}
+        {viewMode !== 'table' && (
           <>
             <div className={s.divider} />
             <Tooltip content="Select cells for bulk actions">
@@ -772,12 +1082,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={s.spacer} />
 
-        {/* Live CPU·RAM — leaf element the visual harness display:none's. */}
-        <Tooltip content="Panoptly process CPU and RAM (all active cells)">
-          <span className={s.stats}>
-            CPU {stats.cpuPercent.toFixed(1)}% · RAM {stats.ramMb.toFixed(0)}MB
-          </span>
-        </Tooltip>
+        {/* CPU/RAM live only in the footer status bar (per QA), not the top bar. */}
 
         <StatusLegend counts={statusCounts} />
 

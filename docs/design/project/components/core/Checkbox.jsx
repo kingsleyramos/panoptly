@@ -13,7 +13,7 @@ export function Checkbox({
         width: size + 'px',
         height: size + 'px',
         borderRadius: 'var(--radius-sm, 4px)',
-        border: `1.5px solid ${checked ? 'var(--color-accent, #3b9bff)' : 'var(--color-text-tertiary, #626b78)'}`,
+        border: `1.5px solid ${checked ? 'var(--color-accent, #3b9bff)' : 'var(--color-text-tertiary, #646d7a)'}`,
         background: checked ? 'var(--color-accent, #3b9bff)' : 'transparent',
         display: 'inline-flex',
         alignItems: 'center',

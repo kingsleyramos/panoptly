@@ -1,7 +1,6 @@
 import { RotateCw, ChevronUp } from 'lucide-react'
-import { Popover, cx } from '../ui'
-import { useCellOverlay } from '../hooks/useCellOverlay'
-import { STATUS_BAR_HEIGHT } from '../../../shared/constants'
+import { cx } from '../ui'
+import { STATUS_BAR_HEIGHT, GOV_PANEL_HEIGHT } from '../../../shared/constants'
 import type { StatsPayload } from '../../../shared/types'
 import s from './bottomstatusbar.module.css'
 
@@ -23,39 +22,48 @@ export interface BottomStatusBarProps {
   /** Soft RAM budget (MB) for the mini bar fill; 0 = a default scale. */
   ramBudgetMb: number
   onRelaunchFailed: () => void
+  /** Memory-governor detail panel expanded inline (status bar grown). */
+  expanded: boolean
+  onToggle: () => void
 }
 
 export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
   const budget = p.ramBudgetMb > 0 ? p.ramBudgetMb : 4000
   const ramPct = Math.max(0, Math.min(100, (p.stats.ramMb / budget) * 100))
-  const onOverlay = useCellOverlay()
-
-  const govTrigger = (
-    <button className={cx(s.item, s.govBtn)} title="Memory governor — click for details">
-      <span className={s.govDot} style={{ background: p.governorEnabled ? 'var(--status-loading)' : 'var(--faint)' }} />
-      Gov <span className={s.num}>{p.live}/{p.total}</span> awake
-      <ChevronUp size={11} className={s.govChevron} />
-    </button>
-  )
 
   return (
-    <div className={s.bar} style={{ height: STATUS_BAR_HEIGHT }} data-testid="status-bar">
-      <Popover trigger={govTrigger} side="top" align="start" onOpenChange={onOverlay}>
-        <div className={s.govPanel}>
-          <div className={s.govPanelTitle}>Memory governor</div>
-          <div className={s.govRow}>
-            <span className={s.govRowK}>Status</span>
-            <span className={s.govRowV}>{p.governorEnabled ? 'On' : 'Off'}</span>
-          </div>
-          <div className={s.govRow}>
-            <span className={s.govRowK}>Max awake</span>
-            <span className={s.govRowV}>{p.maxAwakeCells} cells</span>
-          </div>
-          <div className={s.govNote}>
-            When on, excess live cells are auto-parked to stay under the cap. Change it in Settings → Memory governor.
+    <div className={s.root} data-testid="status-bar">
+      {/* Governor detail panel — expands inline above the row, growing the bar. */}
+      {p.expanded && (
+        <div className={s.govExpand} style={{ height: GOV_PANEL_HEIGHT }}>
+          <div className={s.govPanel}>
+            <div className={s.govPanelTitle}>Memory governor</div>
+            <div className={s.govRow}>
+              <span className={s.govRowK}>Status</span>
+              <span className={s.govRowV}>{p.governorEnabled ? 'On' : 'Off'}</span>
+            </div>
+            <div className={s.govRow}>
+              <span className={s.govRowK}>Max awake</span>
+              <span className={s.govRowV}>{p.maxAwakeCells} cells</span>
+            </div>
+            <div className={s.govNote}>
+              When on, excess live cells are auto-parked to stay under the cap. Change it in Settings → Memory governor.
+            </div>
           </div>
         </div>
-      </Popover>
+      )}
+
+      <div className={s.bar} style={{ height: STATUS_BAR_HEIGHT }}>
+      <button
+        className={cx(s.item, s.govBtn)}
+        onClick={p.onToggle}
+        aria-expanded={p.expanded}
+        title="Memory governor — click for details"
+      >
+        <span className={s.govDot} style={{ background: p.governorEnabled ? 'var(--status-loading)' : 'var(--faint)' }} />
+        Gov <span className={s.num}>{p.live}/{p.total}</span> awake
+        <ChevronUp size={11} className={cx(s.govChevron, p.expanded && s.govChevronOpen)} />
+      </button>
 
       {p.failed > 0 && (
         <button className={s.relaunch} onClick={p.onRelaunchFailed}>
@@ -80,6 +88,7 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
           <span className={s.ramFill} style={{ width: `${ramPct}%` }} />
         </span>
       </span>
+      </div>
     </div>
   )
 }

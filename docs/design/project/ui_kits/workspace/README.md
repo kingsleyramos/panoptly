@@ -10,13 +10,17 @@ These are *recreations of the existing product*, not new designs — use them as
 |------|------|-------|
 | `index.html` | **Workspace (grid)** | The default view — 16 cells in a 4×4 grid across every status (live, loading, idle, dead, crashed, mirror leader/follower, muted), left rail (pools + parked), scope bar, toolbar, right inspector. The starting point. |
 | `table-view.html` | **Table view** | Dense sortable/inspectable rows — status, request result, nickname, proxy, type, exit IP, geo, latency, CPU/RAM meters, quick actions. |
-| `solo-view.html` | **Solo view** | A single cell full-screen as a real browser (chrome bar: identity, proxy, nav, URL, live status) rendering an actual seller-dashboard page. |
-| `select-mode.html` | **Select mode** | Grid with the bulk-action bar docked at the bottom — selection count, quick-pick chips, bulk reload/mute/verify/park/close. |
-| `import-sheet.html` | **Launch / import** | The paste-a-list launch sheet over the dimmed workspace — paste area, grid sizing, overflow policy, parsed preview, fail-closed note. |
+| `split-view.html` | **Split view** | Table on top + grid below, separated by a draggable horizontal divider (the `◫ Split` view mode). Both panes share the rail, inspector, and status bar. |
+| `solo-view.html` | **Solo view** | A single cell expanded full-screen with browser chrome (identity, proxy, back/forward/reload, URL bar, live status); the page area is the live-window placeholder. |
+| `search-dropdown.html` | **Search dropdown** | The toolbar search → live-filter dropdown in all three states (focused/empty tips, typing results with match highlighting + scope badge, no-match) plus an interactions reference. |
+| `select-mode.html` | **Select mode** | Grid with the bulk-action bar docked at the bottom — selection count, quick-pick chips (All/Live/Dead/None), bulk Reload/Hard-reload/Verify/Assign-proxy/Park/Close. Selected cells show an accent checkbox + ring; unselected cells dim. |
+| `import-sheet.html` | **Launch / import** | The paste-a-list launch sheet over the dimmed workspace — toolbar (grid mode · grow-to-fit · overflow policy), three line-numbered paste columns (Labels · Proxies · URLs) with resize handles + header tooltips, parsed preview table (# · Label · Proxy · URL · Type · Geo · Status), and the footer summary + **Verify proxies** action (shown post-verify with live/slow/unreachable statuses). |
 | `settings.html` | **Settings** | Full settings modal — defaults, launch tuning, privacy toggles (incl. the DANGER direct-fallback), crash recovery, memory governor, verification endpoint. |
 | `onboarding.html` | **Onboarding** | First-run welcome with the four start paths + credential-store guarantee. |
 | `export-workspace.html` | **Export workspace** | Export modal with field pickers and the green "passwords excluded" credential reassurance. |
 | `light-theme.html` | **Workspace · Light** | The grid view rendered in the light theme (`data-theme="light"`), to validate the light token set end-to-end. |
+
+*The three view modes (`⊞ Grid` / `◫ Split` / `☰ Table`) are selected from the segmented control at the left of the scope bar; the `⛶ Fit ▾` button beside the grid presets opens grid-sizing & scroll modes.*
 
 ## Notes
 - Screens are intentionally static (no JS interactivity) — they are pixel-fidelity references, not the live app.

@@ -197,6 +197,155 @@ request is designed, flip its status and link the design file under `design/`.
   handlers — and they touch the privacy/hardening path, so they want a deliberate
   pass. Until then those two rows stay read-only (showing the global value, no ◆).
 
+### DR-11 · Launch / Import sheet (v2) — decisions + deferrals
+- **Status:** `Implemented` with a few engineering decisions to confirm — Stage 8.9.
+- **Built to spec:** three line-numbered paste columns (Labels · Proxies · URLs) with
+  synced gutters + line counts; grid toolbar (Auto-fit / R×C + `→N×M` chip, Grow-to-fit
+  toggle, Park-overflow / Expand-grid policy); automatic pairing (one URL broadcasts,
+  many pair by row index); **Verify proxies** per-proxy probe (wired to `testProxies`,
+  resolving the GEO country-code + a `live·Nms` / `slow·Nms` / `unreachable` / `timed out`
+  / `auth error` status); preview table `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`;
+  red pairing-error banner (a proxy row with no URL) **disables Launch**; footer summary
+  with status tallies.
+- **Engineering decisions (confirm):**
+  1. **Slow threshold = 500ms** (`SLOW_PROXY_MS`) — the design shows `live·203ms` and
+     `slow·980ms` but no cutoff. Confirm the value.
+  2. **Invalid-proxy rows DO launch, as dead cells** (owner decision, 2026-06-24). The
+     button counts them (matching the mock's "Launch 8 cells"); main routes a specified-
+     but-unparseable proxy through the B1 dead-loopback, so the cell shows as **dead** for
+     the user to fix. This is fail-closed **by default** — the opt-in DANGER "Allow direct
+     fallback" setting only lets a *valid proxy that fails at connection time* redirect to
+     direct; an *unparseable* proxy fails closed via B1 regardless of that setting. Only
+     `no-url` rows are excluded (they hard-block Launch via the pairing-error banner).
+  3. **`duplicate` rows still launch** (same proxy+URL twice) — flagged in STATUS only.
+- **Deferred (polish / backend):** column- and row-**resize drag** (handles render but
+  aren't draggable yet); **per-row inline edit**; and **Label → cell nickname**
+  propagation (no per-cell nickname IPC yet — labels show in the preview but the launched
+  cell still nicks from the proxy label / hostname).
+
+### DR-12 · Split view — decisions + deferrals
+- **Status:** `Implemented` to spec (§6.5b + split-view.html) — Stage 8.9.
+- **Built to spec:** the view-bar is now a 3-way **Grid / Split / Table** segmented
+  control; **Split** renders the table pane over the live cell grid, divided by an 8px
+  draggable horizontal divider (row-resize cursor, centered grab-handle). Dragging (or the
+  divider's arrow/Page/Home/End keys) sets `splitRatio`, **clamped 0.15–0.85, default 0.5**,
+  persisted. Both panes share the rail, inspector, and status bar; the scope bar keeps its
+  grid-oriented controls (presets, sort, filter, label) since the grid is visible; picking
+  **Grid** re-opens the inspector. Reuses the existing `panelHeight` inset machinery — the
+  table-pane height becomes the inset, so the native grid auto-confines below it with **no
+  new main-process channel** and **cells are never hidden** (unlike Table).
+- **Engineering decisions (confirm):**
+  1. **Plain segment labels** `Grid` / `Split` / `Table` — the mock prefixes glyphs
+     (`⊞` / `◫` / `☰`), but the shipped view-bar dropped those glyphs in the earlier
+     stages (the 2-way control was already plain text), so Split follows that established
+     pattern. Say the word and I add the glyphs (one-line change; regenerates baselines).
+  2. **Select mode + Columns control stay single-view:** Select is **grid-only**, the
+     Columns popover is **table-only** — neither appears in Split, matching the split-view
+     mock's grid-focused scope bar. (Entering Split exits Select.)
+  3. **Divider grab-band = 10px** (`GRID_DRAG_HANDLE_HEIGHT`), the existing reserved
+     grid-top band, vs the mock's 8px bar — kept at 10 so the clickable band exactly
+     matches the layout offset (no shared-constant change). The visible grip is 38×3px.
+- **Deferred:** the **⛶ grid-sizing & scroll menu** (Fit / Horizontal / Vertical / Free)
+  shown in grid+split — still Tier 4 per the agreed risk order. The Split **visual baseline**
+  is captured on an *empty* grid for determinism (no live CPU/RAM in the table columns); a
+  live-data split baseline would need those columns frozen.
+
+### DR-13 · Selectable accent — picker UI (deferred)
+- **Status:** `Deferred` (owner decision, 2026-06-24) — ship **Cyan** only for now.
+- **Context:** `accent` is in the app-state model (engineering-handoff §App state) and all
+  four hues (Cyan `#3b9bff` / Violet `#8b80ff` / Green `#2fbf6b` / Amber `#f0a52a`) are
+  tokenized (`--color-accent-{cyan,violet,green,amber}`, added in the v2 token refresh). The
+  switching mechanism is specified (re-point `--color-accent`, recompute the soft/line/border
+  alpha fills from the active hue).
+- **Why deferred:** no workspace mockup shows a **picker control** — only Dark/Light has one
+  (toolbar). Placement (Settings vs toolbar vs menu) is an unspecified design decision, so per
+  "don't invent design" we ship the default Cyan and leave the hues tokenized for a later pass.
+- **When revisited:** decide picker placement, then wire active-hue switch + persistence
+  (`accent` setting) + alpha recompute. Tokens are already in place.
+
+### DR-14 · Table view — column updates (v2)
+- **Status:** `Implemented` (Geo/City split + Request-result) with one open question — Stage 8.9.
+- **Built to spec (§6.5 + split-view table mock):**
+  - **Geo / City split** — the single "Location" column became two: **Geo** (2-letter
+    country code, mono) and **City**, from the proxy-verified `countryCode` / `city`.
+  - **Request-result** — new column after Status showing the live page's main-frame HTTP
+    status (green 2xx / amber otherwise), plumbed from `did-navigate`'s `httpResponseCode`
+    through `CellNavStatePayload.httpStatus`. "—" while loading / not live.
+- **Open question (didn't guess):** §6.5's column order is Status · Result · Nickname · Proxy ·
+  Type · Exit IP · Geo · City · Latency · **CPU · RAM · URL** · Actions, and lists **no
+  "Proxy status" column**. The live table currently keeps a **Proxy status** column (proxy
+  verification: VERIFIED / DOWN / CHECKING / DIRECT) after Latency, and orders **URL before
+  RAM/CPU**. Two small calls for you: (a) keep the Proxy-status column (useful, design just
+  omits it) or fold it into Status? (b) reorder to CPU·RAM·URL per the mock? Both are quick
+  renderer-only follow-ups once decided — deferred to avoid inventing the column set.
+
+### DR-15 · Resizable rail + inspector (owner request, not in the design)
+- **Status:** `Implemented` (owner request, 2026-06-24) — Stage 8.9 QA.
+- **Context:** the design fixes the side panels (`readme.md`: "left rail 212px, right
+  inspector 304px") and documents only the **split divider** as draggable — interaction-map
+  §5/§8 describe rail/inspector *collapse* (to a 26px strip), not *resize*. The owner asked
+  for both panels to be drag-resizable, so this is an owner product call layered on top.
+- **Engineering choices (need designer sign-off):**
+  1. **Clamp band:** rail `168–340px` (default 212), inspector `248–440px` (default 304).
+  2. **Handle:** a 7px hit strip at each panel's inner edge, **transparent at rest** with an
+     `--accent-line` hairline on hover/focus (so it never alters the chrome at rest and keeps
+     the visual baselines unchanged). Grab area stays within the panel, clear of the native
+     cell views. Keyboard: `role="separator"`, arrows ±8px, Home/End to the clamp ends.
+  3. **Persistence:** `panoptly.railWidth` / `panoptly.inspectorWidth` in localStorage; the
+     native-view side insets follow the live width.
+- **Open question:** the designer may want a specific handle treatment (visible groove? wider
+  band? a different clamp range). Easy to retune — it's all in `uiState` + `app.module.css`.
+
+### DR-16 · Settings modal — restructure + control gaps
+- **Status:** `Implemented (with deviations)` — Stage 8.9 QA.
+- **Built to settings.html:** the 4-tab dialog became a **single scrollable column**
+  of six labelled sections (DEFAULTS / LAUNCH / PRIVACY / CRASH RECOVERY / MEMORY GOVERNOR /
+  VERIFICATION ENDPOINT) at **720px**; session mode and max-retries are **segmented**
+  controls; concurrency, inter-launch delay, and the memory governor are **sliders** with a
+  value readout; "Allow direct fallback" carries a red **DANGER** pill.
+- **Now built (owner greenlit, 2026-06-24):**
+  1. **Cell density (Compact / Cozy / Roomy)** — a real setting (`cellDensity`) that scales the
+     cell chrome (header/footer heights + fonts) AND the Table view (row height + fonts) via
+     `shared/density.ts`. `cozy` == the previous look, so the default is unchanged; main reads
+     it for the native-view bounds. Settings → Defaults segmented.
+  2. **Proxy enforcement warnings** — a real setting (`proxyEnforcementWarn`, off by default).
+     When ON, a configured-but-direct (leaking) cell goes loud red (⚠ DIRECT + red cell ring +
+     header/footer tint); when OFF it's a quiet amber label (matches the mock — softens the
+     previous always-red leak warning, per the owner's call).
+- **Deviations to preserve function (the mock omits these, the app needs them):** the dialog
+  keeps **Retry delay** (under Crash recovery) and **System memory cap %** + **RAM warning**
+  (under Memory governor) as sub-options — they're wired to real governor behaviour; removing
+  them would silently drop functionality. Trim later if the owner wants the mock's exact set.
+- **Wording:** now uses the design's **"Ephemeral"** (was "Fresh") in the Settings modal AND the
+  cell header badge (`EPHEMERAL`), inspector Mode, relaunch menu, and parked tray — app-wide
+  consistency, per the owner.
+- **Slider ranges:** concurrency 1–16, delay 0–2000ms, max-awake 1–64, RAM budget 0–32 GB —
+  bounded for the slider; a previously-saved value above a slider's max is preserved unless the
+  user drags it (the readout shows the true value).
+
+### DR-17 · Grid-sizing & scroll menu (⛶) — implemented, with notes
+- **Status:** `Implemented` — Stage 8.9 QA (owner greenlit doing it in-sweep).
+- **Built to interaction-map §52 / engineering-handoff §133:** a ⛶ control in the scope bar
+  (grid + split only) offering **Fit / Horizontal / Vertical / Free**, with **cell width/height
+  steppers** that appear in the fixed modes. Fit is the unchanged weight-distributed layout;
+  the fixed modes lock a cell dimension and scroll. `computeGridLayout` is the single source of
+  truth shared by the renderer (DOM tiles) and main (native bounds); mode + cell size + scroll
+  offset persist / sync over IPC.
+- **Native-view clipping decision (the hard part):** Electron `WebContentsView`s have **no clip
+  rectangle**, so a cell scrolled partly off-screen can't be cropped — it would spill over the
+  toolbar/rail. The implementation therefore **hides any cell that isn't fully inside the
+  viewport** (renderer tile + native body in lock-step). Trade-off: edge cells pop in/out at
+  whole-cell granularity while scrolling rather than clipping smoothly. This is the pragmatic
+  choice given the platform constraint; a true partial-clip would need a different view model.
+- **Scroll input:** wheel / Shift-wheel (no OS scrollbar, since a native view would paint over
+  it); thin position indicators live in the grid's outer padding. Open question for the
+  designer: is a draggable scrollbar wanted, or are wheel + indicators enough?
+- **Deviation from the spec:** §52 also mentions "drag any cell edge to resize all columns/rows
+  together" in fixed modes. That drag affordance is **not** implemented — the cell-size
+  **steppers** cover the same goal (set a uniform cell size). Per-gutter `GridResizers` are
+  hidden in the fixed modes (they only make sense for the fit layout). Easy follow-up if the
+  drag-to-resize-all gesture is specifically wanted.
+
 ---
 
-*Next id: DR-11.*
+*Next id: DR-18.*

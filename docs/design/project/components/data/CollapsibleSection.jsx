@@ -23,7 +23,7 @@ export function CollapsibleSection({
       <div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 16px', cursor: 'pointer' }}>
         <span onClick={toggle} style={{ display: 'flex', alignItems: 'center', gap: '7px', flex: 1, minWidth: 0 }}>
           <span style={{ fontSize: '8px', color: 'var(--color-text-secondary, #9aa3b1)', width: '10px', textAlign: 'center', lineHeight: 1, transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform .12s' }}>▾</span>
-          <span style={{ fontSize: 'var(--text-xs, 10px)', fontWeight: 700, letterSpacing: '.7px', color: 'var(--color-text-tertiary, #626b78)' }}>{label}</span>
+          <span style={{ fontSize: 'var(--text-xs, 10px)', fontWeight: 700, letterSpacing: '.7px', color: 'var(--color-text-tertiary, #646d7a)' }}>{label}</span>
         </span>
         {action && (
           <span onClick={action.onClick} style={{ fontSize: '10px', color: 'var(--color-accent, #3b9bff)', cursor: 'pointer', fontWeight: 600, flexShrink: 0 }}>

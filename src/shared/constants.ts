@@ -37,9 +37,19 @@ export const RAIL_WIDTH = 212;
  *  bundle (engineering-handoff §6.6: "Right inspector (304px, collapsible)"). */
 export const INSPECTOR_WIDTH = 304;
 
+/** Width of a collapsed rail / inspector strip (px). The design collapses each
+ *  side panel to a 26px strip with an expand chevron (interaction-map §5/§8),
+ *  not to zero — so the strip stays as a persistent affordance + edge inset. */
+export const SIDEBAR_COLLAPSED_WIDTH = 26;
+
 /** Height of the bulk-action bar shown in grid select mode (px). It docks above
  *  the status bar and reserves a bottom inset so the native cells stay visible. */
 export const BULK_BAR_HEIGHT = 50;
+
+/** Height of the memory-governor detail panel that expands inline above the
+ *  status row when "Gov · N/M awake" is clicked (interaction-map §9: the status
+ *  bar grows). Reserved as a bottom inset so native cells move up, not under it. */
+export const GOV_PANEL_HEIGHT = 100;
 
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
@@ -72,10 +82,12 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   defaultRows: DEFAULT_GRID_ROWS,
   defaultCols: DEFAULT_GRID_COLS,
   defaultSessionMode: 'persistent',
+  cellDensity: 'cozy', // default look (== the pre-density metrics)
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
   disableWebRtc: true,
   proxyFallbackDirect: false, // #9 — fail-closed by default; no direct fallback
+  proxyEnforcementWarn: false, // off by default; loud red ⚠ DIRECT when on
   clearCookiesOnLaunch: false,
   blockImages: false,
   restoreOnStartup: true, // recover the last grid after an accidental close

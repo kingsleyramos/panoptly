@@ -57,7 +57,7 @@ export function Toast({
       </div>
       <span
         onClick={onDismiss}
-        style={{ color: 'var(--color-text-tertiary, #626b78)', fontSize: '13px', cursor: 'pointer', padding: '1px 3px', flexShrink: 0 }}
+        style={{ color: 'var(--color-text-tertiary, #646d7a)', fontSize: '13px', cursor: 'pointer', padding: '1px 3px', flexShrink: 0 }}
       >
         ✕
       </span>

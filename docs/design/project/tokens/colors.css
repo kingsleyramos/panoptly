@@ -1,35 +1,49 @@
 :root {
   /* ─── Background Layers (darkest → lightest in dark mode) ─── */
   --color-bg-desktop:      linear-gradient(180deg, #0e1014, #08090c);  /* outermost desktop backdrop */
-  --color-bg-deep:         #090a0d;   /* outermost desktop gradient terminus */
-  --color-bg-app:          #0e1014;   /* page / browser-iframe background */
-  --color-canvas:          #101318;   /* content canvas, input background */
+  --color-bg-deep:         #08090c;   /* desktop gradient terminus */
+  --color-bg-app:          #0e1014;   /* desktop gradient top / outer app field */
+  --color-bg-page:         #0d0f13;   /* browser-iframe / cell page background */
+  --color-canvas:          #0f1217;   /* content canvas, grid area, input background */
   --color-surface-rail:    #181b20;   /* left rail */
   --color-surface-panel:   #181b20;   /* right inspector panel, modal panels */
   --color-surface-chrome:  #1b1e24;   /* main app chrome, dropdown background */
+  --color-surface-chrome2: #202329;   /* elevated chrome — scope bar, raised toolbars */
+  --color-surface-scope:   #202329;   /* alias of chrome2 — the scope / second toolbar */
   --color-surface-cell:    #1d2128;   /* browser cell card background */
-  --color-surface-scope:   #22262e;   /* scope bar / second toolbar */
   --color-surface-hover:   #23272f;   /* hover state, cell header, table header */
 
   /* ─── Borders ─── */
-  --color-border-subtle:   #23272f;   /* inner / low-contrast borders */
+  --color-border-subtle:   #262b33;   /* inner / low-contrast borders */
   --color-border-default:  #2a2f37;   /* primary borders throughout */
 
   /* ─── Interactive Surfaces ─── */
   --color-btn-bg:          #2a2f38;   /* default button fill */
-  --color-btn-hover:       #333a45;   /* button hover fill */
+  --color-btn-hover:       #343b46;   /* button hover fill */
 
   /* ─── Text Hierarchy ─── */
   --color-text-primary:    #e7ebf2;   /* headings, values, primary copy */
   --color-text-secondary:  #9aa3b1;   /* labels, secondary copy */
-  --color-text-tertiary:   #626b78;   /* de-emphasized, placeholders, icon default */
+  --color-text-tertiary:   #646d7a;   /* de-emphasized, placeholders, icon default */
 
-  /* ─── Accent — Blue ─── */
-  --color-accent:                    #3b9bff;
-  --color-accent-soft:               rgba(59, 155, 255, 0.12);
-  --color-accent-soft-hover:         rgba(59, 155, 255, 0.22);
-  --color-accent-border:             rgba(59, 155, 255, 0.40);
-  --color-accent-border-strong:      rgba(59, 155, 255, 0.50);
+  /* ─── Accent — selectable hue (default Cyan) ─────────────────────────────
+   * The product exposes four interchangeable accent hues, chosen by the user
+   * (the `accent` tweak / setting). They share lightness & chroma and vary
+   * only by hue. --color-accent is whichever hue is active; the four named
+   * tokens are the fixed palette. Re-point --color-accent (and the alpha
+   * fills below) to one of them to re-theme the whole UI.
+   * ──────────────────────────────────────────────────────────────────────*/
+  --color-accent:                    #3b9bff;   /* active accent = Cyan (default) */
+  --color-accent-cyan:               #3b9bff;
+  --color-accent-violet:             #8b80ff;
+  --color-accent-green:              #2fbf6b;
+  --color-accent-amber:              #f0a52a;
+
+  --color-accent-soft:               rgba(59, 155, 255, 0.20);  /* soft fill (dark) */
+  --color-accent-soft-hover:         rgba(59, 155, 255, 0.28);  /* soft fill, hover */
+  --color-accent-line:               rgba(59, 155, 255, 0.55);  /* focused input / accent outline */
+  --color-accent-border:             rgba(59, 155, 255, 0.40);  /* subtle accent border */
+  --color-accent-border-strong:      rgba(59, 155, 255, 0.50);  /* SYNC badge, strong outline */
 
   /* ─── Status Colors ─── */
   --color-status-live:     #33c46b;   /* live / active / healthy */
@@ -49,8 +63,13 @@
 }
 
 /*
- * Status colors (live/loading/idle/dead/crashed) and the accent hue are SHARED
- * across themes — they stay vivid on both dark and light surfaces. Only
- * surfaces, borders, text, and the accent-fill alphas are re-mapped for light
- * mode in tokens/colors-light.css.
+ * Status colors (live/loading/idle/dead/crashed) and the accent palette are
+ * SHARED across themes — they stay vivid on both dark and light surfaces.
+ * Only surfaces, borders, text, and the accent-fill alphas are re-mapped for
+ * light mode in tokens/colors-light.css.
+ *
+ * Accent switching: the live app sets the active hue by re-pointing
+ * --color-accent to one of the four named tokens and recomputing the
+ * --color-accent-soft / -line alphas from it. The alpha values above are for
+ * the default Cyan; the same alphas apply to whichever hue is active.
  */

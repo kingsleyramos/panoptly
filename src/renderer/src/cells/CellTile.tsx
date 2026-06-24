@@ -3,7 +3,7 @@ import { Plus, Ban, Zap, TriangleAlert } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
-import { CELL_FOOTER_HEIGHT, CELL_CHROME_HEIGHT } from '../../../shared/constants'
+import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
 import cstyles from './celltile.module.css'
 
@@ -12,6 +12,10 @@ export interface CellTileProps {
   /** Absolute position + size of the slot (computed by the grid layout). */
   style: React.CSSProperties
   isLive: boolean
+  /** Configured-but-not-launched cell (no browser) — renders the "NO URL SET" state. */
+  isPlaceholder?: boolean
+  /** The placeholder's configured URL, if any (a placeholder normally has none). */
+  placeholderUrl?: string
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
   /** This cell is expanded to fill the grid area. */
@@ -54,6 +58,10 @@ export interface CellTileProps {
   mobile?: boolean
   /** Session mode for the chrome session badge (persistent vs fresh). */
   persistent?: boolean
+  /** Cell density (scales the chrome + footer heights). */
+  density?: CellDensity
+  /** Proxy enforcement on — loudly flag a configured-but-direct leak (red ring). */
+  proxyEnforce?: boolean
   /** Select this cell for the inspector (click anywhere in the chrome). */
   onSelect?: () => void
   /** Grid select mode — clicking the tile toggles its bulk selection. */
@@ -69,14 +77,18 @@ export interface CellTileProps {
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, onSelect,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, density, proxyEnforce, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
+  const dm = densityMetrics(density ?? 'cozy')
   const mirroring = !!mirrorEnabled && isLive
   const isProxyDead = proxyVerified?.dead === true
+  // A configured-but-direct cell is leaking the real IP; with proxy enforcement
+  // on it gets the loud red treatment (ring here, red label in the chrome).
+  const leakAlert = isLive && hasProxy && proxyVerified?.direct === true && !isProxyDead && !!proxyEnforce
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
   const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
   // Design: footer leads with a bold 2-letter country code + dim city. Falls
@@ -142,12 +154,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
       onMouseLeave={onHoverLeave}
       className={cx(
         cstyles.tile,
-        isLive ? cstyles.live : cstyles.empty,
+        isLive ? cstyles.live : isPlaceholder ? cstyles.placeholder : cstyles.empty,
         isHovered && cstyles.selected,
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
         selecting ? isBulkSelected && cstyles.inspected : isLive && isFocused && cstyles.inspected,
         mirroring && (isLeader ? cstyles.mirrorLeader : cstyles.mirrorFollower),
+        leakAlert && cstyles.leakAlert,
       )}
     >
       {isLive ? (
@@ -193,10 +206,12 @@ export function CellTile(props: CellTileProps): JSX.Element {
               soloed={soloed}
               mirroring={mirroring}
               isLeader={isLeader}
+              label={label}
+              proxyEnforce={proxyEnforce}
             />
           )}
           {chromeVisible && (
-            <div className={cstyles.footer} style={{ left: 0, height: CELL_FOOTER_HEIGHT }}>
+            <div className={cx(cstyles.footer, leakAlert && cstyles.footerAlert)} style={{ left: 0, height: dm.footerH }}>
               {hasGeoSplit ? (
                 <span className={cstyles.geoWrap} title={proxyVerified?.geo}>
                   {footerCC && <span className={cstyles.geoCC}>{footerCC}</span>}
@@ -229,8 +244,8 @@ export function CellTile(props: CellTileProps): JSX.Element {
               style={{
                 left: 0,
                 right: 0,
-                top: chromeVisible ? CELL_CHROME_HEIGHT : 0,
-                bottom: chromeVisible ? CELL_FOOTER_HEIGHT : 0,
+                top: chromeVisible ? dm.chromeH : 0,
+                bottom: chromeVisible ? dm.footerH : 0,
               }}
             >
               {crashed ? (
@@ -255,6 +270,25 @@ export function CellTile(props: CellTileProps): JSX.Element {
               </Button>
             </div>
           )}
+        </>
+      ) : isPlaceholder ? (
+        <>
+          {chromeVisible && (
+            <CellChrome
+              slotIndex={index}
+              browserStatus="idle"
+              muted={false}
+              hasProxy={hasProxy}
+              label={label}
+            />
+          )}
+          {/* No-URL state (design): a freshly-added cell with no page yet. The
+              whole tile selects the cell so its URL can be set in the inspector. */}
+          <div className={cstyles.noUrl}>
+            <span className={cstyles.noUrlIcon}>⊘</span>
+            <div className={cstyles.noUrlLabel}>NO URL SET</div>
+            <div className={cstyles.noUrlHint}>click URL to add one</div>
+          </div>
         </>
       ) : (
         <div className={cstyles.emptyInner}>

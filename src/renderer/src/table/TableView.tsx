@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   RotateCw,
   Maximize2,
@@ -39,13 +39,44 @@ export interface TableViewProps {
   onHoverSlot: (s: number | null) => void
   soloedSlot: number | null
   onSelectCell: (slot: number) => void
+  /** In Split view the app-wide status bar already shows live/CPU/RAM, so the
+   *  table pane omits its own ResourceBar (per the split mock). */
+  inSplit?: boolean
+  /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
+  columnWidths?: Record<string, number>
+  /** Persist a dragged column width (App merges it into the table-column prefs). */
+  onColumnWidth?: (id: string, width: number) => void
 }
+
+/** Ordered table columns: stable id + default width (px). `url` is the flexible
+ *  column (no width) that absorbs slack; check/num/url/actions aren't resizable. */
+const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
+  { id: 'check', w: 34 },
+  { id: 'num', w: 40 },
+  { id: 'status', w: 82, resizable: true },
+  { id: 'result', w: 64, resizable: true },
+  { id: 'label', w: 110, resizable: true },
+  { id: 'proxy', w: 140, resizable: true },
+  { id: 'type', w: 60, resizable: true },
+  { id: 'ip', w: 106, resizable: true },
+  { id: 'geo', w: 50, resizable: true },
+  { id: 'city', w: 110, resizable: true },
+  { id: 'latency', w: 72, resizable: true },
+  { id: 'pstatus', w: 92, resizable: true },
+  { id: 'url' },
+  { id: 'ram', w: 74, resizable: true },
+  { id: 'cpu', w: 74, resizable: true },
+  { id: 'actions', w: 140 },
+]
+const COL_MIN_W = 40
 
 interface Row {
   i: number
   live: boolean
   status: CellInfoT['status']
   statusLabel: string
+  /** Main-frame HTTP status of the live page, or null (loading / not live). */
+  httpStatus: number | null
   url: string
   host: string
   proxyText: string
@@ -70,6 +101,12 @@ const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
   none: { label: 'DIRECT', color: 'var(--faint)' },
 }
 
+/** Request-result badge colour: 2xx reads as healthy (green), everything else
+ *  (3xx redirects, 4xx/5xx) as a caution amber — matching the design mock. */
+function resultColor(code: number): string {
+  return code >= 200 && code < 300 ? 'var(--status-live)' : 'var(--status-loading)'
+}
+
 function host(url: string): string {
   try {
     return new URL(url).hostname || url
@@ -82,12 +119,119 @@ function copy(text: string): void {
   if (text) void navigator.clipboard.writeText(text).catch(() => {})
 }
 
+/**
+ * An inline-editable table cell (interaction-map §7): shows `children` until
+ * clicked, then swaps to an input. Enter / blur commits (only when changed),
+ * Esc cancels. Click is stopped so editing never doubles as a row-select.
+ */
+function EditableCell({
+  editValue,
+  placeholder,
+  ariaLabel,
+  title,
+  onCommit,
+  children,
+}: {
+  editValue: string
+  placeholder?: string
+  ariaLabel: string
+  title?: string
+  onCommit: (v: string) => void
+  children: React.ReactNode
+}): JSX.Element {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(editValue)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (editing) inputRef.current?.select()
+  }, [editing])
+  const commit = (): void => {
+    setEditing(false)
+    const v = draft.trim()
+    if (v !== editValue.trim()) onCommit(v)
+  }
+  if (editing) {
+    return (
+      <input
+        ref={inputRef}
+        className={s.editInput}
+        value={draft}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        spellCheck={false}
+        onChange={(e) => setDraft(e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') commit()
+          else if (e.key === 'Escape') {
+            setDraft(editValue)
+            setEditing(false)
+          }
+        }}
+        onBlur={commit}
+      />
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={s.editCell}
+      title={title}
+      aria-label={ariaLabel}
+      onClick={(e) => {
+        e.stopPropagation()
+        setDraft(editValue)
+        setEditing(true)
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
 export function TableView(props: TableViewProps): JSX.Element {
-  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter } = props
+  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth } = props
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const c = window.panoptly.cell
+
+  // Resizable columns: effective width = persisted override ?? default. Dragging a
+  // header's right-edge handle updates the width live; the flexible URL column
+  // absorbs the slack (table-layout: fixed), and the App debounce persists it.
+  const colWidths = columnWidths ?? {}
+  const colWidth = (col: { id: string; w?: number }): number | undefined => colWidths[col.id] ?? col.w
+  const colDragRef = useRef<{ id: string; startX: number; startW: number } | null>(null)
+  const startColResize = (col: { id: string; w?: number }, e: React.MouseEvent): void => {
+    e.preventDefault()
+    e.stopPropagation()
+    colDragRef.current = { id: col.id, startX: e.clientX, startW: colWidth(col) ?? COL_MIN_W }
+    const onMove = (ev: MouseEvent): void => {
+      if (!colDragRef.current || !onColumnWidth) return
+      const w = Math.max(COL_MIN_W, colDragRef.current.startW + (ev.clientX - colDragRef.current.startX))
+      onColumnWidth(colDragRef.current.id, Math.round(w))
+    }
+    const onUp = (): void => {
+      colDragRef.current = null
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+    }
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup', onUp)
+  }
+  const resizer = (id: string): JSX.Element | null => {
+    const col = TABLE_COLS.find((co) => co.id === id)
+    if (!onColumnWidth || !col?.resizable) return null
+    return (
+      <span
+        className={s.colResize}
+        aria-hidden
+        onMouseDown={(e) => startColResize(col, e)}
+        onClick={(e) => e.stopPropagation()}
+      />
+    )
+  }
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = []
@@ -119,9 +263,10 @@ export function TableView(props: TableViewProps): JSX.Element {
         live,
         status,
         statusLabel: status ?? 'idle',
+        httpStatus: live ? (nav?.httpStatus ?? null) : null,
         url,
         host: url ? host(url) : '',
-        proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : 'Direct',
+        proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',
         proxyType: hasProxy ? (proxy?.scheme ?? 'http') : '—',
         hasProxy,
         muted: cell.muted ?? false,
@@ -203,37 +348,32 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   return (
     <div className={s.wrap} data-testid="table-view">
-      <div className={s.bulkBar}>
-        {bulkTargets.length > 0 ? (
-          <>
-            <span className={s.bulkCount}>
-              {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
-            </span>
-            <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
-              Verify
-            </Button>
-            <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
-              Reload
-            </Button>
-            <Button size="sm" variant="subtle" iconLeft={<VolumeX size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
-              Mute
-            </Button>
-            <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
-              Close
-            </Button>
-            {selCount > 0 && (
-              <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
-                Clear
-              </button>
-            )}
-          </>
-        ) : (
-          <span>
-            <span className={s.bulkCount}>{filtered.length}</span> cell{filtered.length === 1 ? '' : 's'}
-            {filterText.trim() ? ` matching “${filterText.trim()}”` : ''}
+      {/* Bulk-action bar — only when rows are selected/filtered. No sticky
+          "N cells" count bar otherwise (the footer ResourceBar carries counts). */}
+      {bulkTargets.length > 0 && (
+        <div className={s.bulkBar}>
+          <span className={s.bulkCount}>
+            {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
           </span>
-        )}
-      </div>
+          <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
+            Verify
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
+            Reload
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<VolumeX size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
+            Mute
+          </Button>
+          <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
+            Close
+          </Button>
+          {selCount > 0 && (
+            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
+              Clear
+            </button>
+          )}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className={s.empty}>
@@ -253,20 +393,9 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.scroll}>
           <table className={s.table}>
             <colgroup>
-              <col style={{ width: 34 }} />
-              <col style={{ width: 40 }} />
-              <col style={{ width: 82 }} />
-              <col style={{ width: 110 }} />
-              <col style={{ width: 140 }} />
-              <col style={{ width: 60 }} />
-              <col style={{ width: 106 }} />
-              <col style={{ width: 120 }} />
-              <col style={{ width: 72 }} />
-              <col style={{ width: 92 }} />
-              <col />
-              <col style={{ width: 74 }} />
-              <col style={{ width: 74 }} />
-              <col style={{ width: 140 }} />
+              {TABLE_COLS.map((col) => (
+                <col key={col.id} style={{ width: colWidth(col) }} />
+              ))}
             </colgroup>
             <thead className={s.thead}>
               <tr>
@@ -278,23 +407,28 @@ export function TableView(props: TableViewProps): JSX.Element {
                 </th>
                 <th className={s.sortable} onClick={() => toggleSort('browser')}>
                   Status<Arrow col="browser" />
+                  {resizer('status')}
                 </th>
-                <th>Nickname</th>
+                <th>Result{resizer('result')}</th>
+                <th>Label{resizer('label')}</th>
                 <th className={s.sortable} onClick={() => toggleSort('proxy')}>
                   Proxy<Arrow col="proxy" />
+                  {resizer('proxy')}
                 </th>
-                <th>Type</th>
-                <th>Exit IP</th>
-                <th>Location</th>
+                <th>Type{resizer('type')}</th>
+                <th>Exit IP{resizer('ip')}</th>
+                <th>Geo{resizer('geo')}</th>
+                <th>City{resizer('city')}</th>
                 <th className={s.sortable} onClick={() => toggleSort('latency')}>
                   Latency<Arrow col="latency" />
+                  {resizer('latency')}
                 </th>
-                <th>Proxy status</th>
+                <th>Proxy status{resizer('pstatus')}</th>
                 <th className={s.sortable} onClick={() => toggleSort('url')}>
                   URL<Arrow col="url" />
                 </th>
-                <th>RAM</th>
-                <th>CPU</th>
+                <th>RAM{resizer('ram')}</th>
+                <th>CPU{resizer('cpu')}</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -321,11 +455,34 @@ export function TableView(props: TableViewProps): JSX.Element {
                         {r.statusLabel}
                       </span>
                     </td>
+                    <td className={s.td}>
+                      {r.httpStatus != null ? (
+                        <span className={s.resultBadge} style={{ color: resultColor(r.httpStatus) }}>
+                          {r.httpStatus}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     <td className={s.td} title={r.label || r.host}>
-                      {r.label || r.host || '—'}
+                      <EditableCell
+                        editValue={r.label}
+                        placeholder={String(r.i + 1).padStart(2, '0')}
+                        ariaLabel={`Label for cell ${r.i + 1}`}
+                        onCommit={(v) => void c.setLabel(r.i, v)}
+                      >
+                        {r.label || String(r.i + 1).padStart(2, '0')}
+                      </EditableCell>
                     </td>
                     <td className={cx(s.td, s.tdMono)} title={r.proxyText}>
-                      {r.proxyText}
+                      <EditableCell
+                        editValue={r.proxyText}
+                        placeholder="host:port:user:pass"
+                        ariaLabel={`Proxy for cell ${r.i + 1}`}
+                        onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}
+                      >
+                        {r.proxyText || '—'}
+                      </EditableCell>
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
                       {r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}
@@ -340,13 +497,15 @@ export function TableView(props: TableViewProps): JSX.Element {
                       )}
                     </td>
                     <td className={s.td} title={r.geo}>
-                      {r.cc || r.city ? (
-                        <span className={s.geoCell}>
-                          {r.cc && <span className={s.geoCC}>{r.cc}</span>}
-                          {r.city && <span className={s.geoCity}>{r.city}</span>}
-                        </span>
+                      {r.cc ? <span className={s.geoCC}>{r.cc}</span> : '—'}
+                    </td>
+                    <td className={s.td} title={r.geo}>
+                      {r.city ? (
+                        <span className={s.geoCity}>{r.city}</span>
+                      ) : !r.cc && r.geo ? (
+                        r.geo
                       ) : (
-                        r.geo || '—'
+                        '—'
                       )}
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
@@ -358,7 +517,14 @@ export function TableView(props: TableViewProps): JSX.Element {
                       </span>
                     </td>
                     <td className={cx(s.td, s.tdMono)} title={r.url}>
-                      {r.host || '—'}
+                      <EditableCell
+                        editValue={r.url}
+                        placeholder="https://…"
+                        ariaLabel={`URL for cell ${r.i + 1}`}
+                        onCommit={(v) => v && void c.loadUrl(r.i, v)}
+                      >
+                        {r.host || '—'}
+                      </EditableCell>
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
                       {r.ram != null ? (
@@ -391,7 +557,9 @@ export function TableView(props: TableViewProps): JSX.Element {
         </div>
       )}
 
-      <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
+      {!props.inSplit && (
+        <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
+      )}
     </div>
   )
 }

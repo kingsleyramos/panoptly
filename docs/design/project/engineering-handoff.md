@@ -13,7 +13,7 @@ Panoptly is a **desktop control room for running many isolated browser sessions 
 **The core mental model:**
 - A **workspace** is a saved set of cells + their layout + app settings (e.g. `ops-pool-3`).
 - A **cell** = one browser + one proxy + one identity (geo, locale, viewport, device).
-- Cells live in a **grid** (visual, N×M tiles) or a **table** (dense, sortable rows).
+- Cells live in a **grid** (visual, N×M tiles), a **table** (dense, sortable rows), or a **split** (table over grid).
 - A **proxy pool** is a named bucket of proxies you draw from when assigning cells.
 - **Parking** a cell sets it aside dormant (config kept, zero memory) without deleting it.
 
@@ -59,6 +59,8 @@ Two **session-persistence** sub-states annotate a cell:
 
 The full reference is shown to users in the **Status Legend** modal (opened from the `?` button in the scope bar).
 
+> **Note — import-preview statuses are a separate set.** The launch sheet's preview table (§7.1) has its own STATUS values, distinct from the cell states above: parse-time `ready` / `invalid` / `duplicate` / `auth error` / `no URL` / `unchecked`, and (after **Verify proxies**) the probe results `live · Nms` / `slow · Nms` / `unreachable` / `timed out`. These describe a *proxy line*, not a running cell.
+
 ---
 
 ## 4. Security & privacy model
@@ -85,7 +87,7 @@ The app is a single full-window shell (macOS or Windows chrome) with these regio
 │ SCOPE BAR (37px)                                              │  ← view toggle, grid size, sort/filter/label, counts
 ├──────────┬───────────────────────────────────┬──────────────┤
 │ LEFT     │                                   │ RIGHT        │
-│ RAIL     │   CELL GRID  /  TABLE VIEW         │ INSPECTOR    │
+│ RAIL     │   CELL GRID / TABLE / SPLIT        │ INSPECTOR    │
 │ (212px)  │   (flexible)                       │ (304px)      │
 │          │                                   │              │
 ├──────────┴───────────────────────────────────┴──────────────┤
@@ -106,9 +108,9 @@ Overlays render on top: modals (z-50), confirmations/onboarding (z-60), solo vie
 | Traffic lights / window controls | OS chrome | macOS dots (close/min/max) or Windows ─ □ ✕. Driven by `platform` prop (auto/macOS/Windows). |
 | Workspace name + blue dot | label | Shows active workspace (`ops-pool-3`); blue dot = unsaved changes. |
 | **Launch ▾** | primary **Button** | Opens the **Import / launch-from-list** sheet. |
-| **Verify all** | secondary **Button** | Re-tests every cell's proxy, refreshing exit IPs + verification status. |
-| **Reload all** | secondary **Button** | Reloads every live cell. |
-| **Mute all** | ghost **Button** | Mutes audio on all cells. |
+| **Verify all** | secondary **Button** | Tooltip explains scope. Re-tests every cell's proxy, refreshing exit IPs + verification status; progress toast → summary. |
+| **Reload all** | secondary **Button** | Tooltip: reload the current page in every live cell. |
+| **Mute all** | ghost **Button** (toggle) | Mutes audio in all live cells, flips to **Unmute all** (amber) with an Undo toast; toggles back on click. Disabled (dim) when there are no live cells. Tooltip names the current action. |
 | Search field | **Input** (icon ⌕) | Focus opens the live **search dropdown**. Type to filter; ↵ filters the grid; esc clears. |
 | **EMUL** pill | **Pill** | Opens the **emulation popover** (device, viewport, location, scope, Apply). |
 | **Mirror** pill | **Pill** | Toggles mirror mode. Dot pulses + accent when active; shows follower count. |
@@ -125,9 +127,10 @@ Overlays render on top: modals (z-50), confirmations/onboarding (z-60), solo vie
 
 | Element | Type | Action |
 |---------|------|--------|
-| Grid / Table | **SegmentedControl** | Switches between the grid and the table view. |
+| Grid / Split / Table | **SegmentedControl** | Three view modes: **Grid** (cell tiles), **Table** (dense rows), **Split** (table on top + grid below, draggable horizontal divider). |
 | **⬇ Export…** | **Button** | Opens **Export cell data** (grid view) or shares the row with Columns (table view). |
 | Grid presets `2×2 4×4 4×6 6×6` | segmented | Resize the grid to a preset. If shrinking would orphan cells, opens the **Grid shrink confirm**. |
+| **⛶ `<mode>` ▾** (grid/split) | **Menu** | Grid sizing & scroll: Fit / Horizontal / Vertical / Free. Fixed modes expose width/height steppers and drag-to-resize-all on cell edges. |
 | **Custom…** | text trigger | Opens the **Grid picker** modal. |
 | **Columns ▾** (table only) | **Button** | Opens the **Column visibility** modal. |
 | Sort: `<field>` ▾ | **Dropdown** + **Menu** | Pick sort field (Nickname, Status, Latency, Geo, CPU…). |
@@ -159,7 +162,10 @@ A CSS grid of **CellCard**s (`repeat(cols,1fr) × repeat(rows,1fr)`, 12px gap, 1
 
 ### 6.5 Table view
 
-A dense, horizontally-scrollable table (min-width 900px) with a sticky header. Columns (resizable, toggleable via Columns modal): # / checkbox, Status, Request result, Nickname (inline-editable), Proxy (inline-editable), Type, Exit IP (copy), Geo, City, Latency, CPU (**ProgressMeter**), RAM (**ProgressMeter**), URL (inline-editable), Quick actions (↻ mute ⤢ ⏸ ✕). Rows accent-bar on the left by status; hover-highlight. Empty filtered state uses **EmptyState**. Can be split with the grid via a draggable divider.
+A dense, horizontally-scrollable table (min-width 900px) with a sticky header. Columns (resizable, toggleable via Columns modal): # / checkbox, Status, Request result, Nickname (inline-editable), Proxy (inline-editable), Type, Exit IP (copy), Geo, City, Latency, CPU (**ProgressMeter**), RAM (**ProgressMeter**), URL (inline-editable), Quick actions (↻ mute ⤢ ⏸ ✕). Rows accent-bar on the left by status; hover-highlight. Empty filtered state uses **EmptyState**.
+
+### 6.5b Split view
+The **Split** view mode (`view='split'`) shows the **table pane on top** and the **cell grid below**, separated by an 8px draggable horizontal divider (row-resize cursor, center grab-handle). Dragging sets `splitRatio` (clamped 0.15–0.85; default 0.5). Both panes share the left rail, right inspector, and status bar; the scope bar shows grid-sizing controls because the grid is visible.
 
 ### 6.6 Right inspector (304px, collapsible)
 
@@ -183,9 +189,15 @@ Every dialog uses the **Modal** shell (overlay + blur + panel + header + scroll 
 
 ### 7.1 Import / launch-from-list sheet
 **Trigger:** "Launch ▾" (toolbar), or onboarding "Import list" / "Same URL".
-**Purpose:** turn pasted lines (URL + proxy + optional label) into one cell each.
-**Contents:** large paste textarea; grid mode (auto-by-count / manual cols×rows) with live `→ N×M` summary; overflow policy (Park extras / Expand grid) with a ⚠ warning when cells exceed capacity; a parsed preview table (index, status, label, URL, type, geo, proxy).
-**Footer note:** "Broken proxies fail closed — cells never fall back to your real IP." → Cancel / **Launch N cells**.
+**Purpose:** turn pasted lines (proxy + URL + optional label) into one cell each.
+**Layout (top→bottom):**
+1. **Toolbar** — GRID mode (**Auto fit** / **R × C** with manual cols×rows inputs) + live `→ N×M` chip; **GROW TO FIT** toggle; **IF OVER CAPACITY** policy (**⏸ Park overflow** / **↗ Expand grid**).
+2. **Three paste columns** — **Labels** (optional) · **Proxies** · **URLs**, each a mono **Textarea** with a synced line-number gutter. Proxies & URLs headers carry a **?** help tooltip. Columns are width-resizable (drag handles between them); a row-resize handle below sets the paste-box vs preview-table split.
+3. **Warnings** — amber ⚠ overflow banner (cells > capacity) and red ⛔ pairing-error banner (a proxy row has no URL → Launch disabled).
+4. **Preview table** — `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`, one row per parsed cell, index-aligned to the paste lines (blank lines kept as positional gaps).
+5. **Footer** — mono summary (`N URLs · N proxies · N labels · N cells` + status tallies) → **Verify proxies** / Cancel / **Launch N cells**.
+
+**Pairing is automatic** (no control): a single URL broadcasts to every cell; multiple URLs pair line-by-line by row index. **Verify proxies** runs a per-proxy probe that resolves the GEO + STATUS columns to live results (`live · Nms` / `slow · Nms` / `unreachable` / `timed out`); before verifying, STATUS shows only parse-time states (`ready` / `invalid` / `duplicate` / `auth error` / `no URL` / `unchecked`).
 
 ### 7.2 Grid picker
 **Trigger:** "Custom…" (scope bar).
@@ -262,7 +274,7 @@ Every dialog uses the **Modal** shell (overlay + blur + panel + header + scroll 
 ## 8. Key flows (step by step)
 
 **A. First launch → cells running**
-Onboarding → "Import list" → Import sheet → paste URLs+proxies → choose grid (auto/manual) + overflow policy → "Launch N cells" → cells appear (loading → live/dead) → toast confirms.
+Onboarding → "Import list" → Import sheet → paste proxies (+ optional labels) and a URL (one URL broadcasts to all; many pair line-by-line) → optionally **Verify proxies** (per-proxy probe resolves geo + live/slow/unreachable status) → choose grid (auto/manual) + grow/overflow policy → "Launch N cells" (disabled if any proxy row lacks a URL) → cells appear (loading → live/dead) → toast confirms.
 
 **B. Broadcast one URL to all cells**
 Onboarding → "Same URL · all cells" → enter URL → all cells navigate together.
@@ -315,7 +327,7 @@ The reference DC keeps everything in one component's state. Production should de
 | **Toggle** | every Settings boolean |
 | **Slider** | Settings: concurrency, launch delay, max-awake, RAM budget |
 | **Pill** | EMUL + Mirror toolbar controls |
-| **SegmentedControl** | Grid/Table, scopes, density, session, retries, theme |
+| **SegmentedControl** | Grid/Split/Table, scopes, density, session, retries, theme |
 | **SectionLabel** | every rail group, modal subsection, inspector section |
 | **WindowControls** | title-bar OS chrome (macOS dots / Windows buttons) |
 | **Toast** | all transient action feedback |
@@ -340,5 +352,5 @@ The reference DC keeps everything in one component's state. Production should de
 
 - **Not all interactions are wired in the reference** — the cell page area renders a placeholder, not a real browser. Production needs an embedded browser engine (CEF/Electron `<webview>`/Playwright-driven Chromium) per cell, with the proxy + fingerprint applied at the engine level.
 - **The reference table view, drag-resize, and split divider** are visually complete but their persistence is local-only. The **DataTable** primitive provides the structure; column resize/visibility/sort are wired at the app level (drive its `columns` from state).
-- **Accent theming:** the DC exposes an `accent` prop (Cyan/Violet/Green/Amber) — the design system standardizes on the blue `#3b9bff`; if multiple accents ship, tokenize `--color-accent*` per accent.
+- **Accent theming:** the DC exposes an `accent` prop (Cyan `#3b9bff` / Violet `#8b80ff` / Green `#2fbf6b` / Amber `#f0a52a`), default Cyan. All four hues are tokenized in `tokens/colors.css` (`--color-accent-{cyan,violet,green,amber}`); `--color-accent` is the active hue and the soft/line/border alpha fills derive from it. Switching accent re-points `--color-accent` and recomputes the alphas.
 - **Light mode** is fully tokenized in `tokens/colors-light.css` — set `data-theme="light"` on a root element to activate. Components reference surface/text/border tokens via `var(--color-*)`, so they re-theme automatically; status colors are shared by design. Component hex literals that are *not* behind a token (e.g. the cell page-preview stripe, status-badge fills) stay constant across themes intentionally.

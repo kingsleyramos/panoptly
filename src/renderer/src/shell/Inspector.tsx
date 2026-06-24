@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import {
   ChevronRight,
   ArrowLeft,
@@ -13,6 +13,7 @@ import {
   Pause,
   Crown,
   Check,
+  CornerDownLeft,
 } from 'lucide-react'
 import {
   Button,
@@ -45,6 +46,10 @@ import s from './inspector.module.css'
 export interface InspectorCell {
   slotIndex: number
   isLive: boolean
+  /** Configured-but-not-launched placeholder (no browser yet). */
+  isPlaceholder?: boolean
+  /** Label / persona (used for the placeholder header). */
+  label?: string
   status?: CellStatus
   url?: string
   navState?: CellNavStatePayload
@@ -88,15 +93,72 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
 }
 
 export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
+  // Collapsed = a 26px strip (interaction-map §8) carrying the expand chevron.
   return (
-    <button className={s.reopen} style={{ top: CHROME_HEIGHT + 8 }} onClick={onClick} aria-label="Open inspector">
-      <ChevronRight size={16} style={{ transform: 'rotate(180deg)' }} />
-    </button>
+    <div className={s.collapsedStrip}>
+      <button className={s.collapsedExpand} onClick={onClick} aria-label="Open inspector">
+        <ChevronRight size={16} style={{ transform: 'rotate(180deg)' }} />
+      </button>
+    </div>
   )
 }
 
 function copy(text?: string): void {
   if (text) void navigator.clipboard.writeText(text).catch(() => {})
+}
+
+/**
+ * LIVE PAGE — the cell's current URL as an editable field (Enter, or the ↵
+ * button, loads it into the live cell) with the page title beneath it. The
+ * draft re-syncs whenever the cell navigates or the selected cell changes.
+ */
+function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: number; url: string; title?: string; placeholderMode?: boolean }): JSX.Element {
+  const [draft, setDraft] = useState(url)
+  useEffect(() => setDraft(url), [url])
+  const next = draft.trim()
+  const dirty = next !== '' && next !== url
+  const submit = (): void => {
+    if (!dirty) return
+    // A placeholder has no browser: setting its URL launches it; a live cell
+    // just navigates.
+    if (placeholderMode) void window.panoptly.cell.setPlaceholder({ slotIndex, url: next })
+    else void window.panoptly.cell.loadUrl(slotIndex, next)
+  }
+  return (
+    <>
+      <div className={s.livePageRow}>
+        <input
+          className={s.livePageUrl}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              submit()
+            } else if (e.key === 'Escape') {
+              setDraft(url)
+              ;(e.target as HTMLInputElement).blur()
+            }
+          }}
+          spellCheck={false}
+          placeholder={placeholderMode ? 'No URL — click to set one' : 'Enter a URL…'}
+          aria-label="Live page URL (press Enter to load)"
+        />
+        <Tooltip content="Load URL (Enter)">
+          <button
+            type="button"
+            className={cx(s.livePageGo, dirty && s.livePageGoActive)}
+            aria-label="Load URL"
+            disabled={!dirty}
+            onClick={submit}
+          >
+            <CornerDownLeft size={13} />
+          </button>
+        </Tooltip>
+      </div>
+      {title && title !== url && <div className={s.livePageTitle}>{title}</div>}
+    </>
+  )
 }
 
 /** A collapsible inspector accordion section (SectionLabel header + rotating
@@ -152,6 +214,37 @@ export function Inspector({
       </IconButton>
     </div>
   )
+
+  // No-URL placeholder: a configured cell with no browser yet. Only the Live
+  // Page (assign a URL → launches it) + the Proxy summary apply.
+  if (cell && cell.isPlaceholder) {
+    return (
+      <div className={s.panel} data-testid="inspector">
+        {header}
+        <div className={s.section}>
+          <div className={s.sectionHead}>
+            <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+            <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
+          </div>
+          <div className={s.name}>{cell.label || `Cell ${cell.slotIndex + 1}`}</div>
+        </div>
+        <Section label="Live page">
+          <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
+        </Section>
+        {cell.hasProxy && cell.proxy && (
+          <Section label="Proxy">
+            <div className={s.proxyLine}>
+              <Pill variant="soft">{(cell.proxy.scheme || 'http').toUpperCase()}</Pill>
+              <span className={s.proxyHost}>
+                {cell.proxy.host}
+                {cell.proxy.port ? `:${cell.proxy.port}` : ''}
+              </span>
+            </div>
+          </Section>
+        )}
+      </div>
+    )
+  }
 
   if (!cell || !cell.isLive) {
     return (
@@ -230,7 +323,7 @@ export function Inspector({
                 <MenuItem onSelect={() => reload('hard-clear-cookies')}>Reload + clear cookies</MenuItem>
                 <MenuItem onSelect={() => reload('clear-all')}>Reload + clear all storage</MenuItem>
                 <MenuSeparator />
-                <MenuItem onSelect={() => relaunch(false)}>Relaunch (fresh session)</MenuItem>
+                <MenuItem onSelect={() => relaunch(false)}>Relaunch (ephemeral session)</MenuItem>
                 <MenuItem onSelect={() => relaunch(true)}>Relaunch (reuse session)</MenuItem>
               </MenuContent>
             </Menu>
@@ -284,9 +377,7 @@ export function Inspector({
 
       {/* LIVE PAGE */}
       <Section label="Live page">
-        <button className={s.copyBtn} style={{ color: 'var(--accent)', wordBreak: 'break-all', textAlign: 'left' }} onClick={() => copy(cell.url)}>
-          {cell.url || '—'}
-        </button>
+        <LivePage slotIndex={slotIndex} url={cell.url ?? ''} title={navState?.pageTitle} />
       </Section>
 
       {/* PROXY VERIFICATION */}
@@ -411,7 +502,7 @@ export function Inspector({
 
       {/* SESSION & RESOURCES */}
       <Section label="Session & resources">
-        <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Fresh'} />
+        <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Ephemeral'} />
         <div style={{ marginTop: 9, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <ProgressMeter
             label="CPU"

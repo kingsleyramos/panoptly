@@ -18,6 +18,7 @@
     "test:visual:run": "playwright test visual",
     "test:visual:update": "npm run build && playwright test visual --update-snapshots",
     "dev": "electron-vite dev",
+    "dev:devtools": "set PANOPTLY_DEVTOOLS=1 && electron-vite dev",
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",
     "build:win": "npm run generate-icon && npm run build && electron-builder --win portable",

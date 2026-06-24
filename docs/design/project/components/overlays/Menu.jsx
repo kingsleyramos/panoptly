@@ -23,7 +23,7 @@ function MenuRow({ item, onSelect }) {
       <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: danger ? 'var(--color-danger, #ff5a52)' : 'var(--color-text-primary, #e7ebf2)' }}>
         {item.icon && <span style={{ fontSize: '12px', width: '14px', textAlign: 'center', flexShrink: 0 }}>{item.icon}</span>}
         {item.label}
-        {item.hint && <span style={{ fontSize: '10px', color: 'var(--color-text-tertiary, #626b78)' }}>{item.hint}</span>}
+        {item.hint && <span style={{ fontSize: '10px', color: 'var(--color-text-tertiary, #646d7a)' }}>{item.hint}</span>}
       </span>
       {item.active && <span style={{ color: 'var(--color-accent, #3b9bff)', fontSize: '11px' }}>✓</span>}
     </div>

@@ -59,7 +59,7 @@ export function CellCard({
             color: badge.variant === 'leader' ? '#fff' : 'var(--color-accent, #3b9bff)',
             border: badge.variant === 'sync' ? '1px solid var(--color-accent-border-strong, rgba(59,155,255,.5))' : 'none' }}>{badge.label}</span>
         )}
-        <span style={{ display: 'flex', gap: '5px', color: 'var(--color-text-tertiary, #626b78)', fontSize: '11px', flexShrink: 0 }}>
+        <span style={{ display: 'flex', gap: '5px', color: 'var(--color-text-tertiary, #646d7a)', fontSize: '11px', flexShrink: 0 }}>
           <span title="Reload">↻</span>
           <span onClick={(e) => { e.stopPropagation(); if (onSolo) onSolo(); }} title="Solo view">⤢</span>
           <span title={muted ? 'Unmute' : 'Mute'} style={{ color: muted ? '#f3a52a' : 'inherit' }}>{muted ? '🔇' : '🔊'}</span>
@@ -82,13 +82,13 @@ export function CellCard({
           </React.Fragment>
         ) : status === 'idle' ? (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-            <span style={{ fontSize: '9.5px', color: 'var(--color-text-tertiary, #626b78)', fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)' }}>idle · no session</span>
-            <span style={{ fontSize: '9px', color: 'var(--color-text-tertiary, #626b78)', opacity: 0.7 }}>click to launch</span>
+            <span style={{ fontSize: '9.5px', color: 'var(--color-text-tertiary, #646d7a)', fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)' }}>idle · no session</span>
+            <span style={{ fontSize: '9px', color: 'var(--color-text-tertiary, #646d7a)', opacity: 0.7 }}>click to launch</span>
           </div>
         ) : (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', padding: '8px', gap: '6px' }}>
             <div style={{ flex: 1, borderRadius: '4px', border: '1px solid var(--color-surface-hover, #23272f)', background: 'repeating-linear-gradient(135deg,#23272f,#23272f 5px,transparent 5px,transparent 11px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {domain && <span style={{ fontSize: '8px', fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)', color: 'var(--color-text-tertiary, #626b78)' }}>{domain}</span>}
+              {domain && <span style={{ fontSize: '8px', fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)', color: 'var(--color-text-tertiary, #646d7a)' }}>{domain}</span>}
             </div>
             <div style={{ height: '5px', width: '78%', borderRadius: '3px', background: 'var(--color-surface-hover, #23272f)', flexShrink: 0 }} />
             <div style={{ height: '5px', width: '60%', borderRadius: '3px', background: 'var(--color-surface-hover, #23272f)', flexShrink: 0 }} />
@@ -99,7 +99,7 @@ export function CellCard({
       {/* footer */}
       <div style={{ height: '22px', flex: 'none', display: 'flex', alignItems: 'center', gap: '6px', padding: '0 8px', background: 'var(--color-surface-cell, #1d2128)', borderTop: '1px solid var(--color-border-subtle, #23272f)', fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)', fontSize: '10px' }}>
         <span style={{ fontWeight: 700, color: 'var(--color-text-primary, #e7ebf2)' }}>{geoCC}</span>
-        <span style={{ color: 'var(--color-text-tertiary, #626b78)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '70px' }}>{city}</span>
+        <span style={{ color: 'var(--color-text-tertiary, #646d7a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '70px' }}>{city}</span>
         <span style={{ flex: 1 }} />
         {muted && <span style={{ fontSize: '8px', fontWeight: 700, padding: '1px 4px', borderRadius: 'var(--radius-xs, 3px)', background: 'rgba(243,165,42,.15)', color: '#f3a52a' }}>MUTE</span>}
         <span style={{ color: selected ? 'var(--color-accent, #3b9bff)' : 'var(--color-text-secondary, #9aa3b1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '110px' }}>{exitIp || '—'}</span>

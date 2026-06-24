@@ -4,8 +4,13 @@
  * launched URLs) rather than the main-process settings store.
  */
 
+import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
+import { CELL_SIZE_MIN, CELL_SIZE_MAX, type GridSizingMode } from '../../../shared/layout'
+
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
+  viewMode: 'panoptly.viewMode',
+  splitRatio: 'panoptly.splitRatio',
   panelHeight: 'panoptly.panelHeight',
   grid: 'panoptly.grid',
   recentUrls: 'panoptly.recentUrls',
@@ -13,6 +18,9 @@ const KEY = {
   locationId: 'panoptly.locationId',
   launchUrl: 'panoptly.launchUrl',
   proxyText: 'panoptly.proxyText',
+  railWidth: 'panoptly.railWidth',
+  inspectorWidth: 'panoptly.inspectorWidth',
+  gridSizing: 'panoptly.gridSizing',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -38,6 +46,102 @@ export function getPanelOpen(fallback: boolean): boolean {
 }
 export function setPanelOpen(v: boolean): void {
   write(KEY.panelOpen, v)
+}
+
+/** The three main view modes (scope-bar Grid / Split / Table segmented control). */
+export type ViewMode = 'grid' | 'split' | 'table'
+
+/**
+ * Restore the last view mode. Falls back to the legacy `panelOpen` boolean
+ * (open = table, closed = grid) so an upgrade from the 2-way toggle lands the
+ * user where they left off.
+ */
+export function getViewMode(fallback: ViewMode): ViewMode {
+  const v = read<unknown>(KEY.viewMode, null)
+  if (v === 'grid' || v === 'split' || v === 'table') return v
+  const legacy = read<unknown>(KEY.panelOpen, null)
+  if (typeof legacy === 'boolean') return legacy ? 'table' : 'grid'
+  return fallback
+}
+export function setViewMode(v: ViewMode): void {
+  write(KEY.viewMode, v)
+  // Keep the legacy key in sync so a downgrade still restores grid vs table.
+  write(KEY.panelOpen, v === 'table')
+}
+
+/** Split view: the table pane's share of the content area (clamped). */
+export const SPLIT_RATIO_MIN = 0.15
+export const SPLIT_RATIO_MAX = 0.85
+export const SPLIT_RATIO_DEFAULT = 0.5
+export function clampSplitRatio(r: number): number {
+  return Math.min(SPLIT_RATIO_MAX, Math.max(SPLIT_RATIO_MIN, r))
+}
+export function getSplitRatio(): number {
+  const v = read<unknown>(KEY.splitRatio, SPLIT_RATIO_DEFAULT)
+  return typeof v === 'number' && Number.isFinite(v) ? clampSplitRatio(v) : SPLIT_RATIO_DEFAULT
+}
+export function setSplitRatio(v: number): void {
+  write(KEY.splitRatio, clampSplitRatio(v))
+}
+
+/**
+ * Resizable side panels (rail + inspector). The design fixes these at 212 / 304
+ * px; the owner asked for drag-resize, so we clamp to a sane band around those
+ * defaults and persist the chosen width. See docs/design-requests.md (DR-15).
+ */
+export const RAIL_WIDTH_MIN = 168
+export const RAIL_WIDTH_MAX = 340
+export const INSPECTOR_WIDTH_MIN = 248
+export const INSPECTOR_WIDTH_MAX = 440
+export function clampRailWidth(w: number): number {
+  return Math.min(RAIL_WIDTH_MAX, Math.max(RAIL_WIDTH_MIN, Math.round(w)))
+}
+export function clampInspectorWidth(w: number): number {
+  return Math.min(INSPECTOR_WIDTH_MAX, Math.max(INSPECTOR_WIDTH_MIN, Math.round(w)))
+}
+export function getRailWidth(): number {
+  const v = read<unknown>(KEY.railWidth, RAIL_WIDTH)
+  return typeof v === 'number' && Number.isFinite(v) ? clampRailWidth(v) : RAIL_WIDTH
+}
+export function setRailWidth(v: number): void {
+  write(KEY.railWidth, clampRailWidth(v))
+}
+export function getInspectorWidth(): number {
+  const v = read<unknown>(KEY.inspectorWidth, INSPECTOR_WIDTH)
+  return typeof v === 'number' && Number.isFinite(v) ? clampInspectorWidth(v) : INSPECTOR_WIDTH
+}
+export function setInspectorWidth(v: number): void {
+  write(KEY.inspectorWidth, clampInspectorWidth(v))
+}
+
+/** Grid sizing mode + locked cell size (the ⛶ menu). Scroll offset is transient
+ *  (not persisted; reset whenever the mode or grid changes). */
+export interface GridSizingPref {
+  mode: GridSizingMode
+  cellW: number
+  cellH: number
+}
+const GRID_SIZING_DEFAULT: GridSizingPref = { mode: 'fit', cellW: 360, cellH: 260 }
+function clampCell(n: number, fb: number): number {
+  return Number.isFinite(n) ? Math.min(CELL_SIZE_MAX, Math.max(CELL_SIZE_MIN, Math.round(n))) : fb
+}
+export function getGridSizing(): GridSizingPref {
+  const v = read<unknown>(KEY.gridSizing, null)
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    const mode = o.mode
+    if (mode === 'fit' || mode === 'horizontal' || mode === 'vertical' || mode === 'free') {
+      return {
+        mode,
+        cellW: clampCell(o.cellW as number, GRID_SIZING_DEFAULT.cellW),
+        cellH: clampCell(o.cellH as number, GRID_SIZING_DEFAULT.cellH),
+      }
+    }
+  }
+  return { ...GRID_SIZING_DEFAULT }
+}
+export function setGridSizing(v: GridSizingPref): void {
+  write(KEY.gridSizing, { mode: v.mode, cellW: clampCell(v.cellW, GRID_SIZING_DEFAULT.cellW), cellH: clampCell(v.cellH, GRID_SIZING_DEFAULT.cellH) })
 }
 
 export function getPanelHeight(): number | null {

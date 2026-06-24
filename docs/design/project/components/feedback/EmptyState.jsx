@@ -27,7 +27,7 @@ export function EmptyState({
         </span>
       )}
       {hint && (
-        <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary, #626b78)', lineHeight: 1.4, maxWidth: '280px' }}>
+        <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary, #646d7a)', lineHeight: 1.4, maxWidth: '280px' }}>
           {hint}
         </span>
       )}

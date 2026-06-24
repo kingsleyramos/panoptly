@@ -1,7 +1,6 @@
 import { RotateCw, Maximize2, Minimize2, Volume2, VolumeX, X, Pause, AlertTriangle } from 'lucide-react'
 import { Tooltip, cx } from './ui'
 import { STATUS_VAR } from './lib/cellStatus'
-import { CELL_CHROME_HEIGHT } from '../../shared/constants'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
 import s from './cellchrome.module.css'
 
@@ -19,6 +18,11 @@ export interface CellChromeProps {
   mirroring?: boolean
   /** This cell is the mirror leader (drives the others); else it's a follower. */
   isLeader?: boolean
+  /** Cell label / persona (e.g. the proxy nickname). Falls back to the cell
+   *  number when absent — the design shows the persona, not the page hostname. */
+  label?: string
+  /** Proxy enforcement on — a configured-but-direct leak is loud red, not amber. */
+  proxyEnforce?: boolean
 }
 
 /**
@@ -28,19 +32,18 @@ export interface CellChromeProps {
  * / close). Reload-modes, re-verify, relaunch, edit-proxy and promote-to-leader
  * live in the inspector; the mirror leader/follower ring lives on the tile.
  */
-function cellName(slotIndex: number, navState?: CellNavStatePayload): string {
-  if (navState?.url) {
-    try {
-      return new URL(navState.url).hostname || `Cell ${slotIndex + 1}`
-    } catch {
-      /* fall through */
-    }
-  }
-  return `Cell ${slotIndex + 1}`
+/**
+ * The cell's display name: its label / persona when set, otherwise the cell
+ * number ("01", "02", …) — per the design (the page hostname lives in the
+ * footer / title, not the name). A no-label, no-proxy launch reads "01".
+ */
+function cellName(slotIndex: number, label?: string): string {
+  const l = label?.trim()
+  return l || String(slotIndex + 1).padStart(2, '0')
 }
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader, label, proxyEnforce } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -52,15 +55,20 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   const dotPulsing = statusKey === 'live' || statusKey === 'loading'
   const dotGlow = statusKey === 'idle' ? 'none' : `0 0 7px ${dotColor}`
 
-  // Real-IP leak signalling (owner decision): loud when a proxy is configured
-  // but the cell egresses direct (a real leak); quiet when no proxy was chosen.
+  // Real-IP leak signalling. A configured-but-direct cell is a real leak: it
+  // reads loud red only when Proxy enforcement is on (per the design), else a
+  // quiet amber label. A no-proxy cell (the user chose direct) stays quiet amber.
   const direct = proxyVerified?.direct === true
   const realIp = proxyVerified?.ip
-  const leakLoud = hasProxy && direct && !isDead
-  const leakQuiet = !hasProxy && direct
+  const configuredLeak = hasProxy && direct && !isDead
+  const leakLoud = configuredLeak && !!proxyEnforce
+  const leakQuiet = (configuredLeak && !proxyEnforce) || (!hasProxy && direct)
+  const leakQuietTitle = configuredLeak
+    ? 'Direct connection — real IP exposed. Enable proxy enforcement to flag it loudly.'
+    : 'No proxy — connecting via your real IP'
 
   return (
-    <div className={s.chrome} style={{ height: CELL_CHROME_HEIGHT }} onContextMenu={(e) => e.preventDefault()}>
+    <div className={cx(s.chrome, leakLoud && s.chromeAlert)} onContextMenu={(e) => e.preventDefault()}>
       <span
         className={cx(s.dot, dotPulsing && s.dotPulse)}
         style={{ background: dotColor, boxShadow: dotGlow }}
@@ -69,7 +77,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
         data-status={statusKey}
       />
       <span className={s.name} title={navState?.url}>
-        {cellName(slotIndex, navState)}
+        {cellName(slotIndex, label)}
       </span>
 
       {mirroring && (
@@ -87,16 +95,16 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
         </span>
       )}
       {leakQuiet && (
-        <span className={s.leakQuiet} title="No proxy — connecting via your real IP">
+        <span className={s.leakQuiet} title={leakQuietTitle}>
           {realIp}
         </span>
       )}
       {persistent !== undefined && (
         <span
           className={cx(s.session, persistent ? s.sessPersist : s.sessFresh)}
-          title={persistent ? 'Persistent session — cookies kept between launches' : 'Fresh session — clean cookie store each launch'}
+          title={persistent ? 'Persistent session — cookies kept between launches' : 'Ephemeral session — cookies wiped when the cell closes'}
         >
-          {persistent ? 'PERSIST' : 'FRESH'}
+          {persistent ? 'PERSIST' : 'EPHEMERAL'}
         </span>
       )}
 

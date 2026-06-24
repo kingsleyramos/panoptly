@@ -29,6 +29,9 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (Number.isFinite(o.defaultCols)) out.defaultCols = clampInt(o.defaultCols as number, 1, 30)
   if (o.defaultSessionMode === 'persistent' || o.defaultSessionMode === 'fresh')
     out.defaultSessionMode = o.defaultSessionMode
+  if (o.cellDensity === 'compact' || o.cellDensity === 'cozy' || o.cellDensity === 'roomy')
+    out.cellDensity = o.cellDensity
+  if (typeof o.proxyEnforcementWarn === 'boolean') out.proxyEnforcementWarn = o.proxyEnforcementWarn
   if (Number.isFinite(o.launchConcurrency)) out.launchConcurrency = clampInt(o.launchConcurrency as number, 1, 50)
   if (Number.isFinite(o.launchDelayMs)) out.launchDelayMs = clampInt(o.launchDelayMs as number, 0, 10000)
   if (typeof o.disableWebRtc === 'boolean') out.disableWebRtc = o.disableWebRtc

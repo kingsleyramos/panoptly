@@ -63,11 +63,7 @@ export async function launchA11y(opts: { seedOnboarding: boolean; theme: Theme }
     (url) => (window as unknown as { panoptly: { settings: { setIpEchoUrl(u: string): Promise<void> } } }).panoptly.settings.setIpEchoUrl(url),
     ipEcho.url,
   )
-  await app.evaluate(({ BrowserWindow }, [w, h]) => {
-    const w0 = BrowserWindow.getAllWindows()[0]
-    w0.setContentSize(w as number, h as number)
-    w0.center()
-  }, [WIN_W, WIN_H])
+  await sizeWindow(app)
   if (opts.theme === 'light') {
     await win.evaluate(() => localStorage.setItem('panoptly.theme', 'light'))
     await win.reload()
@@ -82,6 +78,35 @@ export async function launchA11y(opts: { seedOnboarding: boolean; theme: Theme }
       await content.close().catch(() => {})
       rmSync(userDataDir, { recursive: true, force: true })
     },
+  }
+}
+
+/**
+ * Size the window so the renderer paints exactly WIN_W×WIN_H, as independently of
+ * the physical display as Windows allows. A headed Electron capture is the size
+ * of the OS window, so we can't emulate a viewport larger than the window — the
+ * window itself must reach 1000px tall. Two things make that work on a short
+ * display (e.g. a remote-desktop session under 1000px): we **un-maximize** first
+ * (Windows clamps only *maximized* windows to the work area) and **pin the
+ * top-left to (0,0)** instead of centering, so the overflow extends off the bottom
+ * of the screen rather than being clamped — Chromium keeps its full compositor
+ * surface, so the screenshot stays 1600×1000. If the OS still clamps the content
+ * size (some RDP configs force-fit windows), we throw a clear, actionable error
+ * instead of silently emitting an undersized baseline (the old failure mode).
+ */
+export async function sizeWindow(app: ElectronApplication): Promise<void> {
+  const [w, h] = await app.evaluate(({ BrowserWindow }, [tw, th]) => {
+    const w0 = BrowserWindow.getAllWindows()[0]
+    if (w0.isMaximized()) w0.unmaximize()
+    w0.setPosition(0, 0)
+    w0.setContentSize(tw, th)
+    return w0.getContentSize() as [number, number]
+  }, [WIN_W, WIN_H])
+  if (w < WIN_W || h < WIN_H) {
+    throw new Error(
+      `Visual harness needs a ${WIN_W}x${WIN_H} renderer but the OS clamped the window to ${w}x${h}. ` +
+        `Run on a display (or remote-desktop session) at least ${WIN_H + 80}px tall, or on a machine/CI with a large virtual display.`,
+    )
   }
 }
 

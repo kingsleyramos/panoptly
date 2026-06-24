@@ -3,11 +3,53 @@ import {
   normalizeUrl,
   parseLines,
   buildLaunchPlan,
+  buildImportCells,
   gridForCount,
   hasUsableProxy,
   parseImportLines,
   importGrid,
 } from '../../../renderer/src/lib/launchPlan'
+
+describe('buildImportCells (strict line position, no broadcast)', () => {
+  it('pairs the three columns strictly by line', () => {
+    const cells = buildImportCells('a\nb', 'p1\np2', 'x.com\ny.com')
+    expect(cells.map((c) => [c.label, c.proxyLine, c.display])).toEqual([
+      ['a', 'p1', 'x.com'],
+      ['b', 'p2', 'y.com'],
+    ])
+  })
+
+  it('does NOT broadcast a single URL or proxy to every row', () => {
+    // One URL, two labels → row 2 has no URL (a no-url placeholder), not the URL copied.
+    const cells = buildImportCells('a\nb', '', 'only.com')
+    expect(cells).toHaveLength(2)
+    expect(cells[0].display).toBe('only.com')
+    expect(cells[1].url).toBe('')
+    expect(cells[1].status).toBe('no-url')
+  })
+
+  it('row count = the column with content furthest down', () => {
+    expect(buildImportCells('a\nb\nc\nd', 'p1', 'u.com')).toHaveLength(4)
+  })
+
+  it('keeps blanks as positional gaps but drops a line blank in all three (shift up)', () => {
+    // Proxy line 2 blank; labels present → row 2 keeps its label, no proxy.
+    const gap = buildImportCells('a\nb\nc', 'p1\n\np3', 'u.com\nv.com\nw.com')
+    expect(gap.map((c) => c.proxyLine)).toEqual(['p1', '', 'p3'])
+    // A line blank in ALL three is removed and the rest shift up.
+    const drop = buildImportCells('a\n\nb', 'p1\n\np2', 'u.com\n\nv.com')
+    expect(drop.map((c) => [c.label, c.proxyLine, c.display])).toEqual([
+      ['a', 'p1', 'u.com'],
+      ['b', 'p2', 'v.com'],
+    ])
+  })
+
+  it('flags a row with no URL as no-url (a placeholder, not a hard error)', () => {
+    const cells = buildImportCells('persona-1', 'socks5://h:1', '')
+    expect(cells[0].status).toBe('no-url')
+    expect(cells[0].label).toBe('persona-1')
+  })
+})
 
 describe('normalizeUrl', () => {
   it('prepends https:// when no scheme is present', () => {

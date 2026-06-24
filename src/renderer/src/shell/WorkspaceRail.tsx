@@ -25,10 +25,13 @@ import s from './workspacerail.module.css'
 
 /** Slim affordance to re-open the rail after it's collapsed. */
 export function RailReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
+  // Collapsed = a 26px strip (interaction-map §5), not a fully-hidden rail.
   return (
-    <button className={s.reopen} style={{ top: CHROME_HEIGHT + 8 }} onClick={onClick} aria-label="Open workspace rail">
-      <ChevronRight size={16} />
-    </button>
+    <div className={s.collapsedStrip}>
+      <button className={s.collapsedExpand} onClick={onClick} aria-label="Open workspace rail">
+        <ChevronRight size={16} />
+      </button>
+    </div>
   )
 }
 
@@ -304,7 +307,7 @@ export function WorkspaceRail({
           <div key={c.partition} className={s.parkedRow}>
             <div className={s.parkedInfo}>
               <div className={s.parkedName}>{parkedLabel(c)}</div>
-              <div className={s.parkedMeta}>{c.persistent ? 'Reused session' : 'Fresh session'}</div>
+              <div className={s.parkedMeta}>{c.persistent ? 'Reused session' : 'Ephemeral session'}</div>
             </div>
             <Tooltip content="Restore">
               <IconButton size="sm" aria-label={`Restore ${parkedLabel(c)}`} onClick={() => restoreMany([c])}>

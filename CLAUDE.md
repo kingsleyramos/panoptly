@@ -20,7 +20,8 @@ not the dev server.
 ## Visual regression ([tests/e2e/visual.spec.ts](tests/e2e/visual.spec.ts))
 
 `toHaveScreenshot` baselines of the key states (onboarding, empty grid, config panel, Import sheet,
-Settings dialog, Help overlay, live grid, cell chrome, parked tray, Select mode, 5×6 table) in **both
+Settings dialog, Help overlay, live grid, cell chrome, parked tray, Select mode, 5×6 table, Split view)
+in **both
 themes**, at a
 fixed 1600×1000 viewport with offline mock data. Baselines live in
 [tests/e2e/visual.spec.ts-snapshots/](tests/e2e/visual.spec.ts-snapshots/) (one PNG per state×theme,
@@ -97,7 +98,11 @@ stable hooks:
 - `cell-tile` — each grid slot ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
   `data-slot={index}` and `data-live={'true'|'false'}`.
 - `table-view` — the Table view container ([TableView.tsx](src/renderer/src/table/TableView.tsx));
-  the view-bar `grid-toggle` / `advanced-toggle` segmented control switches to it.
+  the view-bar 3-way `grid-toggle` / `split-toggle` / `advanced-toggle` segmented control switches
+  views. **Split** view ([App.tsx](src/renderer/src/App.tsx)) shows the table pane over the live grid,
+  divided by a draggable `role="separator"` bar — it reuses the `panelHeight` inset (table-pane height)
+  so the native grid auto-confines below; cells are NOT hidden (unlike Table). `viewMode` +
+  `splitRatio` persist in [uiState.ts](src/renderer/src/lib/uiState.ts).
 - `status-bar` — the app-wide bottom status bar ([BottomStatusBar.tsx](src/renderer/src/shell/BottomStatusBar.tsx)).
 - `inspector` — the right per-cell inspector ([Inspector.tsx](src/renderer/src/shell/Inspector.tsx)).
 

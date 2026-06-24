@@ -12,7 +12,7 @@ export function SectionLabel({
       fontSize: 'var(--text-xs, 9.5px)',
       fontWeight: 700,
       letterSpacing: TRACKING[tracking] || TRACKING.normal,
-      color: 'var(--color-text-tertiary, #626b78)',
+      color: 'var(--color-text-tertiary, #646d7a)',
       textTransform: 'uppercase',
       ...extra,
     }}>

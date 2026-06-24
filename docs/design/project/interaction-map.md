@@ -14,9 +14,9 @@
 | Workspace name `ops-pool-3` | No-op label. The blue dot = unsaved changes indicator (visual only). |
 | Workspace name area (rail card ▾) | See §3 — opens Save/Workspaces. |
 | **Launch ▾** | Opens the **Import / launch-from-list sheet** (§7.1). |
-| **Verify all** | Re-tests every cell's proxy. Cells briefly show verifying → refresh exit IP + verification status. toast: "Verifying N cells…" then summary. |
-| **Reload all** | Reloads every live cell (status → loading → live). toast: "Reloading all live cells". |
-| **Mute all** | Mutes audio on all cells; each footer shows MUTE chip. toast: "All cells muted" (with Undo). |
+| **Verify all** | Tooltip: “Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks.” Re-tests every cell; cells briefly show verifying → refresh exit IP + verification. toast: “Verifying N cells…” (progress) then a summary toast. |
+| **Reload all** | Tooltip: “Reload the current page in every live cell.” Reloads every live cell (status → loading → live). toast: “Reloading N live cells…”. |
+| **Mute all** | Toggle. Tooltip: “Mute / Unmute audio in all live cells” (“No live cells to mute” when none). Click mutes every live cell (each footer shows a MUTE chip) and the button flips to **Unmute all** (amber) with an Undo toast; click again unmutes (info toast). Disabled (dim) when there are no live cells. |
 | Search field — **focus** | Opens the **search dropdown** in empty state (field chips + TRY examples). |
 | Search field — **type** | Live-filters; dropdown switches to results / no-match. |
 | Search field — **Enter** | Applies the query as a grid filter; dropdown closes; scope bar shows `⌕ N of M` chip. |
@@ -47,8 +47,9 @@
 
 | Element | Result |
 |---|---|
-| Grid / Table segmented | Switches the main view between grid and table (in place). |
+| **⊞ Grid / ◫ Split / ☰ Table** segmented | Switches the main view (in place). **Grid** = cell grid only. **Table** = dense rows only. **Split** = table pane on top + grid below, divided by a draggable horizontal bar (see §7 split divider). Picking Grid also re-opens the inspector. |
 | **⬇ Export…** | Opens **Export cell data** modal (§7.13). |
+| **⛶ `<mode>` ▾** (grid/split only) | Opens the **grid sizing & scroll** menu: Fit (one screen, no scroll) / Horizontal (lock column width, scroll sideways) / Vertical (lock row height, scroll down) / Free (lock both). In a fixed mode, cell width/height steppers appear and you can drag any cell edge to resize all columns/rows together. |
 | Grid preset `2×2 / 4×4 / 4×6 / 6×6` | Resizes the grid. If new capacity ≥ live count → applies immediately. If it would orphan cells → opens **Grid shrink confirm** (§7.3). |
 | **Custom…** | Opens the **Grid picker** modal (§7.2). |
 | **Columns ▾** (table view only) | Opens the **Column visibility** modal (§7.4). |
@@ -165,15 +166,54 @@
 > All modals also close on backdrop click + Esc. Listed below: each modal's **buttons** and what they do.
 
 ### 7.1 Import / launch-from-list sheet — *opened by: Launch ▾, onboarding cards*
+> Layout top-to-bottom: **toolbar** → **three paste columns** (Labels · Proxies · URLs) → **row-resize handle** → **warnings** → **preview table** → **footer**.
+
+**Toolbar (above the paste columns)**
 | Element | Result |
 |---|---|
-| Paste textarea | Each line parsed → preview table updates live. |
-| Grid mode Auto / Manual | Auto = computed from count; Manual = explicit cols×rows inputs appear. |
-| Manual cols / rows inputs | → grid dimensions; `→ N×M` summary updates. |
-| Overflow: Park extras / Expand grid | Chooses what happens when cells > capacity; ⚠ Banner shows if overflow. |
-| Preview rows | Display of parsed cells (index, label, URL, type, geo, proxy). |
+| GRID **Auto fit / R × C** | Auto fit = grid computed from cell count. R × C reveals manual cols × rows number inputs. The live `→ N×M` chip updates either way. |
+| Manual cols / rows inputs (R × C only) | → grid dimensions; `→ N×M` chip updates. |
+| **GROW TO FIT** toggle | When on, the grid expands so every cell fits (no overflow). When off, the overflow policy applies. |
+| **IF OVER CAPACITY: ⏸ Park overflow / ↗ Expand grid** | Chooses what happens when cells exceed grid capacity. Park = extras go to the rail; Expand = grid grows. |
+
+**Paste columns (Labels · Proxies · URLs — each line-numbered)**
+| Element | Result |
+|---|---|
+| Any paste textarea (typing) | Re-parses live → preview table + footer summary update. Each column has a monospace line-number gutter that scrolls in sync. |
+| Labels column | Optional. Blank lines are kept as positional gaps; a row with no label gets a default numeric label (`07`). |
+| Proxies column **?** tooltip | "Supports HTTP, HTTPS, SOCKS4 and SOCKS5 — with or without embedded credentials (passwords optional)." |
+| URLs column **?** tooltip | "If a single URL is provided, it is applied to every row/cell. Otherwise URLs pair line-by-line with each row." |
+| Column resize handles (drag, between columns) | Resize the three columns relative to each other (col-resize). |
+| Row-resize handle (drag, below the columns) | Resizes the paste-box height vs the preview table (row-resize). |
+
+**Pairing (automatic — no control)**
+| Behavior | Result |
+|---|---|
+| Single URL + many proxies/labels | The one URL broadcasts to every cell. |
+| Multiple URLs | Pair line-by-line by row index; blank lines stay aligned. |
+| Proxy with no URL on its row | Row STATUS shows `no URL`; the ⛔ pairing error banner appears and **Launch is disabled**. |
+
+**Warnings**
+| Element | Result |
+|---|---|
+| ⚠ amber overflow banner | Shown when cells exceed grid capacity (and Grow-to-fit is off). |
+| ⛔ red pairing-error banner | Shown when any proxy row has no URL; blocks launch. |
+
+**Preview table** — columns `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`
+| Element | Result |
+|---|---|
+| Rows | One per parsed cell, index-aligned to the paste lines. |
+| GEO column | Shows `—` until proxies are verified, then the resolved country code. |
+| STATUS column (before verify) | Parse-time only: `ready`, `invalid`, `duplicate`, `auth error` (username given, password missing), or `no URL`; everything else shows `unchecked`. |
+| STATUS column (after Verify proxies) | Live probe result per proxy: `live · Nms`, `slow · Nms`, `unreachable`, or `timed out` (deterministic per proxy). |
+
+**Footer**
+| Element | Result |
+|---|---|
+| Summary line (mono) | `N URLs · N proxies · N labels · N cells` plus status tallies (e.g. `5 live · 1 slow · 1 unreachable · 1 invalid`). |
+| **Verify proxies** | Runs the per-proxy probe (button → "Checking…" → green "✓ Proxies verified"); GEO + STATUS columns resolve to live results. |
 | **Cancel** | Closes, no cells launched. |
-| **Launch N cells** | Creates the cells, closes sheet. Cells appear loading → live/dead. toast. |
+| **Launch N cells** | Creates the cells, closes sheet (loading → live/dead), toast. Disabled (dim, not-allowed) while a pairing error is present. |
 
 ### 7.2 Grid picker — *opened by: Custom…*
 | Element | Result |

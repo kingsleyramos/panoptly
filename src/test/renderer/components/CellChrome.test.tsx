@@ -21,10 +21,16 @@ describe('CellChrome (realigned to the design)', () => {
   it('renders the status dot, cell name, and the 5 minimal actions', () => {
     render(<CellChrome {...base({ browserStatus: 'live' })} />)
     expect(screen.getByRole('img', { name: /browser status: live/i })).toBeTruthy()
-    expect(screen.getByText('example.com')).toBeTruthy()
+    // No label → the cell number ("01"), not the page hostname (design).
+    expect(screen.getByText('01')).toBeTruthy()
     for (const name of ['Reload', 'Solo cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
+  })
+
+  it('shows the label / persona as the cell name when set', () => {
+    render(<CellChrome {...base({ label: 'persona-ny-01' })} />)
+    expect(screen.getByText('persona-ny-01')).toBeTruthy()
   })
 
   it('reload / mute / solo / park / close drive the per-cell IPC', () => {
@@ -46,18 +52,22 @@ describe('CellChrome (realigned to the design)', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
   })
 
-  it('flags a real-IP leak: quiet for no-proxy, loud for a configured-but-direct cell', () => {
+  it('flags a real-IP leak: amber by default, loud red under proxy enforcement', () => {
     const { rerender } = render(<CellChrome {...base({ hasProxy: false, proxyVerified: directVerified })} />)
     expect(screen.getByTitle(/no proxy/i)).toBeTruthy()
+    // Configured-but-direct, enforcement off → quiet amber ("real IP exposed").
     rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified })} />)
+    expect(screen.getByTitle(/real ip exposed/i)).toBeTruthy()
+    // Enforcement on → loud red "leaking your real IP".
+    rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified, proxyEnforce: true })} />)
     expect(screen.getByTitle(/leaking your real ip/i)).toBeTruthy()
   })
 
-  it('shows the session badge (persistent vs fresh)', () => {
+  it('shows the session badge (persistent vs ephemeral)', () => {
     const { rerender } = render(<CellChrome {...base({ persistent: true })} />)
     expect(screen.getByText('PERSIST')).toBeTruthy()
     rerender(<CellChrome {...base({ persistent: false })} />)
-    expect(screen.getByText('FRESH')).toBeTruthy()
+    expect(screen.getByText('EPHEMERAL')).toBeTruthy()
   })
 
   it('drops the off-design shield / overflow / LEADER controls', () => {

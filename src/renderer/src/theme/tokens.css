@@ -25,33 +25,40 @@
 
   /* ─── Color · background layers (tokens/colors.css) ─── */
   --color-bg-desktop:     linear-gradient(180deg, #0e1014, #08090c);
-  --color-bg-deep:        #090a0d;
+  --color-bg-deep:        #08090c;
   --color-bg-app:         #0e1014;
-  --color-canvas:         #101318;
+  --color-bg-page:        #0d0f13;
+  --color-canvas:         #0f1217;
   --color-surface-rail:   #181b20;
   --color-surface-panel:  #181b20;
   --color-surface-chrome: #1b1e24;
+  --color-surface-chrome2:#202329;
   --color-surface-cell:   #1d2128;
-  --color-surface-scope:  #22262e;
+  --color-surface-scope:  #202329;
   --color-surface-hover:  #23272f;
 
   /* ─── Color · borders ─── */
-  --color-border-subtle:  #23272f;
+  --color-border-subtle:  #262b33;
   --color-border-default: #2a2f37;
 
   /* ─── Color · interactive surfaces ─── */
   --color-btn-bg:         #2a2f38;
-  --color-btn-hover:      #333a45;
+  --color-btn-hover:      #343b46;
 
   /* ─── Color · text hierarchy ─── */
   --color-text-primary:   #e7ebf2;
   --color-text-secondary: #9aa3b1;
-  --color-text-tertiary:  #626b78;
+  --color-text-tertiary:  #646d7a;
 
-  /* ─── Color · accent (blue) ─── */
+  /* ─── Color · accent — selectable hue (default Cyan) ─── */
   --color-accent:               #3b9bff;
-  --color-accent-soft:          rgba(59, 155, 255, 0.12);
-  --color-accent-soft-hover:    rgba(59, 155, 255, 0.22);
+  --color-accent-cyan:          #3b9bff;
+  --color-accent-violet:        #8b80ff;
+  --color-accent-green:         #2fbf6b;
+  --color-accent-amber:         #f0a52a;
+  --color-accent-soft:          rgba(59, 155, 255, 0.20);
+  --color-accent-soft-hover:    rgba(59, 155, 255, 0.28);
+  --color-accent-line:          rgba(59, 155, 255, 0.55);
   --color-accent-border:        rgba(59, 155, 255, 0.40);
   --color-accent-border-strong: rgba(59, 155, 255, 0.50);
 
@@ -141,7 +148,7 @@
 
   /* ─── Elevation (tokens/shadows.css) ─── */
   --shadow-window:   0 30px 90px rgba(0, 0, 0, 0.6);
-  --shadow-chrome:   0 30px 80px rgba(0, 0, 0, 0.55);
+  --shadow-chrome:   0 30px 90px rgba(0, 0, 0, 0.6);
   --shadow-dropdown: 0 12px 40px rgba(0, 0, 0, 0.40);
   --shadow-popover:  0 8px  24px rgba(0, 0, 0, 0.30);
   --shadow-card:     0 2px  8px  rgba(0, 0, 0, 0.24);
@@ -193,7 +200,7 @@
   /* accent */
   --accent:      var(--color-accent);
   --accent-soft: var(--color-accent-soft);
-  --accent-line: var(--color-accent-border-strong);
+  --accent-line: var(--color-accent-line);
 
   /* status */
   --loading:           var(--color-status-loading);
@@ -226,10 +233,12 @@
   --color-bg-desktop:     linear-gradient(160deg, #dde1e9, #c6cbd6);
   --color-bg-deep:        #c6cbd6;
   --color-bg-app:         #fafbfc;
+  --color-bg-page:        #fafbfc;
   --color-canvas:         #dcdfe8;
   --color-surface-rail:   #f0f1f5;
   --color-surface-panel:  #f8f9fc;
   --color-surface-chrome: #f6f7f9;
+  --color-surface-chrome2:#eeeef2;
   --color-surface-cell:   #ffffff;
   --color-surface-scope:  #eeeef2;
   --color-surface-hover:  #f3f4f7;
@@ -246,6 +255,7 @@
 
   --color-accent-soft:       rgba(59, 155, 255, 0.13);
   --color-accent-soft-hover: rgba(59, 155, 255, 0.20);
+  --color-accent-line:       rgba(59, 155, 255, 0.55);
 
   --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
 }

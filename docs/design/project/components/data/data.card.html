@@ -11,13 +11,13 @@
 <script src="../../_ds_bundle.js"></script>
 <style>
 * { box-sizing: border-box; margin: 0; }
-body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
+body { background: #0f1217; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
 @keyframes pan-pulse { 0%,100%{opacity:1}50%{opacity:.3} }
 @keyframes pan-shimmer { 0%{transform:translateX(-120%)}100%{transform:translateX(260%)} }
 @keyframes pan-spin { to{transform:rotate(360deg)} }
 .section { padding: 16px 20px; border-bottom: 1px solid #23272f; }
 .section:last-child { border-bottom: none; }
-.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #626b78; margin-bottom: 12px; }
+.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #646d7a; margin-bottom: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 </style>
 </head>
@@ -29,7 +29,7 @@ const { CellCard, StatCounter, FilterChip, KeyHint, KeyValueRow, CollapsibleSect
 
 function Demo() {
   const [geo, setGeo] = React.useState('US');
-  if (!CellCard) return <div style={{ padding: 20, color: '#626b78', fontSize: 12 }}>Bundle loading…</div>;
+  if (!CellCard) return <div style={{ padding: 20, color: '#646d7a', fontSize: 12 }}>Bundle loading…</div>;
   return (
     <div>
       <div className="section">
@@ -79,7 +79,7 @@ function Demo() {
             </div>
           </CollapsibleSection>}
           {CollapsibleSection && <CollapsibleSection label="SESSION & RESOURCES" defaultOpen={false}>
-            <div style={{ color:'#626b78', fontSize:11 }}>Collapsed by default — click to expand.</div>
+            <div style={{ color:'#646d7a', fontSize:11 }}>Collapsed by default — click to expand.</div>
           </CollapsibleSection>}
         </div>
       </div>

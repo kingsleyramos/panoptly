@@ -14,6 +14,8 @@ export interface AppSettings {
   defaultRows: number
   defaultCols: number
   defaultSessionMode: SessionMode
+  /** Cell + table density (Settings → Defaults). */
+  cellDensity: import('./density').CellDensity
   launchConcurrency: number
   launchDelayMs: number
   /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
@@ -22,6 +24,9 @@ export interface AppSettings {
    *  OFF by default: the app stays strictly fail-closed (a failed proxy blocks,
    *  never egresses on the real IP). Opt-in for users who want a direct fallback. */
   proxyFallbackDirect: boolean
+  /** Loudly flag direct/leaking cells (red ⚠ DIRECT) instead of a quiet amber
+   *  label. Off by default; for users who rely on strict proxy isolation. */
+  proxyEnforcementWarn: boolean
   /** Start every launch with no cookies. */
   clearCookiesOnLaunch: boolean
   /** Block image/media requests for speed (matters at 20–30 cells). */
@@ -67,7 +72,9 @@ export interface StartupNotices {
 export type CellLabelMode = 'url' | 'exitip' | 'both'
 
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
-export type CellState = 'empty' | 'live' | 'parked'
+/** 'placeholder' = a configured cell (proxy/label, maybe a URL) that is NOT
+ *  launched — no browser. Used for a no-URL import row; assign a URL + launch. */
+export type CellState = 'empty' | 'live' | 'parked' | 'placeholder'
 export type ReloadMode = 'normal' | 'hard' | 'hard-clear-cookies' | 'clear-all'
 
 /** Proxy connection scheme. Absent = plain HTTP (the historical default). */
@@ -139,6 +146,14 @@ export interface CellCloseArgs { slotIndex: number }
 export interface CellNavStatePayload {
   slotIndex: number; url: string
   canGoBack: boolean; canGoForward: boolean; isLoading: boolean
+  /** Main-frame HTTP response status of the last navigation (the table's
+   *  Request-result column). Undefined until the first did-navigate; stays at the
+   *  last completed navigation's code while reloading. */
+  httpStatus?: number
+  /** Current document title of the live page (the inspector's Live Page line).
+   *  Read from webContents.getTitle(); may equal the URL before the page sets a
+   *  <title>. Updates on navigation, load, and page-title-updated. */
+  pageTitle?: string
 }
 
 export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'
@@ -166,6 +181,8 @@ export interface CellProxyVerifiedPayload {
 
 export interface GridSetSizeArgs { rows: number; cols: number }
 export interface GridSetWeightsArgs { columnWeights: number[]; rowWeights: number[] }
+export interface GridSetSizingArgs { mode: import('./layout').GridSizingMode; cellW: number; cellH: number }
+export interface GridSetScrollArgs { scrollLeft: number; scrollTop: number }
 
 export interface CellInfo {
   slotIndex: number
@@ -173,6 +190,9 @@ export interface CellInfo {
   status: CellStatus
   label?: string    // proxy nickname if set at launch time
   proxy?: ProxyConfig
+  /** Configured URL for a `placeholder` cell (a not-yet-launched cell). Live
+   *  cells report their URL via CellNavStatePayload, not here. */
+  url?: string
   muted?: boolean   // audio mute state
   /** Session mode for the cell's chrome badge (persistent vs fresh cookie store). */
   persistent?: boolean
@@ -190,6 +210,28 @@ export interface CellInfo {
 export interface CellSetMutedArgs {
   slotIndex: number
   muted: boolean
+}
+
+export interface CellSetLabelArgs {
+  slotIndex: number
+  /** New label; an empty/blank string clears the override (reverts to default). */
+  label: string
+}
+
+/** Create a not-yet-launched placeholder cell (e.g. a no-URL import row). */
+export interface CellCreatePlaceholderArgs {
+  slotIndex: number
+  proxyLine?: string
+  label?: string
+  url?: string
+}
+
+/** Update a placeholder's config in place (inline URL / proxy / label edit). */
+export interface CellPlaceholderSetArgs {
+  slotIndex: number
+  url?: string
+  proxyLine?: string
+  label?: string
 }
 
 export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }
@@ -271,6 +313,8 @@ export interface ProxyTestResult {
   ok: boolean
   ip?: string
   geo?: string
+  /** 2-letter ISO country code parsed from the probe ('' if unknown). */
+  countryCode?: string
   latencyMs?: number
   /** 'invalid' | 'auth' | 'http' | 'timeout' | 'network' */
   error?: string

@@ -57,6 +57,9 @@ export interface PanoptlyAPI {
     loadUrl: (slotIndex: number, url: string) => Promise<void>
     verify: (slotIndex: number) => Promise<void>
     setMuted: (slotIndex: number, muted: boolean) => Promise<void>
+    setLabel: (slotIndex: number, label: string) => Promise<void>
+    createPlaceholder: (args: { slotIndex: number; proxyLine?: string; label?: string; url?: string }) => Promise<void>
+    setPlaceholder: (args: { slotIndex: number; url?: string; proxyLine?: string; label?: string }) => Promise<void>
     park: (slotIndex: number) => Promise<void>
     openDevTools: (slotIndex: number) => Promise<void>
     solo: (slotIndex: number | null) => Promise<void>
@@ -66,6 +69,8 @@ export interface PanoptlyAPI {
   grid: {
     setSize: (rows: number, cols: number) => Promise<void>
     setWeights: (columnWeights: number[], rowWeights: number[]) => Promise<void>
+    setSizing: (mode: 'fit' | 'horizontal' | 'vertical' | 'free', cellW: number, cellH: number) => Promise<void>
+    setScroll: (scrollLeft: number, scrollTop: number) => Promise<void>
   }
   panel: {
     setHeight: (panelHeight: number) => Promise<void>

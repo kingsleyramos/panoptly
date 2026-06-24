@@ -1,10 +1,15 @@
 /* App-wide bottom status bar (governor · security · CPU/RAM). */
 
-.bar {
+.root {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 12;
+}
+.bar {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -13,7 +18,15 @@
   border-top: 1px solid var(--border);
   color: var(--dim);
   font: 11px/1 var(--font-ui);
-  z-index: 12;
+}
+/* Inline-expanded governor panel above the status row (the bar "grows"). */
+.govExpand {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 14px;
+  background: var(--chrome);
+  border-top: 1px solid var(--border);
+  overflow: hidden;
 }
 .item {
   display: inline-flex;
@@ -39,13 +52,17 @@
 .govChevron {
   color: var(--faint);
   margin-left: 1px;
+  transition: transform 0.15s ease;
+}
+.govChevronOpen {
+  transform: rotate(180deg);
 }
 .govPanel {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 220px;
-  padding: 2px;
+  min-width: 240px;
+  max-width: 380px;
 }
 .govPanelTitle {
   color: var(--text);

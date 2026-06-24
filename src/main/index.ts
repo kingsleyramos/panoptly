@@ -16,7 +16,8 @@ import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
-import {computeLayout, defaultWeights} from '../shared/layout';
+import {computeLayout, computeGridLayout, defaultWeights, type GridSizingMode} from '../shared/layout';
+import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
@@ -32,8 +33,6 @@ import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore'
 import type {ProxyPool} from '../shared/proxyPools';
 import {
     CHROME_HEIGHT,
-    CELL_CHROME_HEIGHT,
-    CELL_FOOTER_HEIGHT,
     STATUS_BAR_HEIGHT,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_GRID_GAP,
@@ -57,6 +56,8 @@ import type {
     CellCloseArgs,
     GridSetSizeArgs,
     GridSetWeightsArgs,
+    GridSetSizingArgs,
+    GridSetScrollArgs,
     GridStatePayload,
     CellInfo,
     PanelHeightArgs,
@@ -109,6 +110,9 @@ import type {
     ReloadAllArgs,
     ExportResultsArgs,
     CellSetMutedArgs,
+    CellSetLabelArgs,
+    CellCreatePlaceholderArgs,
+    CellPlaceholderSetArgs,
     CellsLaunchBatchArgs,
     BatchLaunchItem,
     StartupNotices,
@@ -155,6 +159,14 @@ let gridRows = DEFAULT_ROWS;
 let columnWeights = defaultWeights(DEFAULT_COLS);
 let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
+// Grid sizing mode (the ⛶ menu). 'fit' is the legacy weight-distributed layout;
+// the fixed modes lock a cell dimension and scroll. cellFixedW/H + the scroll
+// offset are renderer-owned and synced here so the native views track the DOM.
+let gridSizingMode: GridSizingMode = 'fit';
+let cellFixedW = 360;
+let cellFixedH = 260;
+let gridScrollLeft = 0;
+let gridScrollTop = 0;
 let panelHeight = 0;
 let sideInsetLeft = 0; // px reserved on the left for the workspace rail
 let sideInsetRight = 0; // px reserved on the right for the inspector (Stage 5)
@@ -233,6 +245,18 @@ const activeCells = new Map<number, ActiveCell>();
 /** Slots whose native body is hidden so a designed DOM error state covers it. */
 const errorHiddenSlots = new Set<number>();
 const parkedCells = new Map<string, ParkedCell>();
+/** Configured-but-not-launched cells (no WebContentsView). A no-URL import row
+ *  lands here; assigning a URL launches it (then it leaves this map). Kept in a
+ *  SEPARATE map from activeCells so every live-cell path (governor, mirror, mute,
+ *  solo, persistence) never sees a view-less cell. */
+interface PlaceholderCell {
+    slotIndex: number;
+    proxyRaw?: string;
+    proxy?: ProxyConfig;
+    label?: string;
+    url?: string;
+}
+const placeholderCells = new Map<number, PlaceholderCell>();
 const sessionCredentials = new Map<
     string,
     {username: string; password: string}
@@ -398,7 +422,14 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
         const region = (data['region'] ?? data['regionName'] ?? '') as string;
         const city = (data['city'] ?? '') as string;
         const geo = [city, region, country].filter(Boolean).join(', ');
-        return {line, ok: true, ip, geo, latencyMs};
+        const ccRaw = (data['country_code'] ??
+            data['countryCode'] ??
+            data['country'] ??
+            '') as string;
+        const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
+            ? ccRaw.toUpperCase()
+            : '';
+        return {line, ok: true, ip, geo, countryCode, latencyMs};
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         return {line, ok: false, error: msg === '__TIMEOUT__' ? 'timeout' : 'network'};
@@ -428,22 +459,36 @@ ipcMain.handle(
 
 // ── Layout ────────────────────────────────────────────────────────────────
 
+/** Area-relative grid layout (rects already scroll-offset + per-slot visibility),
+ *  via the same computeGridLayout the renderer uses so the two never drift. */
+function gridLayout(): ReturnType<typeof computeGridLayout> {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        return { rects: [], contentW: 0, contentH: 0, visible: [], scrollLeft: 0, scrollTop: 0 };
+    }
+    const [w, h] = mainWindow.getContentSize();
+    const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    return computeGridLayout({
+        mode: gridSizingMode,
+        cols: gridCols,
+        rows: gridRows,
+        columnWeights,
+        rowWeights,
+        cellW: cellFixedW,
+        cellH: cellFixedH,
+        gap,
+        areaW: w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
+        areaH: h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom,
+        scrollLeft: gridScrollLeft,
+        scrollTop: gridScrollTop,
+    });
+}
+
 function getSlotRects(): ReturnType<typeof computeLayout> {
     // N22 — getContentSize() throws on a destroyed window; the null check alone
     // misses the destroyed-but-non-null case a queued teardown event can hit.
     if (!mainWindow || mainWindow.isDestroyed()) return [];
-    const [w, h] = mainWindow.getContentSize();
-    const gridTopOffset =
-        (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
-    // Leave edge padding around the grid, plus room for the resize handle when the panel is open.
-    const rects = computeLayout(
-        columnWeights,
-        rowWeights,
-        gap,
-        w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
-        h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom,
-    );
-    return rects.map((r) => ({
+    const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    return gridLayout().rects.map((r) => ({
         x: r.x + GRID_OUTER_PAD + sideInsetLeft,
         y: r.y + gridTopOffset,
         width: r.width,
@@ -455,8 +500,9 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const rects = getSlotRects();
     const rect = rects[slotIndex];
     if (!rect) return null;
-    const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
-    const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
+    const dm = densityMetrics(getSettings().cellDensity);
+    const cch = cellChromeVisible ? dm.chromeH : 0;
+    const cfh = cellChromeVisible ? dm.footerH : 0;
     // Inset a 1px right border + the header (top) and footer (bottom) when chrome
     // is visible, so the React cell's border / header / footer are never covered
     // by the native WebContentsView. (The 3px left status bar was dropped to match
@@ -476,8 +522,9 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
-    const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
-    const cfh = cellChromeVisible ? CELL_FOOTER_HEIGHT : 0;
+    const dm = densityMetrics(getSettings().cellDensity);
+    const cch = cellChromeVisible ? dm.chromeH : 0;
+    const cfh = cellChromeVisible ? dm.footerH : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
     return {
@@ -490,16 +537,22 @@ function getSoloViewBounds(): Electron.Rectangle | null {
 
 function layoutAllCells(): void {
     const solo = soloedSlot !== null && activeCells.has(soloedSlot);
+    // One layout pass for visibility (a fixed sizing mode hides cells scrolled
+    // partly off-screen — Electron WebContentsViews have no clip rect, so a
+    // partially-visible native view would otherwise spill over the chrome/rail).
+    const layout = solo ? null : gridLayout();
     for (const cell of activeCells.values()) {
-        if ((solo && cell.slotIndex !== soloedSlot) || errorHiddenSlots.has(cell.slotIndex)) {
-            cell.view.setVisible(false); // hidden while another cell is soloed, or showing a DOM error state
+        const i = cell.slotIndex;
+        const scrolledOff = layout != null && layout.visible[i] === false;
+        if ((solo && i !== soloedSlot) || errorHiddenSlots.has(i) || scrolledOff) {
+            cell.view.setVisible(false); // soloed-away, showing a DOM error, or scrolled off
         } else {
             cell.view.setVisible(true);
-            const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
+            const b = solo ? getSoloViewBounds() : getCellViewBounds(i);
             if (b) {
                 cell.view.setBounds(b);
                 // Re-sync device metrics + zoom: viewport scale depends on cell size.
-                syncCellEmulation(cell.view.webContents, b, cell.slotIndex);
+                syncCellEmulation(cell.view.webContents, b, i);
             }
         }
     }
@@ -510,15 +563,19 @@ function buildGridState(): GridStatePayload {
     const total = gridRows * gridCols;
     for (let i = 0; i < total; i++) {
         const a = activeCells.get(i);
+        const p = a ? undefined : placeholderCells.get(i);
         cells.push({
             slotIndex: i,
-            state: a ? 'live' : 'empty',
+            state: a ? 'live' : p ? 'placeholder' : 'empty',
             status: a?.status ?? 'idle',
-            label: a?.proxy?.label,
+            // Inline rename wins over the proxy-derived label (active + placeholder).
+            label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : p ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label) : undefined,
             // #20 — the renderer never receives the password/cred-bearing raw;
             // it gets host:port (+ username/label) and round-trips that, while
             // main keeps the secret in the keychain.
-            proxy: redactProxy(a?.proxy),
+            proxy: redactProxy(a?.proxy ?? p?.proxy),
+            // A placeholder's configured URL (live cells report it via nav-state).
+            url: p?.url,
             muted: a?.muted ?? false,
             persistent: a?.persistent ?? false,
             loadError: a?.loadError,
@@ -737,6 +794,24 @@ function pushParkedTray(): void {
     } as ParkedTrayPayload);
 }
 
+// Last main-frame HTTP status per slot (the table's Request-result column).
+// Captured from did-navigate's httpResponseCode; overwritten on each navigation,
+// so a relaunched slot self-corrects on its first nav (no cross-cell stale leak).
+const httpStatusBySlot = new Map<number, number>();
+
+// Per-slot label override (inline table rename). Independent of the proxy label
+// so a cell can be renamed even without a proxy; survives a proxy-edit relaunch
+// and a park/remount, and is cleared only when the slot is closed.
+const labelBySlot = new Map<number, string>();
+
+/** did-navigate handler: record the main-frame HTTP status, then push nav state.
+ *  Electron supplies code ≤ 0 when it has none (e.g. about:blank) — ignore those
+ *  so the column keeps the last real code rather than flashing a 0. */
+function onCellNavigated(slotIndex: number, wc: WebContents, code: number): void {
+    if (typeof code === 'number' && code > 0) httpStatusBySlot.set(slotIndex, code);
+    pushNavState(slotIndex, wc);
+}
+
 function pushNavState(slotIndex: number, wc: WebContents): void {
     // N22 — a queued nav event can fire after the cell's wc (or the window) is
     // torn down; reading navigationHistory/getURL on a destroyed wc throws an
@@ -749,6 +824,8 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
         canGoBack: history.canGoBack(),
         canGoForward: history.canGoForward(),
         isLoading: wc.isLoading(),
+        httpStatus: httpStatusBySlot.get(slotIndex),
+        pageTitle: wc.getTitle(),
     } as CellNavStatePayload);
 }
 
@@ -895,8 +972,9 @@ async function remountCell(
     wc.on('did-start-loading', nav);
     wc.on('did-stop-loading', nav); // needed: wc.isLoading() only becomes false here, not at did-finish-load
     wc.on('did-finish-load', nav);
-    wc.on('did-navigate', nav);
+    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(targetSlotIndex, wc, code));
     wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', nav);
     wc.on('did-start-loading', () => {
         cell.status = 'loading';
         pushGridState();
@@ -1713,6 +1791,14 @@ function createWindow(): void {
     // Reveal only once the first frame is painted — avoids the blank/white flash
     // while the renderer bundle loads. The renderer shows a splash until React mounts.
     mainWindow.once('ready-to-show', () => mainWindow?.show());
+    // Dev convenience: open the main-window DevTools when launched with the
+    // `--dev-tools` flag or the PANOPTLY_DEVTOOLS env var. Detached so the panel
+    // doesn't shrink the content area or overlap the native WebContentsView cells.
+    if (process.argv.includes('--dev-tools') || process.env['PANOPTLY_DEVTOOLS']) {
+        mainWindow.webContents.once('did-finish-load', () =>
+            mainWindow?.webContents.openDevTools({mode: 'detach'}),
+        );
+    }
     if (process.env['ELECTRON_RENDERER_URL']) {
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
     } else {
@@ -2217,10 +2303,11 @@ async function maybeClearCookies(ses: Session): Promise<void> {
 
 async function launchOneCell(
     item: BatchLaunchItem,
-    _event: Electron.IpcMainInvokeEvent,
+    _event?: Electron.IpcMainInvokeEvent,
 ): Promise<void> {
     if (!mainWindow) return;
     const {slotIndex, proxyLine, url, reuseSession = false} = item;
+    placeholderCells.delete(slotIndex); // launching replaces any placeholder here
 
     // Inline of CELL_LAUNCH logic to avoid double IPC overhead
     const proxy = parseProxyLine(proxyLine);
@@ -2295,8 +2382,9 @@ async function launchOneCell(
     wc.on('did-start-loading', nav);
     wc.on('did-stop-loading', nav);
     wc.on('did-finish-load', nav);
-    wc.on('did-navigate', nav);
+    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(slotIndex, wc, code));
     wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', nav);
     wc.on('did-start-loading', () => pushStatus('loading'));
     wc.on('did-finish-load', () => pushStatus('live'));
     wc.on('did-stop-loading', () => {
@@ -2316,7 +2404,10 @@ async function launchOneCell(
     await maybeClearCookies(ses);
 
     pushStatus('loading');
-    wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
+    // Design: an un-navigated cell shows the New Tab page, never about:blank —
+    // so an empty URL skips navigation rather than loading about:blank.
+    const safeUrl = sanitizeWebUrl(url, '');
+    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
     verifyProxy(slotIndex, ses);
 }
 
@@ -2345,6 +2436,66 @@ ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
     if (!cell) return;
     cell.view.webContents.setAudioMuted(args.muted);
     cell.muted = args.muted;
+    pushGridState();
+});
+
+// Inline table rename: set (or, when blank, clear) the per-slot label override.
+ipcMain.handle(IPC.CELL_SET_LABEL, (_e, args: CellSetLabelArgs): void => {
+    if (!activeCells.has(args.slotIndex) && !placeholderCells.has(args.slotIndex)) return;
+    const label = args.label.trim();
+    if (label) labelBySlot.set(args.slotIndex, label);
+    else labelBySlot.delete(args.slotIndex);
+    pushGridState();
+});
+
+// Create a not-yet-launched placeholder cell (e.g. a no-URL import row).
+ipcMain.handle(IPC.CELL_CREATE_PLACEHOLDER, (_e, a: CellCreatePlaceholderArgs): void => {
+    // Replace anything already in this slot (a live cell or an older placeholder).
+    const existing = activeCells.get(a.slotIndex);
+    if (existing) {
+        mainWindow?.contentView.removeChildView(existing.view);
+        existing.view.webContents.close();
+        disposeCellSession(existing.partition, existing.persistent);
+        activeCells.delete(a.slotIndex);
+    }
+    const proxyRaw = a.proxyLine?.trim() || undefined;
+    const proxy = proxyRaw ? parseProxyLine(proxyRaw) : undefined;
+    resolveProxyCreds(proxy);
+    placeholderCells.set(a.slotIndex, {
+        slotIndex: a.slotIndex,
+        proxyRaw,
+        proxy, // kept even when invalid, for the proxy badge/footer
+        label: a.label?.trim() || undefined,
+        url: sanitizeWebUrl(a.url ?? '', '') || undefined,
+    });
+    pushGridState();
+});
+
+// Update a placeholder's config (inline edit). Assigning a URL launches it now.
+ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): Promise<void> => {
+    const p = placeholderCells.get(a.slotIndex);
+    if (!p) return;
+    if (a.label !== undefined) {
+        const l = a.label.trim();
+        if (l) labelBySlot.set(a.slotIndex, l);
+        else labelBySlot.delete(a.slotIndex);
+        p.label = l || undefined;
+    }
+    if (a.proxyLine !== undefined) {
+        p.proxyRaw = a.proxyLine.trim() || undefined;
+        p.proxy = p.proxyRaw ? parseProxyLine(p.proxyRaw) : undefined;
+        resolveProxyCreds(p.proxy);
+    }
+    if (a.url !== undefined) {
+        const url = sanitizeWebUrl(a.url, '');
+        if (url) {
+            // A URL was assigned → launch immediately (placeholder → live cell).
+            await launchOneCell({slotIndex: a.slotIndex, proxyLine: p.proxyRaw ?? '', url, reuseSession: false});
+            pushGridState();
+            return; // launchOneCell already cleared the placeholder
+        }
+        p.url = undefined;
+    }
     pushGridState();
 });
 
@@ -2435,6 +2586,21 @@ ipcMain.handle(IPC.GRID_SET_WEIGHTS, (_e, a: GridSetWeightsArgs): void => {
     if (okRow) rowWeights = a.rowWeights;
     if (okCol || okRow) layoutAllCells();
 });
+ipcMain.handle(IPC.GRID_SET_SIZING, (_e, a: GridSetSizingArgs): void => {
+    gridSizingMode = a.mode;
+    if (Number.isFinite(a.cellW) && a.cellW > 0) cellFixedW = Math.round(a.cellW);
+    if (Number.isFinite(a.cellH) && a.cellH > 0) cellFixedH = Math.round(a.cellH);
+    // A mode/size change can move every cell — reset the scroll so nothing is
+    // left stranded out of range (the renderer resets in lock-step).
+    gridScrollLeft = 0;
+    gridScrollTop = 0;
+    layoutAllCells();
+});
+ipcMain.handle(IPC.GRID_SET_SCROLL, (_e, a: GridSetScrollArgs): void => {
+    gridScrollLeft = Number.isFinite(a.scrollLeft) ? Math.max(0, a.scrollLeft) : 0;
+    gridScrollTop = Number.isFinite(a.scrollTop) ? Math.max(0, a.scrollTop) : 0;
+    layoutAllCells();
+});
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });
@@ -2442,6 +2608,7 @@ ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
 ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => {
     setSettings(patch);
     enforceMemGovernor(); // D6 — apply a newly-lowered cap / just-enabled governor
+    if (patch.cellDensity !== undefined) layoutAllCells(); // density changes the chrome/footer insets
 });
 ipcMain.handle(
     IPC.VERIFY_CELL,
@@ -2653,11 +2820,19 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     const cell = activeCells.get(a.slotIndex);
-    if (!cell) return;
+    if (!cell) {
+        // A not-yet-launched placeholder has no browser to tear down.
+        if (placeholderCells.delete(a.slotIndex)) {
+            labelBySlot.delete(a.slotIndex);
+            pushGridState();
+        }
+        return;
+    }
     mainWindow?.contentView.removeChildView(cell.view);
     cell.view.webContents.close();
     disposeCellSession(cell.partition, cell.persistent);
     activeCells.delete(a.slotIndex);
+    labelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
     pushGridState();
@@ -2776,6 +2951,7 @@ ipcMain.handle(
             muted: false,
         };
         activeCells.set(slotIndex, cell);
+        placeholderCells.delete(slotIndex); // launching replaces any placeholder here
 
         const wc = view.webContents;
         const pushStatus = (status: ActiveCell['status']): void => {
@@ -2792,6 +2968,7 @@ ipcMain.handle(
         wc.on('did-finish-load', nav);
         wc.on('did-navigate', nav);
         wc.on('did-navigate-in-page', nav);
+        wc.on('page-title-updated', nav);
         wc.on('did-start-loading', () => pushStatus('loading'));
         wc.on('did-finish-load', () => pushStatus('live'));
         wc.on('did-stop-loading', () => {
@@ -2814,7 +2991,10 @@ ipcMain.handle(
 
         pushStatus('loading');
         // No URL yet → blank page (an empty cell, not an error).
-        wc.loadURL(sanitizeWebUrl(url, 'about:blank')).catch(() => pushStatus('dead'));
+        // Design: an un-navigated cell shows the New Tab page, never about:blank —
+    // so an empty URL skips navigation rather than loading about:blank.
+    const safeUrl = sanitizeWebUrl(url, '');
+    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
         return {cellId};
     },

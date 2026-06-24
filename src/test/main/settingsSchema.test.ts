@@ -31,6 +31,16 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ defaultSessionMode: 'fresh' })).toEqual({ defaultSessionMode: 'fresh' })
   })
 
+  it('accepts a valid cell density and drops a bogus one', () => {
+    expect(sanitizeSettings({ cellDensity: 'roomy' })).toEqual({ cellDensity: 'roomy' })
+    expect(sanitizeSettings({ cellDensity: 'huge' })).toEqual({})
+  })
+
+  it('accepts the proxy-enforcement-warning toggle', () => {
+    expect(sanitizeSettings({ proxyEnforcementWarn: true })).toEqual({ proxyEnforcementWarn: true })
+    expect(sanitizeSettings({ proxyEnforcementWarn: 'yes' })).toEqual({})
+  })
+
   it('accepts the privacy/perf booleans', () => {
     expect(
       sanitizeSettings({ disableWebRtc: false, clearCookiesOnLaunch: true, blockImages: true }),

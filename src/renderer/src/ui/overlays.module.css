@@ -158,6 +158,10 @@
   font: 13px/1.5 var(--font-ui);
 }
 .dialogBody {
+  /* Fill the dialog height so fixed-height sheets (e.g. the Import sheet at 86vh)
+   * let their content span the full modal; a no-op for natural-height dialogs. */
+  flex: 1;
+  min-height: 0;
   padding: 16px 18px;
   overflow: auto;
 }

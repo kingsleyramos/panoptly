@@ -1,17 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Info } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
   Button,
   Input,
-  RadioGroup,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
+  Slider,
+  SegmentedControl,
+  Pill,
+  SectionLabel,
+  Tooltip,
 } from '../ui'
-import { Field, SwitchField, NumberField } from './fields'
+import { SwitchField } from './fields'
 import type { AppSettings, SessionMode } from '../../../shared/types'
+import s from './settings.module.css'
+
+/** Deep-link target: 'performance' scrolls to the Launch / Memory area. */
+export type SettingsSection = 'general' | 'performance'
 
 export interface SettingsDialogProps {
   open: boolean
@@ -22,26 +27,72 @@ export interface SettingsDialogProps {
   onSave: (next: AppSettings) => void
   /** Dismiss without saving — also fires on Escape / backdrop / close button. */
   onClose: () => void
-  /** Which tab to open on (deep-link, e.g. the Parked tray → Performance). Default 'general'. */
-  initialTab?: TabValue
+  /** Open scrolled to a section (e.g. the Parked tray → memory governor). */
+  initialTab?: SettingsSection
 }
 
-type TabValue = 'general' | 'sessions' | 'performance' | 'verification'
+const RETRY_OPTIONS = [
+  { value: '3', label: '3' },
+  { value: '5', label: '5' },
+  { value: '10', label: '10' },
+  { value: 'inf', label: '∞' },
+]
+const INFINITE_RETRIES = 999
 
-// P11 — size the tab body to the tallest tab so Save/Cancel don't re-center.
-const tabBody: React.CSSProperties = {
-  minHeight: 430,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 18,
-  paddingTop: 16,
+function InfoTip({ text }: { text: string }): JSX.Element {
+  return (
+    <Tooltip content={text}>
+      <span className={s.info} tabIndex={0} role="img" aria-label="More info">
+        <Info size={13} />
+      </span>
+    </Tooltip>
+  )
 }
-const row: React.CSSProperties = { display: 'flex', gap: 14 }
-const sub: React.CSSProperties = { marginLeft: 22, display: 'flex', flexDirection: 'column', gap: 14 }
+
+function SliderRow({
+  label,
+  info,
+  hint,
+  value,
+  min,
+  max,
+  step = 1,
+  format,
+  onChange,
+  disabled,
+}: {
+  label: string
+  info?: string
+  hint?: ReactNode
+  value: number
+  min: number
+  max: number
+  step?: number
+  format: (v: number) => string
+  onChange: (v: number) => void
+  disabled?: boolean
+}): JSX.Element {
+  return (
+    <div className={s.row}>
+      <div className={s.rowText}>
+        <span className={s.rowLabel}>
+          {label}
+          {info && <InfoTip text={info} />}
+        </span>
+        {hint && <span className={s.rowHint}>{hint}</span>}
+      </div>
+      <div className={s.sliderControl}>
+        <Slider aria-label={label} value={value} min={min} max={max} step={step} onValueChange={onChange} disabled={disabled} />
+        <span className={s.sliderVal}>{format(value)}</span>
+      </div>
+    </div>
+  )
+}
 
 /**
- * App settings, tabbed. The dialog owns an editable draft seeded from the
- * persisted settings on open; the container persists on Save.
+ * App settings — a single scrollable column of labelled sections (settings.html).
+ * The dialog owns an editable draft seeded from the persisted settings on open;
+ * the container persists on Save.
  */
 export function SettingsDialog({
   open,
@@ -51,132 +102,208 @@ export function SettingsDialog({
   onClose,
   initialTab = 'general',
 }: SettingsDialogProps): JSX.Element {
-  const [tab, setTab] = useState<TabValue>('general')
   const [draft, setDraft] = useState<AppSettings>(initial)
+  const perfRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (open) {
-      setDraft(initial)
-      setTab(initialTab)
+    if (open) setDraft(initial)
+  }, [open, initial])
+  // Deep-link: scroll the Launch/Memory area into view once the dialog mounts.
+  useEffect(() => {
+    if (open && initialTab === 'performance') {
+      requestAnimationFrame(() => perfRef.current?.scrollIntoView({ block: 'start' }))
     }
-  }, [open, initial, initialTab])
+  }, [open, initialTab])
 
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]): void =>
     setDraft((d) => ({ ...d, [key]: value }))
+
+  const fresh = draft.defaultSessionMode === 'fresh'
+  const retriesValue = draft.crashMaxRetries >= INFINITE_RETRIES
+    ? 'inf'
+    : [3, 5, 10].includes(draft.crashMaxRetries)
+      ? String(draft.crashMaxRetries)
+      : draft.crashMaxRetries > 10
+        ? 'inf'
+        : '3'
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
         title="Settings"
-        width={540}
+        width={720}
         footer={
           <>
             <Button variant="subtle" onClick={onClose}>Cancel</Button>
             <Button variant="primary" onClick={() => onSave({ ...draft, ipEchoUrl: draft.ipEchoUrl.trim() || defaultIpEchoUrl })}>
-              Save
+              Save settings
             </Button>
           </>
         }
       >
-        <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)}>
-          <TabsList>
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="sessions">Sessions &amp; Privacy</TabsTrigger>
-            <TabsTrigger value="performance">Performance</TabsTrigger>
-            <TabsTrigger value="verification">Verification</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="general">
-            <div style={tabBody}>
-              <Field label="Default URL" info="Pre-fills the URL bar each time you start fresh. Leave blank to start with an empty bar." hint="Pre-fills the launch bar for a new grid.">
-                <Input mono value={draft.defaultUrl} onChange={(e) => set('defaultUrl', e.target.value)} />
-              </Field>
-              <div style={row}>
-                <div style={{ flex: 1 }}>
-                  <NumberField label="Default rows" info="Number of grid rows a new grid opens with." value={draft.defaultRows} min={1} max={20} onChange={(v) => set('defaultRows', v)} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <NumberField label="Default columns" info="Number of grid columns a new grid opens with." value={draft.defaultCols} min={1} max={30} onChange={(v) => set('defaultCols', v)} />
-                </div>
+        <div className={s.scroll}>
+          {/* ── DEFAULTS ── */}
+          <section className={s.section}>
+            <div className={s.sectionHead}><SectionLabel>Defaults</SectionLabel></div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>Default URL</span>
+                <span className={s.rowHint}>Pre-fills the launch bar for a new grid; leave blank to start empty.</span>
               </div>
-              <SwitchField checked={draft.restoreOnStartup} onChange={(v) => set('restoreOnStartup', v)} label="Restore last workspace on startup" info="Reopen the cells from your last workspace on startup, brought back parked (dormant) so nothing auto-loads until you relaunch them." />
+              <Input mono value={draft.defaultUrl} onChange={(e) => set('defaultUrl', e.target.value)} style={{ width: 320, flex: 'none' }} />
             </div>
-          </TabsContent>
-
-          <TabsContent value="sessions">
-            <div style={tabBody}>
-              <Field label="Default session mode" info="Persistent keeps cookies and logins between launches. Fresh starts every launch from a clean, cookie-free store." hint="Fresh = clean each launch; Persistent = keep cookies between launches.">
-                <RadioGroup
-                  value={draft.defaultSessionMode}
-                  onValueChange={(v) => set('defaultSessionMode', v as SessionMode)}
-                  options={[
-                    { value: 'persistent', label: 'Persistent' },
-                    { value: 'fresh', label: 'Fresh' },
-                  ]}
-                />
-              </Field>
-              <div style={sub}>
-                <SwitchField
-                  checked={draft.defaultSessionMode === 'fresh' ? true : draft.clearCookiesOnLaunch}
-                  disabled={draft.defaultSessionMode === 'fresh'}
-                  onChange={(v) => set('clearCookiesOnLaunch', v)}
-                  label="Clear cookies before every launch"
-                  info="Wipes cookies before each launch so no logged-in state carries over. Fresh mode already does this every launch."
-                  hint={draft.defaultSessionMode === 'fresh' ? 'Fresh mode always starts clean; switch to Persistent to keep cookies between launches.' : undefined}
-                />
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>Cell density</span>
+                <span className={s.rowHint}>Scales the cell chrome and the Table view.</span>
               </div>
-              <SwitchField checked={draft.disableWebRtc} onChange={(v) => set('disableWebRtc', v)} label="Disable WebRTC (prevents real-IP leak around the proxy)" info="WebRTC can reveal your real IP even through a proxy. Turning this on blocks that leak so cells only expose the proxy's IP." />
-              <SwitchField checked={draft.proxyFallbackDirect} onChange={(v) => set('proxyFallbackDirect', v)} label="Fall back to a direct connection if the proxy fails" info="OFF (default): a failed proxy stays fail-closed, so the page never falls back to your real IP. ON: the cell falls back to a DIRECT connection, which egresses on your real IP." />
+              <SegmentedControl
+                aria-label="Cell density"
+                value={draft.cellDensity}
+                onValueChange={(v) => set('cellDensity', v as AppSettings['cellDensity'])}
+                options={[
+                  { value: 'compact', label: 'Compact' },
+                  { value: 'cozy', label: 'Cozy' },
+                  { value: 'roomy', label: 'Roomy' },
+                ]}
+              />
             </div>
-          </TabsContent>
-
-          <TabsContent value="performance">
-            <div style={tabBody}>
-              <div style={row}>
-                <div style={{ flex: 1 }}>
-                  <NumberField label="Launch concurrency" info="How many cells begin loading at the same time." hint="Max parallel launches per wave." value={draft.launchConcurrency} min={1} max={50} onChange={(v) => set('launchConcurrency', v)} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <NumberField label="Launch delay (ms)" info="Pause inserted between each wave of launches." hint="Pause between waves." value={draft.launchDelayMs} min={0} max={10000} step={50} onChange={(v) => set('launchDelayMs', v)} />
-                </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>
+                  Default session
+                  <InfoTip text="Persistent keeps cookies and logins between launches. Ephemeral starts every launch from a clean, cookie-free store that is wiped when the cell closes." />
+                </span>
               </div>
-              <SwitchField checked={draft.blockImages} onChange={(v) => set('blockImages', v)} label="Block images & media for speed" info="Skips downloading images and video so pages load faster and use less memory." hint="Takes effect on the next request, so a reload may be needed for open cells." />
+              <SegmentedControl
+                aria-label="Default session"
+                value={draft.defaultSessionMode}
+                onValueChange={(v) => set('defaultSessionMode', v as SessionMode)}
+                options={[
+                  { value: 'persistent', label: 'Persistent' },
+                  { value: 'fresh', label: 'Ephemeral' },
+                ]}
+              />
+            </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>Default grid size</span>
+                <span className={s.rowHint}>Columns × rows a new grid opens with.</span>
+              </div>
+              <span className={s.gridDims}>
+                <Input mono type="number" min={1} max={30} value={String(draft.defaultCols)} aria-label="Default columns"
+                  onChange={(e) => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) set('defaultCols', Math.max(1, Math.min(30, v))) }}
+                  style={{ width: 64 }} />
+                <span className={s.gridX}>×</span>
+                <Input mono type="number" min={1} max={20} value={String(draft.defaultRows)} aria-label="Default rows"
+                  onChange={(e) => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) set('defaultRows', Math.max(1, Math.min(20, v))) }}
+                  style={{ width: 64 }} />
+              </span>
+            </div>
+            <SwitchField checked={draft.restoreOnStartup} onChange={(v) => set('restoreOnStartup', v)}
+              label="Restore last session on startup"
+              hint="Cells come back parked — nothing auto-navigates until you relaunch them." />
+          </section>
 
-              <SwitchField checked={draft.crashAutoRecover} onChange={(v) => set('crashAutoRecover', v)} label="Auto-recover crashed cells" info="When a cell's browser process crashes, reload it automatically (with a growing delay) instead of leaving it crashed." />
-              {draft.crashAutoRecover && (
-                <div style={{ ...sub, ...row }}>
-                  <div style={{ flex: 1 }}>
-                    <NumberField label="Max retries" info="How many times to auto-reload a crashed cell before giving up." value={draft.crashMaxRetries} min={0} max={10} onChange={(v) => set('crashMaxRetries', v)} />
+          {/* ── LAUNCH ── */}
+          <section className={s.section} ref={perfRef}>
+            <div className={s.sectionHead}><SectionLabel>Launch</SectionLabel></div>
+            <SliderRow label="Concurrency" info="How many cells begin loading at the same time."
+              value={Math.min(16, draft.launchConcurrency)} min={1} max={16} format={(v) => String(v)}
+              onChange={(v) => set('launchConcurrency', v)} />
+            <SliderRow label="Inter-launch delay" info="Pause inserted between each wave of launches."
+              value={Math.min(2000, draft.launchDelayMs)} min={0} max={2000} step={50} format={(v) => `${v}ms`}
+              onChange={(v) => set('launchDelayMs', v)} />
+          </section>
+
+          {/* ── PRIVACY ── */}
+          <section className={s.section}>
+            <div className={s.sectionHead}><SectionLabel>Privacy</SectionLabel></div>
+            <SwitchField checked={draft.disableWebRtc} onChange={(v) => set('disableWebRtc', v)}
+              label="WebRTC leak guard"
+              info="WebRTC can reveal your real IP even through a proxy. On blocks that leak so cells only expose the proxy's IP." />
+            <SwitchField
+              checked={fresh ? true : draft.clearCookiesOnLaunch}
+              disabled={fresh}
+              onChange={(v) => set('clearCookiesOnLaunch', v)}
+              label="Clear cookies on launch"
+              info="Wipes cookies before each launch so no logged-in state carries over. Ephemeral mode already does this."
+              hint={fresh ? 'Ephemeral mode always starts clean; switch to Persistent to keep cookies.' : undefined} />
+            <SwitchField checked={draft.blockImages} onChange={(v) => set('blockImages', v)}
+              label="Block images & media"
+              info="Skips downloading images and video so pages load faster and use less memory." />
+            <SwitchField checked={draft.proxyEnforcementWarn} onChange={(v) => set('proxyEnforcementWarn', v)}
+              label="Proxy enforcement warnings"
+              info="OFF (default): a direct / leaking cell shows a quiet amber label. ON: it shows a loud red ⚠ DIRECT with a red cell ring — enable if you rely on strict proxy isolation." />
+            <SwitchField checked={draft.proxyFallbackDirect} onChange={(v) => set('proxyFallbackDirect', v)}
+              label={<>Allow direct fallback <Pill variant="solid" color="var(--status-dead)">DANGER</Pill></>}
+              info="OFF (default): a failed proxy stays fail-closed, so the page never falls back to your real IP. ON: the cell falls back to a DIRECT connection, which egresses on your real IP." />
+          </section>
+
+          {/* ── CRASH RECOVERY ── */}
+          <section className={s.section}>
+            <div className={s.sectionHead}><SectionLabel>Crash recovery</SectionLabel></div>
+            <SwitchField checked={draft.crashAutoRecover} onChange={(v) => set('crashAutoRecover', v)}
+              label="Auto-recovery"
+              info="When a cell's browser process crashes, reload it automatically (with a growing delay) instead of leaving it crashed." />
+            {draft.crashAutoRecover && (
+              <div className={s.sub}>
+                <div className={s.row}>
+                  <div className={s.rowText}>
+                    <span className={s.rowLabel}>
+                      Max retries
+                      <InfoTip text="How many times to auto-reload a crashed cell before giving up." />
+                    </span>
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <NumberField label="Retry delay (ms)" info="Delay before the first auto-reload. It doubles each subsequent try." value={draft.crashRetryDelayMs} min={0} max={60000} step={500} onChange={(v) => set('crashRetryDelayMs', v)} />
-                  </div>
+                  <SegmentedControl
+                    aria-label="Max retries"
+                    value={retriesValue}
+                    onValueChange={(v) => set('crashMaxRetries', v === 'inf' ? INFINITE_RETRIES : Number(v))}
+                    options={RETRY_OPTIONS}
+                  />
                 </div>
-              )}
-
-              <SwitchField checked={draft.memGovernorEnabled} onChange={(v) => set('memGovernorEnabled', v)} label="Memory governor: auto-park over a cap" info="On large grids, once more than the cap are live the extra cells are auto-parked (suspended, ~0 memory). Restore them from the parked tray anytime." />
-              {draft.memGovernorEnabled && (
-                <div style={sub}>
-                  <NumberField label="Max awake cells" info="The most cells kept live at once; launches past this park the oldest-launched cells down to the cap." value={draft.memMaxAwakeCells} min={1} max={600} onChange={(v) => set('memMaxAwakeCells', v)} />
-                  <NumberField label="Keep memory around (MB; 0 = off)" info="Soft total-app RAM budget. When app memory stays above this for ~10s, the governor parks one cell at a time (oldest first). 0 = off." value={draft.memRamBudgetMb} min={0} max={1000000} step={500} onChange={(v) => set('memRamBudgetMb', v)} />
-                  <NumberField label="Park above system memory % (0 = off)" info="Park cells when total SYSTEM memory use stays above this percent for ~10s. One cell per action, oldest first. 0 = off." value={draft.memSystemPct} min={0} max={100} onChange={(v) => set('memSystemPct', v)} />
-                </div>
-              )}
-              <NumberField label="RAM-usage warning (MB; 0 = off)" info="Show a toast when total app memory crosses this many megabytes. 0 turns the warning off." value={draft.memRamWarnMb} min={0} max={1000000} step={500} onChange={(v) => set('memRamWarnMb', v)} />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="verification">
-            <div style={tabBody}>
-              <Field label="Proxy verification URL" info="Endpoint fetched through each cell's proxy to detect its exit IP and location. Must return JSON containing an 'ip' field (e.g. ipapi.co/json)." hint="Fetched through each cell's proxy to verify its exit IP.">
-                <Input mono value={draft.ipEchoUrl} onChange={(e) => set('ipEchoUrl', e.target.value)} />
-              </Field>
-              <div>
-                <Button variant="subtle" onClick={() => set('ipEchoUrl', defaultIpEchoUrl)}>Reset to default</Button>
+                <SliderRow label="Retry delay" info="Delay before the first auto-reload; it doubles each subsequent try."
+                  value={Math.min(10000, draft.crashRetryDelayMs)} min={0} max={10000} step={500} format={(v) => `${v}ms`}
+                  onChange={(v) => set('crashRetryDelayMs', v)} />
               </div>
-            </div>
-          </TabsContent>
-        </Tabs>
+            )}
+          </section>
+
+          {/* ── MEMORY GOVERNOR ── */}
+          <section className={s.section}>
+            <div className={s.sectionHead}><SectionLabel>Memory governor</SectionLabel></div>
+            <SwitchField checked={draft.memGovernorEnabled} onChange={(v) => set('memGovernorEnabled', v)}
+              label="Auto-park over a cap"
+              info="On large grids, once more than the cap are live the extra cells are auto-parked (suspended, ~0 memory). Restore them from the parked tray anytime." />
+            {draft.memGovernorEnabled && (
+              <div className={s.sub}>
+                <SliderRow label="Max awake cells" info="The most cells kept live at once; launches past this park the oldest-launched cells down to the cap."
+                  value={Math.min(64, draft.memMaxAwakeCells)} min={1} max={64} format={(v) => String(v)}
+                  onChange={(v) => set('memMaxAwakeCells', v)} />
+                <SliderRow label="RAM budget" info="Soft total-app RAM budget. When app memory stays above this, the governor parks one cell at a time (oldest first). Off disables it."
+                  value={Math.min(32768, draft.memRamBudgetMb)} min={0} max={32768} step={1024}
+                  format={(v) => (v === 0 ? 'Off' : `${(v / 1024).toFixed(0)} GB`)}
+                  onChange={(v) => set('memRamBudgetMb', v)} />
+                <SliderRow label="System memory cap" info="Park cells when total SYSTEM memory use stays above this percent. One cell per action, oldest first. Off disables it."
+                  value={draft.memSystemPct} min={0} max={100} step={5}
+                  format={(v) => (v === 0 ? 'Off' : `${v}%`)}
+                  onChange={(v) => set('memSystemPct', v)} />
+                <SliderRow label="RAM warning" info="Show a toast when total app memory crosses this. Off disables the warning."
+                  value={Math.min(32768, draft.memRamWarnMb)} min={0} max={32768} step={512}
+                  format={(v) => (v === 0 ? 'Off' : `${(v / 1024).toFixed(1)} GB`)}
+                  onChange={(v) => set('memRamWarnMb', v)} />
+              </div>
+            )}
+          </section>
+
+          {/* ── VERIFICATION ENDPOINT ── */}
+          <section className={s.section}>
+            <div className={s.sectionHead}><SectionLabel>Verification endpoint</SectionLabel></div>
+            <Input mono value={draft.ipEchoUrl} onChange={(e) => set('ipEchoUrl', e.target.value)} aria-label="Verification endpoint" />
+            <span className={s.rowHint}>The IP-echo service fetched through each cell's proxy to verify its exit IP and location. Must return JSON containing an &quot;ip&quot; field (e.g. ipapi.co/json).</span>
+            <button type="button" className={s.resetLink} onClick={() => set('ipEchoUrl', defaultIpEchoUrl)}>Reset to default</button>
+          </section>
+        </div>
       </DialogContent>
     </Dialog>
   )

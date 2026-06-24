@@ -34,9 +34,13 @@ Panoptly is a browser cell grid management application — a dense, data-rich to
 ## Visual Foundations
 
 ### Color
-Dark-first. The dark theme is the product; a light mode ships alongside it. Backgrounds layer from near-black up through subtle dark grays — never true white in dark mode. A full **light theme** is tokenized in `tokens/colors-light.css` — activate by setting `data-theme="light"` on any root element. Status colors and the accent hue are shared across both themes; only surfaces, borders, text, and accent-fill alphas remap.
+Dark-first. The dark theme is the product; a light mode ships alongside it. Backgrounds layer from near-black up through subtle dark grays — never true white in dark mode. A full **light theme** is tokenized in `tokens/colors-light.css` — activate by setting `data-theme="light"` on any root element. Status colors and the accent palette are shared across both themes; only surfaces, borders, text, and accent-fill alphas remap.
+
+**Selectable accent.** The accent is not a single fixed blue — the product ships four interchangeable accent hues that the user picks: **Cyan `#3b9bff`** (default), **Violet `#8b80ff`**, **Green `#2fbf6b`**, and **Amber `#f0a52a`**. They share lightness and chroma and vary only by hue. `--color-accent` is whichever hue is active; the soft/line/border alpha fills are derived from it. All four are declared in `tokens/colors.css`.
 
 See `tokens/colors.css` (dark, the `:root` default) and `tokens/colors-light.css` (light overrides) for all values.
+
+**Theme & tweak props.** The main workspace DC exposes three top-level props (surfaced as Tweaks): `theme` (`dark` | `light`, default `dark`), `accent` (`Cyan` | `Violet` | `Green` | `Amber`, default `Cyan`), and `platform` (`auto` | `macOS` | `Windows`, default `auto` — controls the window-control style).
 
 ### Typography
 - **UI font:** System sans-serif (`-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui`). Weights 500 and 600 dominate.
@@ -56,7 +60,7 @@ Cell cards: `background: #1d2128`, `border: 1.5px solid <statusColor or border>`
 Dropdowns/popovers: `background: #1b1e24`, `border: 1px solid #2a2f37`, `border-radius: 9–12px`, `box-shadow: 0 12px 40px rgba(0,0,0,.4)`.
 
 ### Shadows
-Light use. Main chrome uses a deep shadow (`0 30px 80px rgba(0,0,0,.55)`). Dropdowns use `0 12px 40px rgba(0,0,0,.4)`. Small popovers `0 8px 24px rgba(0,0,0,.3)`. Cell cards get border-based elevation (no card shadow in grid — border color carries the state signal).
+Light use. Main chrome uses a deep shadow (`0 30px 90px rgba(0,0,0,.6)`). Dropdowns use `0 12px 40px rgba(0,0,0,.4)`. Small popovers `0 8px 24px rgba(0,0,0,.3)`. Cell cards get border-based elevation (no card shadow in grid — border color carries the state signal).
 
 ### Status Glow
 Status dots carry a `box-shadow: 0 0 7px <statusColor>` glow. Glows omitted for idle (gray).
@@ -72,7 +76,7 @@ Four keyframes (all defined in `tokens/motion.css`):
 - `pan-floaty` — gentle translate(7px, -6px), used on mirror follower indicator.
 
 ### Transparency / Blur
-No backdrop-filter blur anywhere. Transparency is used for: accent soft fills (`rgba(59,155,255,.12)`), status tints (e.g. `rgba(51,196,107,.08)` for success banner), progress/glow effects.
+No backdrop-filter blur anywhere. Transparency is used for: accent soft fills (`rgba(<accent>,.20)` in dark, `.13` in light), status tints (e.g. `rgba(51,196,107,.08)` for success banner), progress/glow effects.
 
 ### Imagery
 None — the product is fully data-driven. Cell "page previews" are represented by a striped placeholder pattern (`repeating-linear-gradient`), not real screenshots.
@@ -139,7 +143,7 @@ styles.css            Root CSS entry — @imports all token files
 guidelines/
   colors-surfaces.card.html   Dark surface hierarchy
   colors-status.card.html     Five status colors
-  colors-accent.card.html     Blue accent system + text hierarchy
+  colors-accent.card.html     Selectable accent hues (cyan/violet/green/amber) + text hierarchy
   type-scale.card.html        Font size scale
   type-mono.card.html         IBM Plex Mono specimens
   type-labels.card.html       Caps section-label pattern
@@ -169,8 +173,10 @@ ui_kits/
     README.md          UI-kit guide + screen index
     index.html         Workspace grid view (the starting point)
     table-view.html    Dense table view
-    solo-view.html     Single cell full-screen as a real browser
-    select-mode.html   Grid + bulk-action bar
+    split-view.html    Table (top) + grid (bottom) with draggable divider
+    solo-view.html     Single cell expanded full-screen with browser chrome
+    search-dropdown.html  Toolbar search → live-filter dropdown states + interactions
+    select-mode.html   Grid + bulk-action bar (checkboxes, quick-pick, bulk ops)
     import-sheet.html  Launch / import-from-list sheet
     settings.html      Settings modal
     onboarding.html    First-run onboarding

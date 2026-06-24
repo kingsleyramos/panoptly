@@ -2,6 +2,12 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { AppShell, type AppShellProps } from '../../../renderer/src/shell/AppShell'
 import { EMPTY_FILTER } from '../../../renderer/src/table/filter'
+import type { SearchCellRow } from '../../../renderer/src/shell/searchCells'
+
+const SEARCH_SAMPLE: SearchCellRow[] = [
+  { slot: 0, live: true, statusKey: 'live', statusLabel: 'Live', nickname: 'persona-ber-01', geo: 'DE Berlin', ip: '104.21.45.82', proxyHost: 'gateway.io:8080' },
+  { slot: 1, live: false, statusKey: 'idle', statusLabel: 'Idle', nickname: 'persona-nyc-02', geo: 'US New York', ip: '198.51.10.4', proxyHost: 'edge.example:3128' },
+]
 
 /** Build AppShellProps with sane defaults; override per test. */
 function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
@@ -10,16 +16,23 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     cols: 3,
     setGridSize: vi.fn(),
     onResetGridLayout: vi.fn(),
+    gridSizing: { mode: 'fit', cellW: 360, cellH: 260 },
+    onSetGridSizing: vi.fn(),
     workspaceName: 'Untitled',
     filterText: '',
     onFilterText: vi.fn(),
+    searchCells: [],
+    onSearchSelect: vi.fn(),
+    searchCommitted: false,
+    onCommitSearch: vi.fn(),
+    onClearSearch: vi.fn(),
     tableFilter: EMPTY_FILTER,
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
     selectMode: false,
     onToggleSelectMode: vi.fn(),
-    panelOpen: false,
-    togglePanel: vi.fn(),
+    viewMode: 'grid',
+    onViewModeChange: vi.fn(),
     showProxyLabels: false,
     onToggleProxyLabels: vi.fn(),
     cellLabel: 'both',
@@ -63,9 +76,9 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
 // M2 — the primary "Launch all" stays in its fixed launch slot in every state.
 describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
   it('shows the Launch button whether the per-cell panel is closed or open', () => {
-    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.getByTestId('launch-button')).toBeTruthy()
-    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.getByTestId('launch-button')).toBeTruthy()
   })
 
@@ -158,7 +171,7 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
   it('shows the workspace name + a filter input; Launch opens the Import sheet (no list mgmt in the toolbar)', () => {
     render(<AppShell {...makeProps({ workspaceName: 'ops-pool-3' })} />)
     expect(screen.getByText('ops-pool-3')).toBeTruthy()
-    expect(screen.getByPlaceholderText('Filter cells…')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search cells…')).toBeTruthy()
     // The Launch button is a launch control that opens the Import sheet — URLs +
     // proxies are managed there, not in a toolbar popover.
     expect(screen.getByRole('button', { name: 'Launch from list' })).toBeTruthy()
@@ -167,12 +180,66 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
   })
 })
 
-// Column visibility (table view): a "Columns ▾" popover wired to the column toggles.
-describe('AppShell — column visibility (table view)', () => {
-  it('shows the Columns control only in table view', () => {
-    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+// Live-search dropdown (toolbar): focus → tips, type → results / no-match,
+// Enter → committed `⌕ N of M` scope chip, ✕ → clear. (search-dropdown.html)
+describe('AppShell — live-search dropdown', () => {
+  it('opens the tips state on focus (SEARCH ACROSS legend + TRY examples)', () => {
+    render(<AppShell {...makeProps()} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    expect(screen.getByText('Search across')).toBeTruthy()
+    expect(screen.getByText('Nickname')).toBeTruthy()
+    expect(screen.getByText('gateway.io')).toBeTruthy()
+  })
+
+  it('previews matching cells with an N-of-M count and a field badge', () => {
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE })} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    // Only persona-ber-01 contains "ber".
+    expect(screen.getByText('1 of 2 cells')).toBeTruthy()
+    expect(screen.getByText('Live · DE Berlin · 104.21.45.82')).toBeTruthy()
+  })
+
+  it('selects a result (focus cell + scroll) on row pick', () => {
+    const onSearchSelect = vi.fn()
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE, onSearchSelect })} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    fireEvent.mouseDown(screen.getByText('Live · DE Berlin · 104.21.45.82').closest('button')!)
+    expect(onSearchSelect).toHaveBeenCalledWith(0)
+  })
+
+  it('shows the no-match empty state with a Clear search action', () => {
+    const onClearSearch = vi.fn()
+    render(<AppShell {...makeProps({ filterText: 'zzzz', searchCells: SEARCH_SAMPLE, onClearSearch })} />)
+    fireEvent.focus(screen.getByLabelText('Search cells'))
+    expect(screen.getByText('No cells match')).toBeTruthy()
+    fireEvent.mouseDown(screen.getByText('Clear search'))
+    expect(onClearSearch).toHaveBeenCalled()
+  })
+
+  it('commits the query on Enter', () => {
+    const onCommitSearch = vi.fn()
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE, onCommitSearch })} />)
+    const input = screen.getByLabelText('Search cells')
+    fireEvent.focus(input)
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onCommitSearch).toHaveBeenCalled()
+  })
+
+  it('shows the `⌕ N of M` scope chip once committed', () => {
+    render(<AppShell {...makeProps({ filterText: 'ber', searchCells: SEARCH_SAMPLE, searchCommitted: true })} />)
+    expect(screen.getByText('1 of 2')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Clear search filter' })).toBeTruthy()
+  })
+})
+
+// Column visibility (Split + Table): a "Columns ▾" popover wired to the column toggles.
+describe('AppShell — column visibility (Split + Table)', () => {
+  it('shows the Columns control in Split + Table, not Grid', () => {
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.queryByRole('button', { name: 'Columns' })).toBeNull()
-    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
+    expect(screen.getByRole('button', { name: 'Columns' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.getByRole('button', { name: 'Columns' })).toBeTruthy()
   })
 
@@ -181,7 +248,7 @@ describe('AppShell — column visibility (table view)', () => {
     render(
       <AppShell
         {...makeProps({
-          panelOpen: true,
+          viewMode: 'table',
           columnToggles: [{ id: 'geo', label: 'Geo', visible: true }],
           onToggleColumn,
         })}
@@ -193,12 +260,14 @@ describe('AppShell — column visibility (table view)', () => {
   })
 })
 
-// Select mode (▤ Select) is a grid-view control for bulk actions.
-describe('AppShell — select mode (grid view)', () => {
-  it('shows the Select toggle only in grid view', () => {
-    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+// Select mode (▤ Select) acts on grid tiles, so it shows in Grid + Split.
+describe('AppShell — select mode (Grid + Split)', () => {
+  it('shows the Select toggle in Grid + Split, not Table', () => {
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
-    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
+    expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
   })
 
@@ -207,6 +276,51 @@ describe('AppShell — select mode (grid view)', () => {
     render(<AppShell {...makeProps({ onToggleSelectMode })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
     expect(onToggleSelectMode).toHaveBeenCalled()
+  })
+})
+
+// The view switch is a 3-way Grid / Split / Table segmented control (design §6.5b).
+describe('AppShell — view switch (Grid / Split / Table)', () => {
+  it('renders all three view segments', () => {
+    render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
+    expect(screen.getByTestId('grid-toggle')).toBeTruthy()
+    expect(screen.getByTestId('split-toggle')).toBeTruthy()
+    expect(screen.getByTestId('advanced-toggle')).toBeTruthy()
+  })
+
+  it('requests the Split view when the Split segment is picked', () => {
+    const onViewModeChange = vi.fn()
+    render(<AppShell {...makeProps({ viewMode: 'grid', onViewModeChange })} />)
+    fireEvent.click(screen.getByTestId('split-toggle'))
+    expect(onViewModeChange).toHaveBeenCalledWith('split')
+  })
+})
+
+// Grid sizing & scroll (⛶): Fit / Horizontal / Vertical / Free + cell steppers.
+describe('AppShell — grid sizing menu (⛶)', () => {
+  it('shows the ⛶ control in Grid + Split, not Table', () => {
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
+    expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
+    expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
+    expect(screen.queryByRole('button', { name: 'Grid sizing and scroll' })).toBeNull()
+  })
+
+  it('switches the sizing mode from the popover', () => {
+    const onSetGridSizing = vi.fn()
+    render(<AppShell {...makeProps({ onSetGridSizing })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByText('Horizontal'))
+    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'horizontal', cellW: 360, cellH: 260 })
+  })
+
+  it('exposes cell-size steppers in a fixed mode', () => {
+    const onSetGridSizing = vi.fn()
+    render(<AppShell {...makeProps({ gridSizing: { mode: 'free', cellW: 360, cellH: 260 }, onSetGridSizing })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Cell width' }))
+    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'free', cellW: 380, cellH: 260 })
   })
 })
 

@@ -125,14 +125,10 @@ for (const theme of THEMES) {
       await setAdvanced(h, false)
       await win.getByTestId('toolbar').getByRole('button', { name: 'Launch from list' }).click()
       await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
-      await win
-        .getByRole('textbox', { name: 'Paste URLs and proxies, one cell per line' })
-        .fill(
-          [
-            'https://marketplace.example/seller  socks5://user:pass@res-us.gateway.io:7001  persona-ny-01',
-            'https://marketplace.example/seller  http://dc-eu.gateway.io:8080  persona-fra-01',
-          ].join('\n'),
-        )
+      // v2 sheet: three line-numbered paste columns (Labels · Proxies · URLs).
+      await win.getByRole('textbox', { name: 'Labels (optional)' }).fill('persona-ny-01\npersona-fra-01')
+      await win.getByRole('textbox', { name: 'Proxies' }).fill('socks5://user:pass@res-us.gateway.io:7001\nhttp://dc-eu.gateway.io:8080')
+      await win.getByRole('textbox', { name: 'URLs' }).fill('https://marketplace.example/seller')
       await win.waitForTimeout(300)
       await parkMouse(h)
       await expect(win).toHaveScreenshot(`import-sheet-${theme}.png`)
@@ -168,6 +164,17 @@ for (const theme of THEMES) {
       await win.locator('[data-testid="table-view"]').waitFor({ state: 'visible', timeout: 5000 })
       await neutralize(h)
       await expect(win).toHaveScreenshot(`table-5x6-${theme}.png`)
+
+      // Split view — table pane over the grid, divided by the draggable bar.
+      // Captured on the EMPTY 5×6 grid so the table's CPU/RAM/latency columns have
+      // no live (non-deterministic) values; this baseline validates the split
+      // LAYOUT (3-way view bar, divider, both panes), not live data.
+      await win.getByTestId('toolbar').getByTestId('split-toggle').click()
+      await win.locator('[data-testid="table-view"]').waitFor({ state: 'visible', timeout: 5000 })
+      await win.locator('[role="separator"][aria-label="Resize the table and grid panes"]').waitFor({ state: 'visible', timeout: 5000 })
+      await win.waitForTimeout(300)
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`split-view-${theme}.png`)
 
       // Live grid 3×4 (cell bodies masked)
       await setAdvanced(h, false)

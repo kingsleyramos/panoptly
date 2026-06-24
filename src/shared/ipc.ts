@@ -46,6 +46,10 @@ export const IPC = {
   GRID_SET_SIZE: 'grid:set-size',
   // Per-row/column weights for resizable cells (renderer → main, invoke)
   GRID_SET_WEIGHTS: 'grid:set-weights',
+  // Grid sizing mode + locked cell size (the ⛶ menu) — renderer → main, invoke.
+  GRID_SET_SIZING: 'grid:set-sizing',
+  // Scroll offset for the fixed sizing modes — renderer → main, invoke.
+  GRID_SET_SCROLL: 'grid:set-scroll',
   GRID_STATE_UPDATE: 'grid:state-update',
   GET_GRID_STATE: 'grid:get-state',
   OPEN_HELP: 'app:open-help',
@@ -74,6 +78,13 @@ export const IPC = {
 
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
+  // Per-cell label / nickname override (renderer → main, invoke). Independent of
+  // the proxy label so a cell can be renamed inline even without a proxy.
+  CELL_SET_LABEL:   'cell:set-label',
+  // Configured-but-not-launched placeholder cells (renderer → main, invoke).
+  // Create one (no-URL import row); update its config (assigning a URL launches it).
+  CELL_CREATE_PLACEHOLDER: 'cell:create-placeholder',
+  CELL_PLACEHOLDER_SET:    'cell:placeholder-set',
   // Manually park a live cell (renderer → main, invoke) — suspend to ~0 memory
   CELL_PARK:        'cell:park',
   // Hide/show a cell's native body so a designed DOM error state can cover it
