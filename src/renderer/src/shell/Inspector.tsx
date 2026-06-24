@@ -230,7 +230,29 @@ export function Inspector({
             Close
           </Button>
         </div>
-        {mirroring && !isLeader && (
+        {!mirroring ? (
+          <Button
+            size="sm"
+            variant="primary"
+            iconLeft={<Crown size={14} />}
+            style={{ marginTop: 8, width: '100%' }}
+            onClick={() => {
+              void window.panoptly.mirror.setMode(true)
+              void window.panoptly.mirror.setLeader(slotIndex)
+            }}
+          >
+            Start mirror from this cell
+          </Button>
+        ) : isLeader ? (
+          <div className={s.mirrorStrip} style={{ marginTop: 8 }}>
+            <span className={s.mirrorStripLabel}>
+              <Crown size={12} /> Leading — live cells follow this one
+            </span>
+            <button className={s.mirrorStripStop} onClick={() => void window.panoptly.mirror.setMode(false)}>
+              Stop
+            </button>
+          </div>
+        ) : (
           <Button size="sm" variant="primary" iconLeft={<Crown size={14} />} style={{ marginTop: 8, width: '100%' }} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
             Promote to leader
           </Button>
