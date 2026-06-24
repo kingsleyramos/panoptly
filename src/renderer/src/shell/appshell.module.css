@@ -162,6 +162,12 @@
   white-space: nowrap;
 }
 
+/* Bordered (default-variant) button with de-emphasised dim text — the mock's
+ * style for secondary scope-bar / toolbar actions (Export, Columns, idle Mute). */
+.dimBtn {
+  color: var(--dim);
+}
+
 /* "Unmute all" active state — amber, signalling cells are currently muted. */
 .muteActive {
   color: var(--loading);
@@ -325,26 +331,34 @@
 .presets {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+}
+/* Cohesive grouped segmented control (matches the .segment primitive + the mock),
+ * rather than loose floating buttons. */
+.presetGroup {
+  display: inline-flex;
   gap: 2px;
+  padding: 2px;
+  background: var(--btn);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 .presetBtn {
-  height: 24px;
+  height: 22px;
   padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  border: none;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--dim);
-  font: 500 12px/1 var(--font-ui);
+  font: 600 11px/1 var(--font-ui);
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .presetBtn:hover {
-  background: var(--btn);
+  background: var(--btnh);
   color: var(--text);
 }
-.presetActive {
-  background: var(--accent-strong);
-  color: #fff;
-}
+.presetActive,
 .presetActive:hover {
   background: var(--accent-strong);
   color: #fff;

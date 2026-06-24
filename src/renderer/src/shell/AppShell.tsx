@@ -275,7 +275,7 @@ function ColumnsControl({
       onOpenChange={onOverlayOpenChange}
       align="end"
       trigger={
-        <Button variant="subtle" size="sm" iconRight={<ChevronDown size={13} />} aria-label="Columns">
+        <Button variant="default" size="sm" className={s.dimBtn} iconRight={<ChevronDown size={13} />} aria-label="Columns">
           Columns
         </Button>
       }
@@ -309,6 +309,7 @@ function GridControl({
   return (
     <div className={s.presets}>
       <span className={s.dimLabel}>Grid</span>
+      <div className={s.presetGroup}>
       {QUICK_PRESETS.map((p) => {
         const isActive = p.r === rows && p.c === cols
         return (
@@ -363,6 +364,7 @@ function GridControl({
           </Button>
         </div>
       </Popover>
+      </div>
     </div>
   )
 }
@@ -544,12 +546,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Batch ops */}
         <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
           <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
-            <Button variant="subtle" size="sm" onClick={() => window.panoptly.verifyAll()}>
+            <Button variant="default" size="sm" onClick={() => window.panoptly.verifyAll()}>
               Verify all
             </Button>
           </Tooltip>
           <Tooltip content="Reload the current page in every live cell.">
-            <Button variant="subtle" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
+            <Button variant="default" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
               Reload all
             </Button>
           </Tooltip>
@@ -557,12 +559,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
             <span style={{ display: 'inline-flex' }}>
               <Button
-                variant="subtle"
+                variant="default"
                 size="sm"
                 disabled={liveCount === 0}
                 onClick={onToggleMuteAll}
                 aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-                className={cx(anyMuted && s.muteActive)}
+                className={cx(anyMuted ? s.muteActive : s.dimBtn)}
               >
                 {anyMuted ? 'Unmute all' : 'Mute all'}
               </Button>
@@ -716,7 +718,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           ]}
         />
         <Tooltip content="Export workspace (proxies, URLs, emulation)">
-          <Button variant="subtle" size="sm" iconLeft={<Download size={14} />} onClick={onExportWorkspace}>
+          <Button variant="default" size="sm" className={s.dimBtn} iconLeft={<Download size={14} />} onClick={onExportWorkspace}>
             Export…
           </Button>
         </Tooltip>
