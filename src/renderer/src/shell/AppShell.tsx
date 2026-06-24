@@ -95,7 +95,6 @@ export interface AppShellProps {
   locationId: string | null
   onSetLocation: (locationId: string | null) => void
   isMaximized: boolean
-  stats: { cpuPercent: number; ramMb: number }
   statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; parked: number }
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -441,7 +440,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     locationId,
     onSetLocation,
     isMaximized,
-    stats,
     statusCounts,
     onOverlayOpenChange,
     onExportWorkspace,
@@ -793,12 +791,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={s.spacer} />
 
-        {/* Live CPU·RAM — leaf element the visual harness display:none's. */}
-        <Tooltip content="Panoptly process CPU and RAM (all active cells)">
-          <span className={s.stats}>
-            CPU {stats.cpuPercent.toFixed(1)}% · RAM {stats.ramMb.toFixed(0)}MB
-          </span>
-        </Tooltip>
+        {/* CPU/RAM live only in the footer status bar (per QA), not the top bar. */}
 
         <StatusLegend counts={statusCounts} />
 

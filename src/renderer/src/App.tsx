@@ -1239,7 +1239,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onToggleMirror={onToggleMirror}
                     onMirrorNav={(action) => void window.panoptly.mirror.nav({action})}
                     isMaximized={isMaximized}
-                    stats={stats}
                     statusCounts={statusCounts}
                     openMenu={openMenu}
                     onMenuOpenChange={onMenuOpenChange}
