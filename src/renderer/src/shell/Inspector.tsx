@@ -19,6 +19,7 @@ import {
   IconButton,
   Pill,
   ProgressMeter,
+  SectionLabel,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -110,7 +111,7 @@ function Section({
       <div className={s.accHead}>
         <button type="button" className={s.accToggle} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <ChevronDown size={12} className={cx(s.chevron, !open && s.chevronClosed)} />
-          <span className={s.sectionLabel}>{label}</span>
+          <SectionLabel>{label}</SectionLabel>
         </button>
         {action && (
           <button type="button" className={s.accAction} onClick={action.onClick}>
@@ -230,7 +231,29 @@ export function Inspector({
             Close
           </Button>
         </div>
-        {mirroring && !isLeader && (
+        {!mirroring ? (
+          <Button
+            size="sm"
+            variant="primary"
+            iconLeft={<Crown size={14} />}
+            style={{ marginTop: 8, width: '100%' }}
+            onClick={() => {
+              void window.panoptly.mirror.setMode(true)
+              void window.panoptly.mirror.setLeader(slotIndex)
+            }}
+          >
+            Start mirror from this cell
+          </Button>
+        ) : isLeader ? (
+          <div className={s.mirrorStrip} style={{ marginTop: 8 }}>
+            <span className={s.mirrorStripLabel}>
+              <Crown size={12} /> Leading — live cells follow this one
+            </span>
+            <button className={s.mirrorStripStop} onClick={() => void window.panoptly.mirror.setMode(false)}>
+              Stop
+            </button>
+          </div>
+        ) : (
           <Button size="sm" variant="primary" iconLeft={<Crown size={14} />} style={{ marginTop: 8, width: '100%' }} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
             Promote to leader
           </Button>
@@ -269,6 +292,12 @@ export function Inspector({
               <span className={s.kvKey}>Geo</span>
               <span className={s.kvVal}>{pv?.geo || '—'}</span>
             </div>
+            {pv?.latencyMs != null && (
+              <div className={s.kv}>
+                <span className={s.kvKey}>Latency</span>
+                <span className={s.kvVal}>{pv.latencyMs} ms</span>
+              </div>
+            )}
           </>
         )}
         <div style={{ marginTop: 6 }}>

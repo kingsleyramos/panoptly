@@ -1,0 +1,37 @@
+/* Small rounded filter/search chip (design: FilterChip). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--btn);
+  color: var(--dim);
+  font: 500 11.5px/1 var(--font-ui);
+  white-space: nowrap;
+}
+button.chip {
+  cursor: pointer;
+}
+button.chip:hover {
+  background: var(--btnh);
+  border-color: var(--borders);
+  color: var(--text);
+}
+button.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* Informational (non-interactive) variant — quieter, no fill. */
+.muted {
+  background: transparent;
+  border-color: var(--borders);
+  color: var(--faint);
+}

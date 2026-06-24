@@ -115,6 +115,26 @@
   flex-shrink: 0;
 }
 
+/* Location cell: bold 2-letter country code + dim city (mirrors cell footer). */
+.geoCell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.geoCC {
+  flex: none;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.geoCity {
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;

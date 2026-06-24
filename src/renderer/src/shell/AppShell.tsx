@@ -24,6 +24,8 @@ import {
   SegmentedControl,
   Select,
   Dot,
+  FilterChip,
+  KeyHint,
   Tooltip,
   Popover,
   Menu,
@@ -39,6 +41,7 @@ import { CHROME_HEIGHT, TOOLBAR_HEIGHT, VIEWBAR_HEIGHT } from '../../../shared/c
 import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
 import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { FilterControl } from '../table/FilterControl'
+import { StatusLegendDialog } from '../surfaces/StatusLegendDialog'
 import type { TableFilter } from '../table/filter'
 import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
@@ -115,6 +118,11 @@ const QUICK_PRESETS = [
   { r: 3, c: 3, label: '3×3' },
   { r: 6, c: 4, label: '6×4' },
 ]
+
+// Live search dropdown copy: which fields the free-text filter spans, and a few
+// one-tap example queries that pre-fill the box.
+const SEARCH_FIELDS = ['nickname', 'status', 'country', 'exit IP', 'proxy host']
+const SEARCH_EXAMPLES = ['live', 'loading', 'us', '203.', 'gateway']
 
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
@@ -443,6 +451,24 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
   const followers = Math.max(0, liveCount - 1)
 
+  // Live search dropdown. Native cell views paint over the DOM, so we hide them
+  // while the panel is open (as every other toolbar popover does) and reveal the
+  // filtered grid when it closes. hideCells/showCells are ref-counted in main,
+  // so onOverlayOpenChange must fire exactly once per open/close transition.
+  const [searchOpen, setSearchOpen] = React.useState(false)
+  const searchOpenRef = React.useRef(false)
+  const searchInputRef = React.useRef<HTMLInputElement>(null)
+  const setSearch = (open: boolean): void => {
+    if (searchOpenRef.current === open) return
+    searchOpenRef.current = open
+    setSearchOpen(open)
+    onOverlayOpenChange(open)
+  }
+  const tryExample = (q: string): void => {
+    onFilterText(q)
+    searchInputRef.current?.focus()
+  }
+
   return (
     <div className={s.chrome} style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
       {/* ── Toolbar (row 1) ── */}
@@ -532,19 +558,72 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Button>
         </div>
 
-        {/* Filter cells (hero, flex) */}
-        <div className={s.filterWrap} style={noDrag}>
+        {/* Filter cells (hero, flex) + live search dropdown */}
+        <div
+          className={s.filterWrap}
+          style={noDrag}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSearch(false)
+          }}
+        >
           <span className={s.filterIcon}>
             <Search size={15} />
           </span>
           <input
+            ref={searchInputRef}
             className={s.filterInput}
             placeholder="Filter cells…"
             aria-label="Filter cells"
             value={filterText}
             onChange={(e) => onFilterText(e.target.value)}
+            onFocus={() => setSearch(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                if (filterText) onFilterText('')
+                setSearch(false)
+                searchInputRef.current?.blur()
+              } else if (e.key === 'Enter') {
+                setSearch(false)
+              }
+            }}
             spellCheck={false}
           />
+          {searchOpen && (
+            <div className={s.searchPanel}>
+              {filterText.trim() === '' ? (
+                <>
+                  <div className={s.searchGroup}>
+                    <div className={s.searchGroupLabel}>Search across</div>
+                    <div className={s.searchChips}>
+                      {SEARCH_FIELDS.map((f) => (
+                        <FilterChip key={f} muted>
+                          {f}
+                        </FilterChip>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={s.searchGroup}>
+                    <div className={s.searchGroupLabel}>Try</div>
+                    <div className={s.searchChips}>
+                      {SEARCH_EXAMPLES.map((q) => (
+                        <FilterChip key={q} onClick={() => tryExample(q)}>
+                          {q}
+                        </FilterChip>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className={s.searchActive}>
+                  Filtering the grid live. Press ↵ to apply and view the results.
+                </div>
+              )}
+              <div className={s.searchFooter}>
+                <KeyHint keys="↵">filter grid</KeyHint>
+                <KeyHint keys="esc">clear</KeyHint>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Emulation */}
@@ -701,6 +780,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
         </Tooltip>
 
         <StatusLegend counts={statusCounts} />
+
+        {/* Design: a status-legend reference next to the help guide. */}
+        <StatusLegendDialog />
 
         <Tooltip content="Help (F1)">
           <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>

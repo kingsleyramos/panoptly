@@ -29,6 +29,10 @@ export interface CellTileProps {
   browserStatus?: CellStatus
   /** Last page-load failure for this cell, if any (surfaced as a badge). */
   loadError?: { code: number; description: string }
+  /** D8 — auto-recovery attempts made on a crashed cell (drives the overlay copy). */
+  crashAttempt?: number
+  /** Max auto-recovery attempts (from settings), for "attempt N of M". */
+  crashMaxRetries?: number
   /** Mirror / Co-pilot mode (Phase M) is active. */
   mirrorEnabled?: boolean
   /** This live cell is the mirror leader (drives the others). */
@@ -66,7 +70,7 @@ export interface CellTileProps {
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
-    navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
+    navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
@@ -75,11 +79,27 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const isProxyDead = proxyVerified?.dead === true
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
   const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
+  // Design: footer leads with a bold 2-letter country code + dim city. Falls
+  // back to the combined geo string when the echo gave no split (or pre-verify).
+  const footerCC = isProxyDead ? '' : proxyVerified?.countryCode
+  const footerCity = isProxyDead ? '' : proxyVerified?.city
+  const hasGeoSplit = !!(footerCC || footerCity)
   const crashed = browserStatus === 'crashed'
   const errored = isLive && (browserStatus === 'dead' || browserStatus === 'error' || crashed)
   const errTitle = crashed ? 'This cell crashed' : "This page can't load"
+  // D8 — reflect the live auto-recovery state instead of a static line: mid-retry
+  // ("Reloading automatically (attempt N of M)"), exhausted ("Recovery failed…"),
+  // or no auto-recovery configured (the plain prompt). crashAttempt is the number
+  // of attempts initiated; it's only present (>0) while auto-recover is on.
+  const maxRetries = crashMaxRetries ?? 0
+  const crashRecovering = crashed && crashAttempt != null && crashAttempt > 0 && crashAttempt < maxRetries
+  const crashExhausted = crashed && crashAttempt != null && maxRetries > 0 && crashAttempt >= maxRetries
   const errMsg = crashed
-    ? 'The renderer stopped responding. Relaunch to recover.'
+    ? crashRecovering
+      ? `Reloading automatically (attempt ${crashAttempt} of ${maxRetries}).`
+      : crashExhausted
+        ? `Recovery failed after ${maxRetries} attempts. Relaunch to recover.`
+        : 'The renderer stopped responding. Relaunch to recover.'
     : loadError
       ? friendlyLoadError(loadError)
       : 'The page failed to load.'
@@ -177,9 +197,16 @@ export function CellTile(props: CellTileProps): JSX.Element {
           )}
           {chromeVisible && (
             <div className={cstyles.footer} style={{ left: 0, height: CELL_FOOTER_HEIGHT }}>
-              <span className={cstyles.geo} title={proxyVerified?.geo}>
-                {footerGeo}
-              </span>
+              {hasGeoSplit ? (
+                <span className={cstyles.geoWrap} title={proxyVerified?.geo}>
+                  {footerCC && <span className={cstyles.geoCC}>{footerCC}</span>}
+                  {footerCity && <span className={cstyles.geoCity}>{footerCity}</span>}
+                </span>
+              ) : (
+                <span className={cstyles.geo} title={proxyVerified?.geo}>
+                  {footerGeo}
+                </span>
+              )}
               <span className={cstyles.spacer} />
               {muted && <span className={cx(cstyles.badge, cstyles.mute)}>MUTE</span>}
               {footerIp && (

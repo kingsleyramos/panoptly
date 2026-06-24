@@ -160,6 +160,28 @@ request is designed, flip its status and link the design file under `design/`.
 - **Context:** today the cell shows no body-level loading affordance beyond the
   dot. Engineering can build (a) quickly once confirmed.
 
+### DR-9 · Live search dropdown — native-view constraints (results overlay + live grid)
+- **Status:** `Implemented (partial) + open decision` — Stage 8.6.
+- **Surface:** toolbar "Filter cells…" → live search dropdown.
+- **Built:** focus opens the dropdown; empty query shows **SEARCH ACROSS** field
+  chips (nickname / status / country / exit IP / proxy host) + a **TRY** row of
+  one-tap example chips that pre-fill the query; footer **KeyHint**s (`↵ filter
+  grid`, `esc clear`); Esc clears + closes, Enter applies + closes.
+- **Two architecture divergences from the reference (both from native cell views
+  painting *over* the DOM):**
+  1. **Dropdown hides the grid while open.** The reference overlays the dropdown
+     on a live, still-visible grid. Our grid cells are native `WebContentsView`s
+     that render on top of any DOM, so — like every other toolbar popover — we
+     **detach the cells while the panel is open** and reveal the filtered grid
+     when it closes (so "↵ filters the grid" reads as apply-then-view). Confirm
+     this is acceptable, or we explore a non-covering panel that clears the grid
+     region.
+  2. **"With query" result rows are deferred.** The reference's in-dropdown
+     result list (status dot + highlighted nickname + scope tag + "+N more") and
+     the no-match **EmptyState** need per-cell data threaded into the toolbar
+     (it currently only has aggregate counts). Deferred as a clean follow-up;
+     today the with-query state shows a one-line "filtering live, press ↵" note.
+
 ---
 
-*Next id: DR-9.*
+*Next id: DR-10.*

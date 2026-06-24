@@ -23,7 +23,7 @@ import type {
 import s from './tableview.module.css'
 
 type CellInfoT = GridStatePayload['cells'][number]
-type SortCol = 'num' | 'browser' | 'url' | 'proxy'
+type SortCol = 'num' | 'browser' | 'url' | 'proxy' | 'latency'
 
 export interface TableViewProps {
   totalSlots: number
@@ -54,6 +54,9 @@ interface Row {
   muted: boolean
   ip: string
   geo: string
+  cc: string
+  city: string
+  latencyMs: number | null
   pstatus: 'verified' | 'down' | 'checking' | 'none'
   label: string
   ram: number | null
@@ -124,6 +127,9 @@ export function TableView(props: TableViewProps): JSX.Element {
         muted: cell.muted ?? false,
         ip: pv && !pv.dead ? (pv.ip ?? '') : '',
         geo: pv && !pv.dead ? (pv.geo ?? '') : '',
+        cc: pv && !pv.dead ? (pv.countryCode ?? '') : '',
+        city: pv && !pv.dead ? (pv.city ?? '') : '',
+        latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
         pstatus,
         label: proxy?.label ?? '',
         ram: stat ? stat.ramMb : null,
@@ -138,13 +144,22 @@ export function TableView(props: TableViewProps): JSX.Element {
     const has = (hay: string, needle: string): boolean =>
       !needle.trim() || hay.toLowerCase().includes(needle.trim().toLowerCase())
     const base = rows.filter((r) => {
-      if (q && ![r.url, r.proxyText, r.ip, r.geo, r.label, r.statusLabel].join(' ').toLowerCase().includes(q)) return false
+      if (q && ![r.url, r.proxyText, r.ip, r.geo, r.cc, r.label, r.statusLabel].join(' ').toLowerCase().includes(q)) return false
       if (filter.status.length && !filter.status.includes(r.statusLabel)) return false
-      return has(r.geo, filter.geo) && has(r.ip, filter.ip) && has(r.url, filter.url) && has(r.proxyText, filter.proxyHost)
+      const geoOk = has(r.geo, filter.geo) || has(r.cc, filter.geo)
+      return geoOk && has(r.ip, filter.ip) && has(r.url, filter.url) && has(r.proxyText, filter.proxyHost)
     })
     const dir = sortDir === 'asc' ? 1 : -1
     const key = (r: Row): string | number =>
-      sortCol === 'num' ? r.i : sortCol === 'url' ? r.host : sortCol === 'proxy' ? r.proxyText : r.statusLabel
+      sortCol === 'num'
+        ? r.i
+        : sortCol === 'url'
+          ? r.host
+          : sortCol === 'proxy'
+            ? r.proxyText
+            : sortCol === 'latency'
+              ? (r.latencyMs ?? Number.POSITIVE_INFINITY)
+              : r.statusLabel
     return [...base].sort((a, b) => {
       const ka = key(a)
       const kb = key(b)
@@ -246,6 +261,7 @@ export function TableView(props: TableViewProps): JSX.Element {
               <col style={{ width: 60 }} />
               <col style={{ width: 106 }} />
               <col style={{ width: 120 }} />
+              <col style={{ width: 72 }} />
               <col style={{ width: 92 }} />
               <col />
               <col style={{ width: 74 }} />
@@ -270,6 +286,9 @@ export function TableView(props: TableViewProps): JSX.Element {
                 <th>Type</th>
                 <th>Exit IP</th>
                 <th>Location</th>
+                <th className={s.sortable} onClick={() => toggleSort('latency')}>
+                  Latency<Arrow col="latency" />
+                </th>
                 <th>Proxy status</th>
                 <th className={s.sortable} onClick={() => toggleSort('url')}>
                   URL<Arrow col="url" />
@@ -321,7 +340,17 @@ export function TableView(props: TableViewProps): JSX.Element {
                       )}
                     </td>
                     <td className={s.td} title={r.geo}>
-                      {r.geo || '—'}
+                      {r.cc || r.city ? (
+                        <span className={s.geoCell}>
+                          {r.cc && <span className={s.geoCC}>{r.cc}</span>}
+                          {r.city && <span className={s.geoCity}>{r.city}</span>}
+                        </span>
+                      ) : (
+                        r.geo || '—'
+                      )}
+                    </td>
+                    <td className={cx(s.td, s.tdMono)}>
+                      {r.latencyMs != null ? `${r.latencyMs}ms` : '—'}
                     </td>
                     <td className={s.td}>
                       <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>

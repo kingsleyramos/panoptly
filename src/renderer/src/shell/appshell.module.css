@@ -48,6 +48,7 @@
 
 /* Filter-cells hero input (center, flex) */
 .filterWrap {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -58,6 +59,51 @@
   background: var(--page);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
+}
+
+/* Live search dropdown (opens on filter-input focus). */
+.searchPanel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: 360px;
+  max-width: 80vw;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel, 10px);
+  box-shadow: var(--shadow, 0 12px 32px rgba(0, 0, 0, 0.4));
+}
+.searchGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.searchGroupLabel {
+  font: 700 9.5px/1 var(--font-ui);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.searchChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.searchActive {
+  color: var(--dim);
+  font: 12px/1.5 var(--font-ui);
+}
+.searchFooter {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borders);
 }
 .filterWrap:focus-within {
   border-color: var(--accent);

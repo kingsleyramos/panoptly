@@ -285,12 +285,14 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     const direct = !activeCells.get(slotIndex)?.proxy?.raw;
 
     try {
+        const started = Date.now();
         const res = await Promise.race([
             ses.fetch(getSettings().ipEchoUrl),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
         ]);
+        const latencyMs = Date.now() - started;
 
         if (!res.ok) {
             // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
@@ -319,7 +321,17 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
                 '') as string;
             const city = (data['city'] ?? '') as string;
             const geo = [city, region, country].filter(Boolean).join(', ');
-            result = {slotIndex, ip, geo, dead: false, direct};
+            // 2-letter ISO code for the compact footer/table badge. ipapi.co
+            // exposes it as `country_code` (also a 2-char `country`); guard so a
+            // full country *name* never leaks in as a "code".
+            const ccRaw = (data['country_code'] ??
+                data['countryCode'] ??
+                data['country'] ??
+                '') as string;
+            const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
+                ? ccRaw.toUpperCase()
+                : '';
+            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct};
         }
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -504,6 +516,7 @@ function buildGridState(): GridStatePayload {
             muted: a?.muted ?? false,
             persistent: a?.persistent ?? false,
             loadError: a?.loadError,
+            crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
@@ -606,6 +619,7 @@ function maybeAutoRecover(wc: WebContents, cell: ActiveCell): void {
     const attempts = crashRetries.get(cell.slotIndex) ?? 0;
     if (attempts >= s.crashMaxRetries) return;
     crashRetries.set(cell.slotIndex, attempts + 1);
+    pushGridState(); // surface the new attempt count on the crashed overlay
     const delay = s.crashRetryDelayMs * Math.pow(2, attempts); // 3s → 6s → …
     setTimeout(() => {
         // Bail if the slot was relaunched onto a new wc, or closed/destroyed.

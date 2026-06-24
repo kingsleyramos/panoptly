@@ -21,6 +21,7 @@ export interface IpEchoStub {
 export const STUB_ECHO = {
   ip: '203.0.113.7',
   country_name: 'United States',
+  country_code: 'US',
   region: 'California',
   city: 'San Francisco',
 } as const

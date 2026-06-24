@@ -146,7 +146,14 @@ export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'
 export interface CellProxyVerifiedPayload {
   slotIndex: number
   ip: string
+  /** Combined human geo (e.g. "San Francisco, California, United States"). */
   geo: string
+  /** 2-letter ISO country code (e.g. "US"); '' when the echo didn't expose one. */
+  countryCode?: string
+  /** City alone (e.g. "San Francisco"); '' when unknown. Footer/table split. */
+  city?: string
+  /** Round-trip ms of the verification fetch (proxy responsiveness). */
+  latencyMs?: number
   dead: boolean
   /** Feedback #7 — true when this cell has NO proxy, so `ip` is the user's REAL
    *  (direct) IP, not a proxy exit IP. The UI marks it distinctly. */
@@ -171,6 +178,10 @@ export interface CellInfo {
   persistent?: boolean
   /** Last page-load failure (Chromium errorCode + description), if any. */
   loadError?: { code: number; description: string }
+  /** D8 — auto-recovery attempts made so far on a crashed cell (0..crashMaxRetries).
+   *  Present only while `status === 'crashed'`; lets the overlay show "attempt N of
+   *  M" vs "recovery failed" instead of a static message. */
+  crashAttempt?: number
 }
 
 export interface CellSetMutedArgs {

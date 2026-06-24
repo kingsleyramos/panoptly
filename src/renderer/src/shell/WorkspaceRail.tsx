@@ -12,6 +12,7 @@ import {
   MenuItem,
   MenuSeparator,
   MenuLabel,
+  SectionLabel,
   cx,
 } from '../ui'
 import { useProxyPools } from '../lib/proxyPools'
@@ -230,7 +231,7 @@ export function WorkspaceRail({
       {/* Proxy pools */}
       <div className={s.section}>
         <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Proxy pools</span>
+          <SectionLabel>Proxy pools</SectionLabel>
         </div>
         {pools.length === 0 && <div className={s.empty}>No saved pools yet.</div>}
         {pools.map((p, i) => (
@@ -282,7 +283,7 @@ export function WorkspaceRail({
       {/* Parked */}
       <div className={s.section}>
         <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Parked · {parkedCells.length}</span>
+          <SectionLabel>Parked · {parkedCells.length}</SectionLabel>
           {parkedCells.length > 0 && (
             <span className={s.bulkRow}>
               <Tooltip content="Restore all parked cells">
@@ -322,7 +323,7 @@ export function WorkspaceRail({
       {/* Credential store */}
       <div className={s.section}>
         <div className={s.sectionHead}>
-          <span className={s.sectionLabel}>Credential store</span>
+          <SectionLabel>Credential store</SectionLabel>
         </div>
         {credStoreUnavailable ? (
           <div className={cx(s.credBox, s.credWarn)}>

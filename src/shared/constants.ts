@@ -12,8 +12,9 @@ export const VIEWBAR_HEIGHT = 37;
  *  the two can never drift. */
 export const CHROME_HEIGHT = TOOLBAR_HEIGHT + VIEWBAR_HEIGHT;
 
-/** Height of the per-cell chrome strip (status dot, name, actions) inside each slot. */
-export const CELL_CHROME_HEIGHT = 34;
+/** Height of the per-cell chrome strip (status dot, name, actions) inside each
+ *  slot. 28px per the design (CellCard header). */
+export const CELL_CHROME_HEIGHT = 28;
 
 /** Always-visible status bar on each cell's left edge (green/amber/red/blue). */
 export const CELL_STATUS_BAR_WIDTH = 3;
@@ -21,8 +22,9 @@ export const CELL_STATUS_BAR_WIDTH = 3;
 /** Always-visible app-wide bottom status bar (governor · CPU · RAM). */
 export const STATUS_BAR_HEIGHT = 28;
 
-/** Per-cell footer strip (geo · exit IP · device) shown when chrome is visible. */
-export const CELL_FOOTER_HEIGHT = 26;
+/** Per-cell footer strip (geo · exit IP · device) shown when chrome is visible.
+ *  22px per the design (CellCard footer). */
+export const CELL_FOOTER_HEIGHT = 22;
 
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260;
