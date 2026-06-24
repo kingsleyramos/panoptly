@@ -1,0 +1,84 @@
+<!-- @dsCard group="Components" viewport="700x420" name="Overlays" subtitle="Modal, Dropdown, Menu" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
+.section { padding: 16px 20px; }
+.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #626b78; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const ns = window.Panoptly || {};
+const { Modal, Dropdown, Menu, Button } = ns;
+
+function Demo() {
+  const [sortBy, setSortBy] = React.useState('nick');
+  if (!Modal) return <div style={{ padding: 20, color: '#626b78', fontSize: 12 }}>Bundle loading…</div>;
+  return (
+    <div style={{ display: 'flex', gap: 24, padding: 20, alignItems: 'flex-start' }}>
+
+      <div style={{ flex: '0 0 280px' }}>
+        <div className="lbl">MENU (in dropdown)</div>
+        <div style={{ position: 'relative', height: 230 }}>
+          <Dropdown width={200} style={{ position: 'static' }}>
+            <Menu value={sortBy} onSelect={setSortBy} items={[
+              { value: 'nick', label: 'Nickname' },
+              { value: 'status', label: 'Status' },
+              { value: 'latency', label: 'Latency' },
+              { value: 'geo', label: 'Geo' },
+              { value: 'cpu', label: 'CPU load' },
+            ]} />
+          </Dropdown>
+        </div>
+      </div>
+
+      <div style={{ flex: '0 0 300px' }}>
+        <div className="lbl">MENU — icons, hint, danger</div>
+        <Dropdown width={280} style={{ position: 'static' }}>
+          <Menu items={[
+            { label: 'Normal reload', icon: '↻', divider: true },
+            { label: 'Hard reload', icon: '⚡', hint: '(bypass cache)', divider: true },
+            { label: 'Clear cookies + reload', icon: '⌫', divider: true },
+            { label: 'Clear all storage + reload', icon: '⊗', danger: true },
+          ]} />
+        </Dropdown>
+      </div>
+
+      <div style={{ flex: 1 }}>
+        <div className="lbl">MODAL (inline preview)</div>
+        <div style={{ position: 'relative', height: 250, borderRadius: 10, overflow: 'hidden', border: '1px solid #2a2f37' }}>
+          <Modal
+            title="Grid layout"
+            subtitle="Resize the cell grid or set a custom size."
+            width="86%"
+            blur={false}
+            footer={<>
+              <Button variant="secondary" size="xl">Cancel</Button>
+              <Button variant="primary" size="xl">Apply</Button>
+            </>}
+          >
+            <div style={{ padding: '18px 20px', color: '#9aa3b1', fontSize: 12.5, lineHeight: 1.6 }}>
+              Modal body content scrolls here — field pickers, presets, inputs, previews.
+            </div>
+          </Modal>
+        </div>
+      </div>
+
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);
+</script>
+</body>
+</html>

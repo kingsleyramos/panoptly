@@ -1,0 +1,36 @@
+:root {
+  /* ─── Duration ─── */
+  --duration-fast:   100ms;
+  --duration-base:   200ms;
+  --duration-slow:   300ms;
+
+  /* ─── Easing ─── */
+  --ease-out:    ease-out;
+  --ease-in-out: ease-in-out;
+  --ease-linear: linear;
+}
+
+/* ─── Keyframes ─── */
+
+/* Opacity breathe — live status dots, warning badges */
+@keyframes pan-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+/* Horizontal sweep — loading bar shimmer */
+@keyframes pan-shimmer {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
+}
+
+/* Full rotation — loading spinner */
+@keyframes pan-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Gentle float — mirror follower indicator */
+@keyframes pan-floaty {
+  0%, 100% { transform: translate(0, 0); }
+  50%       { transform: translate(7px, -6px); }
+}

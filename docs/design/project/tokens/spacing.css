@@ -1,0 +1,45 @@
+:root {
+  /* ─── Base Scale (4px grid) ─── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+
+  /* ─── Border Radius ─── */
+  --radius-xs:   3px;     /* micro-badges, inline chips */
+  --radius-sm:   4px;     /* tiny interactive elements */
+  --radius-md:   6px;     /* inputs, small buttons, table row accents */
+  --radius-lg:   7px;     /* primary buttons, segmented controls */
+  --radius-xl:   9px;     /* cell cards */
+  --radius-2xl:  11px;    /* large search dropdown */
+  --radius-3xl:  12px;    /* chrome window, main app shell */
+  --radius-full: 9999px;  /* pill / dot shapes */
+
+  /* ─── Component Heights ─── */
+  --h-btn-sm:    26px;
+  --h-btn-md:    28px;
+  --h-btn-lg:    30px;
+  --h-btn-xl:    32px;
+  --h-input-sm:  28px;
+  --h-input-md:  30px;
+  --h-input-lg:  32px;
+  --h-toolbar:   52px;
+  --h-scopebar:  37px;
+  --h-row-panel: 34px;
+  --h-table-row: 36px;
+
+  /* ─── Panel / Overlay Widths ─── */
+  --w-rail:       212px;
+  --w-inspector:  304px;
+  --w-dropdown:   340px;
+  --w-search:     360px;
+  --w-filter:     320px;
+
+  /* ─── Grid ─── */
+  --grid-gap:     12px;
+  --grid-padding: 14px;
+}

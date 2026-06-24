@@ -1,0 +1,127 @@
+<!-- @dsCard group="Components" viewport="700x820" name="Data Display" subtitle="CellCard, DataTable, KeyValueRow, CollapsibleSection, StatCounter, FilterChip, KeyHint" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
+@keyframes pan-pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+@keyframes pan-shimmer { 0%{transform:translateX(-120%)}100%{transform:translateX(260%)} }
+@keyframes pan-spin { to{transform:rotate(360deg)} }
+.section { padding: 16px 20px; border-bottom: 1px solid #23272f; }
+.section:last-child { border-bottom: none; }
+.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #626b78; margin-bottom: 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const ns = window.Panoptly || {};
+const { CellCard, StatCounter, FilterChip, KeyHint, KeyValueRow, CollapsibleSection, DataTable, Badge, StatusDot, ProgressMeter } = ns;
+
+function Demo() {
+  const [geo, setGeo] = React.useState('US');
+  if (!CellCard) return <div style={{ padding: 20, color: '#626b78', fontSize: 12 }}>Bundle loading…</div>;
+  return (
+    <div>
+      <div className="section">
+        <div className="lbl">CELL CARD</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, height: 180 }}>
+          <CellCard nick="persona-nyc-01" status="live" geoCC="US" city="New York" exitIp="198.51.100.42" domain="checkout.store.io" selected badge={{ label: 'LEADER', variant: 'leader' }} />
+          <CellCard nick="persona-lax-01" status="loading" progress={63} geoCC="US" city="Los Angeles" exitIp="198.51.100.55" />
+          <CellCard nick="persona-par-01" status="idle" geoCC="FR" city="Paris" />
+          <CellCard nick="persona-lon-01" status="live" muted geoCC="GB" city="London" exitIp="81.2.69.142" domain="banking.co.uk" badge={{ label: 'SYNC', variant: 'sync' }} />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">DATA TABLE</div>
+        {DataTable && <div style={{ border: '1px solid #2a2f37', borderRadius: 8, overflow: 'hidden' }}>
+          <DataTable
+            minWidth={620}
+            style={{ maxHeight: 200 }}
+            columns={[
+              { key: 'slot', label: '#', width: 40, mono: true },
+              { label: 'Status', width: 96, render: r => StatusDot ? <StatusDot status={r.status} label={r.statusLabel} /> : r.statusLabel },
+              { key: 'nick', label: 'Nickname', width: 130, mono: true },
+              { label: 'Type', width: 74, render: r => Badge ? <Badge variant="accent-soft">{r.type}</Badge> : r.type },
+              { key: 'exitIp', label: 'Exit IP', width: 116, mono: true },
+              { key: 'geo', label: 'Geo', width: 50, mono: true },
+              { label: 'CPU', render: r => ProgressMeter ? <ProgressMeter value={r.cpu} height={3} /> : r.cpu },
+            ]}
+            rows={[
+              { id:1, slot:'01', status:'live', statusLabel:'LIVE', nick:'persona-nyc-01', type:'SOCKS5', exitIp:'198.51.100.42', geo:'US', cpu:18, accent:'#33c46b' },
+              { id:2, slot:'02', status:'loading', statusLabel:'LOAD', nick:'persona-lax-01', type:'SOCKS5', exitIp:'198.51.100.55', geo:'US', cpu:9, accent:'#f3a52a' },
+              { id:3, slot:'03', status:'dead', statusLabel:'DEAD', nick:'persona-syd-01', type:'HTTP', exitIp:'—', geo:'AU', cpu:0, accent:'#ff5a52' },
+              { id:4, slot:'04', status:'live', statusLabel:'LIVE', nick:'persona-ber-01', type:'SOCKS5', exitIp:'104.21.45.82', geo:'DE', cpu:22, accent:'#33c46b' },
+            ]}
+          />
+        </div>}
+      </div>
+
+      <div className="section">
+        <div className="lbl">KEY VALUE ROW · COLLAPSIBLE SECTION</div>
+        <div style={{ maxWidth: 300, border: '1px solid #2a2f37', borderRadius: 8, overflow: 'hidden', background: '#181b20' }}>
+          {CollapsibleSection && <CollapsibleSection label="NETWORK" action={{ label: 'Re-test', onClick: () => {} }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              {KeyValueRow && <KeyValueRow label="Exit IP" value="198.51.100.42" mono valueColor="#3b9bff" onValueClick={() => {}} />}
+              {KeyValueRow && <KeyValueRow label="Latency" value="142ms" mono valueColor="#33c46b" />}
+              {KeyValueRow && <KeyValueRow label="Viewport" value="1440×900" mono override />}
+              {KeyValueRow && <KeyValueRow label="Geolocation" value="New York" action={{ label: 'Change', onClick: () => {} }} />}
+            </div>
+          </CollapsibleSection>}
+          {CollapsibleSection && <CollapsibleSection label="SESSION & RESOURCES" defaultOpen={false}>
+            <div style={{ color:'#626b78', fontSize:11 }}>Collapsed by default — click to expand.</div>
+          </CollapsibleSection>}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">STAT COUNTER</div>
+        <div className="row">
+          <StatCounter color="#33c46b" count={11} label="Live" />
+          <StatCounter color="#f3a52a" count={2} label="Loading" />
+          <StatCounter color="#7b8694" count={1} label="Idle" />
+          <StatCounter color="#ff5a52" count={1} label="Dead" />
+          <StatCounter color="#cf5ce8" count={1} label="Crashed" />
+          <span style={{ width: 1, height: 16, background: '#2a2f37' }} />
+          <StatCounter count="⏸ 3" label="parked" />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">FILTER CHIP</div>
+        <div className="row">
+          <FilterChip label="US" active={geo === 'US'} onClick={() => setGeo('US')} />
+          <FilterChip label="DE" active={geo === 'DE'} onClick={() => setGeo('DE')} />
+          <FilterChip label="JP" active={geo === 'JP'} onClick={() => setGeo('JP')} />
+          <FilterChip label="198.51.100.x" mono onClick={() => {}} />
+          <FilterChip label="status:dead" mono active onClick={() => {}} />
+          <FilterChip label="gateway.io" mono onClick={() => {}} />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">KEY HINT</div>
+        <div className="row" style={{ gap: 16 }}>
+          <KeyHint keyLabel="↵" description="filter grid" />
+          <KeyHint keyLabel="esc" description="clear" />
+          <KeyHint keyLabel="⌘K" description="search" />
+          <KeyHint keyLabel="space" description="select cell" />
+        </div>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);
+</script>
+</body>
+</html>

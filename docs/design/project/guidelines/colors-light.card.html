@@ -1,0 +1,61 @@
+<!-- @dsCard group="Colors" viewport="700x250" subtitle="Light theme — activate with data-theme=&quot;light&quot;" name="Light Theme" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../styles.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #0e1014; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; padding: 20px; }
+.panel { border-radius: 10px; overflow: hidden; border: 1px solid; }
+.swrow { display:flex; gap:5px; align-items:flex-end; }
+.sw { display:flex; flex-direction:column; align-items:center; gap:5px; flex:1; }
+.box { width:100%; height:40px; border-radius:5px; }
+.nm { font-size:8px; font-weight:700; letter-spacing:.3px; }
+.hx { font-size:8px; font-family:'IBM Plex Mono',monospace; }
+.head { font-size:10px; font-weight:700; letter-spacing:.5px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div style="display:flex; gap:14px;">
+
+  <!-- DARK -->
+  <div class="panel" style="flex:1; background:#1b1e24; border-color:#2a2f37; padding:16px;">
+    <div class="head" style="color:#646d7a;">DARK (default)</div>
+    <div class="swrow">
+      <div class="sw"><div class="box" style="background:#0e1014;border:1px solid #2a2f37;"></div><div class="nm" style="color:#9aa3b1;">canvas</div><div class="hx" style="color:#646d7a;">#0e1014</div></div>
+      <div class="sw"><div class="box" style="background:#181b20;border:1px solid #2a2f37;"></div><div class="nm" style="color:#9aa3b1;">rail</div><div class="hx" style="color:#646d7a;">#181b20</div></div>
+      <div class="sw"><div class="box" style="background:#1d2128;border:1px solid #2a2f37;"></div><div class="nm" style="color:#9aa3b1;">cell</div><div class="hx" style="color:#646d7a;">#1d2128</div></div>
+      <div class="sw"><div class="box" style="background:#2a2f38;border:1px solid #2a2f37;"></div><div class="nm" style="color:#9aa3b1;">btn</div><div class="hx" style="color:#646d7a;">#2a2f38</div></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:14px;align-items:baseline;">
+      <span style="font-size:14px;font-weight:600;color:#e7ebf2;">Primary</span>
+      <span style="font-size:13px;color:#9aa3b1;">Secondary</span>
+      <span style="font-size:12px;color:#646d7a;">Tertiary</span>
+      <span style="font-size:12px;font-weight:700;color:#3b9bff;margin-left:auto;">Accent</span>
+    </div>
+  </div>
+
+  <!-- LIGHT -->
+  <div class="panel" style="flex:1; background:#f6f7f9; border-color:#c8ccd4; padding:16px;">
+    <div class="head" style="color:#8c95a4;">LIGHT (data-theme="light")</div>
+    <div class="swrow">
+      <div class="sw"><div class="box" style="background:#dcdfe8;border:1px solid #c8ccd4;"></div><div class="nm" style="color:#4d5768;">canvas</div><div class="hx" style="color:#8c95a4;">#dcdfe8</div></div>
+      <div class="sw"><div class="box" style="background:#f0f1f5;border:1px solid #c8ccd4;"></div><div class="nm" style="color:#4d5768;">rail</div><div class="hx" style="color:#8c95a4;">#f0f1f5</div></div>
+      <div class="sw"><div class="box" style="background:#ffffff;border:1px solid #c8ccd4;"></div><div class="nm" style="color:#4d5768;">cell</div><div class="hx" style="color:#8c95a4;">#ffffff</div></div>
+      <div class="sw"><div class="box" style="background:#ffffff;border:1px solid #c8ccd4;"></div><div class="nm" style="color:#4d5768;">btn</div><div class="hx" style="color:#8c95a4;">#ffffff</div></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:14px;align-items:baseline;">
+      <span style="font-size:14px;font-weight:600;color:#191d25;">Primary</span>
+      <span style="font-size:13px;color:#4d5768;">Secondary</span>
+      <span style="font-size:12px;color:#8c95a4;">Tertiary</span>
+      <span style="font-size:12px;font-weight:700;color:#3b9bff;margin-left:auto;">Accent</span>
+    </div>
+  </div>
+
+</div>
+<div style="margin-top:14px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;background:#1b1e24;border:1px solid #2a2f37;">
+  <span style="font-size:11px;color:#9aa3b1;line-height:1.5;">Status colors are <b style="color:#33c46b;">shared</b> across themes — only surfaces, borders, text, and accent-fill alphas remap. Set <span style="font-family:'IBM Plex Mono',monospace;color:#3b9bff;">data-theme="light"</span> on any root element to switch.</span>
+</div>
+</body>
+</html>

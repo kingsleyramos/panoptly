@@ -1,0 +1,56 @@
+:root {
+  /* ─── Background Layers (darkest → lightest in dark mode) ─── */
+  --color-bg-desktop:      linear-gradient(180deg, #0e1014, #08090c);  /* outermost desktop backdrop */
+  --color-bg-deep:         #090a0d;   /* outermost desktop gradient terminus */
+  --color-bg-app:          #0e1014;   /* page / browser-iframe background */
+  --color-canvas:          #101318;   /* content canvas, input background */
+  --color-surface-rail:    #181b20;   /* left rail */
+  --color-surface-panel:   #181b20;   /* right inspector panel, modal panels */
+  --color-surface-chrome:  #1b1e24;   /* main app chrome, dropdown background */
+  --color-surface-cell:    #1d2128;   /* browser cell card background */
+  --color-surface-scope:   #22262e;   /* scope bar / second toolbar */
+  --color-surface-hover:   #23272f;   /* hover state, cell header, table header */
+
+  /* ─── Borders ─── */
+  --color-border-subtle:   #23272f;   /* inner / low-contrast borders */
+  --color-border-default:  #2a2f37;   /* primary borders throughout */
+
+  /* ─── Interactive Surfaces ─── */
+  --color-btn-bg:          #2a2f38;   /* default button fill */
+  --color-btn-hover:       #333a45;   /* button hover fill */
+
+  /* ─── Text Hierarchy ─── */
+  --color-text-primary:    #e7ebf2;   /* headings, values, primary copy */
+  --color-text-secondary:  #9aa3b1;   /* labels, secondary copy */
+  --color-text-tertiary:   #626b78;   /* de-emphasized, placeholders, icon default */
+
+  /* ─── Accent — Blue ─── */
+  --color-accent:                    #3b9bff;
+  --color-accent-soft:               rgba(59, 155, 255, 0.12);
+  --color-accent-soft-hover:         rgba(59, 155, 255, 0.22);
+  --color-accent-border:             rgba(59, 155, 255, 0.40);
+  --color-accent-border-strong:      rgba(59, 155, 255, 0.50);
+
+  /* ─── Status Colors ─── */
+  --color-status-live:     #33c46b;   /* live / active / healthy */
+  --color-status-loading:  #f3a52a;   /* loading / in-progress / warning */
+  --color-status-idle:     #7b8694;   /* idle / no session */
+  --color-status-dead:     #ff5a52;   /* dead / error / critical */
+  --color-status-crashed:  #cf5ce8;   /* crashed / anomaly / recovering */
+
+  /* ─── Semantic Aliases ─── */
+  --color-success:  var(--color-status-live);
+  --color-warning:  var(--color-status-loading);
+  --color-danger:   var(--color-status-dead);
+  --color-info:     var(--color-accent);
+
+  /* ─── Shadow (theme-dependent; full elevation scale in shadows.css) ─── */
+  --shadow-window: 0 30px 90px rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * Status colors (live/loading/idle/dead/crashed) and the accent hue are SHARED
+ * across themes — they stay vivid on both dark and light surfaces. Only
+ * surfaces, borders, text, and the accent-fill alphas are re-mapped for light
+ * mode in tokens/colors-light.css.
+ */

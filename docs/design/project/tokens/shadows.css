@@ -1,0 +1,14 @@
+:root {
+  /* ─── Elevation ─── */
+  --shadow-chrome:   0 30px 80px rgba(0, 0, 0, 0.55);  /* main application window */
+  --shadow-dropdown: 0 12px 40px rgba(0, 0, 0, 0.40);  /* menus, command dropdowns */
+  --shadow-popover:  0 8px  24px rgba(0, 0, 0, 0.30);  /* tooltips, small popovers */
+  --shadow-card:     0 2px  8px  rgba(0, 0, 0, 0.24);  /* elevated surface cards */
+
+  /* ─── Status Glow (applied as box-shadow on StatusDot) ─── */
+  --glow-live:    #33c46b;
+  --glow-loading: #f3a52a;
+  --glow-dead:    #ff5a52;
+  --glow-crashed: #cf5ce8;
+  /* idle has no glow */
+}

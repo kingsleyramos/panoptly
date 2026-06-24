@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* ─── Families ─── */
+  --font-ui:   -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Fira Code', ui-monospace, monospace;
+
+  /* ─── Size Scale ─── */
+  --text-2xs:  8px;     /* micro-badges, annotation ticks */
+  --text-xs:   9.5px;   /* section caps-labels, tiny metadata */
+  --text-sm:   11px;    /* small labels, footer text, kbd hints */
+  --text-base: 12.5px;  /* primary body / UI text */
+  --text-md:   13px;    /* inputs, descriptions, dropdown rows */
+  --text-lg:   15px;    /* inspector headings, modal titles */
+  --text-xl:   18px;    /* empty-state callouts */
+
+  /* ─── Weights ─── */
+  --weight-normal:    400;
+  --weight-medium:    500;
+  --weight-semibold:  600;
+  --weight-bold:      700;
+  --weight-extrabold: 800;
+
+  /* ─── Letter-spacing ─── */
+  --tracking-tight:  -0.3px;  /* monospace nicks, compressed IDs */
+  --tracking-normal:  0;
+  --tracking-label:   0.5px;  /* section caps-label default */
+  --tracking-wide:    0.7px;  /* WORKSPACE, PROXY POOLS, wider headers */
+  --tracking-badge:   0.3px;  /* LIVE, DEAD, CRASHED badge text */
+
+  /* ─── Line-heights ─── */
+  --leading-tight:  1.25;
+  --leading-normal: 1.4;
+}

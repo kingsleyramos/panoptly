@@ -1,0 +1,185 @@
+<!-- @dsCard group="Components" viewport="700x860" name="Core" subtitle="Button, IconButton, Badge, StatusDot, Input, Textarea, Checkbox, Toggle, Slider, Pill, SegmentedControl, SectionLabel" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #101318; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; color: #e7ebf2; -webkit-font-smoothing: antialiased; }
+@keyframes pan-pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.section { padding: 14px 20px; border-bottom: 1px solid #23272f; }
+.section:last-child { border-bottom: none; }
+.lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #626b78; margin-bottom: 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const ns = window.Panoptly || {};
+const { Button, IconButton, Badge, StatusDot, Input, Checkbox, Toggle, Pill, SegmentedControl, SectionLabel, Slider, Textarea, WindowControls } = ns;
+
+function Fallback({ name }) {
+  return <span style={{ fontSize: 11, color: '#626b78', fontStyle: 'italic' }}>{name} (bundle loading…)</span>;
+}
+
+function Demo() {
+  const [seg1, setSeg1] = React.useState('grid');
+  const [seg2, setSeg2] = React.useState('all');
+  const [q, setQ] = React.useState('');
+
+  const [chk, setChk] = React.useState(true);
+  const [tog, setTog] = React.useState(true);
+  const [conc, setConc] = React.useState(8);
+  const [paste, setPaste] = React.useState('');
+
+  const Btn = Button || Fallback;
+  const Bdg = Badge || Fallback;
+  const SD  = StatusDot || Fallback;
+  const Inp = Input || Fallback;
+  const SC  = SegmentedControl || Fallback;
+
+  return (
+    <div>
+      <div className="section">
+        <div className="lbl">BUTTON</div>
+        <div className="row">
+          <Btn variant="primary">Launch ▾</Btn>
+          <Btn variant="secondary">Verify all</Btn>
+          <Btn variant="ghost">Mute all</Btn>
+          <Btn variant="accent-ghost">↩ Restore 3</Btn>
+          <Btn variant="danger">✕ Discard</Btn>
+          <Btn variant="primary" disabled>Disabled</Btn>
+          <Btn variant="primary" size="sm">sm</Btn>
+          <Btn variant="secondary" size="lg">lg</Btn>
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">BADGE</div>
+        <div className="row">
+          <Bdg status="live">LIVE</Bdg>
+          <Bdg status="loading">LOADING</Bdg>
+          <Bdg status="idle">IDLE</Bdg>
+          <Bdg status="dead">DEAD</Bdg>
+          <Bdg status="crashed">CRASHED</Bdg>
+          <Bdg variant="leader">LEADER</Bdg>
+          <Bdg variant="sync">SYNC</Bdg>
+          <Bdg variant="mute">MUTE</Bdg>
+          <Bdg variant="warn" pulse>⚠ 192.168.1.1</Bdg>
+          <Bdg variant="accent-soft">SOCKS5</Bdg>
+          <Bdg variant="neutral">MOB</Bdg>
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">STATUS DOT</div>
+        <div className="row">
+          <SD status="live" label="Live" />
+          <SD status="loading" label="Loading" />
+          <SD status="idle" label="Idle" />
+          <SD status="dead" label="Dead" />
+          <SD status="crashed" label="Crashed" />
+          <SD status="live" size={6} />
+          <SD status="live" size={8} />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">INPUT</div>
+        <div className="row">
+          <Inp icon="⌕" placeholder="Search cells…" value={q} onInput={e => setQ(e.target.value)} style={{ width: 200 }} />
+          <Inp placeholder="198.51.100.1" mono style={{ width: 150 }} />
+          <Inp placeholder="gateway.io:8080" mono disabled style={{ width: 160 }} />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">SEGMENTED CONTROL</div>
+        <div className="row">
+          <SC options={[{value:'grid',label:'Grid'},{value:'table',label:'Table'}]} value={seg1} onChange={setSeg1} />
+          <SC options={[{value:'all',label:'All cells'},{value:'sel',label:'Selected'}]} value={seg2} onChange={setSeg2} />
+          <SC size="sm" options={[{value:'d',label:'Dark'},{value:'l',label:'Light'}]} value="d" onChange={() => {}} />
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">ICON BUTTON</div>
+        <div className="row">
+          {IconButton && <IconButton icon="↻" title="Reload" />}
+          {IconButton && <IconButton icon="⤢" title="Solo" />}
+          {IconButton && <IconButton icon="⏸" title="Park" />}
+          {IconButton && <IconButton icon="✕" variant="danger" title="Close" />}
+          {IconButton && <IconButton icon="🔇" variant="active" title="Muted" />}
+          {IconButton && <span style={{ display:'inline-flex', gap:6, alignItems:'center', marginLeft:8, padding:'0 8px', height:27, border:'1px solid #2a2f37', borderRadius:6 }}>
+            {IconButton && <IconButton icon="↻" variant="bare" />}
+            {IconButton && <IconButton icon="⤢" variant="bare" hoverColor="#3b9bff" />}
+            {IconButton && <IconButton icon="⏸" variant="bare" hoverColor="#3b9bff" />}
+            {IconButton && <IconButton icon="✕" variant="bare" hoverColor="#ff5a52" />}
+            <span style={{ fontSize:9, color:'#626b78', marginLeft:2 }}>bare (cell header)</span>
+          </span>}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">CHECKBOX · TOGGLE</div>
+        <div className="row" style={{ gap: 20 }}>
+          {Checkbox && <span style={{ display:'inline-flex', gap:8, alignItems:'center' }}><Checkbox checked={chk} onChange={setChk} /><span style={{ fontSize:12, color:'#9aa3b1' }}>Select cell</span></span>}
+          {Checkbox && <Checkbox checked={!chk} onChange={() => setChk(!chk)} />}
+          {Toggle && <span style={{ display:'inline-flex', gap:10, alignItems:'center' }}><span style={{ fontSize:12, color:'#9aa3b1' }}>WebRTC guard</span><Toggle checked={tog} onChange={setTog} /></span>}
+          {Toggle && <Toggle checked={!tog} onChange={() => setTog(!tog)} />}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">PILL</div>
+        <div className="row">
+          {Pill && <Pill label="EMUL" value="Desktop · 1440" onClick={() => {}} />}
+          {Pill && <Pill value="Mirror" dotColor="#9aa3b1" caret={false} onClick={() => {}} />}
+          {Pill && <Pill value="Mirror · 3 followers" dotColor="#3b9bff" dotPulse active caret={false} onClick={() => {}} />}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">SECTION LABEL</div>
+        <div className="row" style={{ gap: 28 }}>
+          {SectionLabel && <SectionLabel tracking="wide">PROXY POOLS</SectionLabel>}
+          {SectionLabel && <SectionLabel>BROWSER STATUS</SectionLabel>}
+          {SectionLabel && <SectionLabel>VIEWPORT PRESETS</SectionLabel>}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">SLIDER</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 320 }}>
+          {Slider && <Slider value={conc} min={1} max={16} onChange={setConc} valueWidth={18} />}
+          {Slider && <Slider value={500} min={0} max={2000} step={50} display="500ms" onChange={() => {}} />}
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="lbl">TEXTAREA</div>
+        {Textarea && <Textarea mono rows={4} placeholder={"https://example.com  socks5://user:pass@host:7001  label-01\n…one cell per line"} value={paste} onInput={e => setPaste(e.target.value)} />}
+      </div>
+
+      <div className="section">
+        <div className="lbl">WINDOW CONTROLS</div>
+        <div className="row" style={{ gap: 24 }}>
+          {WindowControls && <span style={{ display:'inline-flex', alignItems:'center', gap:8, height:30, padding:'0 12px', background:'#1b1e24', border:'1px solid #2a2f37', borderRadius:6 }}><WindowControls platform="macOS" /><span style={{ fontSize:9, color:'#626b78' }}>macOS</span></span>}
+          {WindowControls && <span style={{ display:'inline-flex', alignItems:'center', height:30, background:'#1b1e24', border:'1px solid #2a2f37', borderRadius:6, overflow:'hidden' }}><span style={{ fontSize:9, color:'#626b78', padding:'0 10px' }}>Windows</span><WindowControls platform="Windows" /></span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);
+</script>
+</body>
+</html>
