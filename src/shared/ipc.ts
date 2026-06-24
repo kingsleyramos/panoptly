@@ -81,6 +81,10 @@ export const IPC = {
   CELLS_CLOSE_ALL:  'cells:close-all',
 
   PANEL_HEIGHT_CHANGE: 'panel:height-change',
+  // Side insets reserved by the renderer for the left workspace rail (and, in
+  // Stage 5, the right inspector). { left, right } px — main shrinks/offsets the
+  // native cell views so they never sit under those panels.
+  SIDE_INSETS_CHANGE: 'layout:side-insets',
 
   PARKED_TRAY_UPDATE: 'parked:tray-update',
   PARKED_REMOUNT: 'parked:remount',

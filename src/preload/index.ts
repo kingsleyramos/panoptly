@@ -106,6 +106,11 @@ const api = {
       ipcRenderer.invoke(IPC.PANEL_HEIGHT_CHANGE, { panelHeight } as PanelHeightArgs),
   },
 
+  layout: {
+    setSideInsets: (insets: { left: number; right: number }): Promise<void> =>
+      ipcRenderer.invoke(IPC.SIDE_INSETS_CHANGE, insets),
+  },
+
   settings: {
     getAll: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.SETTINGS_GET),
     set: (patch: AppSettingsPatch): Promise<AppSettings> => ipcRenderer.invoke(IPC.SETTINGS_SET, patch),

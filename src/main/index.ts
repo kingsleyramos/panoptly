@@ -58,6 +58,7 @@ import type {
     GridStatePayload,
     CellInfo,
     PanelHeightArgs,
+    SideInsetsArgs,
     SetIpEchoUrlArgs,
     AppSettingsPatch,
     VerifyCellArgs,
@@ -152,6 +153,8 @@ let columnWeights = defaultWeights(DEFAULT_COLS);
 let rowWeights = defaultWeights(DEFAULT_ROWS);
 const gap = DEFAULT_GRID_GAP;
 let panelHeight = 0;
+let sideInsetLeft = 0; // px reserved on the left for the workspace rail
+let sideInsetRight = 0; // px reserved on the right for the inspector (Stage 5)
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
@@ -413,11 +416,11 @@ function getSlotRects(): ReturnType<typeof computeLayout> {
         columnWeights,
         rowWeights,
         gap,
-        w - GRID_OUTER_PAD * 2,
+        w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight,
         h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD,
     );
     return rects.map((r) => ({
-        x: r.x + GRID_OUTER_PAD,
+        x: r.x + GRID_OUTER_PAD + sideInsetLeft,
         y: r.y + gridTopOffset,
         width: r.width,
         height: r.height,
@@ -447,10 +450,10 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const gridTopOffset =
         (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
     const cch = cellChromeVisible ? CELL_CHROME_HEIGHT : 0;
-    const areaW = w - GRID_OUTER_PAD * 2;
+    const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD;
     return {
-        x: GRID_OUTER_PAD + 1,
+        x: GRID_OUTER_PAD + sideInsetLeft + 1,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
         width: Math.max(0, areaW - 2),
         height: Math.max(0, areaH - cch - 1),
@@ -2393,6 +2396,12 @@ ipcMain.handle(
 );
 ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_e, a: PanelHeightArgs): void => {
     panelHeight = a.panelHeight;
+    layoutAllCells();
+    pushGridState();
+});
+ipcMain.handle(IPC.SIDE_INSETS_CHANGE, (_e: unknown, a: SideInsetsArgs): void => {
+    sideInsetLeft = Math.max(0, a.left);
+    sideInsetRight = Math.max(0, a.right);
     layoutAllCells();
     pushGridState();
 });

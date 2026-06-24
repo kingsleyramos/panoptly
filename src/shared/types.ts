@@ -179,6 +179,7 @@ export interface CellSetMutedArgs {
 export interface GridStatePayload { rows: number; cols: number; gap: number; cells: CellInfo[] }
 
 export interface PanelHeightArgs { panelHeight: number }
+export interface SideInsetsArgs { left: number; right: number }
 export interface SetIpEchoUrlArgs { url: string }
 export interface VerifyCellArgs { slotIndex: number }
 export interface ReloadAllArgs { mode: ReloadMode }

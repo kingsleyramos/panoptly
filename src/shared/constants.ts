@@ -17,6 +17,9 @@ export const CELL_CHROME_HEIGHT = 34;
 /** Height of the config panel drawer when open. */
 export const CONFIG_PANEL_HEIGHT = 260;
 
+/** Width of the left workspace rail when expanded (px). */
+export const RAIL_WIDTH = 264;
+
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
 

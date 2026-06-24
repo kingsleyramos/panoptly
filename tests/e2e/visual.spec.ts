@@ -168,9 +168,13 @@ for (const theme of THEMES) {
         })
       }
 
-      // Parked tray (shrink so live cells park → dock appears; live tiles masked)
+      // Parked cells in the rail (shrink so live cells park → rail lists them)
       await setGrid(h, 1, 2)
-      await win.getByText(/parked cell/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {})
+      await win
+        .getByTestId('workspace-rail')
+        .getByText(/Parked · [1-9]/)
+        .waitFor({ state: 'visible', timeout: 6000 })
+        .catch(() => {})
       await neutralize(h)
       await expect(win).toHaveScreenshot(`parked-tray-${theme}.png`, { mask: [liveTiles] })
     } finally {
