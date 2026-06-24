@@ -517,6 +517,7 @@ function buildGridState(): GridStatePayload {
             persistent: a?.persistent ?? false,
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
+            override: a ? cellOverrides.get(i) : undefined,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};

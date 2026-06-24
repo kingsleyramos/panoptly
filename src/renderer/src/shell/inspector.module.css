@@ -228,6 +228,30 @@
   color: var(--accent);
 }
 
+/* Per-cell override (M14): ◆ marker + a kv-value-styled dropdown trigger. */
+.ovMark {
+  margin-left: 4px;
+  color: var(--accent);
+  font-size: 8px;
+  vertical-align: middle;
+}
+.kvMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kvMenuBtn:hover {
+  color: var(--accent);
+}
+
 .check {
   display: flex;
   align-items: center;

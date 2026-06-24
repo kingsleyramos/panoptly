@@ -30,6 +30,7 @@ import {
 } from '../ui'
 import { ProxyEditDialog } from '../surfaces/ProxyEditDialog'
 import { CHROME_HEIGHT } from '../../../shared/constants'
+import { VIEWPORT_PRESETS } from '../../../shared/emulation'
 import type {
   CellNavStatePayload,
   CellProxyVerifiedPayload,
@@ -54,6 +55,8 @@ export interface InspectorCell {
   isLeader: boolean
   /** Session mode — true = Persistent (cookies survive), false = Fresh. */
   persistent?: boolean
+  /** M14 — active per-cell emulation override (viewport / zoom), if any. */
+  override?: { viewportWidth?: number; zoomFactor?: number }
 }
 
 export interface InspectorProps {
@@ -70,6 +73,9 @@ export interface InspectorProps {
 
 /** Soft reference for the RAM meter fill (the exact MB value is authoritative). */
 const RAM_METER_REF_MB = 1024
+
+/** Page-zoom steps offered in the inspector's per-cell zoom menu (1 = reset). */
+const ZOOM_PRESETS = [0.5, 0.75, 1, 1.25, 1.5] as const
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   live: { label: 'LIVE', color: 'var(--status-live)' },
@@ -161,6 +167,18 @@ export function Inspector({
   const verified = !!pv && !isDead
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
+
+  // Per-cell emulation override (M14). A dropdown is a DOM overlay over the grid,
+  // so hide native cells while it's open (same as the reload menu above).
+  const ov = cell.override
+  const setOv = (patch: { viewportWidth?: number | null; zoomFactor?: number }): void =>
+    void c.setOverride({ slotIndex, ...patch })
+  const cellsOverlay = (o: boolean): void => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())
+  const vpOverridden = ov?.viewportWidth !== undefined
+  const vpLabel = ov?.viewportWidth === undefined ? 'Inherit' : ov.viewportWidth === 0 ? 'Auto' : `${ov.viewportWidth}px`
+  const globalVpLabel = viewportWidth > 0 ? `${viewportWidth}px` : 'Auto'
+  const zoomOverridden = ov?.zoomFactor !== undefined
+  const zoomLabel = `${Math.round((ov?.zoomFactor ?? 1) * 100)}%`
 
   const checks: Array<{ label: string; ok: boolean }> = [
     { label: 'Traffic proxied', ok: hasProxy && verified },
@@ -346,8 +364,49 @@ export function Inspector({
           <span className={s.kvVal}>{emulationMode === 'mobile' ? 'Mobile' : 'Desktop'}</span>
         </div>
         <div className={s.kv}>
-          <span className={s.kvKey}>Viewport</span>
-          <span className={s.kvVal}>{viewportWidth > 0 ? `${viewportWidth}px` : 'Auto'}</span>
+          <span className={s.kvKey}>
+            Viewport
+            {vpOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}
+          </span>
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className={s.kvMenuBtn} aria-label="Set this cell's viewport">
+                {vpLabel}
+                <ChevronDown size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onSelect={() => setOv({ viewportWidth: null })}>Inherit (global {globalVpLabel})</MenuItem>
+              <MenuItem onSelect={() => setOv({ viewportWidth: 0 })}>Auto (fit cell)</MenuItem>
+              <MenuSeparator />
+              {VIEWPORT_PRESETS.map((wPx) => (
+                <MenuItem key={wPx} onSelect={() => setOv({ viewportWidth: wPx })}>
+                  {wPx}px
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </div>
+        <div className={s.kv}>
+          <span className={s.kvKey}>
+            Zoom
+            {zoomOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}
+          </span>
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className={s.kvMenuBtn} aria-label="Set this cell's zoom">
+                {zoomLabel}
+                <ChevronDown size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              {ZOOM_PRESETS.map((z) => (
+                <MenuItem key={z} onSelect={() => setOv({ zoomFactor: z })}>
+                  {Math.round(z * 100)}%{z === 1 ? ' (reset)' : ''}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
         </div>
         <div className={s.kv}>
           <span className={s.kvKey}>Location</span>

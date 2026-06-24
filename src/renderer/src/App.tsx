@@ -1077,6 +1077,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   soloed: soloedSlot === focusedSlot,
                   isLeader: mirror.leaderSlot === focusedSlot,
                   persistent: fInfo.persistent ?? false,
+                  override: fInfo.override,
               }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;

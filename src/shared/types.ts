@@ -182,6 +182,9 @@ export interface CellInfo {
    *  Present only while `status === 'crashed'`; lets the overlay show "attempt N of
    *  M" vs "recovery failed" instead of a static message. */
   crashAttempt?: number
+  /** M14 — active per-cell emulation override (viewport width / page zoom), if the
+   *  cell diverges from the global default. Absent = fully inherits the global. */
+  override?: { viewportWidth?: number; zoomFactor?: number }
 }
 
 export interface CellSetMutedArgs {
