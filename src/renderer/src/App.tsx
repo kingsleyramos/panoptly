@@ -1376,6 +1376,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onHoverSlot={setHoveredSlot}
                             soloedSlot={soloedSlot}
                             onSelectCell={setFocusedSlot}
+                            inSplit={splitOpen}
                         />
                         {/* ConfigPanel kept mounted but hidden purely for its side
                             effects (Export registration + the periodic re-verify

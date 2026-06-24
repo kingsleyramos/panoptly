@@ -73,13 +73,15 @@
   border-bottom: 1px solid var(--borders);
 }
 .tr:hover {
-  background: var(--btn);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .trSelected {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
+/* Cross-highlight when the matching grid cell is hovered (design: accent tint,
+ * not a neutral grey). */
 .trHovered {
-  background: var(--btn);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .td {

@@ -39,6 +39,9 @@ export interface TableViewProps {
   onHoverSlot: (s: number | null) => void
   soloedSlot: number | null
   onSelectCell: (slot: number) => void
+  /** In Split view the app-wide status bar already shows live/CPU/RAM, so the
+   *  table pane omits its own ResourceBar (per the split mock). */
+  inSplit?: boolean
 }
 
 interface Row {
@@ -415,7 +418,9 @@ export function TableView(props: TableViewProps): JSX.Element {
         </div>
       )}
 
-      <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
+      {!props.inSplit && (
+        <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
+      )}
     </div>
   )
 }
