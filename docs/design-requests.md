@@ -250,6 +250,19 @@ request is designed, flip its status and link the design file under `design/`.
   is captured on an *empty* grid for determinism (no live CPU/RAM in the table columns); a
   live-data split baseline would need those columns frozen.
 
+### DR-13 · Selectable accent — picker UI (deferred)
+- **Status:** `Deferred` (owner decision, 2026-06-24) — ship **Cyan** only for now.
+- **Context:** `accent` is in the app-state model (engineering-handoff §App state) and all
+  four hues (Cyan `#3b9bff` / Violet `#8b80ff` / Green `#2fbf6b` / Amber `#f0a52a`) are
+  tokenized (`--color-accent-{cyan,violet,green,amber}`, added in the v2 token refresh). The
+  switching mechanism is specified (re-point `--color-accent`, recompute the soft/line/border
+  alpha fills from the active hue).
+- **Why deferred:** no workspace mockup shows a **picker control** — only Dark/Light has one
+  (toolbar). Placement (Settings vs toolbar vs menu) is an unspecified design decision, so per
+  "don't invent design" we ship the default Cyan and leave the hues tokenized for a later pass.
+- **When revisited:** decide picker placement, then wire active-hue switch + persistence
+  (`accent` setting) + alpha recompute. Tokens are already in place.
+
 ---
 
-*Next id: DR-13.*
+*Next id: DR-14.*
