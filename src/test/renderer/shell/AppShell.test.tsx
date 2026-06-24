@@ -213,15 +213,15 @@ describe('AppShell — select mode (grid view)', () => {
 // Grid presets live in the view bar; the active one is marked.
 describe('AppShell — grid presets (view bar)', () => {
   it('marks the active preset', () => {
-    render(<AppShell {...makeProps({ rows: 5, cols: 6 })} />)
-    expect(screen.getByRole('button', { name: '5×6' })).toHaveAttribute('aria-current', 'true')
+    render(<AppShell {...makeProps({ rows: 6, cols: 4 })} />)
+    expect(screen.getByRole('button', { name: '6×4' })).toHaveAttribute('aria-current', 'true')
   })
 
   it('changes the grid on preset click', () => {
     const setGridSize = vi.fn()
     render(<AppShell {...makeProps({ setGridSize })} />)
-    fireEvent.click(screen.getByRole('button', { name: '3×4' }))
-    expect(setGridSize).toHaveBeenCalledWith(3, 4)
+    fireEvent.click(screen.getByRole('button', { name: '2×2' }))
+    expect(setGridSize).toHaveBeenCalledWith(2, 2)
   })
 
   it('has no standalone spinbutton in the always-visible bars (folded into Custom…)', () => {

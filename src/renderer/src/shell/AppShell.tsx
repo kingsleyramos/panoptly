@@ -111,9 +111,9 @@ const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('
 
 const QUICK_PRESETS = [
   { r: 1, c: 1, label: '1×1' },
-  { r: 2, c: 3, label: '2×3' },
-  { r: 3, c: 4, label: '3×4' },
-  { r: 5, c: 6, label: '5×6' },
+  { r: 2, c: 2, label: '2×2' },
+  { r: 3, c: 3, label: '3×3' },
+  { r: 6, c: 4, label: '6×4' },
 ]
 
 const w = (): typeof window.panoptly.window => window.panoptly.window
