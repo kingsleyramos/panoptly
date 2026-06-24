@@ -21,10 +21,16 @@ describe('CellChrome (realigned to the design)', () => {
   it('renders the status dot, cell name, and the 5 minimal actions', () => {
     render(<CellChrome {...base({ browserStatus: 'live' })} />)
     expect(screen.getByRole('img', { name: /browser status: live/i })).toBeTruthy()
-    expect(screen.getByText('example.com')).toBeTruthy()
+    // No label → the cell number ("01"), not the page hostname (design).
+    expect(screen.getByText('01')).toBeTruthy()
     for (const name of ['Reload', 'Solo cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
+  })
+
+  it('shows the label / persona as the cell name when set', () => {
+    render(<CellChrome {...base({ label: 'persona-ny-01' })} />)
+    expect(screen.getByText('persona-ny-01')).toBeTruthy()
   })
 
   it('reload / mute / solo / park / close drive the per-cell IPC', () => {

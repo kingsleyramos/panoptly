@@ -193,6 +193,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               soloed={soloed}
               mirroring={mirroring}
               isLeader={isLeader}
+              label={label}
             />
           )}
           {chromeVisible && (

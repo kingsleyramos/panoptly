@@ -19,6 +19,9 @@ export interface CellChromeProps {
   mirroring?: boolean
   /** This cell is the mirror leader (drives the others); else it's a follower. */
   isLeader?: boolean
+  /** Cell label / persona (e.g. the proxy nickname). Falls back to the cell
+   *  number when absent — the design shows the persona, not the page hostname. */
+  label?: string
 }
 
 /**
@@ -28,19 +31,18 @@ export interface CellChromeProps {
  * / close). Reload-modes, re-verify, relaunch, edit-proxy and promote-to-leader
  * live in the inspector; the mirror leader/follower ring lives on the tile.
  */
-function cellName(slotIndex: number, navState?: CellNavStatePayload): string {
-  if (navState?.url) {
-    try {
-      return new URL(navState.url).hostname || `Cell ${slotIndex + 1}`
-    } catch {
-      /* fall through */
-    }
-  }
-  return `Cell ${slotIndex + 1}`
+/**
+ * The cell's display name: its label / persona when set, otherwise the cell
+ * number ("01", "02", …) — per the design (the page hostname lives in the
+ * footer / title, not the name). A no-label, no-proxy launch reads "01".
+ */
+function cellName(slotIndex: number, label?: string): string {
+  const l = label?.trim()
+  return l || String(slotIndex + 1).padStart(2, '0')
 }
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader, label } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -69,7 +71,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
         data-status={statusKey}
       />
       <span className={s.name} title={navState?.url}>
-        {cellName(slotIndex, navState)}
+        {cellName(slotIndex, label)}
       </span>
 
       {mirroring && (

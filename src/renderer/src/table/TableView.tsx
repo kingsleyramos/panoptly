@@ -133,7 +133,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         httpStatus: live ? (nav?.httpStatus ?? null) : null,
         url,
         host: url ? host(url) : '',
-        proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : 'Direct',
+        proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',
         proxyType: hasProxy ? (proxy?.scheme ?? 'http') : '—',
         hasProxy,
         muted: cell.muted ?? false,
@@ -347,10 +347,10 @@ export function TableView(props: TableViewProps): JSX.Element {
                       )}
                     </td>
                     <td className={s.td} title={r.label || r.host}>
-                      {r.label || r.host || '—'}
+                      {r.label || String(r.i + 1).padStart(2, '0')}
                     </td>
                     <td className={cx(s.td, s.tdMono)} title={r.proxyText}>
-                      {r.proxyText}
+                      {r.proxyText || '—'}
                     </td>
                     <td className={cx(s.td, s.tdMono)}>
                       {r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}
