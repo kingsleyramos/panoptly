@@ -517,6 +517,18 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         window.panoptly.panel.setHeight(panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0);
     }, [panelOpen, height]);
 
+    // Native cell WebContentsViews always composite above the DOM, so in Table
+    // view they paint over the table. The full-height panel inset alone doesn't
+    // reliably hide them (Electron can keep a view's prior bounds on a 0-height
+    // setBounds), so detach them outright while the table is shown — the same
+    // reference-counted hide/show overlays use, paired via cleanup so returning
+    // to the grid restores them. Ref-counting nests safely with overlay hides.
+    useEffect(() => {
+        if (!panelOpen) return;
+        void window.panoptly.hideCells();
+        return () => void window.panoptly.showCells();
+    }, [panelOpen]);
+
     useEffect(
         () =>
             window.panoptly.on.parkedTrayUpdate((d) => setParkedCells(d.cells)),
@@ -1020,9 +1032,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // ── Layout ─────────────────────────────────────────────────────────────
 
-    // Table view is a full-area swap: the panel fills the whole content area,
-    // which pushes the native cell views off-screen (no hideCells coordination
-    // needed). panelHeightOverride / CONFIG_PANEL_HEIGHT are now vestigial.
+    // Table view is a full-area swap: the panel fills the whole content area
+    // (pushing the DOM grid off-screen), and the native cell views are detached
+    // via hideCells while it's shown (see the panelOpen effect above) so they
+    // can't composite over the table. panelHeightOverride / CONFIG_PANEL_HEIGHT
+    // are now vestigial.
     const currentPanelHeight = panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0;
     // Select mode reserves a bottom inset for the bulk-action bar (grid view only).
     const bottomInset = STATUS_BAR_HEIGHT + (selectMode ? BULK_BAR_HEIGHT : 0);
