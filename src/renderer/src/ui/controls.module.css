@@ -1,0 +1,206 @@
+/* Controls: Button, IconButton, Pill, Dot, Spinner, SegmentedControl.
+   Styled entirely from the design tokens in theme/tokens.css. */
+
+/* ── Button ─────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font: 500 13px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sm {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.vDefault {
+  background: var(--btn);
+  color: var(--text);
+  border-color: var(--border);
+}
+.vDefault:hover:not(:disabled) {
+  background: var(--btnh);
+}
+
+.vPrimary {
+  background: var(--accent-strong);
+  color: #fff;
+}
+.vPrimary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-strong) 88%, #fff);
+}
+
+.vSubtle {
+  background: transparent;
+  color: var(--dim);
+}
+.vSubtle:hover:not(:disabled) {
+  background: var(--btn);
+  color: var(--text);
+}
+
+.vDanger {
+  background: transparent;
+  color: var(--status-dead);
+  border-color: color-mix(in srgb, var(--status-dead) 45%, transparent);
+}
+.vDanger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--status-dead) 14%, transparent);
+}
+
+/* ── IconButton ─────────────────────────────────────────────────────────── */
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.iconBtn:hover:not(:disabled) {
+  background: var(--btn);
+  color: var(--text);
+}
+.iconBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.iconBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.iconSm {
+  width: 26px;
+  height: 26px;
+}
+.iconActive {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ── Pill / tag ─────────────────────────────────────────────────────────── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pillSolid {
+  background: var(--pill-c, var(--accent-strong));
+  color: #fff;
+}
+.pillOutline {
+  color: var(--pill-c, var(--accent));
+  border-color: color-mix(in srgb, var(--pill-c, var(--accent)) 55%, transparent);
+}
+.pillSoft {
+  background: color-mix(in srgb, var(--pill-c, var(--accent)) 16%, transparent);
+  color: var(--pill-c, var(--accent));
+}
+
+/* ── Dot ────────────────────────────────────────────────────────────────── */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: var(--dot-sz, 7px);
+  height: var(--dot-sz, 7px);
+  border-radius: 50%;
+  background: var(--dot-c, var(--dim));
+}
+.dotPulse {
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ── Spinner ────────────────────────────────────────────────────────────── */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--sp-sz, 14px);
+  height: var(--sp-sz, 14px);
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-top-color: var(--accent);
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── SegmentedControl ───────────────────────────────────────────────────── */
+.segment {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--btn);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.segmentItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  font: 500 12.5px/1 var(--font-ui);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.segmentItem:hover[data-state='off'] {
+  background: var(--btnh);
+  color: var(--text);
+}
+.segmentItem[data-state='on'] {
+  background: var(--accent-strong);
+  color: #fff;
+}
+.segmentItem:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

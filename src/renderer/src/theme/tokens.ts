@@ -94,6 +94,8 @@ export const lightPalette: SurfacePalette = {
  */
 export const ACCENT = '#3b9bff'
 export const ACCENT_RGB = '59, 155, 255'
+/** Darker accent for solid fills with white text (AA-safe; the bright accent is not). */
+export const ACCENT_STRONG = '#1f6feb'
 
 /**
  * Semantic status palette — kept theme-stable (saturated enough to read on both

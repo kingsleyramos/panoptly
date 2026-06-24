@@ -39,6 +39,9 @@
   --accent-rgb: 59, 155, 255;
   --accent-soft: rgba(59, 155, 255, 0.2);
   --accent-line: rgba(59, 155, 255, 0.55);
+  /* Darker accent for SOLID fills with white text — passes WCAG AA (~4.65:1).
+     The bright --accent is for outlines, tints, focus rings, and on-dark text. */
+  --accent-strong: #1f6feb;
 
   /* Status palette */
   --loading: #f3a52a;
