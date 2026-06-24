@@ -1378,6 +1378,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 showHint={i === 0 && occupiedSlots.size === 0}
                                 browserStatus={info?.status}
                                 loadError={info?.loadError}
+                                crashAttempt={info?.crashAttempt}
+                                crashMaxRetries={appSettings.crashMaxRetries}
                                 mirrorEnabled={mirror.enabled}
                                 isLeader={mirror.leaderSlot === i}
                                 onMakeLeader={() => onMakeLeader(i)}

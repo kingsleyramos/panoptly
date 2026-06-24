@@ -178,6 +178,10 @@ export interface CellInfo {
   persistent?: boolean
   /** Last page-load failure (Chromium errorCode + description), if any. */
   loadError?: { code: number; description: string }
+  /** D8 — auto-recovery attempts made so far on a crashed cell (0..crashMaxRetries).
+   *  Present only while `status === 'crashed'`; lets the overlay show "attempt N of
+   *  M" vs "recovery failed" instead of a static message. */
+  crashAttempt?: number
 }
 
 export interface CellSetMutedArgs {

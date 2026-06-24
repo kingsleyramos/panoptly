@@ -516,6 +516,7 @@ function buildGridState(): GridStatePayload {
             muted: a?.muted ?? false,
             persistent: a?.persistent ?? false,
             loadError: a?.loadError,
+            crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
@@ -618,6 +619,7 @@ function maybeAutoRecover(wc: WebContents, cell: ActiveCell): void {
     const attempts = crashRetries.get(cell.slotIndex) ?? 0;
     if (attempts >= s.crashMaxRetries) return;
     crashRetries.set(cell.slotIndex, attempts + 1);
+    pushGridState(); // surface the new attempt count on the crashed overlay
     const delay = s.crashRetryDelayMs * Math.pow(2, attempts); // 3s → 6s → …
     setTimeout(() => {
         // Bail if the slot was relaunched onto a new wc, or closed/destroyed.

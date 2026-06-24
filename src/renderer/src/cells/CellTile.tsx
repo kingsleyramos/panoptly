@@ -29,6 +29,10 @@ export interface CellTileProps {
   browserStatus?: CellStatus
   /** Last page-load failure for this cell, if any (surfaced as a badge). */
   loadError?: { code: number; description: string }
+  /** D8 — auto-recovery attempts made on a crashed cell (drives the overlay copy). */
+  crashAttempt?: number
+  /** Max auto-recovery attempts (from settings), for "attempt N of M". */
+  crashMaxRetries?: number
   /** Mirror / Co-pilot mode (Phase M) is active. */
   mirrorEnabled?: boolean
   /** This live cell is the mirror leader (drives the others). */
@@ -66,7 +70,7 @@ export interface CellTileProps {
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
-    navState, proxyVerified, showHint, index, browserStatus, loadError, mirrorEnabled, isLeader, onMakeLeader,
+    navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
@@ -83,8 +87,19 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const crashed = browserStatus === 'crashed'
   const errored = isLive && (browserStatus === 'dead' || browserStatus === 'error' || crashed)
   const errTitle = crashed ? 'This cell crashed' : "This page can't load"
+  // D8 — reflect the live auto-recovery state instead of a static line: mid-retry
+  // ("Reloading automatically (attempt N of M)"), exhausted ("Recovery failed…"),
+  // or no auto-recovery configured (the plain prompt). crashAttempt is the number
+  // of attempts initiated; it's only present (>0) while auto-recover is on.
+  const maxRetries = crashMaxRetries ?? 0
+  const crashRecovering = crashed && crashAttempt != null && crashAttempt > 0 && crashAttempt < maxRetries
+  const crashExhausted = crashed && crashAttempt != null && maxRetries > 0 && crashAttempt >= maxRetries
   const errMsg = crashed
-    ? 'The renderer stopped responding. Relaunch to recover.'
+    ? crashRecovering
+      ? `Reloading automatically (attempt ${crashAttempt} of ${maxRetries}).`
+      : crashExhausted
+        ? `Recovery failed after ${maxRetries} attempts. Relaunch to recover.`
+        : 'The renderer stopped responding. Relaunch to recover.'
     : loadError
       ? friendlyLoadError(loadError)
       : 'The page failed to load.'
