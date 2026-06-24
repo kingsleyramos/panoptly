@@ -210,11 +210,11 @@ request is designed, flip its status and link the design file under `design/`.
 - **Engineering decisions (confirm):**
   1. **Slow threshold = 500ms** (`SLOW_PROXY_MS`) — the design shows `live·203ms` and
      `slow·980ms` but no cutoff. Confirm the value.
-  2. **Invalid-proxy rows do NOT launch.** The design footer reads "Launch 8 cells" with
-     one `invalid` row present; launching an unparseable-proxy row as a *direct* cell
-     would violate fail-closed isolation, so we exclude `invalid` + `no-url` rows and the
-     button counts only launchable cells. Confirm this is acceptable (vs. launching them
-     as dead/blocked cells).
+  2. **Invalid-proxy rows DO launch, as dead cells** (owner decision, 2026-06-24). The
+     button counts them (matching the mock's "Launch 8 cells"); main routes a specified-
+     but-unparseable proxy through the B1 fail-closed dead-loopback, so the cell shows as
+     **dead** for the user to fix — never a real-IP leak. Only `no-url` rows are excluded
+     (and they hard-block Launch via the pairing-error banner).
   3. **`duplicate` rows still launch** (same proxy+URL twice) — flagged in STATUS only.
 - **Deferred (polish / backend):** column- and row-**resize drag** (handles render but
   aren't draggable yet); **per-row inline edit**; and **Label → cell nickname**
