@@ -46,3 +46,33 @@
   right: 0;
   bottom: 0;
 }
+
+/* Split view: the draggable horizontal divider between the table pane (top) and
+ * the cell grid (bottom). Sits in the reserved grid-top band so it never
+ * overlaps the native cell views below it. (design: split-view.html §divider) */
+.splitDivider {
+  position: absolute;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  background: var(--chrome);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.splitDivider:hover,
+.splitDivider:focus-visible {
+  background: var(--btnh);
+  outline: none;
+}
+.splitGrip {
+  width: 38px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--faint);
+}
+.splitDivider:hover .splitGrip,
+.splitDivider:focus-visible .splitGrip {
+  background: var(--dim);
+}

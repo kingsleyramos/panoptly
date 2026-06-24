@@ -223,6 +223,33 @@ request is designed, flip its status and link the design file under `design/`.
   propagation (no per-cell nickname IPC yet — labels show in the preview but the launched
   cell still nicks from the proxy label / hostname).
 
+### DR-12 · Split view — decisions + deferrals
+- **Status:** `Implemented` to spec (§6.5b + split-view.html) — Stage 8.9.
+- **Built to spec:** the view-bar is now a 3-way **Grid / Split / Table** segmented
+  control; **Split** renders the table pane over the live cell grid, divided by an 8px
+  draggable horizontal divider (row-resize cursor, centered grab-handle). Dragging (or the
+  divider's arrow/Page/Home/End keys) sets `splitRatio`, **clamped 0.15–0.85, default 0.5**,
+  persisted. Both panes share the rail, inspector, and status bar; the scope bar keeps its
+  grid-oriented controls (presets, sort, filter, label) since the grid is visible; picking
+  **Grid** re-opens the inspector. Reuses the existing `panelHeight` inset machinery — the
+  table-pane height becomes the inset, so the native grid auto-confines below it with **no
+  new main-process channel** and **cells are never hidden** (unlike Table).
+- **Engineering decisions (confirm):**
+  1. **Plain segment labels** `Grid` / `Split` / `Table` — the mock prefixes glyphs
+     (`⊞` / `◫` / `☰`), but the shipped view-bar dropped those glyphs in the earlier
+     stages (the 2-way control was already plain text), so Split follows that established
+     pattern. Say the word and I add the glyphs (one-line change; regenerates baselines).
+  2. **Select mode + Columns control stay single-view:** Select is **grid-only**, the
+     Columns popover is **table-only** — neither appears in Split, matching the split-view
+     mock's grid-focused scope bar. (Entering Split exits Select.)
+  3. **Divider grab-band = 10px** (`GRID_DRAG_HANDLE_HEIGHT`), the existing reserved
+     grid-top band, vs the mock's 8px bar — kept at 10 so the clickable band exactly
+     matches the layout offset (no shared-constant change). The visible grip is 38×3px.
+- **Deferred:** the **⛶ grid-sizing & scroll menu** (Fit / Horizontal / Vertical / Free)
+  shown in grid+split — still Tier 4 per the agreed risk order. The Split **visual baseline**
+  is captured on an *empty* grid for determinism (no live CPU/RAM in the table columns); a
+  live-data split baseline would need those columns frozen.
+
 ---
 
-*Next id: DR-12.*
+*Next id: DR-13.*

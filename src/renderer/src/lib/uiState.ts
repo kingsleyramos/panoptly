@@ -6,6 +6,8 @@
 
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
+  viewMode: 'panoptly.viewMode',
+  splitRatio: 'panoptly.splitRatio',
   panelHeight: 'panoptly.panelHeight',
   grid: 'panoptly.grid',
   recentUrls: 'panoptly.recentUrls',
@@ -38,6 +40,42 @@ export function getPanelOpen(fallback: boolean): boolean {
 }
 export function setPanelOpen(v: boolean): void {
   write(KEY.panelOpen, v)
+}
+
+/** The three main view modes (scope-bar Grid / Split / Table segmented control). */
+export type ViewMode = 'grid' | 'split' | 'table'
+
+/**
+ * Restore the last view mode. Falls back to the legacy `panelOpen` boolean
+ * (open = table, closed = grid) so an upgrade from the 2-way toggle lands the
+ * user where they left off.
+ */
+export function getViewMode(fallback: ViewMode): ViewMode {
+  const v = read<unknown>(KEY.viewMode, null)
+  if (v === 'grid' || v === 'split' || v === 'table') return v
+  const legacy = read<unknown>(KEY.panelOpen, null)
+  if (typeof legacy === 'boolean') return legacy ? 'table' : 'grid'
+  return fallback
+}
+export function setViewMode(v: ViewMode): void {
+  write(KEY.viewMode, v)
+  // Keep the legacy key in sync so a downgrade still restores grid vs table.
+  write(KEY.panelOpen, v === 'table')
+}
+
+/** Split view: the table pane's share of the content area (clamped). */
+export const SPLIT_RATIO_MIN = 0.15
+export const SPLIT_RATIO_MAX = 0.85
+export const SPLIT_RATIO_DEFAULT = 0.5
+export function clampSplitRatio(r: number): number {
+  return Math.min(SPLIT_RATIO_MAX, Math.max(SPLIT_RATIO_MIN, r))
+}
+export function getSplitRatio(): number {
+  const v = read<unknown>(KEY.splitRatio, SPLIT_RATIO_DEFAULT)
+  return typeof v === 'number' && Number.isFinite(v) ? clampSplitRatio(v) : SPLIT_RATIO_DEFAULT
+}
+export function setSplitRatio(v: number): void {
+  write(KEY.splitRatio, clampSplitRatio(v))
 }
 
 export function getPanelHeight(): number | null {

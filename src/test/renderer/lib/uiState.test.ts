@@ -6,6 +6,13 @@ import {
   getLastGrid,
   setPanelOpen,
   getPanelOpen,
+  getViewMode,
+  setViewMode,
+  getSplitRatio,
+  setSplitRatio,
+  clampSplitRatio,
+  SPLIT_RATIO_MIN,
+  SPLIT_RATIO_MAX,
   getTableColumns,
   setTableColumns,
 } from '../../../renderer/src/lib/uiState'
@@ -48,6 +55,46 @@ describe('panel open', () => {
     expect(getPanelOpen(true)).toBe(true)
     setPanelOpen(false)
     expect(getPanelOpen(true)).toBe(false)
+  })
+})
+
+describe('view mode', () => {
+  it('round-trips Grid / Split / Table and falls back to the default', () => {
+    expect(getViewMode('table')).toBe('table')
+    setViewMode('split')
+    expect(getViewMode('grid')).toBe('split')
+    setViewMode('grid')
+    expect(getViewMode('table')).toBe('grid')
+  })
+
+  it('migrates from the legacy panelOpen boolean', () => {
+    // No viewMode yet, but a legacy open=table boolean is present.
+    setPanelOpen(true)
+    expect(getViewMode('grid')).toBe('table')
+    setPanelOpen(false)
+    expect(getViewMode('table')).toBe('grid')
+  })
+
+  it('keeps the legacy panelOpen key in sync on write', () => {
+    setViewMode('table')
+    expect(getPanelOpen(false)).toBe(true)
+    setViewMode('split')
+    expect(getPanelOpen(true)).toBe(false) // split is not "table"
+  })
+})
+
+describe('split ratio', () => {
+  it('defaults to 0.5 and round-trips within bounds', () => {
+    expect(getSplitRatio()).toBe(0.5)
+    setSplitRatio(0.3)
+    expect(getSplitRatio()).toBe(0.3)
+  })
+
+  it('clamps out-of-range values to [0.15, 0.85]', () => {
+    expect(clampSplitRatio(0)).toBe(SPLIT_RATIO_MIN)
+    expect(clampSplitRatio(1)).toBe(SPLIT_RATIO_MAX)
+    setSplitRatio(2)
+    expect(getSplitRatio()).toBe(SPLIT_RATIO_MAX)
   })
 })
 

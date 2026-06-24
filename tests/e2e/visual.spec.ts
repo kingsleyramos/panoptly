@@ -165,6 +165,17 @@ for (const theme of THEMES) {
       await neutralize(h)
       await expect(win).toHaveScreenshot(`table-5x6-${theme}.png`)
 
+      // Split view — table pane over the grid, divided by the draggable bar.
+      // Captured on the EMPTY 5×6 grid so the table's CPU/RAM/latency columns have
+      // no live (non-deterministic) values; this baseline validates the split
+      // LAYOUT (3-way view bar, divider, both panes), not live data.
+      await win.getByTestId('toolbar').getByTestId('split-toggle').click()
+      await win.locator('[data-testid="table-view"]').waitFor({ state: 'visible', timeout: 5000 })
+      await win.locator('[role="separator"][aria-label="Resize the table and grid panes"]').waitFor({ state: 'visible', timeout: 5000 })
+      await win.waitForTimeout(300)
+      await neutralize(h)
+      await expect(win).toHaveScreenshot(`split-view-${theme}.png`)
+
       // Live grid 3×4 (cell bodies masked)
       await setAdvanced(h, false)
       await setGrid(h, 3, 4)

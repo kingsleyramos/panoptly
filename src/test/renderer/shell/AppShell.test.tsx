@@ -18,8 +18,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onOpenImport: vi.fn(),
     selectMode: false,
     onToggleSelectMode: vi.fn(),
-    panelOpen: false,
-    togglePanel: vi.fn(),
+    viewMode: 'grid',
+    onViewModeChange: vi.fn(),
     showProxyLabels: false,
     onToggleProxyLabels: vi.fn(),
     cellLabel: 'both',
@@ -63,9 +63,9 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
 // M2 — the primary "Launch all" stays in its fixed launch slot in every state.
 describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
   it('shows the Launch button whether the per-cell panel is closed or open', () => {
-    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.getByTestId('launch-button')).toBeTruthy()
-    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.getByTestId('launch-button')).toBeTruthy()
   })
 
@@ -170,9 +170,9 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
 // Column visibility (table view): a "Columns ▾" popover wired to the column toggles.
 describe('AppShell — column visibility (table view)', () => {
   it('shows the Columns control only in table view', () => {
-    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.queryByRole('button', { name: 'Columns' })).toBeNull()
-    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.getByRole('button', { name: 'Columns' })).toBeTruthy()
   })
 
@@ -181,7 +181,7 @@ describe('AppShell — column visibility (table view)', () => {
     render(
       <AppShell
         {...makeProps({
-          panelOpen: true,
+          viewMode: 'table',
           columnToggles: [{ id: 'geo', label: 'Geo', visible: true }],
           onToggleColumn,
         })}
@@ -196,9 +196,9 @@ describe('AppShell — column visibility (table view)', () => {
 // Select mode (▤ Select) is a grid-view control for bulk actions.
 describe('AppShell — select mode (grid view)', () => {
   it('shows the Select toggle only in grid view', () => {
-    const { rerender } = render(<AppShell {...makeProps({ panelOpen: false })} />)
+    const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
-    rerender(<AppShell {...makeProps({ panelOpen: true })} />)
+    rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
     expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
   })
 
@@ -207,6 +207,23 @@ describe('AppShell — select mode (grid view)', () => {
     render(<AppShell {...makeProps({ onToggleSelectMode })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
     expect(onToggleSelectMode).toHaveBeenCalled()
+  })
+})
+
+// The view switch is a 3-way Grid / Split / Table segmented control (design §6.5b).
+describe('AppShell — view switch (Grid / Split / Table)', () => {
+  it('renders all three view segments', () => {
+    render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
+    expect(screen.getByTestId('grid-toggle')).toBeTruthy()
+    expect(screen.getByTestId('split-toggle')).toBeTruthy()
+    expect(screen.getByTestId('advanced-toggle')).toBeTruthy()
+  })
+
+  it('requests the Split view when the Split segment is picked', () => {
+    const onViewModeChange = vi.fn()
+    render(<AppShell {...makeProps({ viewMode: 'grid', onViewModeChange })} />)
+    fireEvent.click(screen.getByTestId('split-toggle'))
+    expect(onViewModeChange).toHaveBeenCalledWith('split')
   })
 })
 

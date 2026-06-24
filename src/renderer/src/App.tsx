@@ -23,8 +23,14 @@ import {useCellOverlay} from './hooks/useCellOverlay';
 import {CellTile} from './cells/CellTile';
 import {GridResizers} from './cells/GridResizers';
 import {
-    getPanelOpen,
-    setPanelOpen as persistPanelOpen,
+    getViewMode,
+    setViewMode as persistViewMode,
+    getSplitRatio,
+    setSplitRatio as persistSplitRatio,
+    clampSplitRatio,
+    SPLIT_RATIO_MIN,
+    SPLIT_RATIO_MAX,
+    type ViewMode,
     getPanelHeight,
     setPanelHeight as persistPanelHeight,
     getLastGrid,
@@ -127,9 +133,24 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         Map<number, CellProxyVerifiedPayload>
     >(new Map());
     const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([]);
-    // Restore last panel state (defaults open — the config panel is the
-    // primary workflow entry point; M2 will flip the first-run default).
-    const [panelOpen, setPanelOpen] = useState(() => getPanelOpen(true));
+    // Restore the last view mode (Grid / Split / Table). Defaults to Table — the
+    // dense roster is the primary workflow entry point; the first-run effect
+    // below flips a brand-new user onto the Grid. Split shows the table pane over
+    // the live grid, divided by a draggable bar (splitRatio = the table's share).
+    const [viewMode, setViewMode] = useState<ViewMode>(() => getViewMode('table'));
+    const [splitRatio, setSplitRatio] = useState<number>(() => getSplitRatio());
+    const tableOpen = viewMode === 'table';
+    const splitOpen = viewMode === 'split';
+    // The table pane (the panel inset) is rendered in both Table and Split modes.
+    const panelVisible = tableOpen || splitOpen;
+    // Split geometry: the table pane takes `splitRatio` of the content area. The
+    // grid auto-confines to the remainder because the main process subtracts the
+    // same panelHeight from the native cell bounds (getSlotRects) — no separate
+    // channel needed. In Table mode the pane fills the whole area (cells hidden).
+    const splitAvailHeight = Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT);
+    const splitTablePaneHeight = splitOpen
+        ? Math.round(splitAvailHeight * splitRatio)
+        : 0;
     const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
     // Per-cell RAM/CPU, keyed by slot index (for the optional table stat columns).
     const [cellStats, setCellStats] = useState<Map<number, {ramMb: number; cpuPercent: number}>>(new Map());
@@ -235,8 +256,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             // stays summonable from the workspace menu's "New session".) Mark seen
             // so this one-time setup runs once.
             if (!s.onboardingSeen) {
-                setPanelOpen(false);
-                persistPanelOpen(false);
+                setViewMode('grid');
+                persistViewMode('grid');
                 window.panoptly.panel.setHeight(0);
                 setAppSettings((p) => ({...p, onboardingSeen: true}));
                 void window.panoptly.settings.set({onboardingSeen: true});
@@ -510,12 +531,18 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
-    // Keep the main process's cell inset in sync: in table view the panel is
-    // full-height (native cells pushed off-screen); in grid view it's 0. Tracks
-    // window height so the cells stay off-screen across resizes.
+    // Keep the main process's cell inset in sync. Table: full-height panel (native
+    // cells pushed off-screen and detached). Split: panel = the table pane height,
+    // so the native grid auto-confines to the area below it. Grid: 0. Tracks window
+    // height so the split stays proportional and the table stays off-screen on resize.
     useEffect(() => {
-        window.panoptly.panel.setHeight(panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0);
-    }, [panelOpen, height]);
+        const h = tableOpen
+            ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT)
+            : splitOpen
+              ? splitTablePaneHeight
+              : 0;
+        window.panoptly.panel.setHeight(h);
+    }, [tableOpen, splitOpen, splitTablePaneHeight, height]);
 
     // Native cell WebContentsViews always composite above the DOM, so in Table
     // view they paint over the table. The full-height panel inset alone doesn't
@@ -523,11 +550,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // setBounds), so detach them outright while the table is shown — the same
     // reference-counted hide/show overlays use, paired via cleanup so returning
     // to the grid restores them. Ref-counting nests safely with overlay hides.
+    // Only Table mode hides the native cells (the full-area table can't be
+    // occluded by them). Split keeps the cells live — they're the bottom pane.
     useEffect(() => {
-        if (!panelOpen) return;
+        if (!tableOpen) return;
         void window.panoptly.hideCells();
         return () => void window.panoptly.showCells();
-    }, [panelOpen]);
+    }, [tableOpen]);
 
     useEffect(
         () =>
@@ -807,10 +836,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         exitSelectMode();
     }, [bulkSelected, exitSelectMode]);
 
-    // Select mode is grid-only; entering the table view exits it.
+    // Select mode is grid-only; entering Split or Table exits it.
     useEffect(() => {
-        if (panelOpen) exitSelectMode();
-    }, [panelOpen, exitSelectMode]);
+        if (viewMode !== 'grid') exitSelectMode();
+    }, [viewMode, exitSelectMode]);
 
     // ── First-run starter ───────────────────────────────────────────────────
 
@@ -966,12 +995,63 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         closeSettings();
     }, [closeSettings]);
 
-    const togglePanel = useCallback((): void => {
-        const next = !panelOpen;
-        setPanelOpen(next);
-        persistPanelOpen(next);
-        // Cell inset is synced by the [panelOpen, height] effect above.
-    }, [panelOpen]);
+    const changeViewMode = useCallback((next: ViewMode): void => {
+        setViewMode(next);
+        persistViewMode(next);
+        // Design §6.5b: picking Grid re-opens the inspector.
+        if (next === 'grid') setInspectorCollapsed(false);
+        // Cell inset is synced by the panel-height effect above.
+    }, []);
+
+    // Split divider: drag to set splitRatio (the table pane's share of the
+    // content area). Resends panel.setHeight live so the native grid tracks the
+    // cursor; the panel-height effect reconciles after commit. Persist on release.
+    const splitDragRef = useRef<{startY: number; startRatio: number} | null>(null);
+    const startSplitDrag = useCallback(
+        (e: React.MouseEvent): void => {
+            e.preventDefault();
+            const avail = Math.max(1, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT);
+            splitDragRef.current = {startY: e.clientY, startRatio: splitRatio};
+            let last = splitRatio;
+            const onMove = (ev: MouseEvent): void => {
+                if (!splitDragRef.current) return;
+                const dy = ev.clientY - splitDragRef.current.startY;
+                const r = clampSplitRatio(splitDragRef.current.startRatio + dy / avail);
+                last = r;
+                setSplitRatio(r);
+                window.panoptly.panel.setHeight(Math.round(avail * r));
+            };
+            const onUp = (): void => {
+                splitDragRef.current = null;
+                persistSplitRatio(last);
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+            };
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        },
+        [height, splitRatio],
+    );
+    // #40-style keyboard resize for the split divider (role="separator").
+    const nudgeSplit = useCallback(
+        (e: React.KeyboardEvent): void => {
+            const STEP = 0.02;
+            const PAGE = 0.08;
+            let next: number | null = null;
+            if (e.key === 'ArrowUp') next = splitRatio - STEP;
+            else if (e.key === 'ArrowDown') next = splitRatio + STEP;
+            else if (e.key === 'PageUp') next = splitRatio - PAGE;
+            else if (e.key === 'PageDown') next = splitRatio + PAGE;
+            else if (e.key === 'Home') next = SPLIT_RATIO_MIN;
+            else if (e.key === 'End') next = SPLIT_RATIO_MAX;
+            if (next === null) return;
+            e.preventDefault();
+            const clamped = clampSplitRatio(next);
+            setSplitRatio(clamped);
+            persistSplitRatio(clamped);
+        },
+        [splitRatio],
+    );
 
     const startDrag = useCallback(
         (e: React.MouseEvent): void => {
@@ -1037,15 +1117,20 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // Table view is a full-area swap: the panel fills the whole content area
     // (pushing the DOM grid off-screen), and the native cell views are detached
-    // via hideCells while it's shown (see the panelOpen effect above) so they
-    // can't composite over the table. panelHeightOverride / CONFIG_PANEL_HEIGHT
-    // are now vestigial.
-    const currentPanelHeight = panelOpen ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT) : 0;
+    // via hideCells while it's shown (see the tableOpen effect above) so they
+    // can't composite over the table. Split view sizes the panel to the table
+    // pane (splitTablePaneHeight) and keeps the cells live below the divider.
+    // panelHeightOverride / CONFIG_PANEL_HEIGHT are now vestigial.
+    const currentPanelHeight = tableOpen
+        ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT)
+        : splitTablePaneHeight;
     // Select mode reserves a bottom inset for the bulk-action bar (grid view only).
     const bottomInset = STATUS_BAR_HEIGHT + (selectMode ? BULK_BAR_HEIGHT : 0);
     const cellAreaHeight = height - CHROME_HEIGHT - currentPanelHeight - bottomInset;
+    // The grid-top band (matching main's getSlotRects) reserves room for the split
+    // divider whenever a panel is visible, so the divider never overlaps a cell.
     const gridTopOffset =
-        (panelOpen ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+        (panelVisible ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
     // Guard against a one-frame array-length mismatch right after a resize.
     const colW = colWeights.length === gridState.cols ? colWeights : Array(gridState.cols).fill(1);
@@ -1112,8 +1197,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onOpenImport={() => void openImport()}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
-                    panelOpen={panelOpen}
-                    togglePanel={togglePanel}
+                    viewMode={viewMode}
+                    onViewModeChange={changeViewMode}
                     showProxyLabels={showProxyLabels}
                     onToggleProxyLabels={() => setShowProxyLabels((s) => !s)}
                     cellLabel={cellLabel}
@@ -1231,8 +1316,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     </div>
                 )}
 
-                {/* ── Config panel + drag handle ──────────────────────────── */}
-                {panelOpen && (
+                {/* ── Table pane (Table + Split views) ────────────────────── */}
+                {panelVisible && (
                     <div
                         className={styles.panelWrap}
                         style={{
@@ -1284,6 +1369,31 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onRegisterExport={registerExport}
                             />
                         </div>
+                    </div>
+                )}
+
+                {/* ── Split divider — drag (or arrow keys) to resize the panes ─ */}
+                {splitOpen && (
+                    <div
+                        className={styles.splitDivider}
+                        style={{
+                            top: CHROME_HEIGHT + currentPanelHeight,
+                            left: railWidth,
+                            right: inspectorWidth,
+                            height: GRID_DRAG_HANDLE_HEIGHT,
+                        }}
+                        role="separator"
+                        aria-orientation="horizontal"
+                        aria-label="Resize the table and grid panes"
+                        aria-valuemin={Math.round(SPLIT_RATIO_MIN * 100)}
+                        aria-valuemax={Math.round(SPLIT_RATIO_MAX * 100)}
+                        aria-valuenow={Math.round(splitRatio * 100)}
+                        tabIndex={0}
+                        title="Drag to resize the table / grid split"
+                        onMouseDown={startSplitDrag}
+                        onKeyDown={nudgeSplit}
+                    >
+                        <span className={styles.splitGrip} />
                     </div>
                 )}
 

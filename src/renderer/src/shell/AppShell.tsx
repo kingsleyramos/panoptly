@@ -43,6 +43,7 @@ import { LOCATIONS, findLocation } from '../../../shared/locations'
 import { FilterControl } from '../table/FilterControl'
 import { StatusLegendDialog } from '../surfaces/StatusLegendDialog'
 import type { TableFilter } from '../table/filter'
+import type { ViewMode } from '../lib/uiState'
 import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode, CellLabelMode } from '../../../shared/types'
 import s from './appshell.module.css'
@@ -68,8 +69,9 @@ export interface AppShellProps {
   /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
   selectMode: boolean
   onToggleSelectMode: () => void
-  panelOpen: boolean
-  togglePanel: () => void
+  /** Active main view: Grid (cells) / Split (table over grid) / Table (rows). */
+  viewMode: ViewMode
+  onViewModeChange: (v: ViewMode) => void
   showProxyLabels: boolean
   onToggleProxyLabels: () => void
   cellLabel: CellLabelMode
@@ -412,8 +414,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onOpenImport,
     selectMode,
     onToggleSelectMode,
-    panelOpen,
-    togglePanel,
+    viewMode,
+    onViewModeChange,
     showProxyLabels,
     onToggleProxyLabels,
     cellLabel,
@@ -695,10 +697,11 @@ export function AppShell(props: AppShellProps): JSX.Element {
       <div className={s.viewbar} style={{ ...noDrag, height: VIEWBAR_HEIGHT }}>
         <SegmentedControl
           aria-label="View"
-          value={panelOpen ? 'table' : 'grid'}
-          onValueChange={(v) => (v === 'table') !== panelOpen && togglePanel()}
+          value={viewMode}
+          onValueChange={(v) => v !== viewMode && onViewModeChange(v as ViewMode)}
           options={[
             { value: 'grid', label: 'Grid', testid: 'grid-toggle' },
+            { value: 'split', label: 'Split', testid: 'split-toggle' },
             { value: 'table', label: 'Table', testid: 'advanced-toggle' },
           ]}
         />
@@ -740,7 +743,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         />
 
         {/* Column visibility is table-only (the grid has no columns). */}
-        {panelOpen && (
+        {viewMode === 'table' && (
           <>
             <div className={s.divider} />
             <ColumnsControl
@@ -753,7 +756,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         )}
 
         {/* Select mode is grid-only (the table has its own row selection). */}
-        {!panelOpen && (
+        {viewMode === 'grid' && (
           <>
             <div className={s.divider} />
             <Tooltip content="Select cells for bulk actions">
