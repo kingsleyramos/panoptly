@@ -16,7 +16,6 @@ const KEY = {
   recentUrls: 'panoptly.recentUrls',
   viewportWidth: 'panoptly.viewportWidth',
   locationId: 'panoptly.locationId',
-  launchUrl: 'panoptly.launchUrl',
   proxyText: 'panoptly.proxyText',
   railWidth: 'panoptly.railWidth',
   inspectorWidth: 'panoptly.inspectorWidth',
@@ -218,15 +217,6 @@ export function getLocationId(): string | null {
 }
 export function setLocationId(id: string | null): void {
   write(KEY.locationId, id)
-}
-
-/** Launch-bar URL — restored on next launch so an accidental close loses nothing. */
-export function getSavedLaunchUrl(fallback: string): string {
-  const v = read<unknown>(KEY.launchUrl, fallback)
-  return typeof v === 'string' ? v : fallback
-}
-export function persistLaunchUrl(v: string): void {
-  write(KEY.launchUrl, v)
 }
 
 /** Launch-bar proxy text (the "current proxies"). Restored on next launch. */

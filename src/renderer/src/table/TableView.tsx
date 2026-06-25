@@ -13,12 +13,12 @@ import {
 } from 'lucide-react'
 import { Button, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
+import { normalizeUrl } from '../lib/launchPlan'
 import { type TableFilter, filterCount } from './filter'
 import type {
   GridStatePayload,
   CellNavStatePayload,
   CellProxyVerifiedPayload,
-  StatsPayload,
 } from '../../../shared/types'
 import s from './tableview.module.css'
 
@@ -31,7 +31,6 @@ export interface TableViewProps {
   navStates: Map<number, CellNavStatePayload>
   proxyVerified: Map<number, CellProxyVerifiedPayload>
   cellStats: Map<number, { ramMb: number; cpuPercent: number }>
-  stats: StatsPayload
   filterText: string
   filter: TableFilter
   onClearFilter: () => void
@@ -39,9 +38,9 @@ export interface TableViewProps {
   onHoverSlot: (s: number | null) => void
   soloedSlot: number | null
   onSelectCell: (slot: number) => void
-  /** In Split view the app-wide status bar already shows live/CPU/RAM, so the
-   *  table pane omits its own ResourceBar (per the split mock). */
-  inSplit?: boolean
+  /** Select mode (shared with the grid via the view-bar Select button). When on,
+   *  the leading column shows a checkbox in place of the row number. */
+  selectMode: boolean
   /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
   columnWidths?: Record<string, number>
   /** Persist a dragged column width (App merges it into the table-column prefs). */
@@ -49,10 +48,10 @@ export interface TableViewProps {
 }
 
 /** Ordered table columns: stable id + default width (px). `url` is the flexible
- *  column (no width) that absorbs slack; check/num/url/actions aren't resizable. */
+ *  column (no width) that absorbs slack; num/url/actions aren't resizable. The
+ *  leading `num` column shows the row number, or a checkbox in Select mode. */
 const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
-  { id: 'check', w: 34 },
-  { id: 'num', w: 40 },
+  { id: 'num', w: 44 },
   { id: 'status', w: 82, resizable: true },
   { id: 'result', w: 64, resizable: true },
   { id: 'label', w: 110, resizable: true },
@@ -195,6 +194,10 @@ export function TableView(props: TableViewProps): JSX.Element {
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  // Leaving Select mode drops any selection so a stale set can't drive the bulk bar.
+  useEffect(() => {
+    if (!props.selectMode) setSelected(new Set())
+  }, [props.selectMode])
   const c = window.panoptly.cell
 
   // Resizable columns: effective width = persisted override ?? default. Dragging a
@@ -379,7 +382,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.empty}>
           <ListX size={26} />
           {rows.length === 0 ? (
-            <div>No active cells. Launch cells from the grid to populate the table.</div>
+            <div>No active cells. Use the Launch button in the top bar to add cells.</div>
           ) : (
             <>
               <div>No cells match “{filterText.trim()}”.</div>
@@ -399,12 +402,15 @@ export function TableView(props: TableViewProps): JSX.Element {
             </colgroup>
             <thead className={s.thead}>
               <tr>
-                <th>
-                  <input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
-                </th>
-                <th className={s.sortable} onClick={() => toggleSort('num')}>
-                  #<Arrow col="num" />
-                </th>
+                {props.selectMode ? (
+                  <th>
+                    <input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
+                  </th>
+                ) : (
+                  <th className={s.sortable} onClick={() => toggleSort('num')}>
+                    #<Arrow col="num" />
+                  </th>
+                )}
                 <th className={s.sortable} onClick={() => toggleSort('browser')}>
                   Status<Arrow col="browser" />
                   {resizer('status')}
@@ -443,11 +449,16 @@ export function TableView(props: TableViewProps): JSX.Element {
                     onMouseLeave={() => props.onHoverSlot(null)}
                     onClick={() => props.onSelectCell(r.i)}
                   >
-                    <td className={s.td} onClick={(e) => e.stopPropagation()}>
-                      <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
-                    </td>
-                    <td className={cx(s.td, s.num)} style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}>
-                      {r.i + 1}
+                    <td
+                      className={cx(s.td, s.num)}
+                      style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}
+                      onClick={props.selectMode ? (e) => e.stopPropagation() : undefined}
+                    >
+                      {props.selectMode ? (
+                        <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
+                      ) : (
+                        r.i + 1
+                      )}
                     </td>
                     <td className={s.td}>
                       <span className={s.statusCell}>
@@ -521,7 +532,10 @@ export function TableView(props: TableViewProps): JSX.Element {
                         editValue={r.url}
                         placeholder="https://…"
                         ariaLabel={`URL for cell ${r.i + 1}`}
-                        onCommit={(v) => v && void c.loadUrl(r.i, v)}
+                        onCommit={(v) => {
+                          const u = normalizeUrl(v)
+                          if (u) void c.loadUrl(r.i, u)
+                        }}
                       >
                         {r.host || '—'}
                       </EditableCell>
@@ -557,36 +571,6 @@ export function TableView(props: TableViewProps): JSX.Element {
         </div>
       )}
 
-      {!props.inSplit && (
-        <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
-      )}
-    </div>
-  )
-}
-
-function ResourceBar({ stats, live, total, selected }: { stats: StatsPayload; live: number; total: number; selected: number }): JSX.Element {
-  return (
-    <div className={s.resourceBar}>
-      <span className={s.resStat}>
-        <span className={s.resStrong}>{live}</span> live
-      </span>
-      <span className={s.resStat}>
-        <span className={s.resStrong}>{total}</span> active
-      </span>
-      {selected > 0 && (
-        <span className={s.resStat}>
-          <span className={s.resStrong}>{selected}</span> selected
-        </span>
-      )}
-      <span className={s.resSpacer} />
-      {/* data-novisual: this live, non-deterministic stat mounts after the
-          visual spec's hideStats() runs, so we mark it directly — the global
-          [data-novisual]{display:none} rule hideStats adds then hides it.
-          Inert in production (no such rule exists there). */}
-      <span className={s.resStat} data-novisual>
-        CPU <span className={s.resStrong}>{stats.cpuPercent.toFixed(1)}%</span> · RAM{' '}
-        <span className={s.resStrong}>{stats.ramMb.toFixed(0)}MB</span>
-      </span>
     </div>
   )
 }

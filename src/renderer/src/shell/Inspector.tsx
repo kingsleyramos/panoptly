@@ -31,6 +31,8 @@ import {
   cx,
 } from '../ui'
 import { ProxyEditDialog } from '../surfaces/ProxyEditDialog'
+import { normalizeUrl } from '../lib/launchPlan'
+import { cellName } from '../lib/cellName'
 import { CHROME_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS } from '../../../shared/emulation'
 import type {
@@ -119,10 +121,13 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
   const dirty = next !== '' && next !== url
   const submit = (): void => {
     if (!dirty) return
-    // A placeholder has no browser: setting its URL launches it; a live cell
-    // just navigates.
-    if (placeholderMode) void window.panoptly.cell.setPlaceholder({ slotIndex, url: next })
-    else void window.panoptly.cell.loadUrl(slotIndex, next)
+    // Prepend https:// to a schemeless host (else main's http(s)-only sanitizer
+    // drops it and nothing loads). A placeholder has no browser: setting its URL
+    // launches it; a live cell just navigates.
+    const target = normalizeUrl(next)
+    if (!target) return
+    if (placeholderMode) void window.panoptly.cell.setPlaceholder({ slotIndex, url: target })
+    else void window.panoptly.cell.loadUrl(slotIndex, target)
   }
   return (
     <>
@@ -226,7 +231,7 @@ export function Inspector({
             <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
             <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
           </div>
-          <div className={s.name}>{cell.label || `Cell ${cell.slotIndex + 1}`}</div>
+          <div className={s.name}>{cellName(cell.slotIndex, cell.label)}</div>
         </div>
         <Section label="Live page">
           <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
@@ -303,7 +308,7 @@ export function Inspector({
             </Pill>
           )}
         </div>
-        <div className={s.name}>{cell.url ? safeHost(cell.url) : `Cell ${slotIndex + 1}`}</div>
+        <div className={s.name}>{cell.url ? safeHost(cell.url) : cellName(slotIndex, cell.label)}</div>
         <div className={s.row} style={{ marginTop: 10 }}>
           <Button size="sm" variant="subtle" iconLeft={<ArrowLeft size={15} />} disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)}>
             Back

@@ -290,46 +290,6 @@
   user-select: none;
 }
 
-/* The launch affordance is its own button so clicking elsewhere in the cell
-   does nothing — avoids accidentally opening a browser. */
-.launchButton {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  border: none;
-  background: transparent;
-  border-radius: 6px;
-  cursor: pointer;
-  color: var(--dim);
-}
-.launchButton:hover {
-  background-color: var(--btnh);
-}
-.launchButton:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.addCircle {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background-color: var(--panel);
-  color: var(--dim);
-  transition-property: background-color, color;
-  transition-duration: 0.15s;
-  transition-timing-function: ease;
-}
-.launchRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .hint {
   /* P8 — Foreground4 is watermark-tier (it read as disabled/decorative); the
      empty-cell hint is real guidance, so lift it to Foreground3. */

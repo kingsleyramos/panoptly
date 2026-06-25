@@ -7,7 +7,6 @@ import type {
   CellInfo,
   CellNavStatePayload,
   CellProxyVerifiedPayload,
-  StatsPayload,
 } from '../../../shared/types'
 
 const CELL: CellInfo = {
@@ -27,15 +26,15 @@ const NAV: CellNavStatePayload = {
   isLoading: false,
 }
 
-function renderTable(): void {
+function renderTable(selectMode = false): void {
   render(
     <TableView
+      selectMode={selectMode}
       totalSlots={1}
       cells={[CELL]}
       navStates={new Map([[0, NAV]])}
       proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
       cellStats={new Map()}
-      stats={{ cpuPercent: 0, ramMb: 0 } as StatsPayload}
       filterText=""
       filter={EMPTY_FILTER}
       onClearFilter={() => {}}
@@ -76,6 +75,15 @@ describe('TableView — inline cell editing', () => {
     expect(mockPanoptly.cell.loadUrl).toHaveBeenCalledWith(0, 'https://other.test')
   })
 
+  it('prepends https:// to a schemeless URL before loading', () => {
+    renderTable()
+    fireEvent.click(screen.getByRole('button', { name: 'URL for cell 1' }))
+    const input = screen.getByRole('textbox', { name: 'URL for cell 1' })
+    fireEvent.change(input, { target: { value: 'kingsleyramos.com' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockPanoptly.cell.loadUrl).toHaveBeenCalledWith(0, 'https://kingsleyramos.com')
+  })
+
   it('cancels on Escape without firing IPC', () => {
     renderTable()
     fireEvent.click(screen.getByRole('button', { name: 'Label for cell 1' }))
@@ -83,5 +91,20 @@ describe('TableView — inline cell editing', () => {
     fireEvent.change(input, { target: { value: 'discarded' } })
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(mockPanoptly.cell.setLabel).not.toHaveBeenCalledWith(0, 'discarded')
+  })
+})
+
+// The leading column shows the row number, swapping to a checkbox only in
+// Select mode (no always-on checkbox column).
+describe('TableView — select mode', () => {
+  it('shows no checkboxes when not selecting', () => {
+    renderTable(false)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('replaces the number with checkboxes (select-all + per-row) in select mode', () => {
+    renderTable(true)
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Select cell 1' })).toBeTruthy()
   })
 })

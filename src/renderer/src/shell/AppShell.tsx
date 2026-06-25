@@ -30,6 +30,8 @@ import {
   KeyHint,
   Tooltip,
   Popover,
+  Dialog,
+  DialogContent,
   Menu,
   MenuTrigger,
   MenuContent,
@@ -358,31 +360,47 @@ function ColumnsControl({
   onReset: () => void
   onOverlayOpenChange: (open: boolean) => void
 }): JSX.Element {
+  // Design (§7.4 / handoff §6.5): Columns opens a Column-visibility *modal*, not
+  // an inline popover. Keep native cells hidden while it's open.
+  const [open, setOpen] = React.useState(false)
+  const setOpenAndNotify = (o: boolean): void => {
+    setOpen(o)
+    onOverlayOpenChange(o)
+  }
   return (
-    <Popover
-      onOpenChange={onOverlayOpenChange}
-      align="end"
-      trigger={
-        <Button variant="default" size="sm" className={s.dimBtn} iconRight={<ChevronDown size={13} />} aria-label="Columns">
-          Columns
-        </Button>
-      }
-    >
-      <div className={s.columnsPop}>
-        <div className={s.columnsHead}>
-          <span className={s.dimLabel}>Columns</span>
-          <button type="button" className={s.columnsReset} onClick={onReset}>
-            Reset
-          </button>
-        </div>
-        {columns.map((col) => (
-          <label key={col.id} className={s.columnsRow}>
-            <Checkbox checked={col.visible} aria-label={col.label} onCheckedChange={() => onToggle(col.id)} />
-            <span>{col.label}</span>
-          </label>
-        ))}
-      </div>
-    </Popover>
+    <>
+      <Button
+        variant="default"
+        size="sm"
+        className={s.dimBtn}
+        iconRight={<ChevronDown size={13} />}
+        aria-label="Columns"
+        onClick={() => setOpenAndNotify(true)}
+      >
+        Columns
+      </Button>
+      <Dialog open={open} onOpenChange={setOpenAndNotify}>
+        <DialogContent
+          title="Column visibility"
+          description="Show or hide table columns."
+          width={360}
+          footer={
+            <Button variant="subtle" onClick={onReset}>
+              Reset to defaults
+            </Button>
+          }
+        >
+          <div className={s.columnsModal}>
+            {columns.map((col) => (
+              <label key={col.id} className={s.columnsRow}>
+                <Checkbox checked={col.visible} aria-label={col.label} onCheckedChange={() => onToggle(col.id)} />
+                <span>{col.label}</span>
+              </label>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
@@ -982,8 +1000,17 @@ export function AppShell(props: AppShellProps): JSX.Element {
             { value: 'table', label: 'Table', testid: 'advanced-toggle' },
           ]}
         />
-        <Tooltip content="Export workspace (proxies, URLs, emulation)">
-          <Button variant="default" size="sm" className={s.dimBtn} iconLeft={<Download size={14} />} onClick={onExportWorkspace}>
+        {/* Context-aware: in Table view you're looking at results data, so Export
+            exports the results; elsewhere it exports the workspace config (the
+            toolbar menu still offers both explicitly). */}
+        <Tooltip content={viewMode === 'table' ? 'Export results (table data)' : 'Export workspace (proxies, URLs, emulation)'}>
+          <Button
+            variant="default"
+            size="sm"
+            className={s.dimBtn}
+            iconLeft={<Download size={14} />}
+            onClick={viewMode === 'table' ? onExportResults : onExportWorkspace}
+          >
             Export…
           </Button>
         </Tooltip>
@@ -1061,24 +1088,21 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </>
         )}
 
-        {/* Select mode acts on grid tiles, so it shows where the grid is visible
-            (Grid + Split). Table has its own always-on row checkboxes. */}
-        {viewMode !== 'table' && (
-          <>
-            <div className={s.divider} />
-            <Tooltip content="Select cells for bulk actions">
-              <Button
-                variant={selectMode ? 'primary' : 'subtle'}
-                size="sm"
-                iconLeft={<ListChecks size={14} />}
-                onClick={onToggleSelectMode}
-                aria-pressed={selectMode}
-              >
-                Select
-              </Button>
-            </Tooltip>
-          </>
-        )}
+        {/* Select mode is available in every view: it toggles checkbox overlays
+            on grid tiles and swaps the table's leading number column for a
+            checkbox. */}
+        <div className={s.divider} />
+        <Tooltip content="Select cells for bulk actions">
+          <Button
+            variant={selectMode ? 'primary' : 'subtle'}
+            size="sm"
+            iconLeft={<ListChecks size={14} />}
+            onClick={onToggleSelectMode}
+            aria-pressed={selectMode}
+          >
+            Select
+          </Button>
+        </Tooltip>
 
         <div className={s.spacer} />
 

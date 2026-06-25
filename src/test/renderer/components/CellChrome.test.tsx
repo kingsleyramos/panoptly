@@ -63,11 +63,10 @@ describe('CellChrome (realigned to the design)', () => {
     expect(screen.getByTitle(/leaking your real ip/i)).toBeTruthy()
   })
 
-  it('shows the session badge (persistent vs ephemeral)', () => {
-    const { rerender } = render(<CellChrome {...base({ persistent: true })} />)
-    expect(screen.getByText('PERSIST')).toBeTruthy()
-    rerender(<CellChrome {...base({ persistent: false })} />)
-    expect(screen.getByText('EPHEMERAL')).toBeTruthy()
+  it('does not render a session (PERSIST/EPHEMERAL) badge — it lives in Settings + the inspector', () => {
+    render(<CellChrome {...base()} />)
+    expect(screen.queryByText('PERSIST')).toBeNull()
+    expect(screen.queryByText('EPHEMERAL')).toBeNull()
   })
 
   it('drops the off-design shield / overflow / LEADER controls', () => {
