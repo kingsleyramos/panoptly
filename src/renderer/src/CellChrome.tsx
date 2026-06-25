@@ -1,6 +1,7 @@
 import { RotateCw, Maximize2, Minimize2, Volume2, VolumeX, X, Pause, AlertTriangle } from 'lucide-react'
 import { Tooltip, cx } from './ui'
 import { STATUS_VAR } from './lib/cellStatus'
+import { cellName } from './lib/cellName'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
 import s from './cellchrome.module.css'
 
@@ -32,15 +33,6 @@ export interface CellChromeProps {
  * / close). Reload-modes, re-verify, relaunch, edit-proxy and promote-to-leader
  * live in the inspector; the mirror leader/follower ring lives on the tile.
  */
-/**
- * The cell's display name: its label / persona when set, otherwise the cell
- * number ("01", "02", …) — per the design (the page hostname lives in the
- * footer / title, not the name). A no-label, no-proxy launch reads "01".
- */
-function cellName(slotIndex: number, label?: string): string {
-  const l = label?.trim()
-  return l || String(slotIndex + 1).padStart(2, '0')
-}
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
   const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader, label, proxyEnforce } = props

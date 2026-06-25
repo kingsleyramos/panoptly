@@ -32,6 +32,7 @@ import {
 } from '../ui'
 import { ProxyEditDialog } from '../surfaces/ProxyEditDialog'
 import { normalizeUrl } from '../lib/launchPlan'
+import { cellName } from '../lib/cellName'
 import { CHROME_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS } from '../../../shared/emulation'
 import type {
@@ -230,7 +231,7 @@ export function Inspector({
             <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
             <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
           </div>
-          <div className={s.name}>{cell.label || `Cell ${cell.slotIndex + 1}`}</div>
+          <div className={s.name}>{cellName(cell.slotIndex, cell.label)}</div>
         </div>
         <Section label="Live page">
           <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
@@ -307,7 +308,7 @@ export function Inspector({
             </Pill>
           )}
         </div>
-        <div className={s.name}>{cell.url ? safeHost(cell.url) : `Cell ${slotIndex + 1}`}</div>
+        <div className={s.name}>{cell.url ? safeHost(cell.url) : cellName(slotIndex, cell.label)}</div>
         <div className={s.row} style={{ marginTop: 10 }}>
           <Button size="sm" variant="subtle" iconLeft={<ArrowLeft size={15} />} disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)}>
             Back
