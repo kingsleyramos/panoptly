@@ -23,12 +23,21 @@ test.describe('smoke', () => {
     await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(0)
     await expect(mainWindow.getByTestId('empty-pad')).toHaveCount(DEFAULT_GRID_ROWS * DEFAULT_GRID_COLS)
     await expect(mainWindow.locator('[data-testid="empty-pad"][data-lead="true"]')).toHaveCount(1)
+    // The + Add cell launch control lives ON the lead (first) empty pad — and only
+    // there; the other pads are non-interactive.
+    await expect(
+      mainWindow.locator('[data-testid="empty-pad"][data-lead="true"]').getByRole('button', { name: 'Add cell' }),
+    ).toBeVisible()
+    await expect(mainWindow.locator('[data-testid="empty-pad"][data-lead="false"] button')).toHaveCount(0)
   })
 
   test('the lead empty-pad quick-add creates an empty cell (default name, no URL)', async ({ mainWindow }) => {
     await mainWindow.getByTestId('grid-toggle').click()
-    // The lead pad's "+ Add cell" makes one placeholder cell inline.
-    await mainWindow.getByRole('button', { name: 'Add cell' }).click()
+    // The lead (first empty) pad's "+ Add cell" makes one placeholder cell inline.
+    await mainWindow
+      .locator('[data-testid="empty-pad"][data-lead="true"]')
+      .getByRole('button', { name: 'Add cell' })
+      .click()
     const tiles = mainWindow.getByTestId('cell-tile')
     await expect(tiles).toHaveCount(1)
     // It is a placeholder (not yet launched) — no live browser behind it.
@@ -92,18 +101,27 @@ test.describe('smoke', () => {
     await expect(mainWindow.getByRole('textbox', { name: 'Labels' })).toHaveValue('Renamed\nBeta\nGamma')
   })
 
-  test('the Launch chevron menu resets the grid to blank (after confirm)', async ({ mainWindow }) => {
+  test('the Launch chevron menu resets the grid — closes every cell (after confirm)', async ({ mainWindow }) => {
     await mainWindow.getByTestId('grid-toggle').click()
+    await mainWindow.evaluate(() => window.panoptly.grid.setSize(1, 3))
+    // Three cells across the window (with labels = per-slot state to clear too).
     await mainWindow.evaluate(() => {
       window.panoptly.cell.createPlaceholder({ slotIndex: 0, label: 'X' })
       window.panoptly.cell.createPlaceholder({ slotIndex: 1, label: 'Y' })
+      window.panoptly.cell.createPlaceholder({ slotIndex: 2, label: 'Z' })
     })
-    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(2)
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(3)
     // Launch button's chevron menu → Reset grid… → a confirm modal → Reset grid.
     await mainWindow.getByTestId('launch-menu').click()
     await mainWindow.getByRole('menuitem', { name: /Reset grid/ }).click()
     await expect(mainWindow.getByText('Reset grid?')).toBeVisible()
     await mainWindow.getByRole('button', { name: 'Reset grid' }).click()
+    // Every cell is gone and the grid is a proper blank again — only empty pads,
+    // with the lead pad's + Add cell back.
     await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(0)
+    await expect(mainWindow.getByTestId('empty-pad')).toHaveCount(3)
+    await expect(
+      mainWindow.locator('[data-testid="empty-pad"][data-lead="true"]').getByRole('button', { name: 'Add cell' }),
+    ).toBeVisible()
   })
 })
