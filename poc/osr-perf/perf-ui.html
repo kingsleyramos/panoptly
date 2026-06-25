@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8" />
+  <style>
+    html,body{margin:0;height:100%;background:#0d0f13;color:#e7ebf2;font:12px -apple-system,'Segoe UI',sans-serif;}
+    #hdr{padding:6px 12px;background:#1b1e24;border-bottom:1px solid #2a2f37;}
+    #grid{display:grid;gap:4px;padding:6px;}
+    .cell{position:relative;border:1px solid #2a2f37;border-radius:4px;overflow:hidden;background:#000;}
+    canvas{display:block;width:100%;height:100%;}
+    /* one overlay per cell, to prove the overlay layer is present at grid scale too */
+    .ov{position:absolute;top:3px;left:3px;z-index:5;background:#3b9bff;color:#fff;font-size:9px;font-weight:800;
+        padding:1px 4px;border-radius:3px;pointer-events:none;}
+  </style>
+</head>
+<body>
+  <div id="hdr">OSR perf — rendering N offscreen cells into &lt;canvas&gt; (each with a live HTML overlay badge). Watch the terminal for fps/cpu/rss.</div>
+  <div id="grid"></div>
+  <script>
+    const grid = document.getElementById('grid')
+    let ctxs = [], sizes = [], pending = [], scheduled = false
+
+    window.perf.onInit(({ n, w, h }) => {
+      const cols = Math.ceil(Math.sqrt(n * 1.6))
+      grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`
+      for (let i = 0; i < n; i++) {
+        const cell = document.createElement('div'); cell.className = 'cell'
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+        const ov = document.createElement('div'); ov.className = 'ov'; ov.textContent = '✓ ' + i
+        cell.appendChild(cv); cell.appendChild(ov); grid.appendChild(cell)
+        ctxs[i] = cv.getContext('2d'); sizes[i] = { w, h }
+      }
+    })
+
+    // Coalesce: keep only the latest frame per cell, flush on rAF (measures
+    // sustainable draw load without unbounded backlog).
+    const imgs = []
+    window.perf.onFrame((f) => { pending[f.i] = f; schedule() })
+    function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(flush) }
+    function flush() {
+      scheduled = false
+      for (let i = 0; i < pending.length; i++) {
+        const f = pending[i]; if (!f) continue; pending[i] = null
+        const ctx = ctxs[i]; if (!ctx) continue
+        if (f.url) {
+          const im = imgs[i] || (imgs[i] = new Image())
+          im.onload = () => ctx.drawImage(im, 0, 0, sizes[i].w, sizes[i].h)
+          im.src = f.url
+        } else if (f.buf) {
+          // BGRA bytes; colors are swapped vs RGBA but irrelevant for a perf test.
+          try { ctx.putImageData(new ImageData(new Uint8ClampedArray(f.buf.buffer || f.buf), f.w, f.h), 0, 0) } catch (e) {}
+        }
+      }
+    }
+  </script>
+</body>
+</html>
