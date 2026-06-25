@@ -69,7 +69,7 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {parseLines, hasUsableProxy, normalizeUrl, type ImportEditLine, type ImportOptions} from './lib/launchPlan';
+import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
 import {ImportSheet} from './surfaces/ImportSheet';
@@ -782,57 +782,38 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Apply the Cells sheet: line i edits the i-th existing cell IN PLACE (only
-    // the fields that changed — so an untouched, redacted proxy keeps its creds);
-    // extra lines at the bottom APPEND new cells; a blank/removed line never
-    // closes a cell (close from the grid). Proxy changes relaunch (proxy binds at
-    // launch); URL-only changes navigate; relaunch/append go through the staggered
-    // batch (launch concurrency/delay from Settings).
+    // Apply the Cells sheet. The reconciliation (edit-in-place + append, never
+    // delete, untouched proxy keeps its creds) is the pure planGridEdits planner
+    // (unit-tested); here we just dispatch each action over IPC. Relaunch/append
+    // go through the staggered batch (launch concurrency/delay from Settings).
     const handleApplyGrid = useCallback(
         (lines: ImportEditLine[], opts: ImportOptions): void => {
             if (opts.mode === 'manual') setGridSize(opts.rows, opts.cols);
-            const order = gridState.cells.map((c) => c.slotIndex);
-            let appendSlot = order.length ? Math.max(...order) + 1 : 0;
+            const snapshot: GridCellSnapshot[] = gridState.cells.map((c) => ({
+                slotIndex: c.slotIndex,
+                label: c.label ?? '',
+                proxyRaw: c.proxy?.raw ?? '',
+                url: navStates.get(c.slotIndex)?.url ?? c.url ?? '',
+                isLive: c.state === 'live',
+            }));
             const launchItems: {slotIndex: number; proxyLine: string; url: string}[] = [];
+            const recent = (u: string): void => { if (u && u !== 'about:blank') pushRecentUrl(u); };
 
-            lines.forEach((ln, i) => {
-                const blank = !ln.label && !ln.proxyLine && !ln.url;
-                const url = ln.url ? normalizeUrl(ln.url) : '';
-                if (i < order.length) {
-                    if (blank) return; // never delete — a blank line leaves the cell as-is
-                    const slot = order[i];
-                    const cell = gridState.cells[i];
-                    const curLabel = cell.label ?? '';
-                    const curProxy = (cell.proxy?.raw ?? '').trim();
-                    const curUrl = navStates.get(slot)?.url ?? cell.url ?? '';
-                    if (ln.proxyLine.trim() !== curProxy) {
-                        // Proxy changed → relaunch (the proxy is bound at launch).
-                        launchItems.push({slotIndex: slot, proxyLine: ln.proxyLine, url: url || curUrl || 'about:blank'});
-                        if (url) pushRecentUrl(url);
-                    } else if (url && url !== curUrl) {
-                        if (cell.state === 'live') void window.panoptly.cell.loadUrl(slot, url);
-                        else launchItems.push({slotIndex: slot, proxyLine: ln.proxyLine, url}); // placeholder + URL → launch
-                        pushRecentUrl(url);
-                    }
-                    if (ln.label !== curLabel) void window.panoptly.cell.setLabel(slot, ln.label);
+            for (const a of planGridEdits(lines, snapshot)) {
+                if (a.kind === 'rename') void window.panoptly.cell.setLabel(a.slotIndex, a.label);
+                else if (a.kind === 'navigate') { void window.panoptly.cell.loadUrl(a.slotIndex, a.url); recent(a.url); }
+                else if (a.kind === 'relaunch') { launchItems.push({slotIndex: a.slotIndex, proxyLine: a.proxyLine, url: a.url}); recent(a.url); }
+                else if (a.kind === 'append-launch') {
+                    launchItems.push({slotIndex: a.slotIndex, proxyLine: a.proxyLine, url: a.url}); recent(a.url);
+                    if (a.label) void window.panoptly.cell.setLabel(a.slotIndex, a.label);
                 } else {
-                    // Append a new cell. An interior blank line still makes an
-                    // ACTIVE cell with a default label and no URL/proxy (never an
-                    // empty pad — empty cells only ever trail). Line i is kept.
-                    if (url) {
-                        launchItems.push({slotIndex: appendSlot, proxyLine: ln.proxyLine, url});
-                        pushRecentUrl(url);
-                        if (ln.label) void window.panoptly.cell.setLabel(appendSlot, ln.label);
-                    } else {
-                        void window.panoptly.cell.createPlaceholder({
-                            slotIndex: appendSlot,
-                            proxyLine: ln.proxyLine || undefined,
-                            label: ln.label || `Cell ${i + 1}`,
-                        });
-                    }
-                    appendSlot++;
+                    void window.panoptly.cell.createPlaceholder({
+                        slotIndex: a.slotIndex,
+                        proxyLine: a.proxyLine || undefined,
+                        label: a.label || undefined,
+                    });
                 }
-            });
+            }
 
             if (launchItems.length > 0) {
                 window.panoptly.launchBatch({

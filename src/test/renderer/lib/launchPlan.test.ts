@@ -9,7 +9,19 @@ import {
   parseImportLines,
   importGrid,
   alignEditLines,
+  planGridEdits,
+  type ImportEditLine,
+  type GridCellSnapshot,
 } from '../../../renderer/src/lib/launchPlan'
+
+const line = (label = '', proxyLine = '', url = ''): ImportEditLine => ({ label, proxyLine, url })
+const cell = (
+  slotIndex: number,
+  label = '',
+  proxyRaw = '',
+  url = '',
+  isLive = true,
+): GridCellSnapshot => ({ slotIndex, label, proxyRaw, url, isLive })
 
 describe('buildImportCells (strict line position, no broadcast)', () => {
   it('pairs the three columns strictly by line', () => {
@@ -237,6 +249,79 @@ describe('alignEditLines (positional, for edit-in-place)', () => {
     expect(alignEditLines('A\nB', '', 'u1')).toEqual([
       { label: 'A', proxyLine: '', url: 'u1' },
       { label: 'B', proxyLine: '', url: '' },
+    ])
+  })
+})
+
+describe('planGridEdits (Cells sheet → grid reconciliation)', () => {
+  it('no change → no actions', () => {
+    const cells = [cell(0, 'A', '', 'https://a.com')]
+    expect(planGridEdits([line('A', '', 'https://a.com')], cells)).toEqual([])
+  })
+
+  it('a label change → rename only', () => {
+    const cells = [cell(0, 'A', '', 'https://a.com')]
+    expect(planGridEdits([line('B', '', 'https://a.com')], cells)).toEqual([
+      { kind: 'rename', slotIndex: 0, label: 'B' },
+    ])
+  })
+
+  it('a URL change navigates a live cell', () => {
+    const cells = [cell(0, 'A', '', 'https://a.com', true)]
+    expect(planGridEdits([line('A', '', 'https://b.com')], cells)).toEqual([
+      { kind: 'navigate', slotIndex: 0, url: 'https://b.com' },
+    ])
+  })
+
+  it('a URL on a not-yet-launched cell relaunches (launches) it', () => {
+    const cells = [cell(0, 'A', '', '', false)] // no-URL cell
+    expect(planGridEdits([line('A', '', 'https://b.com')], cells)).toEqual([
+      { kind: 'relaunch', slotIndex: 0, proxyLine: '', url: 'https://b.com' },
+    ])
+  })
+
+  it('a proxy change relaunches (keeps the current URL when none given)', () => {
+    const cells = [cell(0, 'A', 'socks5://h:1', 'https://a.com', true)]
+    expect(planGridEdits([line('A', 'socks5://h:2', '')], cells)).toEqual([
+      { kind: 'relaunch', slotIndex: 0, proxyLine: 'socks5://h:2', url: 'https://a.com' },
+    ])
+  })
+
+  it('an UNTOUCHED proxy is left alone (creds preserved) — only the label renames', () => {
+    const cells = [cell(0, 'A', 'socks5://h:1:user', 'https://a.com', true)]
+    const actions = planGridEdits([line('B', 'socks5://h:1:user', 'https://a.com')], cells)
+    // No relaunch (the proxy line is unchanged) → its stored credentials survive.
+    expect(actions).toEqual([{ kind: 'rename', slotIndex: 0, label: 'B' }])
+    expect(actions.some((a) => a.kind === 'relaunch')).toBe(false)
+  })
+
+  it('extra lines append (URL → launch with label; no URL → placeholder w/ default name)', () => {
+    const cells = [cell(0, 'A', '', 'https://a.com')]
+    const actions = planGridEdits(
+      [line('A', '', 'https://a.com'), line('New', 'h:9', 'https://new.com'), line('', '', '')],
+      cells,
+    )
+    expect(actions).toEqual([
+      { kind: 'append-launch', slotIndex: 1, proxyLine: 'h:9', url: 'https://new.com', label: 'New' },
+      // an interior blank append line is an active cell with a default name (row 3)
+      { kind: 'append-placeholder', slotIndex: 2, proxyLine: '', label: 'Cell 3' },
+    ])
+  })
+
+  it('a blank line over an existing cell never closes it (no action)', () => {
+    const cells = [cell(0, 'A', '', 'https://a.com'), cell(1, 'B', '', 'https://b.com')]
+    expect(planGridEdits([line(), line('B', '', 'https://b.com')], cells)).toEqual([])
+  })
+
+  it('appends after the HIGHEST existing slot (never overwrites / fills a gap)', () => {
+    // A closed-middle gap: cells at slots 0 and 2 (slot 1 was closed).
+    const cells = [cell(0, 'A', '', 'https://a.com'), cell(2, 'C', '', 'https://c.com')]
+    const actions = planGridEdits(
+      [line('A', '', 'https://a.com'), line('C', '', 'https://c.com'), line('D', '', 'https://d.com')],
+      cells,
+    )
+    expect(actions).toEqual([
+      { kind: 'append-launch', slotIndex: 3, proxyLine: '', url: 'https://d.com', label: 'D' },
     ])
   })
 })

@@ -72,6 +72,26 @@ test.describe('smoke', () => {
     await expect(mainWindow.getByRole('textbox', { name: 'Labels' })).toHaveValue('Alpha\nBeta')
   })
 
+  test('the Cells sheet Apply edits a label in place and appends a new cell', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    await mainWindow.evaluate(() => {
+      window.panoptly.cell.createPlaceholder({ slotIndex: 0, label: 'Alpha' })
+      window.panoptly.cell.createPlaceholder({ slotIndex: 1, label: 'Beta' })
+    })
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(2)
+    // Open the pre-filled sheet, rename line 1 + add a 3rd line, Apply.
+    await mainWindow.getByTestId('launch-button').click()
+    const labels = mainWindow.getByRole('textbox', { name: 'Labels' })
+    await expect(labels).toHaveValue('Alpha\nBeta')
+    await labels.fill('Renamed\nBeta\nGamma')
+    await mainWindow.getByRole('button', { name: 'Apply' }).click()
+    // Rename took effect on the existing cell + the extra line appended (3 cells).
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(3)
+    // Re-opening pre-fills from the grid → proves the edits landed on the cells.
+    await mainWindow.getByTestId('launch-button').click()
+    await expect(mainWindow.getByRole('textbox', { name: 'Labels' })).toHaveValue('Renamed\nBeta\nGamma')
+  })
+
   test('the Launch chevron menu resets the grid to blank (after confirm)', async ({ mainWindow }) => {
     await mainWindow.getByTestId('grid-toggle').click()
     await mainWindow.evaluate(() => {

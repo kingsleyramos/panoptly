@@ -123,6 +123,69 @@ export function alignEditLines(labelsText: string, proxiesText: string, urlsText
   return out
 }
 
+// ── Cells sheet → grid reconciliation (edit-in-place + append) ────────────────
+
+/** A snapshot of one existing grid cell, in display order, for the planner. */
+export interface GridCellSnapshot {
+  slotIndex: number
+  /** Current label ('' if none). */
+  label: string
+  /** Current (redacted) proxy line ('' if direct). */
+  proxyRaw: string
+  /** Current URL ('' if none). */
+  url: string
+  /** Whether the cell is launched (live) vs a not-yet-launched cell. */
+  isLive: boolean
+}
+
+/** One action the Cells sheet's Apply should dispatch. Pure data so the planner
+ *  can be unit-tested without touching IPC. */
+export type GridEditAction =
+  | { kind: 'rename'; slotIndex: number; label: string }
+  | { kind: 'navigate'; slotIndex: number; url: string }
+  | { kind: 'relaunch'; slotIndex: number; proxyLine: string; url: string }
+  | { kind: 'append-launch'; slotIndex: number; proxyLine: string; url: string; label: string }
+  | { kind: 'append-placeholder'; slotIndex: number; proxyLine: string; label: string }
+
+/**
+ * Reconcile the sheet's line-aligned input against the current grid. Line i edits
+ * cell i IN PLACE, only the fields that changed (a proxy change relaunches — the
+ * proxy binds at launch; a URL-only change navigates a live cell or launches a
+ * not-yet-launched one; a label change renames). Extra lines APPEND. A blank/
+ * removed line never closes a cell. An untouched (redacted) proxy is left alone,
+ * so its credentials survive. Returns the ordered actions; the caller dispatches.
+ */
+export function planGridEdits(lines: ImportEditLine[], cells: GridCellSnapshot[]): GridEditAction[] {
+  const actions: GridEditAction[] = []
+  let appendSlot = cells.length ? Math.max(...cells.map((c) => c.slotIndex)) + 1 : 0
+  lines.forEach((ln, i) => {
+    const blank = !ln.label && !ln.proxyLine && !ln.url
+    const url = ln.url ? normalizeUrl(ln.url) : ''
+    if (i < cells.length) {
+      if (blank) return // never delete — a blank line leaves the cell as-is
+      const cell = cells[i]
+      const slot = cell.slotIndex
+      if (ln.proxyLine.trim() !== cell.proxyRaw.trim()) {
+        // Proxy changed → relaunch (the proxy is bound at launch time).
+        actions.push({ kind: 'relaunch', slotIndex: slot, proxyLine: ln.proxyLine, url: url || cell.url || 'about:blank' })
+      } else if (url && url !== cell.url) {
+        actions.push(
+          cell.isLive
+            ? { kind: 'navigate', slotIndex: slot, url }
+            : { kind: 'relaunch', slotIndex: slot, proxyLine: ln.proxyLine, url }, // not-yet-launched + URL → launch
+        )
+      }
+      if (ln.label !== cell.label) actions.push({ kind: 'rename', slotIndex: slot, label: ln.label })
+    } else {
+      // Append. A blank line is still an active cell (default label, no URL).
+      if (url) actions.push({ kind: 'append-launch', slotIndex: appendSlot, proxyLine: ln.proxyLine, url, label: ln.label })
+      else actions.push({ kind: 'append-placeholder', slotIndex: appendSlot, proxyLine: ln.proxyLine, label: ln.label || `Cell ${i + 1}` })
+      appendSlot++
+    }
+  })
+  return actions
+}
+
 // ── v2 Import sheet: three-column paste model (Labels · Proxies · URLs) ───────
 
 /** Latency at/above which a verified proxy is flagged "slow" rather than "live". */
