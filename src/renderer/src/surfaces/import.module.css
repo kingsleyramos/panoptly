@@ -6,7 +6,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
   height: 100%;
   min-height: 0;
 }
@@ -22,6 +22,7 @@
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--canvas);
+  margin-bottom: 14px;
 }
 .toolGroup {
   display: flex;
@@ -89,8 +90,29 @@
 .cols {
   display: flex;
   flex: none;
-  height: 168px;
-  min-height: 0;
+  /* height controlled by colsH state (default 168px); min-height enforced there */
+  min-height: 80px;
+}
+.vDivider {
+  flex: none;
+  height: 9px;
+  cursor: row-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+.vDivider::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background 0.1s;
+}
+.vDivider:hover::after {
+  background: var(--accent);
 }
 .col {
   flex: 1 1 0;
@@ -210,6 +232,7 @@
 .preview {
   flex: 1 1 0;
   min-height: 140px;
+  margin-top: 5px;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);

@@ -151,12 +151,30 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   const [verifying, setVerifying] = useState(false)
   const [sortKey, setSortKey] = useState<PvSortKey>('index')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [colsH, setColsH] = useState(168)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const toggleSort = (k: PvSortKey): void => {
     if (k === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
     else {
       setSortKey(k)
       setSortDir('asc')
     }
+  }
+
+  const onDividerMouseDown = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    const startY = e.clientY
+    const startH = colsH
+    const onMove = (ev: MouseEvent): void => {
+      const next = Math.max(80, Math.min(420, startH + (ev.clientY - startY)))
+      setColsH(next)
+    }
+    const onUp = (): void => {
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+    }
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup', onUp)
   }
 
   // Pre-fill the columns from the CURRENT cells each time the sheet opens, so it
@@ -275,7 +293,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
           </>
         }
       >
-        <div className={s.body}>
+        <div className={s.body} ref={bodyRef}>
           {/* Toolbar: the per-screen grid window (C×R is no longer a capacity, so
               there is no grow-to-fit or over-capacity policy — every cell launches
               and they page / scroll). */}
@@ -305,13 +323,21 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
           </div>
 
           {/* Three paste columns */}
-          <div className={s.cols}>
+          <div className={s.cols} style={{ height: colsH }}>
             <PasteColumn title="Labels" value={labels} onChange={setLabels} />
             <span className={s.colResize} aria-hidden><span /></span>
             <PasteColumn title="Proxies" help={PROXY_HELP} value={proxies} onChange={setProxies} />
             <span className={s.colResize} aria-hidden><span /></span>
             <PasteColumn title="URLs" help={URL_HELP} value={urls} onChange={setUrls} />
           </div>
+
+          {/* Drag handle between the paste area and the preview table. */}
+          <div
+            className={s.vDivider}
+            role="separator"
+            aria-label="Resize: drag to adjust textarea / table split"
+            onMouseDown={onDividerMouseDown}
+          />
 
           {/* Preview table */}
           <div className={s.preview}>
