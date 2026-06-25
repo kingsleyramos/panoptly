@@ -14,6 +14,7 @@ import {
 import { Button, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
+import { getProxyErrorLabel } from '../lib/proxyErrorMessages'
 import { type TableFilter, filterCount } from './filter'
 import type {
   GridStatePayload,
@@ -90,6 +91,9 @@ interface Row {
   city: string
   latencyMs: number | null
   pstatus: 'verified' | 'down' | 'checking' | 'none'
+  /** Categorised failure reason (auth / timeout / unreachable) for a down proxy,
+   *  shown as the Proxy-status cell's hover tooltip. Empty unless down. */
+  pstatusReason: string
   label: string
   ram: number | null
   cpu: number | null
@@ -303,6 +307,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         city: pv && !pv.dead ? (pv.city ?? '') : '',
         latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
         pstatus,
+        pstatusReason: pv ? getProxyErrorLabel(pv) : '',
         label: proxy?.label ?? '',
         ram: stat ? stat.ramMb : null,
         cpu: stat ? stat.cpuPercent : null,
@@ -546,7 +551,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                     <td className={cx(s.td, s.tdMono)}>
                       {r.latencyMs != null ? `${r.latencyMs}ms` : '—'}
                     </td>
-                    <td className={s.td}>
+                    <td className={s.td} title={r.pstatusReason || undefined}>
                       <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>
                         {ps.label}
                       </span>
