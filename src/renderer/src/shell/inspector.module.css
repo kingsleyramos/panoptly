@@ -166,6 +166,36 @@
   flex: 1;
 }
 
+/* Icon-only nav + action button row */
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.navBtn {
+  background: var(--btn);
+  color: var(--dim);
+  border-color: var(--border);
+}
+.navBtn:hover:not(:disabled) {
+  background: var(--btnh);
+  color: var(--text);
+}
+.reloadGroup {
+  display: inline-flex;
+  gap: 1px;
+}
+.navSep {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 3px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
 /* Verification box */
 .verifyBox {
   display: flex;
