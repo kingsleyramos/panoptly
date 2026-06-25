@@ -71,4 +71,19 @@ test.describe('smoke', () => {
     await mainWindow.getByTestId('launch-button').click()
     await expect(mainWindow.getByRole('textbox', { name: 'Labels' })).toHaveValue('Alpha\nBeta')
   })
+
+  test('the Launch chevron menu resets the grid to blank (after confirm)', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    await mainWindow.evaluate(() => {
+      window.panoptly.cell.createPlaceholder({ slotIndex: 0, label: 'X' })
+      window.panoptly.cell.createPlaceholder({ slotIndex: 1, label: 'Y' })
+    })
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(2)
+    // Launch button's chevron menu → Reset grid… → a confirm modal → Reset grid.
+    await mainWindow.getByTestId('launch-menu').click()
+    await mainWindow.getByRole('menuitem', { name: /Reset grid/ }).click()
+    await expect(mainWindow.getByText('Reset grid?')).toBeVisible()
+    await mainWindow.getByRole('button', { name: 'Reset grid' }).click()
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(0)
+  })
 })

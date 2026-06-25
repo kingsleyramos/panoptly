@@ -82,6 +82,8 @@ export interface AppShellProps {
    *  control, not a home for managing a list of URLs/proxies — that lives in the
    *  Import overlay. */
   onOpenImport: () => void
+  /** Reset the grid to a blank workspace (closes all cells) — behind a confirm. */
+  onResetGrid: () => void
   /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
   selectMode: boolean
   onToggleSelectMode: () => void
@@ -596,6 +598,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     tableFilter,
     onTableFilterChange,
     onOpenImport,
+    onResetGrid,
     selectMode,
     onToggleSelectMode,
     viewMode,
@@ -742,11 +745,20 @@ export function AppShell(props: AppShellProps): JSX.Element {
               onClick={onOpenImport}
               data-testid="launch-button"
               aria-label="Launch from list"
-              iconRight={<ChevronDown size={13} style={{ opacity: 0.75 }} />}
             >
               Launch
             </Button>
           </Tooltip>
+          <Menu>
+            <MenuTrigger asChild>
+              <IconButton variant="primary" size="sm" aria-label="More launch actions" data-testid="launch-menu">
+                <ChevronDown size={13} />
+              </IconButton>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem danger onSelect={onResetGrid}>Reset grid…</MenuItem>
+            </MenuContent>
+          </Menu>
         </div>
 
         {/* Batch ops */}

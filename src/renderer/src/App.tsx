@@ -3,6 +3,7 @@ import styles from './app.module.css';
 import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
+import {ResetGridDialog} from './surfaces/ResetGridDialog';
 import {type ThemeMode} from './theme/tokens';
 import {computeGridLayout, scrollGutter} from '../../shared/layout';
 import {densityVars} from '../../shared/density';
@@ -231,6 +232,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // C22 — which Settings tab to open on (deep-link from the Parked tray → Performance).
     const [settingsTab, setSettingsTab] = useState<'general' | 'performance'>('general');
     const [helpOpen, setHelpOpen] = useState(false);
+    const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
     const [exportWsOpen, setExportWsOpen] = useState(false);
     const [exportResultsOpen, setExportResultsOpen] = useState(false);
@@ -1443,6 +1445,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 
+    // Reset the grid to a blank workspace — closes every cell + placeholder
+    // (main also clears the per-slot state). Confirmed via ResetGridDialog.
+    const doResetGrid = useCallback((): void => {
+        void window.panoptly.closeAll();
+        setWorkspaceName('Untitled');
+        setFocusedSlot(0);
+        setResetConfirmOpen(false);
+    }, []);
+
     // The lead empty pad's quick-add (+) creates one empty cell inline (default
     // name, no URL / proxy), then focuses it for editing in the inspector. The
     // Import sheet stays the path for pasting many cells at once.
@@ -1557,6 +1568,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
+                    onResetGrid={() => setResetConfirmOpen(true)}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
                     viewMode={viewMode}
@@ -1982,6 +1994,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 />
 
                 {/* ── Export Workspace / Export Results modals (C4) ────────── */}
+                <ResetGridDialog
+                    open={resetConfirmOpen}
+                    cellCount={gridState.cells.length}
+                    onConfirm={doResetGrid}
+                    onClose={() => setResetConfirmOpen(false)}
+                />
+
                 <ExportWorkspaceDialog open={exportWsOpen} onClose={() => setExportWsOpen(false)} />
                 <ExportResultsDialog
                     open={exportResultsOpen}

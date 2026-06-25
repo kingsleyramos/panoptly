@@ -2264,9 +2264,17 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
         if (!cell) continue;
         mainWindow.contentView.removeChildView(cell.view);
         cell.view.webContents.close();
+        disposeCellSession(cell.partition, cell.persistent);
         activeCells.delete(slotIndex);
         sessionCredentials.delete(cell.partition);
     }
+    // Blank the workspace: also drop not-yet-launched placeholders and all the
+    // per-slot side state, so the grid is truly empty (no gap cells left behind).
+    placeholderCells.clear();
+    labelBySlot.clear();
+    cellOverrides.clear();
+    crashRetries.clear();
+    errorHiddenSlots.clear();
     clearSoloIfGone();
     pushGridState();
     pushParkedTray();
