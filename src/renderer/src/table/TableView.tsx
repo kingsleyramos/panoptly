@@ -378,7 +378,7 @@ export function TableView(props: TableViewProps): JSX.Element {
       {/* Bulk-action bar — only when rows are selected/filtered. No sticky
           "N cells" count bar otherwise (the footer ResourceBar carries counts). */}
       {bulkTargets.length > 0 && (
-        <div className={s.bulkBar}>
+        <div className={s.bulkBar} data-testid="bulk-bar">
           <span className={s.bulkCount}>
             {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
           </span>
