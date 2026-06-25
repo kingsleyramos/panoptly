@@ -3,6 +3,8 @@
 > Exhaustive click-by-click reference. For **every** interactive element: what triggers it, and exactly what happens (what opens, what changes, what closes, what toast fires). Read alongside `engineering-handoff.md` (which has the flows + modal contents in prose). Format per row: **Element → Result.**
 >
 > Conventions: "opens X" = X overlay/popover appears; "→ state" = updates app state in place; "toast: …" = a Toast fires; "closes on" = how the surface dismisses. All popovers close on outside-click or re-clicking their trigger unless noted. All modals close on ✕, backdrop click, and Esc.
+>
+> **Grid sizing / cell model:** the grid-sizing dropdown, cell-state model (empty pad vs active / no-URL vs URL), compaction, append, the Cells sheet, and Reset grid follow [`grid-sizing-redesign.md`](grid-sizing-redesign.md) (esp. §15). This map reflects that model; it supersedes the old Fit/Horizontal/Vertical/Free + grid-shrink-confirm rows.
 
 ---
 
@@ -13,7 +15,7 @@
 | Traffic lights (macOS) / ─ □ ✕ (Windows) | Window close/min/max (OS-level). ✕ on Windows hovers red. |
 | Workspace name `ops-pool-3` | No-op label. The blue dot = unsaved changes indicator (visual only). |
 | Workspace name area (rail card ▾) | See §3 — opens Save/Workspaces. |
-| **Launch ▾** | Opens the **Import / launch-from-list sheet** (§7.1). |
+| **Launch** (split button) | The main button opens the **Cells sheet** (§7.1). Its **chevron** (`launch-menu`) opens a menu → **Reset grid…** → confirm → closes every cell (§7.16). |
 | **Verify all** | Tooltip: “Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks.” Re-tests every cell; cells briefly show verifying → refresh exit IP + verification. toast: “Verifying N cells…” (progress) then a summary toast. |
 | **Reload all** | Tooltip: “Reload the current page in every live cell.” Reloads every live cell (status → loading → live). toast: “Reloading N live cells…”. |
 | **Mute all** | Toggle. Tooltip: “Mute / Unmute audio in all live cells” (“No live cells to mute” when none). Click mutes every live cell (each footer shows a MUTE chip) and the button flips to **Unmute all** (amber) with an Undo toast; click again unmutes (info toast). Disabled (dim) when there are no live cells. |
@@ -49,9 +51,9 @@
 |---|---|
 | **⊞ Grid / ◫ Split / ☰ Table** segmented | Switches the main view (in place). **Grid** = cell grid only. **Table** = dense rows only. **Split** = table pane on top + grid below, divided by a draggable horizontal bar (see §7 split divider). Picking Grid also re-opens the inspector. |
 | **⬇ Export…** | Opens **Export cell data** modal (§7.13). |
-| **⛶ `<mode>` ▾** (grid/split only) | Opens the **grid sizing & scroll** menu: Fit (one screen, no scroll) / Horizontal (lock column width, scroll sideways) / Vertical (lock row height, scroll down) / Free (lock both). In a fixed mode, cell width/height steppers appear and you can drag any cell edge to resize all columns/rows together. |
-| Grid preset `2×2 / 4×4 / 4×6 / 6×6` | Resizes the grid. If new capacity ≥ live count → applies immediately. If it would orphan cells → opens **Grid shrink confirm** (§7.3). |
-| **Custom…** | Opens the **Grid picker** modal (§7.2). |
+| **▦ `<mode>` ▾** (grid/split only) | Opens the **grid sizing & scroll** menu: **Fit** (one screen, no scroll) / **Pages** (flip whole C×R screens with a pager) / **Snap-scroll** (scroll, snapping to whole rows/columns). Pages & Snap-scroll add a **Direction** toggle (`↓ Vertical` / `→ Horizontal`). No size steppers; no drag-to-resize. |
+| Grid preset `1×1 / 3×3 / 4×4 / 6×5` | Sets the **per-screen window** (cols × rows), not a capacity. Applies immediately and never orphans cells (no auto-park) — they just re-page / re-scroll. |
+| **Custom…** | Opens the **Grid picker** modal (§7.2) — also sets the per-screen window. |
 | **Columns ▾** (table view only) | Opens the **Column visibility** modal (§7.4). |
 | **Sort: `<field>` ▾** | Opens the **sort Menu** (Nickname / Status / Latency / Geo / CPU…). Picking a row → re-sorts, closes. |
 | **Filter ▾** | Opens the **filter panel** (§4). Badge shows active filter count. |
@@ -102,11 +104,11 @@
 | ⤢ solo | Opens **Solo view** for this cell (§7.8). |
 | 🔊 / 🔇 mute | Toggles mute; footer MUTE chip appears/clears. |
 | ⏸ park | Parks the cell → moves to rail PARKED, slot frees. toast with Undo. |
-| ✕ close | Closes the cell → slot goes idle. toast with Undo. |
+| ✕ close | Closes the cell; the remaining cells **pack forward** to fill the gap (empties only ever trail). toast with Undo. |
 | Exit IP (footer, click) | Copies exit IP to clipboard. toast: "Copied 198.51.100.x". |
 | Dead state **Reload** button | Retries the cell. |
 | Crashed state | Auto-recovers (shows attempt N / backoff); no click needed. |
-| Idle state (click) | Launches a session into the slot. |
+| Empty **pad** — lead (first after the last cell) | Shows **+ Add cell** → appends an active no-URL cell (default name) and focuses it. Other pads are non-interactive. (`Ctrl+Enter` does the same; `Ctrl+Shift+Enter` adds a row.) |
 | Select-mode checkbox | Toggles cell into the bulk selection. |
 
 ---
@@ -165,71 +167,60 @@
 
 > All modals also close on backdrop click + Esc. Listed below: each modal's **buttons** and what they do.
 
-### 7.1 Import / launch-from-list sheet — *opened by: Launch ▾, onboarding cards*
-> Layout top-to-bottom: **toolbar** → **three paste columns** (Labels · Proxies · URLs) → **row-resize handle** → **warnings** → **preview table** → **footer**.
+### 7.1 Cells sheet — *opened by: Launch (main button), onboarding cards*
+> **Pre-filled from the current grid** — one line per cell, in grid order — so it is both the roster
+> view and the bulk editor. Layout: **toolbar** → **three paste columns** (Labels · Proxies · URLs) →
+> **preview table** → **footer**.
 
-**Toolbar (above the paste columns)**
+**Toolbar**
 | Element | Result |
 |---|---|
-| GRID **Auto fit / R × C** | Auto fit = grid computed from cell count. R × C reveals manual cols × rows number inputs. The live `→ N×M` chip updates either way. |
-| Manual cols / rows inputs (R × C only) | → grid dimensions; `→ N×M` chip updates. |
-| **GROW TO FIT** toggle | When on, the grid expands so every cell fits (no overflow). When off, the overflow policy applies. |
-| **IF OVER CAPACITY: ⏸ Park overflow / ↗ Expand grid** | Chooses what happens when cells exceed grid capacity. Park = extras go to the rail; Expand = grid grows. |
+| GRID **Keep current / R × C** | Keep current = leave the per-screen window unchanged. R × C reveals manual cols × rows inputs (sets the window). |
 
-**Paste columns (Labels · Proxies · URLs — each line-numbered)**
+**Paste columns (Labels · Proxies · URLs — line-numbered, pre-filled from the grid)**
 | Element | Result |
 |---|---|
-| Any paste textarea (typing) | Re-parses live → preview table + footer summary update. Each column has a monospace line-number gutter that scrolls in sync. |
-| Labels column | Optional. Blank lines are kept as positional gaps; a row with no label gets a default numeric label (`07`). |
-| Proxies column **?** tooltip | "Supports HTTP, HTTPS, SOCKS4 and SOCKS5 — with or without embedded credentials (passwords optional)." |
-| URLs column **?** tooltip | "If a single URL is provided, it is applied to every row/cell. Otherwise URLs pair line-by-line with each row." |
-| Column resize handles (drag, between columns) | Resize the three columns relative to each other (col-resize). |
-| Row-resize handle (drag, below the columns) | Resizes the paste-box height vs the preview table (row-resize). |
+| Any textarea (typing) | Re-parses live → preview table + footer summary update. |
+| Line ↔ cell | Line *i* maps to cell *i*. An **interior** blank line is an **active no-URL cell with a default name**; **trailing** blank lines are ignored (they are the trailing empty pads). No shifting up. |
+| Editing a line | Changes that cell (see Apply). Add lines at the bottom to append new cells. |
+| Proxies / URLs **?** tooltips | Proxy: HTTP/HTTPS/SOCKS4/SOCKS5, credentials optional. URL: a single URL applies to every row; otherwise URLs pair line-by-line. |
 
-**Pairing (automatic — no control)**
+**Apply behavior (line *i* → cell *i*)**
 | Behavior | Result |
 |---|---|
-| Single URL + many proxies/labels | The one URL broadcasts to every cell. |
-| Multiple URLs | Pair line-by-line by row index; blank lines stay aligned. |
-| Proxy with no URL on its row | Row STATUS shows `no URL`; the ⛔ pairing error banner appears and **Launch is disabled**. |
-
-**Warnings**
-| Element | Result |
-|---|---|
-| ⚠ amber overflow banner | Shown when cells exceed grid capacity (and Grow-to-fit is off). |
-| ⛔ red pairing-error banner | Shown when any proxy row has no URL; blocks launch. |
+| Edited line (maps to an existing cell) | Updates only the **changed** fields: proxy change **relaunches**; URL-only change **navigates**; label change **renames**. An untouched (redacted) proxy keeps its credentials. |
+| Extra line (beyond the current cells) | **Appends** a new cell at the end. |
+| Blank / removed line | **Never** closes a cell (close from the grid). |
 
 **Preview table** — columns `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`
 | Element | Result |
 |---|---|
-| Rows | One per parsed cell, index-aligned to the paste lines. |
-| GEO column | Shows `—` until proxies are verified, then the resolved country code. |
-| STATUS column (before verify) | Parse-time only: `ready`, `invalid`, `duplicate`, `auth error` (username given, password missing), or `no URL`; everything else shows `unchecked`. |
-| STATUS column (after Verify proxies) | Live probe result per proxy: `live · Nms`, `slow · Nms`, `unreachable`, or `timed out` (deterministic per proxy). |
+| Rows | One per line — **row N ↔ line N** (interior blanks shown as default-named, no-URL rows). |
+| STATUS (before verify) | Parse-time: `ready`, `invalid`, `duplicate`, or `no URL`. |
+| STATUS (after Verify proxies) | Live probe per proxy: `live · Nms`, `slow · Nms`, `unreachable`, or `timed out`. |
 
 **Footer**
 | Element | Result |
 |---|---|
-| Summary line (mono) | `N URLs · N proxies · N labels · N cells` plus status tallies (e.g. `5 live · 1 slow · 1 unreachable · 1 invalid`). |
-| **Verify proxies** | Runs the per-proxy probe (button → "Checking…" → green "✓ Proxies verified"); GEO + STATUS columns resolve to live results. |
-| **Cancel** | Closes, no cells launched. |
-| **Launch N cells** | Creates the cells, closes sheet (loading → live/dead), toast. Disabled (dim, not-allowed) while a pairing error is present. |
+| Summary line (mono) | `N URLs · N proxies · N labels · N cells` plus status tallies. |
+| **Verify proxies** | Runs the per-proxy probe; GEO + STATUS resolve to live results. |
+| **Clear all** | Empties the sheet's three columns ONLY — does **not** touch the grid. |
+| **Cancel** | Closes, no changes. |
+| **Apply** | Applies the in-place edits + appends, closes the sheet. |
 
 ### 7.2 Grid picker — *opened by: Custom…*
 | Element | Result |
 |---|---|
-| Auto / Manual mode | Auto = target cell count; Manual = cols×rows. |
-| Count / cols / rows inputs | → live capacity readout. |
+| Cols / rows inputs | → the **per-screen window** readout (not a capacity). |
 | Save preset | Adds the current size to scope-bar presets. |
 | Preset delete | Removes a saved preset. |
 | **Cancel** | Closes unchanged. |
-| **Apply** | Applies size. If shrinking below live count → opens Grid shrink confirm. |
+| **Apply** | Sets the per-screen window. Applies immediately — never orphans cells (they re-page / re-scroll). |
 
-### 7.3 Grid shrink confirm — *opened by: any shrink that orphans cells*
-| Element | Result |
-|---|---|
-| **Cancel** | Aborts the resize. |
-| **Confirm** | Applies resize; overflow cells parked. toast with Undo. |
+### 7.3 Grid shrink confirm — *REMOVED*
+C×R is the per-screen window, not a capacity, so shrinking the grid never orphans cells — they just
+re-page / re-scroll. There is no shrink confirm (and no auto-parking). See **§7.16** for the new
+**Reset grid** confirm (the only destructive grid dialog).
 
 ### 7.4 Column visibility — *opened by: Columns ▾ (table)*
 | Element | Result |
@@ -312,6 +303,13 @@
 | **Keep cells parked** | Closes; cells stay parked (no creds). |
 | **Save to credential store → restore cells** | Saves to OS credential store; restores cells. |
 
+### 7.16 Reset grid confirm — *opened by: Launch chevron → Reset grid…*
+| Element | Result |
+|---|---|
+| Body | "Reset grid?" — states how many cells will close and that it can't be undone. |
+| **Cancel** | Closes, nothing changes. |
+| **Reset grid** (danger) | Closes **every cell** (active + no-URL). Nothing else changes — workspace name, settings, parked cells, and saved sessions are untouched. |
+
 ---
 
 ## 11. Global close/dismiss rules
@@ -321,4 +319,5 @@
 - **Search dropdown:** blur (outside-click), Esc, or picking a result.
 - **Solo view / bulk bar / select mode:** their explicit Exit/Done control.
 - **Toasts:** auto-timeout or ✕.
-- Only one modal-class overlay is open at a time, except confirmations (z-60) which stack over an open modal (e.g. Grid shrink confirm over Grid picker).
+- Only one modal-class overlay is open at a time, except confirmations (z-60) which stack over an open modal.
+- Any modal / dropdown / popover hides the native cell views while open (built into the overlay primitives), so it is never occluded; they restore on close.
