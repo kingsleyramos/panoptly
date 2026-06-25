@@ -1,6 +1,9 @@
 import { test, expect } from './fixtures'
 import { startIpEchoStub, STUB_ECHO } from './servers'
 import {
+  rowProxyInput,
+  rowUrlInput,
+  applyAllButton,
   launchBatch,
   liveCount,
   installVerifiedCapture,
@@ -15,12 +18,11 @@ import {
  * (fixtures.ts), an offline IP-echo stub, and a real tagging proxy.
  */
 
-test.describe('proxy parsing + Import-sheet launch', () => {
-  // Both supported proxy formats parse and launch; a no-URL row stays a
-  // placeholder (never live). Driven through the Import sheet (the redesign's
-  // parse-and-launch surface), so this also asserts it launches exactly the right
-  // number of cells.
-  test('both formats launch; a no-URL row stays a placeholder', async ({
+test.describe('proxy parsing + Apply All', () => {
+  // Both supported proxy formats parse and launch; a malformed line is skipped.
+  // Driven through the advanced table + "Apply All" (handleApply), so this also
+  // asserts the button launches exactly the right number of cells.
+  test('both formats launch, malformed line skips, Apply All count is correct', async ({
     mainWindow,
     cells,
     ipEcho,
@@ -28,18 +30,22 @@ test.describe('proxy parsing + Import-sheet launch', () => {
   }) => {
     const proxy = await startProxy('ok')
 
-    await mainWindow.getByTestId('launch-button').click()
-    // Row 0 colon `host:port`, row 1 at-format `user:pass@host:port`, row 2 a
-    // malformed proxy with no URL.
-    await mainWindow
-      .getByRole('textbox', { name: 'Proxies' })
-      .fill(`${proxy.hostPort}\nuser:pass@${proxy.hostPort}\nthis-is-not-a-proxy`)
-    await mainWindow
-      .getByRole('textbox', { name: 'URLs' })
-      .fill(`${ipEcho.url}?c=0\n${ipEcho.url}?c=1`)
-    await mainWindow.getByRole('button', { name: /^Launch \d+ cell/ }).click()
+    // slot 0 — colon format `host:port`
+    await rowProxyInput(mainWindow, 0).fill(proxy.hostPort)
+    await rowUrlInput(mainWindow, 0).fill(`${ipEcho.url}?c=0`)
+    await rowUrlInput(mainWindow, 0).press('Enter')
 
-    // Exactly two cells launch (rows 0 + 1); the url-less row 2 is a placeholder.
+    // slot 1 — at-format `user:pass@host:port`
+    await rowProxyInput(mainWindow, 1).fill(`user:pass@${proxy.hostPort}`)
+    await rowUrlInput(mainWindow, 1).fill(`${ipEcho.url}?c=1`)
+    await rowUrlInput(mainWindow, 1).press('Enter')
+
+    // slot 2 — malformed proxy, no URL → must be skipped entirely
+    await rowProxyInput(mainWindow, 2).fill('this-is-not-a-proxy')
+
+    await applyAllButton(mainWindow).click()
+
+    // Exactly two cells launch (slots 0 + 1); the malformed/url-less slot 2 skips.
     await expect.poll(() => liveCount(mainWindow), { timeout: 20_000 }).toBe(2)
 
     // Both valid cells reach their assigned pages over CDP.

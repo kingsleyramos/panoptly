@@ -35,20 +35,18 @@ test('mirror leader/lead indicator does not overlap the cell nav buttons (#16)',
 
   for (const slot of [0, 1]) {
     const tile = mainWindow.locator(`[data-testid="cell-tile"][data-slot="${slot}"]`)
-    // The mirror role badge: "LEADER" (leader) or "SYNC" (follower). Both live in
-    // the chrome strip flow, beside the action icons — never on top of them.
-    const indicator: Locator = tile.getByText(slot === 0 ? 'LEADER' : 'SYNC', { exact: true })
-    // Nav moved to the inspector; the chrome's own controls are the action icons.
-    // The Reload icon is the one nearest the badge, so it's the overlap canary.
-    const control = tile.getByRole('button', { name: 'Reload' })
+    // The mirror indicator: a "LEADER" label (leader) or a "Lead" button (follower).
+    const indicator: Locator =
+      slot === 0 ? tile.getByText('LEADER', { exact: true }) : tile.getByRole('button', { name: /mirror leader/i })
+    const back = tile.getByRole('button', { name: 'Back' })
 
     await expect(indicator).toBeVisible()
-    await expect(control).toBeVisible()
+    await expect(back).toBeVisible()
 
     const ib = await indicator.boundingBox()
-    const cb = await control.boundingBox()
+    const bb = await back.boundingBox()
     expect(ib, `slot ${slot} indicator has a box`).not.toBeNull()
-    expect(cb, `slot ${slot} control has a box`).not.toBeNull()
-    expect(overlaps(ib!, cb!), `slot ${slot}: mirror badge overlaps the chrome controls`).toBe(false)
+    expect(bb, `slot ${slot} back button has a box`).not.toBeNull()
+    expect(overlaps(ib!, bb!), `slot ${slot}: mirror indicator overlaps the Back button`).toBe(false)
   }
 })

@@ -1,42 +1,43 @@
 import { test, expect } from './fixtures'
-import { launchBatch, liveCount, openTableView, editTableCell, widenWindow } from './helpers'
+import { rowProxyInput, rowUrlInput, applyAllButton, liveCount } from './helpers'
 
 /**
- * Track A — per-cell edits in the Table view (the redesign's replacement for the
- * old config table). Both edits commit on Enter:
- *   • a proxy edit relaunches that one cell (onCommit → cell.launch);
- *   • a URL edit navigates the live cell in place (onCommit → cell.loadUrl).
+ * Track A — in-table per-cell edits. Both edits commit on Enter (ProxyTable):
+ *   • a proxy edit relaunches that one cell (commitProxy → cell.launch);
+ *   • a URL edit navigates the live cell in place (commitUrl → cell.loadUrl).
  *
- * Cells are launched via launchBatch (IPC) so the test owns each slot's URL, then
- * edited in the Table view. Switching to the table only *hides* the native views
- * (CELLS_HIDE = removeChildView, no webContents.close), so the per-cell CDP Pages
- * stay valid across the switch.
+ * Driven entirely through the config table (the surface these handlers belong
+ * to), so the test owns each slot's URL rather than depending on async seeding.
+ * The URL input's title flips to "Press Enter to navigate" once a slot is live —
+ * a reliable signal the renderer has the cell before we edit it.
  */
+
+const LIVE_TITLE = 'Press Enter to navigate'
 
 test.describe('edit proxy + Enter', () => {
   test('relaunches only the edited cell, leaving the other untouched', async ({
     mainWindow,
-    electronApp,
     cells,
     ipEcho,
     startProxy,
   }) => {
-    await widenWindow(electronApp)
     const proxy = await startProxy('ok')
 
-    // Two no-proxy cells, distinct URLs so CDP can tell them apart.
-    await launchBatch(mainWindow, [
-      { slotIndex: 0, proxyLine: '', url: `${ipEcho.url}?a` },
-      { slotIndex: 1, proxyLine: '', url: `${ipEcho.url}?b` },
-    ])
+    // Two no-proxy cells via the table, distinct URLs so CDP can tell them apart.
+    await rowUrlInput(mainWindow, 0).fill(`${ipEcho.url}?a`)
+    await rowUrlInput(mainWindow, 0).press('Enter')
+    await rowUrlInput(mainWindow, 1).fill(`${ipEcho.url}?b`)
+    await rowUrlInput(mainWindow, 1).press('Enter')
+    await applyAllButton(mainWindow).click()
 
     const page0 = await cells.waitForCell('?a')
     const page1 = await cells.waitForCell('?b')
     await expect.poll(() => liveCount(mainWindow)).toBe(2)
+    await expect(rowUrlInput(mainWindow, 0)).toHaveAttribute('title', LIVE_TITLE)
 
-    // Edit slot 0's proxy in the table and commit → relaunches slot 0 only.
-    await openTableView(mainWindow)
-    await editTableCell(mainWindow, 'Proxy', 0, proxy.hostPort)
+    // Edit slot 0's proxy and commit with Enter → relaunches slot 0 only.
+    await rowProxyInput(mainWindow, 0).fill(proxy.hostPort)
+    await rowProxyInput(mainWindow, 0).press('Enter')
 
     // Slot 0's original WebContentsView is torn down (relaunch = new partition).
     await expect.poll(() => page0.isClosed(), { timeout: 15_000 }).toBe(true)
@@ -52,19 +53,20 @@ test.describe('edit proxy + Enter', () => {
 test.describe('edit URL + Enter', () => {
   test('navigates the live cell in place (same view, new URL)', async ({
     mainWindow,
-    electronApp,
     cells,
     ipEcho,
   }) => {
-    await widenWindow(electronApp)
-    await launchBatch(mainWindow, [{ slotIndex: 0, proxyLine: '', url: `${ipEcho.url}?a` }])
+    await rowUrlInput(mainWindow, 0).fill(`${ipEcho.url}?a`)
+    await rowUrlInput(mainWindow, 0).press('Enter')
+    await applyAllButton(mainWindow).click()
 
     const page = await cells.waitForCell('?a')
     await expect.poll(() => liveCount(mainWindow)).toBe(1)
+    await expect(rowUrlInput(mainWindow, 0)).toHaveAttribute('title', LIVE_TITLE)
 
-    // Edit slot 0's URL in the table and commit → navigates the same cell.
-    await openTableView(mainWindow)
-    await editTableCell(mainWindow, 'URL', 0, `${ipEcho.url}?c`)
+    // Edit slot 0's URL and commit with Enter → navigates the same cell.
+    await rowUrlInput(mainWindow, 0).fill(`${ipEcho.url}?c`)
+    await rowUrlInput(mainWindow, 0).press('Enter')
 
     // Same Page object navigates to the new URL — not a relaunch.
     await expect.poll(() => page.url(), { timeout: 15_000 }).toContain('?c')
