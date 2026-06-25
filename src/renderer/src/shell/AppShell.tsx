@@ -136,16 +136,18 @@ const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('
 
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.
-const SEARCH_FIELDS = ['Nickname', 'Status', 'Country / city', 'Exit IP', 'Proxy host']
+const SEARCH_FIELDS = ['Label', 'Status', 'Country / city', 'Exit IP', 'Proxy host', 'URL', 'Page title']
 const SEARCH_EXAMPLES = ['live', 'US', 'gateway.io', '198.51']
 // How many result rows the dropdown lists before collapsing to "+ N more".
 const SEARCH_RESULT_CAP = 7
 const MATCH_BADGE: Record<SearchMatchField, string> = {
-  nick: 'nick',
+  label: 'label',
   status: 'status',
   geo: 'geo',
   ip: 'ip',
   proxy: 'proxy',
+  url: 'url',
+  title: 'title',
 }
 
 /** Highlight every case-insensitive occurrence of `query` inside `text`. */
@@ -201,7 +203,7 @@ function SearchResultRow({
       />
       <span className={s.searchRowBody}>
         <span className={s.searchRowName}>
-          <Highlighted text={row.nickname} query={query} />
+          <Highlighted text={row.label} query={query} />
         </span>
         {secondary && <span className={s.searchRowMeta}>{secondary}</span>}
       </span>
@@ -938,7 +940,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                       </span>
                       <span className={s.searchEmptyTitle}>No cells match</span>
                       <span className={s.searchEmptyHint}>
-                        Try a nickname, status, country code, IP, or proxy host.
+                        Try a label, status, country code, IP, proxy host, URL, or page title.
                       </span>
                       <button
                         type="button"

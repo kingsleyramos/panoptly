@@ -5,8 +5,8 @@ import { EMPTY_FILTER } from '../../../renderer/src/table/filter'
 import type { SearchCellRow } from '../../../renderer/src/shell/searchCells'
 
 const SEARCH_SAMPLE: SearchCellRow[] = [
-  { slot: 0, live: true, statusKey: 'live', statusLabel: 'Live', nickname: 'persona-ber-01', geo: 'DE Berlin', ip: '104.21.45.82', proxyHost: 'gateway.io:8080' },
-  { slot: 1, live: false, statusKey: 'idle', statusLabel: 'Idle', nickname: 'persona-nyc-02', geo: 'US New York', ip: '198.51.10.4', proxyHost: 'edge.example:3128' },
+  { slot: 0, live: true, statusKey: 'live', statusLabel: 'Live', label: 'persona-ber-01', geo: 'DE Berlin', ip: '104.21.45.82', proxyHost: 'gateway.io:8080', url: 'https://example.com/', pageTitle: 'Example Domain' },
+  { slot: 1, live: false, statusKey: 'idle', statusLabel: 'Idle', label: 'persona-nyc-02', geo: 'US New York', ip: '198.51.10.4', proxyHost: 'edge.example:3128', url: '', pageTitle: '' },
 ]
 
 /** Build AppShellProps with sane defaults; override per test. */
@@ -187,7 +187,7 @@ describe('AppShell — live-search dropdown', () => {
     render(<AppShell {...makeProps()} />)
     fireEvent.focus(screen.getByLabelText('Search cells'))
     expect(screen.getByText('Search across')).toBeTruthy()
-    expect(screen.getByText('Nickname')).toBeTruthy()
+    expect(screen.getByText('Label')).toBeTruthy()
     expect(screen.getByText('gateway.io')).toBeTruthy()
   })
 
