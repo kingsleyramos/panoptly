@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeGridLayout, pagesCount, pagerInset, type GridLayoutInput } from '../../shared/layout'
+import { computeGridLayout, pagesCount, scrollGutter, snapScrollable, type GridLayoutInput } from '../../shared/layout'
 
 const base: GridLayoutInput = {
   mode: 'fit',
@@ -102,7 +102,7 @@ describe('computeGridLayout — snap-scroll', () => {
   })
 })
 
-describe('pagesCount / pagerInset helpers', () => {
+describe('pagesCount / snapScrollable / scrollGutter helpers', () => {
   it('pagesCount is ceil(N/per) for pages, 1 otherwise', () => {
     expect(pagesCount('pages', 16, 3, 2)).toBe(3)
     expect(pagesCount('pages', 6, 3, 2)).toBe(1)
@@ -110,12 +110,21 @@ describe('pagesCount / pagerInset helpers', () => {
     expect(pagesCount('scroll', 99, 3, 2)).toBe(1)
   })
 
-  it('pagerInset reserves a strip only when pages>1, on the scroll axis', () => {
-    expect(pagerInset('pages', 'vertical', 16, 3, 2, 34)).toEqual({ right: 34, bottom: 0 })
-    expect(pagerInset('pages', 'horizontal', 16, 3, 2, 34)).toEqual({ right: 0, bottom: 34 })
-    // Single page → no strip.
-    expect(pagerInset('pages', 'vertical', 6, 3, 2, 34)).toEqual({ right: 0, bottom: 0 })
-    // Non-pages modes never reserve a strip.
-    expect(pagerInset('scroll', 'vertical', 99, 3, 2, 34)).toEqual({ right: 0, bottom: 0 })
+  it('snapScrollable iff more lines than the window (area-independent)', () => {
+    expect(snapScrollable('vertical', 7, 3, 2)).toBe(true) // ceil(7/3)=3 > 2 rows
+    expect(snapScrollable('vertical', 6, 3, 2)).toBe(false) // ceil(6/3)=2 ≤ 2
+    expect(snapScrollable('horizontal', 7, 2, 3)).toBe(true) // ceil(7/3)=3 > 2 cols
+  })
+
+  it('scrollGutter reserves thickness+gap on the scroll axis when it pages/scrolls', () => {
+    // Pages (>1) → pager thickness + gap on the scroll axis.
+    expect(scrollGutter('pages', 'vertical', 16, 3, 2, 34, 8, 10)).toEqual({ right: 44, bottom: 0 })
+    expect(scrollGutter('pages', 'horizontal', 16, 3, 2, 34, 8, 10)).toEqual({ right: 0, bottom: 44 })
+    // Snap-scroll (overflowing) → scrollbar thickness + gap.
+    expect(scrollGutter('scroll', 'vertical', 99, 3, 2, 34, 8, 10)).toEqual({ right: 18, bottom: 0 })
+    // Nothing reserved when it fits one screen / in Fit.
+    expect(scrollGutter('pages', 'vertical', 6, 3, 2, 34, 8, 10)).toEqual({ right: 0, bottom: 0 })
+    expect(scrollGutter('scroll', 'vertical', 6, 3, 2, 34, 8, 10)).toEqual({ right: 0, bottom: 0 })
+    expect(scrollGutter('fit', 'vertical', 99, 3, 2, 34, 8, 10)).toEqual({ right: 0, bottom: 0 })
   })
 })

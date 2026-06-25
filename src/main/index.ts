@@ -16,7 +16,7 @@ import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
-import {computeGridLayout, defaultWeights, pagerInset, type LayoutMode, type GridDir} from '../shared/layout';
+import {computeGridLayout, defaultWeights, scrollGutter, type LayoutMode, type GridDir} from '../shared/layout';
 import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection} from '../shared/locations';
@@ -40,6 +40,8 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
     GRID_PAGER_THICKNESS,
+    GRID_SCROLLBAR_THICKNESS,
+    GRID_SCROLL_GAP,
 } from '../shared/constants';
 import {loadSettings, getSettings, setSettings, wasSettingsReset} from './settingsStore';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
@@ -464,11 +466,20 @@ ipcMain.handle(
 
 // ── Layout ────────────────────────────────────────────────────────────────
 
-/** Number of cells that exist (active + not-yet-launched placeholders) — the
- *  highest occupied slot index + 1. C×R is just the per-screen window, so N is
- *  independent of it. A closed middle cell leaves a gap that renders as an
- *  empty pad. */
+/** The existing cells (active + not-yet-launched placeholders) in display order
+ *  (ascending slot index). Cells are PACKED to the front: a closed middle cell
+ *  drops out and the rest shift forward, so empties only ever sit at the end.
+ *  C×R is just the per-screen window, so the count is independent of it. */
+function cellOrder(): number[] {
+    return [...activeCells.keys(), ...placeholderCells.keys()].sort((a, b) => a - b);
+}
+/** Number of cells that exist (the packed display count). */
 function cellCount(): number {
+    return activeCells.size + placeholderCells.size;
+}
+/** Next slot index for an appended cell — one past the highest existing index,
+ *  so new cells land at the END of the display order (never in a closed gap). */
+function nextSlotIndex(): number {
     let max = -1;
     for (const i of activeCells.keys()) if (i > max) max = i;
     for (const i of placeholderCells.keys()) if (i > max) max = i;
@@ -495,13 +506,14 @@ function gridLayout(): ReturnType<typeof computeGridLayout> {
     }
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
-    // Pages mode reserves a strip for the pager (right rail / bottom strip) so a
-    // native view never sits under it. Same helper the renderer uses → aligned.
-    const pi = pagerInset(gridSizingMode, gridDir, count, gridCols, gridRows, GRID_PAGER_THICKNESS);
+    // Reserve a strip (+ spacing) for the pager (Pages) / snap indicator (Snap-
+    // scroll) so a native view never sits under or flush against it. Same helper
+    // the renderer uses → aligned.
+    const sg = scrollGutter(gridSizingMode, gridDir, count, gridCols, gridRows, GRID_PAGER_THICKNESS, GRID_SCROLLBAR_THICKNESS, GRID_SCROLL_GAP);
     return computeGridLayout({
         ...base,
-        areaW: w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight - pi.right,
-        areaH: h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom - pi.bottom,
+        areaW: w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight - sg.right,
+        areaH: h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom - sg.bottom,
     });
 }
 
@@ -521,8 +533,12 @@ function getSlotRects(): Array<{ x: number; y: number; width: number; height: nu
 }
 
 function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
+    // Cells are packed to the front, so a slot's native view sits at its display
+    // POSITION (its rank in the sorted order), not at its raw slot index.
+    const pos = cellOrder().indexOf(slotIndex);
+    if (pos < 0) return null;
     const rects = getSlotRects();
-    const rect = rects[slotIndex];
+    const rect = rects[pos];
     if (!rect) return null;
     const dm = densityMetrics(getSettings().cellDensity);
     const cch = cellChromeVisible ? dm.chromeH : 0;
@@ -565,11 +581,13 @@ function layoutAllCells(): void {
     // partly off-screen — Electron WebContentsViews have no clip rect, so a
     // partially-visible native view would otherwise spill over the chrome/rail).
     const layout = solo ? null : gridLayout();
+    const order = solo ? [] : cellOrder();
     for (const cell of activeCells.values()) {
         const i = cell.slotIndex;
-        // Off-page (Pages) or scrolled-off (Snap-scroll) → hide the native view
-        // (it can't be clipped). A cell beyond the current count is hidden too.
-        const scrolledOff = layout != null && layout.cells[i]?.visible !== true;
+        // Cells are packed: a view sits at its display POSITION. Off-page (Pages)
+        // or scrolled-off (Snap-scroll) → hide it (a native view can't be clipped).
+        const pos = order.indexOf(i);
+        const scrolledOff = layout != null && (pos < 0 || layout.cells[pos]?.visible !== true);
         if ((solo && i !== soloedSlot) || errorHiddenSlots.has(i) || scrolledOff) {
             cell.view.setVisible(false); // soloed-away, showing a DOM error, or scrolled off
         } else {
@@ -586,14 +604,14 @@ function layoutAllCells(): void {
 
 function buildGridState(): GridStatePayload {
     const cells: CellInfo[] = [];
-    // N — the cells that exist (active + placeholders); C×R is just the window.
-    const total = cellCount();
-    for (let i = 0; i < total; i++) {
+    // Emit only the cells that exist, packed in display order (no gap entries) —
+    // the renderer lays them out contiguously and pads the tail with EMPTY pads.
+    for (const i of cellOrder()) {
         const a = activeCells.get(i);
         const p = a ? undefined : placeholderCells.get(i);
         cells.push({
             slotIndex: i,
-            state: a ? 'live' : p ? 'placeholder' : 'empty',
+            state: a ? 'live' : 'placeholder',
             status: a?.status ?? 'idle',
             // Inline rename wins over the proxy-derived label (active + placeholder).
             label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : p ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label) : undefined,
@@ -1748,6 +1766,7 @@ function startCellHoverPolling(): void {
             return;
         }
         const rects = getSlotRects();
+        const order = cellOrder();
         let found: number | null = null;
         for (let i = 0; i < rects.length; i++) {
             const r = rects[i];
@@ -1758,7 +1777,8 @@ function startCellHoverPolling(): void {
                 relY >= r.y &&
                 relY < r.y + r.height
             ) {
-                found = i;
+                // rects are display positions — map back to the cell's slot index.
+                found = order[i] ?? null;
                 break;
             }
         }
@@ -2856,6 +2876,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
         // A not-yet-launched placeholder has no browser to tear down.
         if (placeholderCells.delete(a.slotIndex)) {
             labelBySlot.delete(a.slotIndex);
+            layoutAllCells(); // cells pack forward to fill the gap
             pushGridState();
         }
         return;
@@ -2867,6 +2888,9 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     labelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
+    // Closing a middle cell shifts the rest forward — reposition every remaining
+    // native view to its new packed slot so there's no gap between active cells.
+    layoutAllCells();
     pushGridState();
     pushParkedTray();
 });

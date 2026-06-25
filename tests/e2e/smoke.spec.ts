@@ -36,4 +36,26 @@ test.describe('smoke', () => {
     // The window stays a full C×R; the new cell took one slot, so one fewer pad.
     await expect(mainWindow.getByTestId('empty-pad')).toHaveCount(DEFAULT_GRID_ROWS * DEFAULT_GRID_COLS - 1)
   })
+
+  test('closing a middle cell packs the rest forward (gaps only at the end)', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    // A 1×3 window with three placeholder cells at slots 0, 1, 2.
+    await mainWindow.evaluate(() => window.panoptly.grid.setSize(1, 3))
+    await mainWindow.evaluate(() => {
+      window.panoptly.cell.createPlaceholder({ slotIndex: 0, label: 'A' })
+      window.panoptly.cell.createPlaceholder({ slotIndex: 1, label: 'B' })
+      window.panoptly.cell.createPlaceholder({ slotIndex: 2, label: 'C' })
+    })
+    const tiles = mainWindow.getByTestId('cell-tile')
+    await expect(tiles).toHaveCount(3)
+    const xOf = async (slot: number): Promise<number> =>
+      (await mainWindow.locator(`[data-testid="cell-tile"][data-slot="${slot}"]`).boundingBox())!.x
+    const xMiddle = await xOf(1) // the middle column's x
+
+    // Close the MIDDLE cell — the third cell (slot 2 identity) should slide into
+    // the middle column; no gap is left between the two survivors.
+    await mainWindow.evaluate(() => window.panoptly.cell.close(1))
+    await expect(tiles).toHaveCount(2)
+    expect(Math.round(await xOf(2))).toBe(Math.round(xMiddle))
+  })
 })

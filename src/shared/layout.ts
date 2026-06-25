@@ -129,19 +129,34 @@ export function pagesCount(mode: LayoutMode, count: number, cols: number, rows: 
   return Math.max(1, Math.ceil(Math.max(0, count) / per))
 }
 
-/** Pager strip inset (px) reserved from the grid area so the pager never covers
- *  a cell. Vertical → right rail; horizontal → bottom strip. Only when pages>1.
- *  Computed by BOTH main and renderer (identical inputs) so they stay aligned. */
-export function pagerInset(
+/** Whether Snap-scroll overflows its window (area-independent: the tile size is
+ *  derived so exactly R rows / C columns fill the view, so overflow ⇔ more
+ *  lines than the window). */
+export function snapScrollable(dir: GridDir, count: number, cols: number, rows: number): boolean {
+  const C = Math.max(1, Math.floor(cols))
+  const R = Math.max(1, Math.floor(rows))
+  return dir === 'horizontal' ? Math.ceil(count / R) > C : Math.ceil(count / C) > R
+}
+
+/** Strip (px) reserved from the grid area for the scrollbar — the Pages pager or
+ *  the Snap-scroll indicator — PLUS a spacing gap, so neither covers/touches a
+ *  cell. Vertical → right rail; horizontal → bottom strip. Computed by BOTH main
+ *  and renderer (identical inputs) so the DOM tiles and native views stay aligned. */
+export function scrollGutter(
   mode: LayoutMode,
   dir: GridDir,
   count: number,
   cols: number,
   rows: number,
-  thickness: number,
+  pagerThickness: number,
+  scrollbarThickness: number,
+  gap: number,
 ): { right: number; bottom: number } {
-  if (pagesCount(mode, count, cols, rows) <= 1) return { right: 0, bottom: 0 }
-  return dir === 'horizontal' ? { right: 0, bottom: thickness } : { right: thickness, bottom: 0 }
+  let thick = 0
+  if (mode === 'pages' && pagesCount(mode, count, cols, rows) > 1) thick = pagerThickness + gap
+  else if (mode === 'scroll' && snapScrollable(dir, count, cols, rows)) thick = scrollbarThickness + gap
+  if (thick === 0) return { right: 0, bottom: 0 }
+  return dir === 'horizontal' ? { right: 0, bottom: thick } : { right: thick, bottom: 0 }
 }
 
 /**

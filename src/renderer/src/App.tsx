@@ -4,7 +4,7 @@ import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
 import {type ThemeMode} from './theme/tokens';
-import {computeGridLayout, pagerInset} from '../../shared/layout';
+import {computeGridLayout, scrollGutter} from '../../shared/layout';
 import {densityVars} from '../../shared/density';
 import {
     CHROME_HEIGHT,
@@ -14,6 +14,8 @@ import {
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
     GRID_PAGER_THICKNESS,
+    GRID_SCROLLBAR_THICKNESS,
+    GRID_SCROLL_GAP,
     DEFAULT_IP_ECHO_URL,
     DEFAULT_APP_SETTINGS,
     SIDEBAR_COLLAPSED_WIDTH,
@@ -463,43 +465,53 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => window.removeEventListener('keydown', onKey);
     }, [soloedSlot]);
 
-    // C12 / N25 — arrow-key navigation between grid cells (roving tabindex). The
-    // handler is given to every tile; functional setState keeps it stable.
-    const totalGridSlots = gridState.rows * gridState.cols;
+    // C12 / N25 — arrow-key navigation between grid cells (roving tabindex). Cells
+    // are packed in display order, so nav moves through that order (by display
+    // POSITION, mapped back to the cell's slot index), skipping closed gaps.
     const handleCellKeyDown = useCallback((e: React.KeyboardEvent): void => {
+        const order = gridState.cells.map((c) => c.slotIndex);
+        const M = order.length;
+        if (M === 0) return;
         const cols = gridState.cols;
-        const total = gridState.rows * gridState.cols;
-        const move: Record<string, (s: number) => number> = {
-            ArrowRight: (s) => s + 1,
-            ArrowLeft: (s) => s - 1,
-            ArrowDown: (s) => s + cols,
-            ArrowUp: (s) => s - cols,
+        const moveP: Record<string, (p: number) => number> = {
+            ArrowRight: (p) => p + 1,
+            ArrowLeft: (p) => p - 1,
+            ArrowDown: (p) => p + cols,
+            ArrowUp: (p) => p - cols,
             Home: () => 0,
-            End: () => total - 1,
+            End: () => M - 1,
         };
-        const fn = move[e.key];
+        const fn = moveP[e.key];
         if (!fn) return;
         e.preventDefault();
-        setFocusedSlot((s) => { const n = fn(s); return n >= 0 && n < total ? n : s; });
-    }, [gridState.rows, gridState.cols]);
+        setFocusedSlot((s) => {
+            const cur = order.indexOf(s);
+            const np = fn(cur < 0 ? 0 : cur);
+            return np >= 0 && np < M ? order[np] : s;
+        });
+    }, [gridState.cells, gridState.cols]);
 
-    // Keep the roving focus in range if the grid shrinks.
+    // Keep the roving focus on a cell that still exists (e.g. after a close).
     useEffect(() => {
-        setFocusedSlot((s) => (s >= totalGridSlots ? Math.max(0, totalGridSlots - 1) : s));
-    }, [totalGridSlots]);
+        setFocusedSlot((s) => {
+            const order = gridState.cells.map((c) => c.slotIndex);
+            if (order.length === 0) return 0;
+            return order.includes(s) ? s : order[0];
+        });
+    }, [gridState.cells]);
 
-    // C12 / N25 — Alt+1–9 focuses a cell directly. (Verify/Reload-all keep their
-    // native Cells-menu accelerators; Mute-all gets one on the Cells menu below.)
+    // C12 / N25 — Alt+1–9 focuses the N-th cell in display order directly.
     useEffect(() => {
         const onKey = (e: KeyboardEvent): void => {
             if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
                 const n = parseInt(e.key, 10) - 1;
-                if (n < gridState.rows * gridState.cols) { setFocusedSlot(n); e.preventDefault(); }
+                const order = gridState.cells.map((c) => c.slotIndex);
+                if (n < order.length) { setFocusedSlot(order[n]); e.preventDefault(); }
             }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [gridState.rows, gridState.cols]);
+    }, [gridState.cells]);
 
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
@@ -768,35 +780,35 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Unified launcher for the URL-first bar: pair URLs + proxies by index,
     // Launch from the Import sheet ("Launch from list"): pair each parsed line
     // (URL + optional proxy) into its own cell and fire them as a staggered batch
-    // (the launch concurrency/delay from Settings). Grid mode sizes the grid —
-    // Auto and Expand grow to fit; Manual+Park fixes the grid and parks (doesn't
-    // launch) the cells over capacity. Resizing first is safe — main processes
-    // the grid IPC before the launch batch, so the new slots exist by launch time.
+    // (the launch concurrency/delay from Settings). C×R is just the per-screen
+    // window now, never a cap — every parsed cell launches and they page / scroll.
+    // Launch APPENDS: new cells land after your existing ones (they aren't
+    // overwritten). Manual mode sets the window; auto keeps the current one.
     const handleImport = useCallback(
         (importRows: ImportRow[], opts: ImportOptions): void => {
             const count = importRows.length;
             if (count === 0) return;
 
-            // C×R is just the per-screen window now, never a cap — every parsed
-            // cell launches and they spread across pages / a longer scroll. Manual
-            // mode sets the window; auto keeps the current one (no forced resize).
             const items = importRows;
             if (opts.mode === 'manual') setGridSize(opts.rows, opts.cols);
             items.forEach((r) => { if (r.url) pushRecentUrl(r.url); });
+
+            // Append after the highest existing slot so nothing is clobbered.
+            const existing = gridState.cells.map((c) => c.slotIndex);
+            const base = existing.length ? Math.max(...existing) + 1 : 0;
 
             // Each row already carries its strict url + proxy pairing (no broadcast).
             // Rows WITH a URL launch; rows with NO URL become not-yet-launched
             // placeholders ("NO URL SET" — assign a URL to launch them).
             const launchItems = items
-                .map((r, i) => ({slotIndex: i, proxyLine: r.proxyLine, url: r.url}))
+                .map((r, i) => ({slotIndex: base + i, proxyLine: r.proxyLine, url: r.url}))
                 .filter((it) => it.url);
             items.forEach((r, i) => {
                 if (!r.url) {
                     void window.panoptly.cell.createPlaceholder({
-                        slotIndex: i,
+                        slotIndex: base + i,
                         proxyLine: r.proxyLine || undefined,
                         label: r.label || undefined,
                     });
@@ -822,7 +834,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 });
             }
         },
-        [appSettings, setGridSize],
+        [appSettings, setGridSize, gridState.cells],
     );
 
     const openImport = useCallback(async () => {
@@ -836,37 +848,29 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, []);
 
     // ── Quick-add cells (empty pad +, Ctrl+Enter) ───────────────────────────
-    // The lowest free slot index (fills gaps from a closed middle cell first).
-    const nextFreeSlot = useCallback((taken?: Set<number>): number => {
-        const occupied = taken ?? new Set(
-            gridState.cells.filter((c) => c.state !== 'empty').map((c) => c.slotIndex),
-        );
-        let s = 0;
-        while (occupied.has(s)) s++;
-        return s;
+    // New cells APPEND at the end of the display order (one past the highest slot
+    // index), so they never drop into a closed gap. Cells pack forward on close.
+    const appendBase = useCallback((): number => {
+        const order = gridState.cells.map((c) => c.slotIndex);
+        return order.length ? Math.max(...order) + 1 : 0;
     }, [gridState.cells]);
     // Add one empty cell: a placeholder with a default name and no URL / proxy.
     // Focus it so the inspector targets it for editing (set its URL / proxy there).
-    const addCell = useCallback((): number => {
-        const slot = nextFreeSlot();
-        void window.panoptly.cell.createPlaceholder({ slotIndex: slot, label: `Cell ${slot + 1}` });
+    const addCell = useCallback((): void => {
+        const slot = appendBase();
+        const n = gridState.cells.length + 1; // its 1-based display position
+        void window.panoptly.cell.createPlaceholder({ slotIndex: slot, label: `Cell ${n}` });
         setFocusedSlot(slot);
-        return slot;
-    }, [nextFreeSlot]);
-    // Add a whole row (C empty cells) in one go.
+    }, [appendBase, gridState.cells.length]);
+    // Add a whole row (C empty cells) at the end in one go.
     const addRow = useCallback((): void => {
-        const occupied = new Set(
-            gridState.cells.filter((c) => c.state !== 'empty').map((c) => c.slotIndex),
-        );
-        const first = nextFreeSlot(occupied);
+        const base = appendBase();
+        const n = gridState.cells.length;
         for (let k = 0; k < gridState.cols; k++) {
-            let s = 0;
-            while (occupied.has(s)) s++;
-            occupied.add(s);
-            void window.panoptly.cell.createPlaceholder({ slotIndex: s, label: `Cell ${s + 1}` });
+            void window.panoptly.cell.createPlaceholder({ slotIndex: base + k, label: `Cell ${n + 1 + k}` });
         }
-        setFocusedSlot(first);
-    }, [gridState.cells, gridState.cols, nextFreeSlot]);
+        setFocusedSlot(base);
+    }, [appendBase, gridState.cells.length, gridState.cols]);
     // Ctrl/Cmd+Enter adds a cell; Ctrl/Cmd+Shift+Enter adds a row.
     useEffect(() => {
         const onKey = (e: KeyboardEvent): void => {
@@ -1323,14 +1327,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     const railWidth = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : railSize;
     const inspectorWidth = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : inspectorSize;
-    // N — cells that exist (active + placeholders); C×R is just the window. A
-    // closed middle cell leaves a gap (rendered as an empty pad).
-    const cellCount = gridState.cells.reduce((m, c) => Math.max(m, c.slotIndex + 1), 0);
-    // Pages reserves a pager strip; subtract the SAME inset main uses so the DOM
-    // tiles and the native views stay aligned.
-    const pi = pagerInset(gridSizing.mode, gridSizing.dir, cellCount, gridState.cols, gridState.rows, GRID_PAGER_THICKNESS);
-    const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth - inspectorWidth - pi.right;
-    const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD - pi.bottom;
+    // N — cells that exist (active + placeholders), packed in display order (main
+    // emits them sorted, gaps removed). C×R is just the window; the tail is pads.
+    const cellCount = gridState.cells.length;
+    // Reserve a strip (+ spacing) for the pager / snap indicator; subtract the
+    // SAME gutter main uses so the DOM tiles and native views stay aligned.
+    const sg = scrollGutter(gridSizing.mode, gridSizing.dir, cellCount, gridState.cols, gridState.rows, GRID_PAGER_THICKNESS, GRID_SCROLLBAR_THICKNESS, GRID_SCROLL_GAP);
+    const gridAreaW = width - GRID_OUTER_PAD * 2 - railWidth - inspectorWidth - sg.right;
+    const gridAreaH = cellAreaHeight - gridTopOffset - GRID_OUTER_PAD - sg.bottom;
 
     // Single source of truth shared with main (computeGridLayout). A cell is
     // shown whole or hidden (native views can't be clipped); off-page (Pages) /
@@ -1875,12 +1879,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                           })
                         : (
                             <>
-                                {/* Real cells (0..N-1). Off-page / scrolled-off cells
-                                    come back visible:false and don't render, in
-                                    lock-step with main's native-view hiding. A gap
-                                    (closed middle cell) renders as an EMPTY pad. */}
-                                {slotRects.map((rect, i) => {
-                                    if (!rect.visible) return null;
+                                {/* Real cells, packed in display order — the p-th
+                                    rect hosts the p-th cell (gridState.cells is
+                                    sorted, gaps removed, so a closed middle cell
+                                    shifts the rest forward). Off-page / scrolled-off
+                                    cells come back visible:false and don't render,
+                                    in lock-step with main's native-view hiding. */}
+                                {slotRects.map((rect, p) => {
+                                    const info = gridState.cells[p];
+                                    if (!rect.visible || !info) return null;
                                     const style: React.CSSProperties = {
                                         position: 'absolute',
                                         left: rect.x + GRID_OUTER_PAD,
@@ -1888,10 +1895,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                         width: rect.width,
                                         height: rect.height,
                                     };
-                                    const info = cellMap.get(i);
-                                    return info && info.state !== 'empty'
-                                        ? cellTile(i, style)
-                                        : emptyPad(`gap-${i}`, style, false);
+                                    return cellTile(info.slotIndex, style);
                                 })}
                                 {/* Trailing EMPTY pads; the lead one carries the + . */}
                                 {gridLayoutResult.empties.map((e) =>
@@ -1913,7 +1917,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         )}
 
                     {/* Pager (Pages mode, >1 page) — axis-following, in the strip
-                        reserved by pagerInset so it never covers a cell. */}
+                        reserved by scrollGutter so it never covers/touches a cell. */}
                     {soloedSlot === null && gridSizing.mode === 'pages' && pageCount > 1 && (
                         <GridPager
                             dir={gridSizing.dir}
@@ -1925,6 +1929,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             areaH={gridAreaH}
                             thickness={GRID_PAGER_THICKNESS}
                             outerPad={GRID_OUTER_PAD}
+                            gap={GRID_SCROLL_GAP}
                         />
                     )}
 

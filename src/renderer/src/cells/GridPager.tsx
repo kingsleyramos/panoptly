@@ -9,11 +9,13 @@ interface GridPagerProps {
   onPage: (page: number) => void
   /** Grid-top band offset (matches the cell rects). */
   topOffset: number
-  /** Grid area (the cells span this, minus the pager strip). */
+  /** Grid area (the cells span this, minus the reserved gutter). */
   areaW: number
   areaH: number
   thickness: number
   outerPad: number
+  /** Spacing between the cells and the pager. */
+  gap: number
 }
 
 /**
@@ -34,6 +36,7 @@ export function GridPager({
   areaH,
   thickness,
   outerPad,
+  gap,
 }: GridPagerProps): JSX.Element {
   const vertical = dir !== 'horizontal'
   const atStart = page <= 0
@@ -77,9 +80,10 @@ export function GridPager({
     </button>
   )
 
+  // Sit a `gap` clear of the cells (the cells end at outerPad+areaW / +areaH).
   const style: React.CSSProperties = vertical
-    ? { position: 'absolute', left: outerPad + areaW, top: topOffset, width: thickness, height: areaH }
-    : { position: 'absolute', left: outerPad, top: topOffset + areaH, width: areaW, height: thickness }
+    ? { position: 'absolute', left: outerPad + areaW + gap, top: topOffset, width: thickness, height: areaH }
+    : { position: 'absolute', left: outerPad, top: topOffset + areaH + gap, width: areaW, height: thickness }
 
   return (
     <div className={vertical ? s.pagerV : s.pagerH} style={style} role="group" aria-label="Pages">
