@@ -753,16 +753,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const launchSlot = useCallback(
-        // The empty-cell "+" adds a placeholder (no browser yet), consistent with
-        // a no-URL import row — a cell with no URL is always the "NO URL SET"
-        // state, however it was created. Setting a URL in the inspector launches it.
-        (slotIndex: number): void => {
-            void window.panoptly.cell.createPlaceholder({ slotIndex });
-        },
-        [],
-    );
-
     // Unified launcher for the URL-first bar: pair URLs + proxies by index,
     // Launch from the Import sheet ("Launch from list"): pair each parsed line
     // (URL + optional proxy) into its own cell and fire them as a staggered batch
@@ -1796,7 +1786,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onMakeLeader={() => onMakeLeader(i)}
                                 onHoverEnter={() => setHoveredSlot(i)}
                                 onHoverLeave={() => setHoveredSlot(null)}
-                                onLaunch={() => launchSlot(i)}
                                 isFocused={focusedSlot === i}
                                 onFocus={() => setFocusedSlot(i)}
                                 onSelect={() => setFocusedSlot(i)}

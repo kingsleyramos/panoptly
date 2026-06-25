@@ -382,7 +382,7 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.empty}>
           <ListX size={26} />
           {rows.length === 0 ? (
-            <div>No active cells. Launch cells from the grid to populate the table.</div>
+            <div>No active cells. Use the Launch button in the top bar to add cells.</div>
           ) : (
             <>
               <div>No cells match “{filterText.trim()}”.</div>

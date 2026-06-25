@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Plus, Ban, Zap, TriangleAlert } from 'lucide-react'
+import { Ban, Zap, TriangleAlert } from 'lucide-react'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
@@ -45,7 +45,6 @@ export interface CellTileProps {
   onMakeLeader?: () => void
   onHoverEnter: () => void
   onHoverLeave: () => void
-  onLaunch: () => void
   /** C12 — roving-tabindex keyboard nav: this tile is the current grid focus. */
   isFocused: boolean
   /** Sync the roving focus when this tile is focused (click / Tab into it). */
@@ -77,7 +76,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, onSelect,
+    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
@@ -289,19 +288,8 @@ export function CellTile(props: CellTileProps): JSX.Element {
         </>
       ) : (
         <div className={cstyles.emptyInner}>
-          <button
-            type="button"
-            className={cstyles.launchButton}
-            onClick={onLaunch}
-            aria-label={`Add cell ${index + 1}`}
-          >
-            <div className={cstyles.addCircle}>
-              <Plus size={24} />
-            </div>
-            <span className={cstyles.launchRow}>Add cell</span>
-          </button>
           {showHint && (
-            <span className={cstyles.hint}>Click Launch above, or the + in any cell</span>
+            <span className={cstyles.hint}>Use the Launch button in the top bar to add cells</span>
           )}
         </div>
       )}
