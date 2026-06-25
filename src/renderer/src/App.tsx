@@ -835,6 +835,53 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.showCells();
     }, []);
 
+    // ── Quick-add cells (empty pad +, Ctrl+Enter) ───────────────────────────
+    // The lowest free slot index (fills gaps from a closed middle cell first).
+    const nextFreeSlot = useCallback((taken?: Set<number>): number => {
+        const occupied = taken ?? new Set(
+            gridState.cells.filter((c) => c.state !== 'empty').map((c) => c.slotIndex),
+        );
+        let s = 0;
+        while (occupied.has(s)) s++;
+        return s;
+    }, [gridState.cells]);
+    // Add one empty cell: a placeholder with a default name and no URL / proxy.
+    // Focus it so the inspector targets it for editing (set its URL / proxy there).
+    const addCell = useCallback((): number => {
+        const slot = nextFreeSlot();
+        void window.panoptly.cell.createPlaceholder({ slotIndex: slot, label: `Cell ${slot + 1}` });
+        setFocusedSlot(slot);
+        return slot;
+    }, [nextFreeSlot]);
+    // Add a whole row (C empty cells) in one go.
+    const addRow = useCallback((): void => {
+        const occupied = new Set(
+            gridState.cells.filter((c) => c.state !== 'empty').map((c) => c.slotIndex),
+        );
+        const first = nextFreeSlot(occupied);
+        for (let k = 0; k < gridState.cols; k++) {
+            let s = 0;
+            while (occupied.has(s)) s++;
+            occupied.add(s);
+            void window.panoptly.cell.createPlaceholder({ slotIndex: s, label: `Cell ${s + 1}` });
+        }
+        setFocusedSlot(first);
+    }, [gridState.cells, gridState.cols, nextFreeSlot]);
+    // Ctrl/Cmd+Enter adds a cell; Ctrl/Cmd+Shift+Enter adds a row.
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent): void => {
+            const t = e.target as HTMLElement | null;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                if (e.shiftKey) addRow();
+                else addCell();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [addCell, addRow]);
+
     // ── Grid select mode (bulk actions) ─────────────────────────────────────
     const exitSelectMode = useCallback((): void => {
         setSelectMode(false);
@@ -1382,10 +1429,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 
-    // Add a cell from a lead empty pad's quick-launch (+) — opens the Import
-    // sheet (the canonical add-cells flow). Cells are empty pads or active
-    // browsers now; there is no idle click-to-launch slot.
-    const onQuickLaunch = (): void => { void openImport(); };
+    // The lead empty pad's quick-add (+) creates one empty cell inline (default
+    // name, no URL / proxy), then focuses it for editing in the inspector. The
+    // Import sheet stays the path for pasting many cells at once.
+    const onQuickLaunch = (): void => { addCell(); };
 
     // One cell tile (solo + grid share this so the prop list lives once).
     const cellTile = (i: number, style: React.CSSProperties): JSX.Element => {
@@ -1443,9 +1490,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             style={style}
         >
             {lead ? (
-                <button type="button" className={styles.quickLaunch} onClick={onQuickLaunch} aria-label="Add a browser">
+                <button type="button" className={styles.quickLaunch} onClick={onQuickLaunch} aria-label="Add cell" title="Add a cell (Ctrl+Enter)">
                     <span className={styles.quickLaunchPlus} aria-hidden>+</span>
-                    {cellCount === 0 && <span className={styles.quickLaunchText}>Add a browser</span>}
+                    <span className={styles.quickLaunchText}>Add cell</span>
                 </button>
             ) : (
                 <span aria-hidden>EMPTY</span>

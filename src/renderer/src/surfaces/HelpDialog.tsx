@@ -124,6 +124,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             <Row label="Layout → Presets">
               Jump to a common layout: 1×1, 2×3, 3×4, 5×6. <K>Ctrl+1–6</K>
             </Row>
+            <Row label="Add cells">
+              Add one empty cell (a default name, no URL or proxy — set those in
+              the inspector) or a whole row at once. Also the <B>+</B> on the
+              first empty pad. <K>Ctrl+Enter</K> / <K>Ctrl+Shift+Enter</K>
+            </Row>
             <Row label="View toggles">
               Show proxy labels, toggle the per-cell browser bars, choose table
               columns, or enter fullscreen.

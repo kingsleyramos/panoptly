@@ -24,4 +24,16 @@ test.describe('smoke', () => {
     await expect(mainWindow.getByTestId('empty-pad')).toHaveCount(DEFAULT_GRID_ROWS * DEFAULT_GRID_COLS)
     await expect(mainWindow.locator('[data-testid="empty-pad"][data-lead="true"]')).toHaveCount(1)
   })
+
+  test('the lead empty-pad quick-add creates an empty cell (default name, no URL)', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    // The lead pad's "+ Add cell" makes one placeholder cell inline.
+    await mainWindow.getByRole('button', { name: 'Add cell' }).click()
+    const tiles = mainWindow.getByTestId('cell-tile')
+    await expect(tiles).toHaveCount(1)
+    // It is a placeholder (not yet launched) — no live browser behind it.
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-live="true"]')).toHaveCount(0)
+    // The window stays a full C×R; the new cell took one slot, so one fewer pad.
+    await expect(mainWindow.getByTestId('empty-pad')).toHaveCount(DEFAULT_GRID_ROWS * DEFAULT_GRID_COLS - 1)
+  })
 })

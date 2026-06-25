@@ -155,13 +155,18 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
     }
   }
 
+  // Keep what the user typed across opens (they asked for this) — only sync the
+  // R×C inputs to the current grid window. Use "Clear all" to reset the fields.
   useEffect(() => {
     if (!open) return
+    setManualRows(gridRows); setManualCols(gridCols)
+  }, [open, gridRows, gridCols])
+
+  const clearAll = (): void => {
     setLabels(''); setProxies(''); setUrls('')
-    setGridMode('auto'); setManualRows(gridRows); setManualCols(gridCols)
     setResults(null); setVerifying(false)
     setSortKey('index'); setSortDir('asc')
-  }, [open, gridRows, gridCols])
+  }
 
   // Editing the inputs invalidates any prior probe — drop the results so the
   // STATUS column reverts to parse-time states until the user re-verifies.
@@ -257,6 +262,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
             >
               {verifying ? 'Verifying…' : verified ? 'Proxies verified' : 'Verify proxies'}
             </Button>
+            <Button variant="subtle" disabled={urlN === 0 && proxyN === 0 && labelN === 0} onClick={clearAll}>Clear all</Button>
             <Button variant="subtle" onClick={onClose}>Cancel</Button>
             <Button variant="primary" disabled={count === 0} onClick={launch}>
               {count > 0 ? `Launch ${count} cell${count !== 1 ? 's' : ''}` : 'Launch cells'}
