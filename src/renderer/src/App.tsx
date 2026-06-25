@@ -1619,7 +1619,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             navStates={navStates}
                             proxyVerified={proxyVerified}
                             cellStats={cellStats}
-                            stats={stats}
                             filterText={filterText}
                             filter={tableFilter}
                             onClearFilter={() => setFilterText('')}
@@ -1627,7 +1626,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onHoverSlot={setHoveredSlot}
                             soloedSlot={soloedSlot}
                             onSelectCell={setFocusedSlot}
-                            inSplit={splitOpen}
                             columnWidths={tableColumns.widths}
                             onColumnWidth={(id, w) =>
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
@@ -1807,7 +1805,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 onKeyDown={handleCellKeyDown}
                                 cellLabel={cellLabel}
                                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
-                                persistent={info?.persistent}
                                 density={appSettings.cellDensity}
                                 proxyEnforce={appSettings.proxyEnforcementWarn}
                             />

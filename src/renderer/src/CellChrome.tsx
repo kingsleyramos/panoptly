@@ -12,8 +12,6 @@ export interface CellChromeProps {
   browserStatus?: CellStatus
   muted: boolean
   hasProxy: boolean
-  /** Session mode for the badge (persistent = cookies kept; fresh = clean). */
-  persistent?: boolean
   soloed?: boolean
   /** Mirror mode active for this (live) cell. */
   mirroring?: boolean
@@ -35,7 +33,7 @@ export interface CellChromeProps {
  */
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, persistent, soloed, mirroring, isLeader, label, proxyEnforce } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -91,15 +89,6 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
           {realIp}
         </span>
       )}
-      {persistent !== undefined && (
-        <span
-          className={cx(s.session, persistent ? s.sessPersist : s.sessFresh)}
-          title={persistent ? 'Persistent session — cookies kept between launches' : 'Ephemeral session — cookies wiped when the cell closes'}
-        >
-          {persistent ? 'PERSIST' : 'EPHEMERAL'}
-        </span>
-      )}
-
       <span className={s.spacer} />
 
       <span className={s.actions}>

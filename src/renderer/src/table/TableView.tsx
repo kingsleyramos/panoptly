@@ -19,7 +19,6 @@ import type {
   GridStatePayload,
   CellNavStatePayload,
   CellProxyVerifiedPayload,
-  StatsPayload,
 } from '../../../shared/types'
 import s from './tableview.module.css'
 
@@ -32,7 +31,6 @@ export interface TableViewProps {
   navStates: Map<number, CellNavStatePayload>
   proxyVerified: Map<number, CellProxyVerifiedPayload>
   cellStats: Map<number, { ramMb: number; cpuPercent: number }>
-  stats: StatsPayload
   filterText: string
   filter: TableFilter
   onClearFilter: () => void
@@ -40,9 +38,6 @@ export interface TableViewProps {
   onHoverSlot: (s: number | null) => void
   soloedSlot: number | null
   onSelectCell: (slot: number) => void
-  /** In Split view the app-wide status bar already shows live/CPU/RAM, so the
-   *  table pane omits its own ResourceBar (per the split mock). */
-  inSplit?: boolean
   /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
   columnWidths?: Record<string, number>
   /** Persist a dragged column width (App merges it into the table-column prefs). */
@@ -561,36 +556,6 @@ export function TableView(props: TableViewProps): JSX.Element {
         </div>
       )}
 
-      {!props.inSplit && (
-        <ResourceBar stats={props.stats} live={rows.filter((r) => r.live).length} total={rows.length} selected={selCount} />
-      )}
-    </div>
-  )
-}
-
-function ResourceBar({ stats, live, total, selected }: { stats: StatsPayload; live: number; total: number; selected: number }): JSX.Element {
-  return (
-    <div className={s.resourceBar}>
-      <span className={s.resStat}>
-        <span className={s.resStrong}>{live}</span> live
-      </span>
-      <span className={s.resStat}>
-        <span className={s.resStrong}>{total}</span> active
-      </span>
-      {selected > 0 && (
-        <span className={s.resStat}>
-          <span className={s.resStrong}>{selected}</span> selected
-        </span>
-      )}
-      <span className={s.resSpacer} />
-      {/* data-novisual: this live, non-deterministic stat mounts after the
-          visual spec's hideStats() runs, so we mark it directly — the global
-          [data-novisual]{display:none} rule hideStats adds then hides it.
-          Inert in production (no such rule exists there). */}
-      <span className={s.resStat} data-novisual>
-        CPU <span className={s.resStrong}>{stats.cpuPercent.toFixed(1)}%</span> · RAM{' '}
-        <span className={s.resStrong}>{stats.ramMb.toFixed(0)}MB</span>
-      </span>
     </div>
   )
 }

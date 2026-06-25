@@ -7,7 +7,6 @@ import type {
   CellInfo,
   CellNavStatePayload,
   CellProxyVerifiedPayload,
-  StatsPayload,
 } from '../../../shared/types'
 
 const CELL: CellInfo = {
@@ -35,7 +34,6 @@ function renderTable(): void {
       navStates={new Map([[0, NAV]])}
       proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
       cellStats={new Map()}
-      stats={{ cpuPercent: 0, ramMb: 0 } as StatsPayload}
       filterText=""
       filter={EMPTY_FILTER}
       onClearFilter={() => {}}

@@ -56,8 +56,6 @@ export interface CellTileProps {
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
-  /** Session mode for the chrome session badge (persistent vs fresh). */
-  persistent?: boolean
   /** Cell density (scales the chrome + footer heights). */
   density?: CellDensity
   /** Proxy enforcement on — loudly flag a configured-but-direct leak (red ring). */
@@ -79,7 +77,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, persistent, density, proxyEnforce, onSelect,
+    onHoverEnter, onHoverLeave, onLaunch, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
@@ -202,7 +200,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
               browserStatus={browserStatus}
               muted={muted}
               hasProxy={hasProxy}
-              persistent={persistent}
               soloed={soloed}
               mirroring={mirroring}
               isLeader={isLeader}

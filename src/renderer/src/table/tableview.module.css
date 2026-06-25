@@ -277,28 +277,3 @@
   font: 13px/1.5 var(--font-ui);
 }
 
-/* Bottom resource bar */
-.resourceBar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 28px;
-  flex-shrink: 0;
-  padding: 0 12px;
-  border-top: 1px solid var(--border);
-  background: var(--chrome);
-  color: var(--dim);
-  font: 11.5px/1 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-.resStat {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.resStrong {
-  color: var(--text);
-}
-.resSpacer {
-  flex: 1;
-}

@@ -60,23 +60,6 @@
   font: 600 8px/1.2 var(--font-mono);
 }
 
-/* Session badge */
-.session {
-  flex: none;
-  padding: 1px 4px;
-  border-radius: 3px;
-  font: 700 8.5px/1.2 var(--font-mono);
-  letter-spacing: 0.02em;
-}
-.sessPersist {
-  background: rgba(59, 155, 255, 0.12);
-  color: var(--accent);
-}
-.sessFresh {
-  background: rgba(243, 165, 42, 0.12);
-  color: #f3a52a;
-}
-
 /* Mirror role badge — LEADER (filled) drives, SYNC (outline) follows. */
 .role {
   flex: none;
