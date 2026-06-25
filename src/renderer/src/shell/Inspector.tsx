@@ -202,6 +202,32 @@ function Section({
   )
 }
 
+/** Inline-editable cell name for a no-URL placeholder. Press Enter or blur to commit. */
+function EditableName({ slotIndex, label, mode }: { slotIndex: number; label?: string; mode?: 'number' | 'dash' }): JSX.Element {
+  const display = cellName(slotIndex, label, mode)
+  const [draft, setDraft] = useState(label ?? '')
+  useEffect(() => setDraft(label ?? ''), [label])
+  const commit = (): void => {
+    const v = draft.trim()
+    if (v !== (label ?? '')) void window.panoptly.cell.setLabel(slotIndex, v)
+  }
+  return (
+    <input
+      className={s.nameInput}
+      value={draft}
+      placeholder={display}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur() }
+        else if (e.key === 'Escape') { setDraft(label ?? ''); (e.target as HTMLInputElement).blur() }
+      }}
+      aria-label="Cell name (press Enter to rename)"
+      spellCheck={false}
+    />
+  )
+}
+
 export function Inspector({
   cell,
   mirroring,
@@ -237,7 +263,7 @@ export function Inspector({
             <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
             <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
           </div>
-          <div className={s.name}>{cellName(cell.slotIndex, cell.label, newCellLabelMode)}</div>
+          <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
         </div>
         <Section label="Live page">
           <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
