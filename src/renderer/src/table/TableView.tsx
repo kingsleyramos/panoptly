@@ -570,13 +570,13 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'actions': return (
-                          <td key="actions" className={s.td} onClick={(e) => e.stopPropagation()}>
+                          <td key="actions" className={s.td} style={{overflow: 'visible'}} onClick={(e) => e.stopPropagation()}>
                             <span className={s.actions}>
                               <button className={s.iconBtn} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
                               <button className={s.iconBtn} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>
                               <button className={s.iconBtn} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
                               <button className={s.iconBtn} title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></button>
-                              <button className={s.iconBtn} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
+                              <button className={cx(s.iconBtn, s.iconBtnDanger)} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
                             </span>
                           </td>
                         )
