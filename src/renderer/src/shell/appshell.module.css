@@ -623,6 +623,60 @@
   gap: 10px;
   min-width: 230px;
 }
+
+/* Cols × rows steppers (the only way to change the grid window). */
+.gridSteppers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--borders);
+}
+.stepRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stepCtl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stepBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--btn);
+  color: var(--dim);
+  cursor: pointer;
+}
+.stepBtn:hover:not(:disabled) {
+  background: var(--btnh);
+  color: var(--text);
+}
+.stepBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.stepVal {
+  min-width: 24px;
+  text-align: center;
+  font: 600 12.5px/1 var(--font-mono, monospace);
+  color: var(--text);
+}
+.gridWarn {
+  font: 10.5px/1.45 var(--font-ui);
+  color: var(--status-loading);
+  background: color-mix(in srgb, var(--status-loading) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-loading) 35%, transparent);
+  border-radius: var(--radius-md);
+  padding: 6px 8px;
+}
 .sizingModes {
   display: flex;
   flex-direction: column;

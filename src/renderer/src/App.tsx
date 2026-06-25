@@ -104,7 +104,7 @@ import type {
     CellLabelMode,
 } from '../../shared/types';
 
-const DEFAULT_COLS = 3;
+const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
 
 
@@ -1552,7 +1552,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
                     onResetGrid={() => setResetConfirmOpen(true)}
-                    gridEmpty={gridState.cells.length === 0}
+                    activeCells={gridState.cells.length}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
                     viewMode={viewMode}

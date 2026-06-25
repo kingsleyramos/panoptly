@@ -128,7 +128,7 @@ const MOBILE_UA =
 const DESKTOP_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-const DEFAULT_COLS = 3;
+const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
 
 // M16: build the Chromium proxyRules string, honouring an optional scheme.
@@ -2061,12 +2061,12 @@ function createWindow(): void {
                     },
                 },
                 {
-                    label: '2×3 Grid (default)',
+                    label: '2×2 Grid (default)',
                     accelerator: 'CmdOrCtrl+2',
                     click: () => {
-                        gridCols = 3;
+                        gridCols = 2;
                         gridRows = 2;
-                        columnWeights = defaultWeights(3);
+                        columnWeights = defaultWeights(2);
                         rowWeights = defaultWeights(2);
                         layoutAllCells();
                         pushGridState();

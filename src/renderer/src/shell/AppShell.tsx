@@ -15,6 +15,7 @@ import {
   Search,
   ListChecks,
   Pause,
+  Plus,
 } from 'lucide-react'
 import {
   Button,
@@ -84,8 +85,9 @@ export interface AppShellProps {
   onOpenImport: () => void
   /** Reset the grid (closes all cells) — behind a confirm. */
   onResetGrid: () => void
-  /** No cells exist → the Reset control is disabled. */
-  gridEmpty: boolean
+  /** Number of active cells (live + not-yet-launched). 0 → Reset disabled; also
+   *  the Fit-mode lower bound for the grid stepper. */
+  activeCells: number
   /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
   selectMode: boolean
   onToggleSelectMode: () => void
@@ -130,13 +132,6 @@ export interface AppShellProps {
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
 const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('Macintosh')
-
-const QUICK_PRESETS = [
-  { r: 1, c: 1, label: '1×1' },
-  { r: 2, c: 2, label: '2×2' },
-  { r: 3, c: 3, label: '3×3' },
-  { r: 6, c: 4, label: '6×4' },
-]
 
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.
@@ -402,73 +397,6 @@ function ColumnsControl({
   )
 }
 
-// ── Grid presets + custom ────────────────────────────────────────────────────
-function GridControl({
-  rows,
-  cols,
-  setGridSize,
-  onOverlayOpenChange,
-}: Pick<AppShellProps, 'rows' | 'cols' | 'setGridSize' | 'onOverlayOpenChange'>): JSX.Element {
-  return (
-    <div className={s.presets}>
-      <span className={s.dimLabel}>Grid</span>
-      <div className={s.presetGroup}>
-      {QUICK_PRESETS.map((p) => {
-        const isActive = p.r === rows && p.c === cols
-        return (
-          <button
-            key={p.label}
-            className={cx(s.presetBtn, isActive && s.presetActive)}
-            aria-current={isActive ? 'true' : undefined}
-            onClick={() => setGridSize(p.r, p.c)}
-          >
-            {p.label}
-          </button>
-        )
-      })}
-      <Popover
-        onOpenChange={onOverlayOpenChange}
-        trigger={
-          <button className={s.presetBtn} aria-label="Custom grid size">
-            Custom…
-          </button>
-        }
-      >
-        <div className={s.gridPop}>
-          <div className={s.gridPopRow}>
-            <span className={s.dimLabel}>Rows</span>
-            <Input
-              type="number"
-              min={1}
-              max={20}
-              value={rows}
-              onChange={(e) => Number.isFinite(+e.target.value) && setGridSize(Math.max(1, +e.target.value), cols)}
-              aria-label="Grid rows"
-              style={{ width: 72 }}
-            />
-            <span className={s.dimLabel}>Cols</span>
-            <Input
-              type="number"
-              min={1}
-              max={30}
-              value={cols}
-              onChange={(e) => Number.isFinite(+e.target.value) && setGridSize(rows, Math.max(1, +e.target.value))}
-              aria-label="Grid columns"
-              style={{ width: 72 }}
-            />
-          </div>
-          <div className={s.gridPopRow}>
-            <span className={s.dimLabel}>
-              {rows}×{cols} per screen
-            </span>
-          </div>
-        </div>
-      </Popover>
-      </div>
-    </div>
-  )
-}
-
 // ── Grid sizing & scroll (▦ Fit ▾ menu) ──────────────────────────────────────
 // Three modes; C×R is the per-screen window. Pages & Snap-scroll add a Direction
 // toggle that also sets reading order, so axis and order can't contradict.
@@ -478,19 +406,70 @@ const SIZING_MODES: { value: GridSizingPref['mode']; icon: string; label: string
   { value: 'scroll', icon: '↕', label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
 ]
 
+function DimStepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  onChange: (v: number) => void
+}): JSX.Element {
+  return (
+    <div className={s.stepRow}>
+      <span className={s.dimLabel}>{label}</span>
+      <div className={s.stepCtl}>
+        <button type="button" className={s.stepBtn} aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
+          <Minus size={13} />
+        </button>
+        <span className={s.stepVal}>{value}</span>
+        <button type="button" className={s.stepBtn} aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+          <Plus size={13} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function GridSizingControl({
   sizing,
   onChange,
   onOverlayOpenChange,
+  rows,
+  cols,
+  setGridSize,
+  activeCells,
 }: {
   sizing: GridSizingPref
   onChange: (next: GridSizingPref) => void
   onOverlayOpenChange: (open: boolean) => void
+  rows: number
+  cols: number
+  setGridSize: (rows: number, cols: number) => void
+  activeCells: number
 }): JSX.Element {
   const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
+  const [warn, setWarn] = React.useState('')
+  // Fit must keep room for every active cell; Pages / Snap-scroll allow any size.
+  const trySetGrid = (r: number, c: number): void => {
+    if (sizing.mode === 'fit' && r * c < activeCells) {
+      setWarn(`Fit must hold all ${activeCells} active cells (${c}×${r} = ${c * r}). Switch to Pages or Snap-scroll for a smaller grid.`)
+      return
+    }
+    setWarn('')
+    setGridSize(r, c)
+  }
+  const pickMode = (mode: GridSizingPref['mode']): void => {
+    setWarn('')
+    onChange({ ...sizing, mode })
+  }
   return (
     <Popover
-      onOpenChange={onOverlayOpenChange}
+      onOpenChange={(o) => { if (!o) setWarn(''); onOverlayOpenChange(o) }}
       trigger={
         <button className={cx(s.pillBtn, sizing.mode !== 'fit' && s.pillActive)} style={noDrag} aria-label="Grid sizing and scroll">
           <span aria-hidden style={{ fontSize: 13 }}>{active.icon}</span>
@@ -501,6 +480,12 @@ function GridSizingControl({
     >
       <div className={s.sizingPop}>
         <span className={s.dimLabel}>Grid sizing &amp; scroll</span>
+        {/* The cols × rows steppers are the only way to change the grid window. */}
+        <div className={s.gridSteppers}>
+          <DimStepper label="Columns" value={cols} min={1} max={30} onChange={(c) => trySetGrid(rows, c)} />
+          <DimStepper label="Rows" value={rows} min={1} max={20} onChange={(r) => trySetGrid(r, cols)} />
+        </div>
+        {warn && <div className={s.gridWarn} role="alert">{warn}</div>}
         <div className={s.sizingModes}>
           {SIZING_MODES.map((m) => (
             <button
@@ -508,7 +493,7 @@ function GridSizingControl({
               type="button"
               className={cx(s.sizingMode, sizing.mode === m.value && s.sizingModeActive)}
               aria-current={sizing.mode === m.value ? 'true' : undefined}
-              onClick={() => onChange({ ...sizing, mode: m.value })}
+              onClick={() => pickMode(m.value)}
             >
               <span className={s.sizingModeIcon} aria-hidden>{m.icon}</span>
               <span className={s.sizingModeText}>
@@ -599,7 +584,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onTableFilterChange,
     onOpenImport,
     onResetGrid,
-    gridEmpty,
+    activeCells,
     selectMode,
     onToggleSelectMode,
     viewMode,
@@ -759,12 +744,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
               </IconButton>
             }
           >
-            <Tooltip content={gridEmpty ? 'Nothing to reset — the grid is empty.' : 'Close every cell and empty the grid.'}>
+            <Tooltip content={activeCells === 0 ? 'Nothing to reset — the grid is empty.' : 'Close every cell and empty the grid.'}>
               <span className={s.resetWrap}>
                 <button
                   type="button"
                   className={s.resetBtn}
-                  disabled={gridEmpty}
+                  disabled={activeCells === 0}
                   data-testid="reset-grid"
                   onClick={() => { setResetOpen(false); onResetGrid() }}
                 >
@@ -1027,16 +1012,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {viewMode !== 'table' && (
           <>
             <div className={s.divider} />
-            <GridControl
-              rows={rows}
-              cols={cols}
-              setGridSize={setGridSize}
-              onOverlayOpenChange={onOverlayOpenChange}
-            />
             <GridSizingControl
               sizing={gridSizing}
               onChange={onSetGridSizing}
               onOverlayOpenChange={onOverlayOpenChange}
+              rows={rows}
+              cols={cols}
+              setGridSize={setGridSize}
+              activeCells={activeCells}
             />
           </>
         )}

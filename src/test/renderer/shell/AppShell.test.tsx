@@ -29,7 +29,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
     onResetGrid: vi.fn(),
-    gridEmpty: false,
+    activeCells: 0,
     selectMode: false,
     onToggleSelectMode: vi.fn(),
     viewMode: 'grid',
@@ -329,22 +329,31 @@ describe('AppShell — grid sizing menu (▦)', () => {
   })
 })
 
-// Grid presets live in the view bar; the active one is marked.
-describe('AppShell — grid presets (view bar)', () => {
-  it('marks the active preset', () => {
-    render(<AppShell {...makeProps({ rows: 6, cols: 4 })} />)
-    expect(screen.getByRole('button', { name: '6×4' })).toHaveAttribute('aria-current', 'true')
-  })
-
-  it('changes the grid on preset click', () => {
+// Grid sizing is now a cols×rows stepper inside the ▦ Fit ▾ dropdown (no presets).
+describe('AppShell — grid steppers (in the sizing dropdown)', () => {
+  it('the cols/rows steppers change the grid', () => {
     const setGridSize = vi.fn()
-    render(<AppShell {...makeProps({ setGridSize })} />)
-    fireEvent.click(screen.getByRole('button', { name: '2×2' }))
-    expect(setGridSize).toHaveBeenCalledWith(2, 2)
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2 })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Columns' }))
+    expect(setGridSize).toHaveBeenCalledWith(2, 3) // (rows, cols+1)
   })
 
-  it('has no standalone spinbutton in the always-visible bars (folded into Custom…)', () => {
-    render(<AppShell {...makeProps()} />)
-    expect(screen.queryAllByRole('spinbutton')).toHaveLength(0)
+  it('Fit mode blocks shrinking below the active-cell count, with a warning', () => {
+    const setGridSize = vi.fn()
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 4, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    // 2×2 = 4 holds the 4 active cells; dropping a column → 1×2 = 2 < 4 → blocked.
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
+    expect(setGridSize).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toBeTruthy()
+  })
+
+  it('Pages / Snap-scroll allow any grid size (no clamp)', () => {
+    const setGridSize = vi.fn()
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 4, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
+    expect(setGridSize).toHaveBeenCalledWith(2, 1)
   })
 })

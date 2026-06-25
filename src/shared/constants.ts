@@ -82,7 +82,7 @@ export const DEFAULT_IP_ECHO_URL = 'https://ipapi.co/json/';
 
 export const DEFAULT_LAUNCH_URL = 'https://example.com';
 export const DEFAULT_GRID_ROWS = 2;
-export const DEFAULT_GRID_COLS = 3;
+export const DEFAULT_GRID_COLS = 2;
 export const DEFAULT_LAUNCH_CONCURRENCY = 5; // max parallel launches per wave
 export const DEFAULT_LAUNCH_DELAY_MS = 300; // ms between waves (avoids proxy rate-limit)
 
