@@ -915,6 +915,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             return next;
         });
     }, []);
+    const setSelectSlots = useCallback((slots: Set<number>): void => {
+        setSelectPick(null);
+        setSelectedSlots(slots);
+    }, []);
 
     const applySelectPick = useCallback(
         (key: SelectPick): void => {
@@ -1774,6 +1778,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             soloedSlot={soloedSlot}
                             onSelectCell={setFocusedSlot}
                             selectMode={selectMode}
+                            selectedSlots={selectedSlots}
+                            onToggleSlot={toggleSelectSlot}
+                            onSetSlots={setSelectSlots}
                             columnWidths={tableColumns.widths}
                             onColumnWidth={(id, w) =>
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))

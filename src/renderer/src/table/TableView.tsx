@@ -41,6 +41,12 @@ export interface TableViewProps {
   /** Select mode (shared with the grid via the view-bar Select button). When on,
    *  the leading column shows a checkbox in place of the row number. */
   selectMode: boolean
+  /** Lifted selection set (shared with the grid's selectedSlots for cross-view sync). */
+  selectedSlots?: Set<number>
+  /** Toggle a single slot in the lifted selection (add if absent, remove if present). */
+  onToggleSlot?: (i: number) => void
+  /** Replace the entire lifted selection set (used for select-all / deselect-all). */
+  onSetSlots?: (slots: Set<number>) => void
   /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
   columnWidths?: Record<string, number>
   /** Persist a dragged column width (App merges it into the table-column prefs). */
@@ -214,11 +220,26 @@ export function TableView(props: TableViewProps): JSX.Element {
   }, [hiddenCols, colOrder])
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
-  const [selected, setSelected] = useState<Set<number>>(new Set())
-  // Leaving Select mode drops any selection so a stale set can't drive the bulk bar.
+  // Selection is controlled externally when selectedSlots/onToggleSlot props are
+  // provided (split view: synced with the grid). Falls back to internal state for
+  // table-only view where callers don't wire the lifted props.
+  const [internalSelected, setInternalSelected] = useState<Set<number>>(new Set())
   useEffect(() => {
-    if (!props.selectMode) setSelected(new Set())
+    if (!props.selectMode) setInternalSelected(new Set())
   }, [props.selectMode])
+  const controlled = props.selectedSlots !== undefined
+  const selected = controlled ? props.selectedSlots! : internalSelected
+  const toggleOne = (i: number): void => {
+    if (controlled) {
+      props.onToggleSlot?.(i)
+    } else {
+      setInternalSelected((prev) => {
+        const next = new Set(prev)
+        if (next.has(i)) next.delete(i); else next.add(i)
+        return next
+      })
+    }
+  }
   const c = window.panoptly.cell
 
   // Resizable columns: effective width = persisted override ?? default. Dragging a
@@ -347,22 +368,27 @@ export function TableView(props: TableViewProps): JSX.Element {
   const filteredSlots = filtered.map((r) => r.i)
   const selCount = filteredSlots.filter((i) => selected.has(i)).length
   const allSelected = filteredSlots.length > 0 && selCount === filteredSlots.length
-  const toggleAll = (): void =>
-    setSelected(allSelected ? new Set() : new Set(filteredSlots))
-  const toggleOne = (i: number): void =>
-    setSelected((prev) => {
-      const next = new Set(prev)
-      next.has(i) ? next.delete(i) : next.add(i)
-      return next
-    })
+  const toggleAll = (): void => {
+    if (controlled) {
+      props.onSetSlots?.(allSelected ? new Set() : new Set(filteredSlots))
+    } else {
+      setInternalSelected(allSelected ? new Set() : new Set(filteredSlots))
+    }
+  }
+  const clearSelection = (): void => {
+    if (controlled) { props.onSetSlots?.(new Set()) } else { setInternalSelected(new Set()) }
+  }
 
   const filterActive = filterText.trim() !== '' || filterCount(filter) > 0
-  // Bulk acts on the explicit checkbox selection, or — if none — the active
-  // filter's result set ("N filtered"), mirroring the prototype's scoping.
-  const bulkTargets = selCount > 0 ? filteredSlots.filter((i) => selected.has(i)) : filterActive ? filteredSlots : []
+  // Filter-scoped bulk: only the rows matching the active filter (when no rows are
+  // explicitly checked). Explicit selection is hoisted to the bottom BulkActionBar
+  // (controlled mode) or handled inline below (uncontrolled / table-only mode).
+  const filterTargets = filterActive ? filteredSlots : []
+  const uncontrolledSelected = !controlled && selCount > 0
+  const bulkTargets = uncontrolledSelected ? filteredSlots.filter((i) => selected.has(i)) : filterTargets
   const bulk = (fn: (slot: number) => void): void => {
     bulkTargets.forEach(fn)
-    setSelected(new Set())
+    if (uncontrolledSelected) clearSelection()
   }
 
   const Arrow = ({ col }: { col: SortCol }): JSX.Element | null =>
@@ -372,12 +398,13 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   return (
     <div className={s.wrap} data-testid="table-view">
-      {/* Bulk-action bar — only when rows are selected/filtered. No sticky
-          "N cells" count bar otherwise (the footer ResourceBar carries counts). */}
+      {/* Bulk-action bar — shown for filter-scoped ops (N filtered) or, in
+          uncontrolled mode, for explicit selection. In controlled (split) mode,
+          the lifted selectedSlots drives the bottom BulkActionBar instead. */}
       {bulkTargets.length > 0 && (
-        <div className={s.bulkBar}>
+        <div className={s.bulkBar} data-testid="bulk-bar">
           <span className={s.bulkCount}>
-            {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
+            {bulkTargets.length} {uncontrolledSelected ? 'selected' : 'filtered'}
           </span>
           <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
             Verify
@@ -391,8 +418,8 @@ export function TableView(props: TableViewProps): JSX.Element {
           <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
             Close
           </Button>
-          {selCount > 0 && (
-            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
+          {uncontrolledSelected && (
+            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={clearSelection}>
               Clear
             </button>
           )}
