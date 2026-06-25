@@ -1483,6 +1483,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
                 density={appSettings.cellDensity}
                 proxyEnforce={appSettings.proxyEnforcementWarn}
+                newCellLabelMode={appSettings.newCellLabelMode}
             />
         );
     };
@@ -1694,6 +1695,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             locationLabel={inspectorLocationLabel}
                             stats={cellStats.get(focusedSlot)}
                             onCollapse={() => setInspectorCollapsed(true)}
+                            newCellLabelMode={appSettings.newCellLabelMode}
+                            activeCellNameMode={appSettings.activeCellNameMode}
                         />
                     </div>
                 )}

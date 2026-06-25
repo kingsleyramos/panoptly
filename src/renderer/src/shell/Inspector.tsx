@@ -77,6 +77,10 @@ export interface InspectorProps {
   /** Per-cell CPU/RAM for the SESSION & RESOURCES section (live; data-novisual). */
   stats?: { cpuPercent: number; ramMb: number }
   onCollapse: () => void
+  /** Controls the fallback name for cells with no user-set label. */
+  newCellLabelMode?: 'number' | 'dash'
+  /** Controls the live-cell header name: domain or page title. */
+  activeCellNameMode?: 'hostname' | 'title'
 }
 
 /** Soft reference for the RAM meter fill (the exact MB value is authoritative). */
@@ -207,6 +211,8 @@ export function Inspector({
   locationLabel,
   stats,
   onCollapse,
+  newCellLabelMode,
+  activeCellNameMode,
 }: InspectorProps): JSX.Element {
   const [editProxyOpen, setEditProxyOpen] = useState(false)
   const c = window.panoptly.cell
@@ -231,7 +237,7 @@ export function Inspector({
             <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
             <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
           </div>
-          <div className={s.name}>{cellName(cell.slotIndex, cell.label)}</div>
+          <div className={s.name}>{cellName(cell.slotIndex, cell.label, newCellLabelMode)}</div>
         </div>
         <Section label="Live page">
           <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
@@ -308,7 +314,10 @@ export function Inspector({
             </Pill>
           )}
         </div>
-        <div className={s.name}>{cell.url ? safeHost(cell.url) : cellName(slotIndex, cell.label)}</div>
+        <div className={s.name}>{cell.url
+          ? (activeCellNameMode === 'title' && cell.navState?.pageTitle ? cell.navState.pageTitle : safeHost(cell.url))
+          : cellName(slotIndex, cell.label, newCellLabelMode)
+        }</div>
         {/* Nav + cell actions — icon-only with tooltips. Order: ← → ↻▾ | solo mute park close */}
         <div className={s.navRow}>
           <Tooltip content="Go back">

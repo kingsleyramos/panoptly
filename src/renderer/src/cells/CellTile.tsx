@@ -59,6 +59,8 @@ export interface CellTileProps {
   density?: CellDensity
   /** Proxy enforcement on — loudly flag a configured-but-direct leak (red ring). */
   proxyEnforce?: boolean
+  /** Controls the fallback name for no-label cells (matches the Settings option). */
+  newCellLabelMode?: 'number' | 'dash'
   /** Select this cell for the inspector (click anywhere in the chrome). */
   onSelect?: () => void
   /** Grid select mode — clicking the tile toggles its bulk selection. */
@@ -76,7 +78,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, onSelect,
+    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
@@ -204,6 +206,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               isLeader={isLeader}
               label={label}
               proxyEnforce={proxyEnforce}
+              newCellLabelMode={newCellLabelMode}
             />
           )}
           {chromeVisible && (

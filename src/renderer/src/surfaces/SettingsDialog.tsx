@@ -200,6 +200,36 @@ export function SettingsDialog({
                   style={{ width: 64 }} />
               </span>
             </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>New cell label</span>
+                <span className={s.rowHint}>What an unlabelled cell shows for its name.</span>
+              </div>
+              <SegmentedControl
+                aria-label="New cell label"
+                value={draft.newCellLabelMode ?? 'number'}
+                onValueChange={(v) => set('newCellLabelMode', v as AppSettings['newCellLabelMode'])}
+                options={[
+                  { value: 'number', label: 'Number' },
+                  { value: 'dash', label: 'Dash' },
+                ]}
+              />
+            </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>Active cell name</span>
+                <span className={s.rowHint}>What the inspector shows as the primary name for a live cell.</span>
+              </div>
+              <SegmentedControl
+                aria-label="Active cell name"
+                value={draft.activeCellNameMode ?? 'hostname'}
+                onValueChange={(v) => set('activeCellNameMode', v as AppSettings['activeCellNameMode'])}
+                options={[
+                  { value: 'hostname', label: 'Hostname' },
+                  { value: 'title', label: 'Page title' },
+                ]}
+              />
+            </div>
             <SwitchField checked={draft.restoreOnStartup} onChange={(v) => set('restoreOnStartup', v)}
               label="Restore last session on startup"
               hint="Cells come back parked — nothing auto-navigates until you relaunch them." />

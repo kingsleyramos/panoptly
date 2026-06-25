@@ -110,4 +110,6 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   memRamBudgetMb: 0, // Phase 2 — 0 = no RAM-budget auto-park
   memSystemPct: 0, // Phase 2 — 0 = no system-memory auto-park
   onboardingSeen: false,
+  newCellLabelMode: 'number' as const,
+  activeCellNameMode: 'hostname' as const,
 };
