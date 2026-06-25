@@ -49,7 +49,7 @@ import { matchField, type SearchCellRow, type SearchMatchField } from './searchC
 import type { TableFilter } from '../table/filter'
 import type { ViewMode, GridSizingPref } from '../lib/uiState'
 import type { ThemeMode } from '../theme/tokens'
-import type { EmulationMode, CellLabelMode } from '../../../shared/types'
+import type { EmulationMode } from '../../../shared/types'
 import s from './appshell.module.css'
 
 /** Retained for App.tsx's controlled-menu state; the flat toolbar no longer
@@ -92,8 +92,6 @@ export interface AppShellProps {
   onViewModeChange: (v: ViewMode) => void
   showProxyLabels: boolean
   onToggleProxyLabels: () => void
-  cellLabel: CellLabelMode
-  onSetCellLabel: (mode: CellLabelMode) => void
   chromeVisible: boolean
   onToggleChrome: () => void
   columnToggles: { id: string; label: string; visible: boolean }[]
@@ -521,8 +519,8 @@ function GridSizingControl({
         </div>
         {sizing.mode !== 'fit' && (
           <div className={s.dirRow}>
-            <span className={s.dimLabel}>Direction</span>
-            <div className={s.dirSeg} role="group" aria-label="Direction">
+            <span className={s.dimLabel}>Scroll Direction</span>
+            <div className={s.dirSeg} role="group" aria-label="Scroll Direction">
               <button
                 type="button"
                 className={cx(s.dirSegBtn, sizing.dir === 'vertical' && s.dirSegOn)}
@@ -605,8 +603,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onViewModeChange,
     showProxyLabels,
     onToggleProxyLabels,
-    cellLabel,
-    onSetCellLabel,
     chromeVisible,
     onToggleChrome,
     columnToggles,
@@ -1026,20 +1022,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
             />
           </>
         )}
-
-        <div className={s.divider} />
-
-        <span className={s.dimLabel}>Label</span>
-        <Select
-          aria-label="Cell label"
-          value={cellLabel}
-          onValueChange={onSetCellLabel}
-          options={[
-            { value: 'url', label: 'URL' },
-            { value: 'exitip', label: 'Exit IP' },
-            { value: 'both', label: 'IP + URL' },
-          ]}
-        />
 
         <div className={s.divider} />
         <FilterControl

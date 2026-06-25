@@ -1558,8 +1558,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onViewModeChange={changeViewMode}
                     showProxyLabels={showProxyLabels}
                     onToggleProxyLabels={() => setShowProxyLabels((s) => !s)}
-                    cellLabel={cellLabel}
-                    onSetCellLabel={setCellLabel}
                     chromeVisible={chromeVisible}
                     onToggleChrome={() => {
                         const next = !chromeVisible;

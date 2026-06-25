@@ -35,8 +35,6 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onViewModeChange: vi.fn(),
     showProxyLabels: false,
     onToggleProxyLabels: vi.fn(),
-    cellLabel: 'both',
-    onSetCellLabel: vi.fn(),
     chromeVisible: true,
     onToggleChrome: vi.fn(),
     columnToggles: [],

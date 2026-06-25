@@ -251,8 +251,8 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
-        title="Cells"
-        description="Each line is one isolated cell (label · proxy · URL). The columns are pre-filled with your current cells — edit a line to change that cell, add lines at the bottom to launch more. Passwords go straight to the OS keychain."
+        title="Launch from list"
+        description="Each line is one isolated cell (label · proxy · URL). The columns are pre-filled with your current cells — edit a line to change that cell, add lines at the bottom to launch more."
         width={1240}
         className={s.sheet}
         footer={
