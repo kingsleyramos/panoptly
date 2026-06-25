@@ -174,24 +174,29 @@ function splitColumn(text: string): string[] {
 /**
  * Parse the three paste columns into index-aligned cells. Each column is STRICT
  * by line — line N of Labels / Proxies / URLs all belong to row N; nothing is
- * broadcast (want the same URL/proxy on many rows → copy it down the lines). A
- * line blank in all three columns is dropped and the rest shift up. The row
- * count is whichever column has content going furthest down. A row with no URL
- * is kept as a `no-url` cell (it becomes a placeholder; it doesn't block Launch).
+ * broadcast (want the same URL/proxy on many rows → copy it down the lines). An
+ * INTERIOR blank line stays as a row (a default-named cell with no proxy/URL —
+ * positions are NOT shifted up); only TRAILING all-blank lines are dropped. The
+ * row count is whichever column has content going furthest down. A row with no
+ * URL is kept as a `no-url` cell (a placeholder; it doesn't block Launch).
  */
 export function buildImportCells(labelsText: string, proxiesText: string, urlsText: string): ImportCell[] {
   const labels = splitColumn(labelsText)
   const proxies = splitColumn(proxiesText)
   const urls = splitColumn(urlsText)
-  const lineCount = Math.max(labels.length, proxies.length, urls.length)
+  let lineCount = Math.max(labels.length, proxies.length, urls.length)
+  // Drop only TRAILING all-blank lines; interior blanks stay as real rows.
+  while (lineCount > 0 && !labels[lineCount - 1] && !proxies[lineCount - 1] && !urls[lineCount - 1]) lineCount--
 
   const seen = new Set<string>()
   const cells: ImportCell[] = []
   for (let i = 0; i < lineCount; i++) {
-    const label = labels[i] ?? ''
+    const rawLabel = labels[i] ?? ''
     const rawProxy = proxies[i] ?? ''
     const rawUrl = urls[i] ?? ''
-    if (!label && !rawProxy && !rawUrl) continue // line blank in all three → drop (shift up)
+    // A blank line is still a cell: default name (its row number), no proxy/URL.
+    // Keeps row N ↔ line N (no shifting up when a middle line is empty).
+    const label = rawLabel || `Cell ${i + 1}`
     const url = normalizeUrl(rawUrl)
 
     const pc = rawProxy ? parseProxyLine(rawProxy) : null
@@ -206,7 +211,7 @@ export function buildImportCells(labelsText: string, proxiesText: string, urlsTe
     }
 
     cells.push({
-      index: cells.length + 1,
+      index: i + 1,
       label,
       // Pass the raw proxy line even when it won't parse: main fails such a cell
       // CLOSED (B1 dead-loopback), never direct. Only a truly empty line is direct.

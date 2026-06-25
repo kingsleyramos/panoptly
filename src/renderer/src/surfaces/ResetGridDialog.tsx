@@ -28,8 +28,8 @@ export function ResetGridDialog({ open, cellCount, onConfirm, onClose }: ResetGr
           <strong style={{ color: 'var(--text)' }}>
             {cellCount === 0 ? 'every cell' : `all ${cellCount} cell${cellCount !== 1 ? 's' : ''}`}
           </strong>{' '}
-          and clears the workspace back to blank. This can&apos;t be undone — parked cells and saved
-          sessions are not affected.
+          and empties the grid. This can&apos;t be undone. Nothing else changes — your workspace name,
+          settings, parked cells, and saved sessions are untouched.
         </p>
       </DialogContent>
     </Dialog>

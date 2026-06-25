@@ -33,16 +33,25 @@ describe('buildImportCells (strict line position, no broadcast)', () => {
     expect(buildImportCells('a\nb\nc\nd', 'p1', 'u.com')).toHaveLength(4)
   })
 
-  it('keeps blanks as positional gaps but drops a line blank in all three (shift up)', () => {
+  it('keeps blanks as positional gaps; an interior all-blank line stays a row', () => {
     // Proxy line 2 blank; labels present → row 2 keeps its label, no proxy.
     const gap = buildImportCells('a\nb\nc', 'p1\n\np3', 'u.com\nv.com\nw.com')
     expect(gap.map((c) => c.proxyLine)).toEqual(['p1', '', 'p3'])
-    // A line blank in ALL three is removed and the rest shift up.
-    const drop = buildImportCells('a\n\nb', 'p1\n\np2', 'u.com\n\nv.com')
-    expect(drop.map((c) => [c.label, c.proxyLine, c.display])).toEqual([
+    // A line blank in ALL three is NOT dropped — it becomes a default-named cell
+    // (row number) with no proxy/URL, and the following row keeps its position.
+    const blank = buildImportCells('a\n\nb', 'p1\n\np2', 'u.com\n\nv.com')
+    expect(blank.map((c) => [c.label, c.proxyLine, c.display])).toEqual([
       ['a', 'p1', 'u.com'],
+      ['Cell 2', '', ''], // interior blank → default name, no proxy/url, row 2
       ['b', 'p2', 'v.com'],
     ])
+    // Trailing all-blank lines are still dropped.
+    expect(buildImportCells('a\n\n', 'p1\n\n', 'u.com\n\n')).toHaveLength(1)
+  })
+
+  it('a blank label with a URL/proxy gets a default name (row number)', () => {
+    const cells = buildImportCells('\nb', 'p1\np2', 'u.com\nv.com')
+    expect(cells.map((c) => c.label)).toEqual(['Cell 1', 'b'])
   })
 
   it('flags a row with no URL as no-url (a placeholder, not a hard error)', () => {

@@ -816,15 +816,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     }
                     if (ln.label !== curLabel) void window.panoptly.cell.setLabel(slot, ln.label);
                 } else {
-                    if (blank) return;
+                    // Append a new cell. An interior blank line is still a cell —
+                    // a default-named placeholder with no proxy/URL (line i kept).
                     if (url) {
                         launchItems.push({slotIndex: appendSlot, proxyLine: ln.proxyLine, url});
                         pushRecentUrl(url);
+                        if (ln.label) void window.panoptly.cell.setLabel(appendSlot, ln.label);
                     } else {
                         void window.panoptly.cell.createPlaceholder({
                             slotIndex: appendSlot,
                             proxyLine: ln.proxyLine || undefined,
-                            label: ln.label || undefined,
+                            label: ln.label || `Cell ${i + 1}`,
                         });
                     }
                     appendSlot++;
@@ -1445,12 +1447,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 
-    // Reset the grid to a blank workspace — closes every cell + placeholder
-    // (main also clears the per-slot state). Confirmed via ResetGridDialog.
+    // Reset the grid — close every cell + placeholder ONLY. Nothing else is
+    // touched: not the workspace name, settings, parked cells, or saved sessions.
+    // (The focus-clamp effect re-points the inspector once the cells are gone.)
     const doResetGrid = useCallback((): void => {
         void window.panoptly.closeAll();
-        setWorkspaceName('Untitled');
-        setFocusedSlot(0);
         setResetConfirmOpen(false);
     }, []);
 
