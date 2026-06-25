@@ -70,9 +70,7 @@ export const test = base.extend<Fixtures>({
     const app = await _electron.launch({
       executablePath: electronBinary(),
       cwd: ROOT,
-      // --expose-gc lets the perf/leak specs force a main-process GC before
-      // sampling RSS, so they measure retained memory rather than uncollected churn.
-      args: ['.', `--remote-debugging-port=${CDP_PORT}`, '--remote-allow-origins=*', '--js-flags=--expose-gc'],
+      args: ['.', `--remote-debugging-port=${CDP_PORT}`, '--remote-allow-origins=*'],
       env,
     })
 

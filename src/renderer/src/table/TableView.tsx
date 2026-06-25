@@ -14,7 +14,6 @@ import {
 import { Button, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
-import { getProxyErrorLabel } from '../lib/proxyErrorMessages'
 import { type TableFilter, filterCount } from './filter'
 import type {
   GridStatePayload,
@@ -69,8 +68,6 @@ const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
   { id: 'actions', w: 140 },
 ]
 const COL_MIN_W = 40
-const COL_MAX_W = 600
-const COL_KBD_STEP = 12
 
 interface Row {
   i: number
@@ -91,9 +88,6 @@ interface Row {
   city: string
   latencyMs: number | null
   pstatus: 'verified' | 'down' | 'checking' | 'none'
-  /** Categorised failure reason (auth / timeout / unreachable) for a down proxy,
-   *  shown as the Proxy-status cell's hover tooltip. Empty unless down. */
-  pstatusReason: string
   label: string
   ram: number | null
   cpu: number | null
@@ -232,34 +226,12 @@ export function TableView(props: TableViewProps): JSX.Element {
   const resizer = (id: string): JSX.Element | null => {
     const col = TABLE_COLS.find((co) => co.id === id)
     if (!onColumnWidth || !col?.resizable) return null
-    // A focusable window-splitter: keyboard users resize with ← / → (matching the
-    // rail/inspector resizers). ARIA requires aria-valuenow on a focusable separator.
-    const w = Math.round(colWidth(col) ?? COL_MIN_W)
-    const pct = Math.round((w / COL_MAX_W) * 100)
-    const nudge = (delta: number): void =>
-      onColumnWidth?.(col.id, Math.min(COL_MAX_W, Math.max(COL_MIN_W, w + delta)))
     return (
       <span
         className={s.colResize}
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={`Resize ${id} column`}
-        aria-valuenow={w}
-        aria-valuemin={COL_MIN_W}
-        aria-valuemax={COL_MAX_W}
-        aria-valuetext={`${id} column, ${pct}%`}
-        tabIndex={0}
+        aria-hidden
         onMouseDown={(e) => startColResize(col, e)}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') {
-            e.preventDefault()
-            nudge(-COL_KBD_STEP)
-          } else if (e.key === 'ArrowRight') {
-            e.preventDefault()
-            nudge(COL_KBD_STEP)
-          }
-        }}
       />
     )
   }
@@ -307,7 +279,6 @@ export function TableView(props: TableViewProps): JSX.Element {
         city: pv && !pv.dead ? (pv.city ?? '') : '',
         latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
         pstatus,
-        pstatusReason: pv ? getProxyErrorLabel(pv) : '',
         label: proxy?.label ?? '',
         ram: stat ? stat.ramMb : null,
         cpu: stat ? stat.cpuPercent : null,
@@ -383,7 +354,7 @@ export function TableView(props: TableViewProps): JSX.Element {
       {/* Bulk-action bar — only when rows are selected/filtered. No sticky
           "N cells" count bar otherwise (the footer ResourceBar carries counts). */}
       {bulkTargets.length > 0 && (
-        <div className={s.bulkBar} data-testid="bulk-bar">
+        <div className={s.bulkBar}>
           <span className={s.bulkCount}>
             {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
           </span>
@@ -551,7 +522,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                     <td className={cx(s.td, s.tdMono)}>
                       {r.latencyMs != null ? `${r.latencyMs}ms` : '—'}
                     </td>
-                    <td className={s.td} title={r.pstatusReason || undefined}>
+                    <td className={s.td}>
                       <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>
                         {ps.label}
                       </span>
