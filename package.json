@@ -22,8 +22,7 @@
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",
     "build:win": "npm run generate-icon && npm run build && electron-builder --win portable",
-    "preview": "electron-vite preview",
-    "poc:webview": "node_modules/electron/dist/electron.exe poc/webview/main.cjs"
+    "preview": "electron-vite preview"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",

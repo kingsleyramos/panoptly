@@ -19,9 +19,9 @@ const setGrid = (h: Harness, r: number, c: number): Promise<void> =>
   h.win.evaluate(([rr, cc]) => window.panoptly.grid.setSize(rr, cc), [r, c] as const)
 
 async function openAdvanced(h: Harness): Promise<void> {
-  const table = h.win.getByTestId('table-view')
+  const table = h.win.locator('[aria-label="Proxy slots"]')
   if (!(await table.isVisible().catch(() => false))) {
-    await h.win.getByTestId('advanced-toggle').click().catch(() => {})
+    await h.win.getByTestId('toolbar').getByTestId('advanced-toggle').click().catch(() => {})
     await table.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
   }
 }
@@ -46,7 +46,7 @@ test('Round-1 fixes held: no `label` (#1) or `aria-prohibited-attr` (#10) violat
     await h.win.waitForTimeout(300)
     await launchCells(h, 12)
     await openAdvanced(h)
-    await h.win.getByTestId('table-view').waitFor({ state: 'visible', timeout: 5000 })
+    await h.win.locator('[aria-label="Proxy slots"]').waitFor({ state: 'visible', timeout: 5000 })
     const ids = (await runAxe(h.win)).map((v) => v.id)
     expect(ids, 'launch-bar/table form controls must keep accessible names (#1)').not.toContain('label')
     expect(ids, 'status indicators must keep a valid role, not bare aria-label (#10)').not.toContain('aria-prohibited-attr')
@@ -61,9 +61,6 @@ test('Round-1 fix held: table column resize handle is a keyboard-reachable separ
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
   try {
     await setGrid(h, 2, 3)
-    await h.win.waitForTimeout(300)
-    await launchCells(h, 2) // the redesigned table renders its header (with the
-    // column resizers) only when it has rows, so launch a couple of cells first.
     await openAdvanced(h)
     const sep = h.win.locator('[role="separator"][aria-label*="Resize"][aria-label*="column"]').first()
     await expect(sep).toHaveCount(1)
@@ -85,9 +82,6 @@ test('NEW (#A1): table resize separators must expose aria-valuenow', async () =>
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
   try {
     await setGrid(h, 2, 3)
-    await h.win.waitForTimeout(300)
-    await launchCells(h, 2) // the redesigned table renders its header (with the
-    // column resizers) only when it has rows, so launch a couple of cells first.
     await openAdvanced(h)
     const sep = h.win.locator('[role="separator"][aria-label*="Resize"][aria-label*="column"]').first()
     await expect(sep).toHaveCount(1)
@@ -127,8 +121,8 @@ test('#A4 (M18): Help dialog scrollable region is keyboard-accessible', async ()
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
   try {
-    // The "?" Help button opens the Help dialog directly (no intermediate menu).
-    await h.win.getByRole('button', { name: 'Help' }).click()
+    await h.win.getByTestId('toolbar').locator('button:has-text("Help")').first().click()
+    await h.win.getByRole('menuitem', { name: /User Guide/ }).click()
     const dialog = h.win.getByRole('dialog')
     await dialog.waitFor({ state: 'visible', timeout: 5000 })
     await h.win.waitForTimeout(200)
