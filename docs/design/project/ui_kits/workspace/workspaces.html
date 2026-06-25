@@ -1,0 +1,55 @@
+<!-- @dsCard group="Workspace" viewport="1440x680" subtitle="Workspace manager — named workspaces, new, duplicate, export, import" name="Workspaces" -->
+<!DOCTYPE html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}
+</style></head><body><div style="width:520px;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)"><div style="display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid #2a2f37"><div style="font-size:15px;font-weight:600;color:#e7ebf2">Workspaces</div><span style="cursor:pointer;color:#626b78;font-size:16px;padding:2px 5px">✕</span></div>
+  <div style="padding:16px 20px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:10px">
+      <div style="flex:1;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #2a2f37;border-radius:8px;background:#101318;cursor:pointer"><span style="font-size:18px;color:#626b78">+</span><span style="font-size:13px;color:#9aa3b1">New workspace</span></div>
+      <div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border:1px solid #2a2f37;border-radius:8px;background:#101318;cursor:pointer"><span style="font-size:12.5px;color:#9aa3b1">⧉ New window</span></div>
+      <div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border:1px solid #2a2f37;border-radius:8px;background:#101318;cursor:pointer"><span style="font-size:12.5px;color:#9aa3b1">⬆ Import file</span></div>
+    </div>
+    <div style="font-size:10px;font-weight:700;letter-spacing:.6px;color:#626b78">NAMED WORKSPACES</div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:rgba(59,155,255,.18);border:1px solid rgba(59,155,255,.5);cursor:pointer">
+        <span style="width:8px;height:8px;border-radius:50%;background:#3b9bff;flex:none"></span>
+        <span style="font-size:13px;font-weight:600;color:#e7ebf2;flex:1">ops-pool-3</span>
+        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">16 cells · saved 2m ago</span>
+        <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:#3b9bff;color:#fff">current</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer">
+        <span style="width:8px;height:8px;border-radius:50%;background:#626b78;flex:none"></span>
+        <span style="font-size:13px;color:#e7ebf2;flex:1">eu-test-run</span>
+        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">8 cells · 3 days ago</span>
+        <span style="font-size:12.5px;color:#626b78;cursor:pointer;padding:0 2px">⧉</span>
+        <span style="font-size:11.5px;color:#626b78;cursor:pointer">✕</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer">
+        <span style="width:8px;height:8px;border-radius:50%;background:#626b78;flex:none"></span>
+        <span style="font-size:13px;color:#e7ebf2;flex:1">jp-sg-mobile</span>
+        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">12 cells · 1 week ago</span>
+        <span style="font-size:12.5px;color:#626b78;cursor:pointer;padding:0 2px">⧉</span>
+        <span style="font-size:11.5px;color:#626b78;cursor:pointer">✕</span>
+      </div>
+    </div>
+    <div style="height:1px;background:#2a2f37"></div>
+    <div style="display:flex;gap:8px">
+      <div style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #2a2f37;background:#101318;cursor:pointer;display:flex;align-items:center;gap:8px">
+        <span style="font-size:16px;color:#3b9bff">⬇</span>
+        <div><div style="font-size:13px;color:#e7ebf2;font-weight:500">Export / Share</div><div style="font-size:11px;color:#626b78;margin-top:1px">Choose fields · set credential policy</div></div>
+      </div>
+      <div style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #2a2f37;background:#101318;cursor:pointer;display:flex;align-items:center;gap:8px">
+        <span style="font-size:16px;color:#626b78">⎘</span>
+        <div><div style="font-size:13px;color:#e7ebf2;font-weight:500">Duplicate</div><div style="font-size:11px;color:#626b78;margin-top:1px">Copy this workspace to a new name</div></div>
+      </div>
+    </div>
+    <div style="height:1px;background:#2a2f37"></div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(243,165,42,.3);background:rgba(243,165,42,.08);cursor:pointer">
+      <span style="font-size:14px;color:#f3a52a">⚠</span>
+      <div style="flex:1"><div style="font-size:12.5px;font-weight:600;color:#e7ebf2">eu-test-run-shared.panoptly</div><div style="font-size:11px;color:#f3a52a">2 credentials missing — click to re-enter</div></div>
+    </div>
+  </div></div></body></html>
