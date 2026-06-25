@@ -126,7 +126,7 @@ for (const theme of THEMES) {
       await win.getByTestId('toolbar').getByRole('button', { name: 'Launch from list' }).click()
       await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
       // v2 sheet: three line-numbered paste columns (Labels · Proxies · URLs).
-      await win.getByRole('textbox', { name: 'Labels (optional)' }).fill('persona-ny-01\npersona-fra-01')
+      await win.getByRole('textbox', { name: 'Labels' }).fill('persona-ny-01\npersona-fra-01')
       await win.getByRole('textbox', { name: 'Proxies' }).fill('socks5://user:pass@res-us.gateway.io:7001\nhttp://dc-eu.gateway.io:8080')
       await win.getByRole('textbox', { name: 'URLs' }).fill('https://marketplace.example/seller')
       await win.waitForTimeout(300)
