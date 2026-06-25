@@ -2,6 +2,7 @@ import * as RSelect from '@radix-ui/react-select'
 import { Check, ChevronDown } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
+import { useOverlayChrome } from '../hooks/useCellOverlay'
 import styles from './forms.module.css'
 
 export interface SelectOption<T extends string> {
@@ -29,8 +30,10 @@ export function Select<T extends string>({
   className,
   'aria-label': ariaLabel,
 }: SelectProps<T>): JSX.Element {
+  // Hide the native cell views while the dropdown is open (it'd be occluded).
+  const onOpenChange = useOverlayChrome()
   return (
-    <RSelect.Root value={value} onValueChange={(v) => onValueChange(v as T)} disabled={disabled}>
+    <RSelect.Root value={value} onValueChange={(v) => onValueChange(v as T)} onOpenChange={onOpenChange} disabled={disabled}>
       <RSelect.Trigger className={cx(styles.selectTrigger, className)} aria-label={ariaLabel}>
         <RSelect.Value placeholder={placeholder} />
         <RSelect.Icon className={styles.selectIcon}>

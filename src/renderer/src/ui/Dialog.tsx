@@ -1,12 +1,20 @@
 import * as RDialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { cx } from './cx'
 import { withVars } from './style'
 import { IconButton } from './IconButton'
+import { useOverlayChrome, useHideCellsWhileOpen } from '../hooks/useCellOverlay'
 import styles from './overlays.module.css'
 
-export const Dialog = RDialog.Root
+/** Modal root. Hides the native cell views (which composite above the DOM)
+    while it's open so the modal is never occluded — controlled dialogs via the
+    `open` prop, trigger-driven ones via onOpenChange. */
+export function Dialog({ open, onOpenChange, ...rest }: ComponentPropsWithoutRef<typeof RDialog.Root>): JSX.Element {
+  useHideCellsWhileOpen(!!open) // controlled (programmatic) open
+  const composed = useOverlayChrome(onOpenChange) // trigger-driven open
+  return <RDialog.Root open={open} onOpenChange={open === undefined ? composed : onOpenChange} {...rest} />
+}
 export const DialogTrigger = RDialog.Trigger
 export const DialogClose = RDialog.Close
 
