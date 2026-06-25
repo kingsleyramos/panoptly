@@ -58,4 +58,17 @@ test.describe('smoke', () => {
     await expect(tiles).toHaveCount(2)
     expect(Math.round(await xOf(2))).toBe(Math.round(xMiddle))
   })
+
+  test('the Cells sheet pre-fills its columns from the current grid (edit in place)', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    await mainWindow.evaluate(() => {
+      window.panoptly.cell.createPlaceholder({ slotIndex: 0, label: 'Alpha' })
+      window.panoptly.cell.createPlaceholder({ slotIndex: 1, label: 'Beta' })
+    })
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(2)
+    // Opening the Cells sheet pre-fills the Labels column with the two cell names
+    // (one per line) so you can mass-edit the current grid in place.
+    await mainWindow.getByTestId('launch-button').click()
+    await expect(mainWindow.getByRole('textbox', { name: 'Labels' })).toHaveValue('Alpha\nBeta')
+  })
 })

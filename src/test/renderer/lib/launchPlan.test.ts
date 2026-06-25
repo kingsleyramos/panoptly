@@ -8,6 +8,7 @@ import {
   hasUsableProxy,
   parseImportLines,
   importGrid,
+  alignEditLines,
 } from '../../../renderer/src/lib/launchPlan'
 
 describe('buildImportCells (strict line position, no broadcast)', () => {
@@ -202,5 +203,31 @@ describe('importGrid', () => {
 
   it('manual uses the explicit rows × cols verbatim', () => {
     expect(importGrid(50, current, 'manual', { rows: 3, cols: 5 })).toEqual({ rows: 3, cols: 5 })
+  })
+})
+
+describe('alignEditLines (positional, for edit-in-place)', () => {
+  it('pairs columns by line index and KEEPS interior blanks (position holds)', () => {
+    const lines = alignEditLines('A\n\nC', 'p1\n\np3', 'u1\nu2\nu3')
+    expect(lines).toEqual([
+      { label: 'A', proxyLine: 'p1', url: 'u1' },
+      { label: '', proxyLine: '', url: 'u2' }, // line 2 keeps its position
+      { label: 'C', proxyLine: 'p3', url: 'u3' },
+    ])
+  })
+
+  it('trims trailing all-blank lines but not interior ones', () => {
+    const lines = alignEditLines('A\nB\n\n', 'p\n\n\n', 'u\n\n\n')
+    expect(lines).toEqual([
+      { label: 'A', proxyLine: 'p', url: 'u' },
+      { label: 'B', proxyLine: '', url: '' },
+    ])
+  })
+
+  it('handles uneven column lengths (missing cells become blank)', () => {
+    expect(alignEditLines('A\nB', '', 'u1')).toEqual([
+      { label: 'A', proxyLine: '', url: 'u1' },
+      { label: 'B', proxyLine: '', url: '' },
+    ])
   })
 })

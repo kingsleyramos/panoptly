@@ -68,7 +68,7 @@ import {
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
-import {parseLines, hasUsableProxy, type ImportRow, type ImportOptions} from './lib/launchPlan';
+import {parseLines, hasUsableProxy, normalizeUrl, type ImportEditLine, type ImportOptions} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
 import {ImportSheet} from './surfaces/ImportSheet';
@@ -780,61 +780,71 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Launch from the Import sheet ("Launch from list"): pair each parsed line
-    // (URL + optional proxy) into its own cell and fire them as a staggered batch
-    // (the launch concurrency/delay from Settings). C×R is just the per-screen
-    // window now, never a cap — every parsed cell launches and they page / scroll.
-    // Launch APPENDS: new cells land after your existing ones (they aren't
-    // overwritten). Manual mode sets the window; auto keeps the current one.
-    const handleImport = useCallback(
-        (importRows: ImportRow[], opts: ImportOptions): void => {
-            const count = importRows.length;
-            if (count === 0) return;
-
-            const items = importRows;
+    // Apply the Cells sheet: line i edits the i-th existing cell IN PLACE (only
+    // the fields that changed — so an untouched, redacted proxy keeps its creds);
+    // extra lines at the bottom APPEND new cells; a blank/removed line never
+    // closes a cell (close from the grid). Proxy changes relaunch (proxy binds at
+    // launch); URL-only changes navigate; relaunch/append go through the staggered
+    // batch (launch concurrency/delay from Settings).
+    const handleApplyGrid = useCallback(
+        (lines: ImportEditLine[], opts: ImportOptions): void => {
             if (opts.mode === 'manual') setGridSize(opts.rows, opts.cols);
-            items.forEach((r) => { if (r.url) pushRecentUrl(r.url); });
+            const order = gridState.cells.map((c) => c.slotIndex);
+            let appendSlot = order.length ? Math.max(...order) + 1 : 0;
+            const launchItems: {slotIndex: number; proxyLine: string; url: string}[] = [];
 
-            // Append after the highest existing slot so nothing is clobbered.
-            const existing = gridState.cells.map((c) => c.slotIndex);
-            const base = existing.length ? Math.max(...existing) + 1 : 0;
-
-            // Each row already carries its strict url + proxy pairing (no broadcast).
-            // Rows WITH a URL launch; rows with NO URL become not-yet-launched
-            // placeholders ("NO URL SET" — assign a URL to launch them).
-            const launchItems = items
-                .map((r, i) => ({slotIndex: base + i, proxyLine: r.proxyLine, url: r.url}))
-                .filter((it) => it.url);
-            items.forEach((r, i) => {
-                if (!r.url) {
-                    void window.panoptly.cell.createPlaceholder({
-                        slotIndex: base + i,
-                        proxyLine: r.proxyLine || undefined,
-                        label: r.label || undefined,
-                    });
+            lines.forEach((ln, i) => {
+                const blank = !ln.label && !ln.proxyLine && !ln.url;
+                const url = ln.url ? normalizeUrl(ln.url) : '';
+                if (i < order.length) {
+                    if (blank) return; // never delete — a blank line leaves the cell as-is
+                    const slot = order[i];
+                    const cell = gridState.cells[i];
+                    const curLabel = cell.label ?? '';
+                    const curProxy = (cell.proxy?.raw ?? '').trim();
+                    const curUrl = navStates.get(slot)?.url ?? cell.url ?? '';
+                    if (ln.proxyLine.trim() !== curProxy) {
+                        // Proxy changed → relaunch (the proxy is bound at launch).
+                        launchItems.push({slotIndex: slot, proxyLine: ln.proxyLine, url: url || curUrl || 'about:blank'});
+                        if (url) pushRecentUrl(url);
+                    } else if (url && url !== curUrl) {
+                        if (cell.state === 'live') void window.panoptly.cell.loadUrl(slot, url);
+                        else launchItems.push({slotIndex: slot, proxyLine: ln.proxyLine, url}); // placeholder + URL → launch
+                        pushRecentUrl(url);
+                    }
+                    if (ln.label !== curLabel) void window.panoptly.cell.setLabel(slot, ln.label);
+                } else {
+                    if (blank) return;
+                    if (url) {
+                        launchItems.push({slotIndex: appendSlot, proxyLine: ln.proxyLine, url});
+                        pushRecentUrl(url);
+                    } else {
+                        void window.panoptly.cell.createPlaceholder({
+                            slotIndex: appendSlot,
+                            proxyLine: ln.proxyLine || undefined,
+                            label: ln.label || undefined,
+                        });
+                    }
+                    appendSlot++;
                 }
             });
+
             if (launchItems.length > 0) {
                 window.panoptly.launchBatch({
                     items: launchItems,
                     concurrency: appSettings.launchConcurrency,
                     delayMs: appSettings.launchDelayMs,
                 });
-            }
-
-            // #19 — a no-proxy LAUNCH sends a cell out on the real IP; warn once
-            // per session. Placeholders (no URL) don't launch, so a label-only or
-            // proxyless-but-URL-less import never triggers this.
-            const launchedNoProxy =
-                launchItems.length > 0 && !hasUsableProxy(launchItems.map((it) => it.proxyLine));
-            if (launchedNoProxy && !noProxyWarnedRef.current) {
-                noProxyWarnedRef.current = true;
-                toast.warning('Launched without a proxy', {
-                    description: 'Every cell uses your real IP. Add a proxy after each URL to route them.',
-                });
+                // #19 — a no-proxy LAUNCH sends a cell out on the real IP; warn once.
+                if (!hasUsableProxy(launchItems.map((it) => it.proxyLine)) && !noProxyWarnedRef.current) {
+                    noProxyWarnedRef.current = true;
+                    toast.warning('Launched without a proxy', {
+                        description: 'Every cell uses your real IP. Add a proxy after each URL to route them.',
+                    });
+                }
             }
         },
-        [appSettings, setGridSize, gridState.cells],
+        [appSettings, setGridSize, gridState.cells, navStates],
     );
 
     const openImport = useCallback(async () => {
@@ -1991,7 +2001,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onClose={closeImport}
                     gridRows={gridState.rows}
                     gridCols={gridState.cols}
-                    onImport={handleImport}
+                    existingCells={gridState.cells.map((c) => ({
+                        label: c.label ?? '',
+                        proxyLine: c.proxy?.raw ?? '',
+                        url: navStates.get(c.slotIndex)?.url ?? c.url ?? '',
+                    }))}
+                    onApply={handleApplyGrid}
                 />
 
                 {/* ── First-run starter ────────────────────────────────────── */}
