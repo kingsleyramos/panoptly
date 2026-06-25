@@ -105,8 +105,5 @@ stable hooks:
   `splitRatio` persist in [uiState.ts](src/renderer/src/lib/uiState.ts).
 - `status-bar` — the app-wide bottom status bar ([BottomStatusBar.tsx](src/renderer/src/shell/BottomStatusBar.tsx)).
 - `inspector` — the right per-cell inspector ([Inspector.tsx](src/renderer/src/shell/Inspector.tsx)).
-- `bulk-bar` — the Table view's select/filter-scoped bulk-action bar ([TableView.tsx](src/renderer/src/table/TableView.tsx))
-  (Verify / Reload / Mute / Close over the selected or filtered rows); shown only when a selection or
-  filter is active. Disambiguates its `Close` from the window/cell-chrome `Close` controls.
 
 Add new ones at the same altitude (stable container / actionable control), not on styled leaf nodes.

@@ -1,16 +1,15 @@
 /**
- * Proxy status & health, reconciled to the redesign.
+ * Proxy status & health (Round-1 #5 / #14 / #15 + categorised verification).
  *
  *   1. A failed proxy surfaces a CATEGORISED reason (auth vs timeout vs network),
- *      shown as the Table view's Proxy-status cell hover tooltip (the app computes
- *      it via getProxyErrorLabel; the chip itself reads "DOWN").
+ *      shown distinctly in the table's Proxy Status column.
  *   2. Browser-load and proxy-health are INDEPENDENT signals: a page can be live
- *      through a dead proxy, and the toolbar legend counts "Proxy fail" separately
- *      so it can't read as all-clear.
- *   3. Editing a proxy in the table relaunches + re-verifies that cell (the new
- *      click-to-edit commits on Enter, so there is no stale "verified" left behind).
- *   4. A crashed renderer flips to 'crashed' status and the cell's error overlay
- *      offers a Reload that recovers it.
+ *      through a dead proxy, and the toolbar counts "proxy-dead" separately so it
+ *      can't read as all-clear.
+ *   3. Editing a proxy clears its now-stale verification (no "Verified · IP" for a
+ *      value that was never launched).
+ *   4. A crashed renderer flips to a 'crashed' status and offers an in-chrome
+ *      Relaunch that recovers the cell.
  *
  * Categorisation/independence need a real proxy hop, so the echo binds to a
  * non-loopback IP (Chromium bypasses the proxy for loopback) while the page stays
@@ -19,8 +18,9 @@
  * Run: npx playwright test proxy-status-health
  */
 import { test, expect } from './fixtures'
+import type { Page } from '@playwright/test'
 import { setGrid, launchCell, waitForLive, delay } from './perf-helpers'
-import { nonLoopbackHost, setIpEchoUrl, openTableView, editTableCell, widenWindow } from './helpers'
+import { nonLoopbackHost, setIpEchoUrl, rowProxyInput } from './helpers'
 import { startIpEchoStub, STUB_ECHO, startContentServer } from './servers'
 import {
   installVerifiedSink,
@@ -30,10 +30,9 @@ import {
   crashCellRenderer,
 } from './resilience-helpers'
 
-/** Row i's Proxy-status cell (the one whose chip reads "DOWN"). Its `title` is the
- *  categorised failure reason. */
-const downCell = (w: import('@playwright/test').Page, i: number): import('@playwright/test').Locator =>
-  w.getByTestId('table-view').locator('tbody tr').nth(i).locator('td:has(span:text-is("DOWN"))')
+const TABLE = '[aria-label="Proxy slots"]'
+const row = (w: Page, i: number): ReturnType<Page['locator']> =>
+  w.locator(`${TABLE} tbody tr`).nth(i)
 
 test('a failed proxy surfaces a categorised reason — auth vs timeout vs network — distinctly', async ({
   mainWindow,
@@ -41,7 +40,7 @@ test('a failed proxy surfaces a categorised reason — auth vs timeout vs networ
 }) => {
   const host = nonLoopbackHost()
   test.skip(host === null, 'No non-loopback IPv4 — a proxy hop (auth/timeout/network) cannot be exercised against loopback.')
-  test.setTimeout(120_000)
+  test.setTimeout(120_000) // the timeout proxy needs the full 12s verification window
 
   const echo = await startIpEchoStub(STUB_ECHO, host!)
   const srv = await startContentServer()
@@ -52,6 +51,8 @@ test('a failed proxy surfaces a categorised reason — auth vs timeout vs networ
     await installVerifiedSink(mainWindow)
     await setGrid(mainWindow, 1, 3)
     await delay(300)
+    // Pages are loopback → they load regardless of the (failing) proxy, so the
+    // cells go live and the table shows each one's proxy verdict.
     await launchCell(mainWindow, 0, auth.hostPort, `${srv.url}?auth`)
     await launchCell(mainWindow, 1, timeout.hostPort, `${srv.url}?timeout`)
     await launchCell(mainWindow, 2, 'nonexistent.invalid:8080', `${srv.url}?dns`)
@@ -63,22 +64,22 @@ test('a failed proxy surfaces a categorised reason — auth vs timeout vs networ
 
     expect(vAuth).toMatchObject({ dead: true, errorType: 'auth' })
     expect(vTimeout).toMatchObject({ dead: true, errorType: 'timeout' })
-    // A non-resolving proxy host is a DNS failure; the app has no distinct 'dns'
-    // category, so it falls into the generic 'network' bucket ("Unreachable").
+    // A non-resolving proxy host is a DNS failure, but the app has no distinct
+    // 'dns' category — it falls into the generic 'network' bucket ("Unreachable").
+    // See qa/round2/new-feature-findings.md.
     expect(vNet).toMatchObject({ dead: true, errorType: 'network' })
 
-    // The three reasons read distinctly as the Proxy-status cell's hover tooltip.
-    await openTableView(mainWindow)
-    await expect(downCell(mainWindow, 0)).toHaveAttribute('title', 'Auth failed')
-    await expect(downCell(mainWindow, 1)).toHaveAttribute('title', 'Timed out')
-    await expect(downCell(mainWindow, 2)).toHaveAttribute('title', 'Unreachable')
+    // The three reasons read distinctly in the Proxy Status column.
+    await expect(row(mainWindow, 0).getByText('Auth failed')).toBeVisible()
+    await expect(row(mainWindow, 1).getByText('Timed out')).toBeVisible()
+    await expect(row(mainWindow, 2).getByText('Unreachable')).toBeVisible()
   } finally {
     await srv.close()
     await echo.close()
   }
 })
 
-test('browser-live and proxy-verified are independent — the legend counts proxy-health separately', async ({
+test('browser-live and proxy-verified are independent — the toolbar counts proxy-health separately', async ({
   mainWindow,
   startProxy,
 }) => {
@@ -101,41 +102,39 @@ test('browser-live and proxy-verified are independent — the legend counts prox
     expect(v.dead, 'proxy verification failed').toBe(true)
     expect(await cellStatus(mainWindow, 0), 'browser still reports live').toBe('live')
 
-    // A working page through a dead proxy must surface BOTH "1 Live" (browser) AND
-    // "1 Proxy fail" (health) in the legend, so it can't read as all-clear. The
-    // legend item exposes its full "N Label" as a title.
-    await expect(mainWindow.getByTitle('1 Live')).toBeVisible()
-    await expect(mainWindow.getByTitle('1 Proxy fail')).toBeVisible()
+    // A working page through a dead proxy must surface BOTH: "1 live" (browser)
+    // AND "1 proxy failures" (health), so it can't read as all-clear.
+    await expect(mainWindow.getByText('1 live')).toBeVisible()
+    await expect(mainWindow.getByText('1 proxy failures')).toBeVisible()
   } finally {
     await srv.close()
     await echo.close()
   }
 })
 
-test('editing a proxy in the table relaunches and re-verifies the cell', async ({ ipEcho, mainWindow, electronApp }) => {
+test('editing a proxy clears its now-stale verification in the table', async ({ ipEcho, mainWindow }) => {
   test.setTimeout(60_000)
   // Default fixture echo is loopback → verification succeeds with the stub IP.
   await setGrid(mainWindow, 1, 1)
   await delay(300)
-  await installVerifiedSink(mainWindow)
   await launchCell(mainWindow, 0, '198.51.100.5:8080', `${ipEcho.url}?edit`)
   await waitForLive(mainWindow, 1)
-  const first = await waitForVerified(mainWindow, 0)
-  expect(first.dead, 'first proxy verifies (loopback echo)').toBe(false)
 
-  // Edit the proxy in the table → commit relaunches the cell and re-verifies it.
-  // Re-arm the sink so we wait for the POST-edit verification, not the stale one.
-  await widenWindow(electronApp)
-  await openTableView(mainWindow)
-  await installVerifiedSink(mainWindow)
-  await editTableCell(mainWindow, 'Proxy', 0, '198.51.100.99:9090')
-  await waitForLive(mainWindow, 1)
-  const second = await waitForVerified(mainWindow, 0)
-  // A fresh verification for the edited proxy — current, never the stale prior one.
-  expect(second.dead, 'edited proxy re-verifies (loopback echo)').toBe(false)
+  const r = row(mainWindow, 0)
+  await expect(r.getByText('Verified')).toBeVisible()
+  await expect(r.getByText('203.0.113.7')).toBeVisible() // the verified exit IP
+
+  // Edit the proxy field away from what's actually launched (no Enter / no commit).
+  await rowProxyInput(mainWindow, 0).fill('198.51.100.99:9090')
+
+  // The stale "Verified · IP" must give way to "Edited — relaunch to apply"; the
+  // old exit IP must no longer read as this cell's verified IP.
+  await expect(r.getByText(/Edited.*relaunch to apply/)).toBeVisible()
+  await expect(r.getByText('Verified')).toHaveCount(0)
+  await expect(r.getByText('203.0.113.7')).toHaveCount(0)
 })
 
-test('a crashed renderer flips to crashed status and the cell error overlay recovers it', async ({
+test('a crashed renderer flips to crashed status and the in-chrome Relaunch recovers it', async ({
   electronApp,
   mainWindow,
 }) => {
@@ -149,15 +148,16 @@ test('a crashed renderer flips to crashed status and the cell error overlay reco
 
     const crashed = await crashCellRenderer(electronApp, 'crashme')
     expect(crashed, 'a cell renderer was found and crashed').toBe(true)
+
+    // Not a stale 'live' — the cell reports 'crashed'.
     await waitForStatus(mainWindow, 'crashed', 1)
 
-    // A crashed renderer can't reload, so the cell's error overlay offers a Reload
-    // (the chrome's own reload is disabled while crashed — pick the enabled one).
-    const tile = mainWindow.locator('[data-testid="cell-tile"][data-slot="0"]')
-    const recover = tile.locator('button:enabled', { hasText: 'Reload' })
-    await expect(recover).toBeVisible()
-    await recover.click()
+    // A crashed renderer can't reload, so the chrome offers an inline Relaunch.
+    const relaunch = mainWindow.getByRole('button', { name: 'Relaunch crashed cell' })
+    await expect(relaunch).toBeVisible()
+    await relaunch.click()
 
+    // …and it brings the cell back live.
     await waitForStatus(mainWindow, 'live', 1)
   } finally {
     await srv.close()
