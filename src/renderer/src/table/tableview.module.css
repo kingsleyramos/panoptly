@@ -280,3 +280,19 @@
   font: 13px/1.5 var(--font-ui);
 }
 
+
+/* Ghost row at the bottom of the table — click to add a new empty cell. */
+.addRow {
+  cursor: pointer;
+}
+.addRow:hover .addCell {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.addCell {
+  color: var(--faint);
+  font: 12px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  text-align: left;
+  transition: color 0.1s, background 0.1s;
+}

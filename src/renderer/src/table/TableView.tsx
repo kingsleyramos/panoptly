@@ -45,6 +45,8 @@ export interface TableViewProps {
   columnWidths?: Record<string, number>
   /** Persist a dragged column width (App merges it into the table-column prefs). */
   onColumnWidth?: (id: string, width: number) => void
+  /** Add a new empty placeholder cell (mirrors the grid's lead-pad + affordance). */
+  onAddCell?: () => void
 }
 
 /** Ordered table columns: stable id + default width (px). `url` is the flexible
@@ -190,7 +192,7 @@ function EditableCell({
 }
 
 export function TableView(props: TableViewProps): JSX.Element {
-  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth } = props
+  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth, onAddCell } = props
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -566,6 +568,13 @@ export function TableView(props: TableViewProps): JSX.Element {
                   </tr>
                 )
               })}
+              {onAddCell && !filterText.trim() && (
+                <tr className={s.addRow} onClick={onAddCell}>
+                  <td className={cx(s.td, s.addCell)} colSpan={TABLE_COLS.length}>
+                    + Add cell
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -1770,6 +1770,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onColumnWidth={(id, w) =>
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
                             }
+                            onAddCell={addCell}
                         />
                         {/* ConfigPanel kept mounted but hidden purely for its side
                             effects (Export registration + the periodic re-verify
