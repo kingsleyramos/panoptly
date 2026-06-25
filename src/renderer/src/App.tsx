@@ -146,7 +146,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // dense roster is the primary workflow entry point; the first-run effect
     // below flips a brand-new user onto the Grid. Split shows the table pane over
     // the live grid, divided by a draggable bar (splitRatio = the table's share).
-    const [viewMode, setViewMode] = useState<ViewMode>(() => getViewMode('table'));
+    // Default to the grid (the primary view). Only an explicit persisted choice or
+    // the legacy panel-open flag switches away from it — the first-launch block
+    // below also pins grid, so a fresh, onboarding-seen profile never opens on the
+    // empty table.
+    const [viewMode, setViewMode] = useState<ViewMode>(() => getViewMode('grid'));
     const [splitRatio, setSplitRatio] = useState<number>(() => getSplitRatio());
     const tableOpen = viewMode === 'table';
     const splitOpen = viewMode === 'split';
