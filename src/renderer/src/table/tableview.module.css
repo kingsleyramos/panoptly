@@ -33,6 +33,9 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  /* Clearance so the right-most Actions cell (the ✕) never sits under the
+     collapsed inspector strip, which paints over the flush panel edge. */
+  padding-right: 8px;
 }
 
 .table {
