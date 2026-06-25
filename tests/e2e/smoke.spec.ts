@@ -151,4 +151,25 @@ test.describe('smoke', () => {
     await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="2"]')).toHaveCount(1)
     await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="0"]')).toHaveCount(0)
   })
+
+  test('Snap-scroll shows the window rows and steps a whole row at a time', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    await mainWindow.evaluate(() => window.panoptly.grid.setSize(2, 1)) // 2 rows visible, 1 col
+    await mainWindow.evaluate(() => {
+      for (let i = 0; i < 6; i++) window.panoptly.cell.createPlaceholder({ slotIndex: i, label: `C${i}` })
+    })
+    // Switch to Snap-scroll, then close the popover.
+    await mainWindow.getByRole('button', { name: 'Grid sizing and scroll' }).click()
+    await mainWindow.getByText('Snap-scroll').click()
+    await mainWindow.keyboard.press('Escape')
+
+    // Top rows fill the window — the first cell is visible, a lower one is scrolled off.
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="0"]')).toHaveCount(1)
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="5"]')).toHaveCount(0)
+
+    // Step down one whole row → the top cell scrolls off, a lower one scrolls in.
+    await mainWindow.keyboard.press('PageDown')
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="0"]')).toHaveCount(0)
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="2"]')).toHaveCount(1)
+  })
 })
