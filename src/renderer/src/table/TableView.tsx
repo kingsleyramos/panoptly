@@ -68,6 +68,8 @@ const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
   { id: 'actions', w: 140 },
 ]
 const COL_MIN_W = 40
+const COL_MAX_W = 600
+const COL_KBD_STEP = 12
 
 interface Row {
   i: number
@@ -226,12 +228,34 @@ export function TableView(props: TableViewProps): JSX.Element {
   const resizer = (id: string): JSX.Element | null => {
     const col = TABLE_COLS.find((co) => co.id === id)
     if (!onColumnWidth || !col?.resizable) return null
+    // A focusable window-splitter: keyboard users resize with ← / → (matching the
+    // rail/inspector resizers). ARIA requires aria-valuenow on a focusable separator.
+    const w = Math.round(colWidth(col) ?? COL_MIN_W)
+    const pct = Math.round((w / COL_MAX_W) * 100)
+    const nudge = (delta: number): void =>
+      onColumnWidth?.(col.id, Math.min(COL_MAX_W, Math.max(COL_MIN_W, w + delta)))
     return (
       <span
         className={s.colResize}
-        aria-hidden
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={`Resize ${id} column`}
+        aria-valuenow={w}
+        aria-valuemin={COL_MIN_W}
+        aria-valuemax={COL_MAX_W}
+        aria-valuetext={`${id} column, ${pct}%`}
+        tabIndex={0}
         onMouseDown={(e) => startColResize(col, e)}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault()
+            nudge(-COL_KBD_STEP)
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault()
+            nudge(COL_KBD_STEP)
+          }
+        }}
       />
     )
   }
