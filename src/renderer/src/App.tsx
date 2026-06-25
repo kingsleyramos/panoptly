@@ -816,8 +816,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     }
                     if (ln.label !== curLabel) void window.panoptly.cell.setLabel(slot, ln.label);
                 } else {
-                    // Append a new cell. An interior blank line is still a cell —
-                    // a default-named placeholder with no proxy/URL (line i kept).
+                    // Append a new cell. An interior blank line still makes an
+                    // ACTIVE cell with a default label and no URL/proxy (never an
+                    // empty pad — empty cells only ever trail). Line i is kept.
                     if (url) {
                         launchItems.push({slotIndex: appendSlot, proxyLine: ln.proxyLine, url});
                         pushRecentUrl(url);

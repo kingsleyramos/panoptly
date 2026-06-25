@@ -175,10 +175,11 @@ function splitColumn(text: string): string[] {
  * Parse the three paste columns into index-aligned cells. Each column is STRICT
  * by line — line N of Labels / Proxies / URLs all belong to row N; nothing is
  * broadcast (want the same URL/proxy on many rows → copy it down the lines). An
- * INTERIOR blank line stays as a row (a default-named cell with no proxy/URL —
- * positions are NOT shifted up); only TRAILING all-blank lines are dropped. The
- * row count is whichever column has content going furthest down. A row with no
- * URL is kept as a `no-url` cell (a placeholder; it doesn't block Launch).
+ * INTERIOR blank line stays as a row — an ACTIVE cell with a default label and
+ * no proxy/URL (positions are NOT shifted up). Only TRAILING all-blank lines are
+ * dropped (those map to the empty pads, which only ever trail). The row count is
+ * whichever column has content going furthest down. A row with no URL is kept as
+ * a `no-url` cell (an active cell, not yet launched; it doesn't block Launch).
  */
 export function buildImportCells(labelsText: string, proxiesText: string, urlsText: string): ImportCell[] {
   const labels = splitColumn(labelsText)
@@ -194,8 +195,9 @@ export function buildImportCells(labelsText: string, proxiesText: string, urlsTe
     const rawLabel = labels[i] ?? ''
     const rawProxy = proxies[i] ?? ''
     const rawUrl = urls[i] ?? ''
-    // A blank line is still a cell: default name (its row number), no proxy/URL.
-    // Keeps row N ↔ line N (no shifting up when a middle line is empty).
+    // A blank line still makes an ACTIVE cell with a default label and no
+    // URL/proxy (an EMPTY cell is just a trailing pad — it can't be named, and
+    // never sits between active cells). Keeps row N ↔ line N (no shifting up).
     const label = rawLabel || `Cell ${i + 1}`
     const url = normalizeUrl(rawUrl)
 
