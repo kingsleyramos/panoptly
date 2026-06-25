@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
-import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Switch, Tooltip, cx } from '../ui'
+import { Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
+import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
   applyProbeResults,
-  gridForCount,
   type ImportCell,
   type ImportRow,
   type ImportOptions,
@@ -144,8 +143,6 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
   const [gridMode, setGridMode] = useState<'auto' | 'manual'>('auto')
   const [manualRows, setManualRows] = useState(gridRows)
   const [manualCols, setManualCols] = useState(gridCols)
-  const [growToFit, setGrowToFit] = useState(true)
-  const [overflow, setOverflow] = useState<'park' | 'expand'>('park')
   const [results, setResults] = useState<ProxyTestResult[] | null>(null)
   const [verifying, setVerifying] = useState(false)
   const [sortKey, setSortKey] = useState<PvSortKey>('index')
@@ -162,7 +159,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
     if (!open) return
     setLabels(''); setProxies(''); setUrls('')
     setGridMode('auto'); setManualRows(gridRows); setManualCols(gridCols)
-    setGrowToFit(true); setOverflow('park'); setResults(null); setVerifying(false)
+    setResults(null); setVerifying(false)
     setSortKey('index'); setSortDir('asc')
   }, [open, gridRows, gridCols])
 
@@ -186,12 +183,11 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
   // become placeholders ("NO URL SET"). No-URL no longer blocks launching.
   const count = cells.length
 
-  const base = gridMode === 'manual'
+  // The per-screen window: manual sets it; auto keeps the current grid. C×R is
+  // not a capacity, so every parsed cell launches regardless of the window.
+  const grid = gridMode === 'manual'
     ? { rows: manualRows, cols: manualCols }
-    : growToFit ? gridForCount(count || 1) : { rows: gridRows, cols: gridCols }
-  const baseCap = base.rows * base.cols
-  const grid = count > baseCap && overflow === 'expand' ? gridForCount(count) : base
-  const over = Math.max(0, count - grid.rows * grid.cols)
+    : { rows: gridRows, cols: gridCols }
 
   const clampDim = (v: string, max: number): number => {
     const n = Math.round(Number(v))
@@ -220,7 +216,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
       host: c.host,
       label: c.label,
     }))
-    onImport(rows, { mode: gridMode, rows: manualRows, cols: manualCols, growToFit, overflow })
+    onImport(rows, { mode: gridMode, rows: manualRows, cols: manualCols })
     onClose()
   }
 
@@ -269,7 +265,9 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
         }
       >
         <div className={s.body}>
-          {/* Toolbar: grid mode · grow-to-fit · overflow policy */}
+          {/* Toolbar: the per-screen grid window (C×R is no longer a capacity, so
+              there is no grow-to-fit or over-capacity policy — every cell launches
+              and they page / scroll). */}
           <div className={s.toolbar}>
             <div className={s.toolGroup}>
               <span className={s.toolLabel}>GRID</span>
@@ -278,7 +276,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
                 value={gridMode}
                 onValueChange={setGridMode}
                 options={[
-                  { value: 'auto', label: 'Auto fit' },
+                  { value: 'auto', label: 'Keep current' },
                   { value: 'manual', label: 'R × C' },
                 ]}
               />
@@ -291,21 +289,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
                     value={manualCols} onChange={(e) => setManualCols(clampDim(e.target.value, 30))} />
                 </span>
               )}
-              <span className={s.gridChip}>→ {grid.rows}×{grid.cols}</span>
-            </div>
-            <span className={s.toolDivider} />
-            <div className={s.toolGroup}>
-              <span className={s.toolLabel}>GROW TO FIT</span>
-              <Switch checked={growToFit} onCheckedChange={setGrowToFit} aria-label="Grow grid to fit all cells" disabled={gridMode === 'manual'} />
-            </div>
-            <div className={cx(s.toolGroup, s.toolRight)}>
-              <span className={s.toolLabel}>IF OVER CAPACITY</span>
-              <div className={s.chips} role="group" aria-label="Overflow policy">
-                <button type="button" className={cx(s.chip, overflow === 'park' && s.chipActive)}
-                  aria-pressed={overflow === 'park'} onClick={() => setOverflow('park')}>Park overflow</button>
-                <button type="button" className={cx(s.chip, overflow === 'expand' && s.chipActive)}
-                  aria-pressed={overflow === 'expand'} onClick={() => setOverflow('expand')}>Expand grid</button>
-              </div>
+              <span className={s.gridChip}>{grid.rows}×{grid.cols} per screen</span>
             </div>
           </div>
 
@@ -317,15 +301,6 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
             <span className={s.colResize} aria-hidden><span /></span>
             <PasteColumn title="URLs" help={URL_HELP} value={urls} onChange={setUrls} />
           </div>
-
-          {/* Warnings */}
-          {over > 0 && (
-            <div className={s.banner} role="status">
-              <AlertTriangle size={14} className={s.warnIcon} />
-              {over} cell{over !== 1 ? 's' : ''} over the {grid.rows}×{grid.cols} grid.{' '}
-              {overflow === 'park' ? 'The extras will not launch — choose Expand grid to launch all.' : 'The grid will grow to fit them all.'}
-            </div>
-          )}
 
           {/* Preview table */}
           <div className={s.preview}>

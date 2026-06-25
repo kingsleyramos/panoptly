@@ -1,64 +1,121 @@
 import { describe, it, expect } from 'vitest'
-import { computeGridLayout, computeLayout } from '../../shared/layout'
+import { computeGridLayout, pagesCount, pagerInset, type GridLayoutInput } from '../../shared/layout'
 
-const base = {
+const base: GridLayoutInput = {
+  mode: 'fit',
+  dir: 'vertical',
   cols: 3,
   rows: 2,
-  columnWeights: [1, 1, 1],
-  rowWeights: [1, 1],
-  cellW: 300,
-  cellH: 200,
+  count: 6,
   gap: 8,
   areaW: 900,
   areaH: 400,
-  scrollLeft: 0,
-  scrollTop: 0,
+  page: 0,
+  scroll: 0,
 }
+// colW = (900 - 8·2) / 3 = 294.67 ; rowH (R=2) = (400 - 8) / 2 = 196
+const COLW = (900 - 8 * 2) / 3
 
-describe('computeGridLayout', () => {
-  it('fit mode delegates to computeLayout and marks every slot visible', () => {
-    const out = computeGridLayout({ ...base, mode: 'fit' })
-    const expected = computeLayout(base.columnWeights, base.rowWeights, base.gap, base.areaW, base.areaH)
-    expect(out.rects).toEqual(expected)
-    expect(out.contentW).toBe(base.areaW)
-    expect(out.contentH).toBe(base.areaH)
-    expect(out.visible.every(Boolean)).toBe(true)
-    expect(out.scrollLeft).toBe(0)
-    expect(out.scrollTop).toBe(0)
+describe('computeGridLayout — fit', () => {
+  it('lays all N cells on one screen, rows auto-grow, every cell visible', () => {
+    const out = computeGridLayout({ ...base, count: 6 })
+    expect(out.cells).toHaveLength(6)
+    expect(out.cells.every((c) => c.visible)).toBe(true)
+    expect(out.cells[0].width).toBeCloseTo(COLW, 3)
+    // 6 cells, 3 cols → 2 rows → rowH = (400-8)/2 = 196
+    expect(out.cells[0].height).toBeCloseTo(196, 3)
+    expect(out.empties).toHaveLength(0)
+    expect(out.scrollable).toBe(false)
+    expect(out.pageCount).toBe(1)
   })
 
-  it('horizontal mode locks column width and overflows horizontally', () => {
-    // 3 cols × 300 + 2×8 gap = 916 > area 900 → scrollable sideways.
-    const out = computeGridLayout({ ...base, mode: 'horizontal', areaW: 900 })
-    expect(out.contentW).toBe(3 * 300 + 2 * 8)
-    expect(out.contentH).toBe(base.areaH) // height fits (not locked)
-    expect(out.rects[0].width).toBe(300)
-    // Row height is distributed to fill the area (not the fixed 200).
-    expect(out.rects[0].height).toBeGreaterThan(180)
+  it('pads the trailing remainder with EMPTY pads; the lead pad sits at index === count', () => {
+    const out = computeGridLayout({ ...base, count: 4 })
+    expect(out.cells).toHaveLength(4)
+    // 4 cells, 3 cols → 2 rows → 6 slots → 2 trailing empties at indices 4,5
+    expect(out.empties.map((e) => e.index)).toEqual([4, 5])
+    expect(out.leadEmptyIndex).toBe(4)
   })
 
-  it('clamps scroll to the content overflow', () => {
-    const out = computeGridLayout({ ...base, mode: 'horizontal', scrollLeft: 99999 })
-    const maxScroll = 3 * 300 + 2 * 8 - 900
-    expect(out.scrollLeft).toBe(maxScroll)
-    // First column is scrolled fully off the left → not visible.
-    expect(out.visible[0]).toBe(false)
+  it('rows auto-grow with N (independent of the R window)', () => {
+    const out = computeGridLayout({ ...base, count: 7 }) // 3 cols → 3 rows
+    expect(out.cells[6].visible).toBe(true)
+    // rowH = (400 - 2·8) / 3
+    expect(out.cells[0].height).toBeCloseTo((400 - 2 * 8) / 3, 3)
+  })
+})
+
+describe('computeGridLayout — pages', () => {
+  it('shows exactly one C×R page; pageCount = ceil(N / per); off-page cells hidden', () => {
+    const out = computeGridLayout({ ...base, mode: 'pages', count: 16, page: 0 })
+    expect(out.pageCount).toBe(3) // ceil(16 / 6)
+    expect(out.page).toBe(0)
+    // page 0 = cells 0..5 visible, the rest hidden
+    expect(out.cells.slice(0, 6).every((c) => c.visible)).toBe(true)
+    expect(out.cells.slice(6).every((c) => !c.visible)).toBe(true)
+    expect(out.scrollable).toBe(true)
   })
 
-  it('free mode locks both axes and reports two-axis overflow', () => {
-    const out = computeGridLayout({ ...base, mode: 'free', areaW: 500, areaH: 300 })
-    expect(out.contentW).toBe(3 * 300 + 2 * 8)
-    expect(out.contentH).toBe(2 * 200 + 1 * 8)
-    expect(out.rects[0]).toMatchObject({ x: 0, y: 0, width: 300, height: 200 })
-    // Bottom-right cell sits outside a 500×300 viewport.
-    expect(out.visible[out.visible.length - 1]).toBe(false)
+  it('clamps the page index and shows trailing EMPTY pads on the last page', () => {
+    const out = computeGridLayout({ ...base, mode: 'pages', count: 16, page: 99 })
+    expect(out.page).toBe(2) // clamped to pageCount-1
+    // last page = cells 12..15 (4 real) + 2 empties (16,17)
+    expect(out.cells.slice(12, 16).every((c) => c.visible)).toBe(true)
+    expect(out.empties.map((e) => e.index)).toEqual([16, 17])
+    expect(out.leadEmptyIndex).toBe(16)
   })
 
-  it('vertical mode locks row height and fits column width', () => {
-    const out = computeGridLayout({ ...base, mode: 'vertical', areaH: 300 })
-    expect(out.contentH).toBe(2 * 200 + 1 * 8)
-    expect(out.contentW).toBe(base.areaW)
-    expect(out.rects[0].height).toBe(200)
-    expect(out.rects[0].width).toBeGreaterThan(280) // ~ (900-16)/3
+  it('horizontal direction fills column-major within the page', () => {
+    const out = computeGridLayout({ ...base, mode: 'pages', dir: 'horizontal', count: 6, page: 0 })
+    // local 0 → (r0,c0); local 1 → (r1,c0) for column-major (R=2 rows)
+    expect(out.cells[0].y).toBeCloseTo(0, 3)
+    expect(out.cells[1].y).toBeGreaterThan(0)
+    expect(out.cells[1].x).toBeCloseTo(0, 3)
+  })
+})
+
+describe('computeGridLayout — snap-scroll', () => {
+  it('vertical derives an exact row height so R rows fill the view (zero slack)', () => {
+    const out = computeGridLayout({ ...base, mode: 'scroll', dir: 'vertical', count: 10 })
+    const rowH = (400 - 8) / 2 // R=2 rows fill 400 with 1 gap
+    expect(out.rowH).toBeCloseTo(rowH, 6)
+    // 2·rowH + 1·gap === areaH exactly
+    expect(2 * out.rowH + 8).toBeCloseTo(400, 6)
+    // 10 cells, 3 cols → 4 rows → content taller than the view → scrollable
+    expect(out.contentH).toBeCloseTo(4 * rowH + 3 * 8, 4)
+    expect(out.scrollable).toBe(true)
+  })
+
+  it('hides rows scrolled partly off-screen and clamps scroll to the overflow', () => {
+    const out = computeGridLayout({ ...base, mode: 'scroll', dir: 'vertical', count: 12, scroll: 999999 })
+    const maxScroll = out.contentH - 400
+    expect(out.scroll).toBeCloseTo(maxScroll, 4)
+    // Top row is scrolled fully above the viewport → not visible.
+    expect(out.cells[0].visible).toBe(false)
+  })
+
+  it('horizontal derives an exact column width so C columns fill the view', () => {
+    const out = computeGridLayout({ ...base, mode: 'scroll', dir: 'horizontal', count: 12 })
+    expect(out.colW).toBeCloseTo(COLW, 6)
+    expect(3 * out.colW + 2 * 8).toBeCloseTo(900, 6)
+    expect(out.contentW).toBeGreaterThan(900) // 12 cells, 2 rows → 6 cols
+  })
+})
+
+describe('pagesCount / pagerInset helpers', () => {
+  it('pagesCount is ceil(N/per) for pages, 1 otherwise', () => {
+    expect(pagesCount('pages', 16, 3, 2)).toBe(3)
+    expect(pagesCount('pages', 6, 3, 2)).toBe(1)
+    expect(pagesCount('fit', 99, 3, 2)).toBe(1)
+    expect(pagesCount('scroll', 99, 3, 2)).toBe(1)
+  })
+
+  it('pagerInset reserves a strip only when pages>1, on the scroll axis', () => {
+    expect(pagerInset('pages', 'vertical', 16, 3, 2, 34)).toEqual({ right: 34, bottom: 0 })
+    expect(pagerInset('pages', 'horizontal', 16, 3, 2, 34)).toEqual({ right: 0, bottom: 34 })
+    // Single page → no strip.
+    expect(pagerInset('pages', 'vertical', 6, 3, 2, 34)).toEqual({ right: 0, bottom: 0 })
+    // Non-pages modes never reserve a strip.
+    expect(pagerInset('scroll', 'vertical', 99, 3, 2, 34)).toEqual({ right: 0, bottom: 0 })
   })
 })

@@ -605,10 +605,12 @@
 }
 .sizingMode {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 9px;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 9px;
   border: 1px solid transparent;
+  border-left-width: 2px;
   border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
@@ -619,51 +621,70 @@
 }
 .sizingModeActive,
 .sizingModeActive:hover {
-  border-color: var(--accent-line);
+  border-left-color: var(--accent);
   background: var(--accent-soft);
 }
-.sizingModeLabel {
-  font: 600 12.5px/1 var(--font-ui);
-  color: var(--text);
+.sizingModeIcon {
+  flex: none;
+  width: 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--dim);
 }
-.sizingModeActive .sizingModeLabel {
+.sizingModeActive .sizingModeIcon {
   color: var(--accent);
 }
-.sizingModeHint {
-  font: 11px/1.3 var(--font-ui);
-  color: var(--faint);
-}
-.sizingSteppers {
+.sizingModeText {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--borders);
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
-.stepper {
+.sizingModeDot {
+  flex: none;
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.sizingModeLabel {
+  font: 600 12.5px/1.2 var(--font-ui);
+  color: var(--text);
+}
+.sizingModeHint {
+  font: 10.5px/1.4 var(--font-ui);
+  color: var(--faint);
+}
+
+/* Direction segmented control (Pages & Snap-scroll). */
+.dirRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--borders);
 }
-.stepperControl {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.stepperBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
+.dirSeg {
+  display: flex;
   border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--btn);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.dirSegBtn {
+  padding: 5px 9px;
+  border: none;
+  background: transparent;
   color: var(--dim);
+  font: 600 11px/1 var(--font-ui);
   cursor: pointer;
 }
-.stepperBtn:hover {
-  background: var(--btnh);
-  color: var(--text);
+.dirSegBtn + .dirSegBtn {
+  border-left: 1px solid var(--border);
+}
+.dirSegOn,
+.dirSegOn:hover {
+  background: var(--accent);
+  color: #fff;
 }
