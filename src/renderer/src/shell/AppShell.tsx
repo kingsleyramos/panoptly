@@ -677,7 +677,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
   // filtered grid when it closes. hideCells/showCells are ref-counted in main,
   // so onOverlayOpenChange must fire exactly once per open/close transition.
   const [searchOpen, setSearchOpen] = React.useState(false)
-  const [resetOpen, setResetOpen] = React.useState(false)
   const searchOpenRef = React.useRef(false)
   const searchInputRef = React.useRef<HTMLInputElement>(null)
   const setSearch = (open: boolean): void => {
@@ -783,30 +782,23 @@ export function AppShell(props: AppShellProps): JSX.Element {
               Launch
             </Button>
           </Tooltip>
-          <Popover
-            open={resetOpen}
-            onOpenChange={setResetOpen}
-            align="end"
-            trigger={
+          <Menu onOpenChange={onOverlayOpenChange}>
+            <MenuTrigger asChild>
               <IconButton variant="primary" size="sm" aria-label="More launch actions" data-testid="launch-menu">
                 <ChevronDown size={13} />
               </IconButton>
-            }
-          >
-            <Tooltip content={activeCells === 0 ? 'Nothing to reset — the grid is empty.' : 'Close every cell and empty the grid.'}>
-              <span className={s.resetWrap}>
-                <button
-                  type="button"
-                  className={s.resetBtn}
-                  disabled={activeCells === 0}
-                  data-testid="reset-grid"
-                  onClick={() => { setResetOpen(false); onResetGrid() }}
-                >
-                  Reset
-                </button>
-              </span>
-            </Tooltip>
-          </Popover>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem
+                danger
+                disabled={activeCells === 0}
+                data-testid="reset-grid"
+                onSelect={onResetGrid}
+              >
+                Reset grid…
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         </div>
 
         {/* Batch ops */}
