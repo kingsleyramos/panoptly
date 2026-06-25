@@ -111,9 +111,9 @@ test.describe('smoke', () => {
       window.panoptly.cell.createPlaceholder({ slotIndex: 2, label: 'Z' })
     })
     await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(3)
-    // Launch button's chevron menu → Reset grid… → a confirm modal → Reset grid.
+    // Launch chevron → Reset (red button) → a confirm modal → Reset grid.
     await mainWindow.getByTestId('launch-menu').click()
-    await mainWindow.getByRole('menuitem', { name: /Reset grid/ }).click()
+    await mainWindow.getByTestId('reset-grid').click()
     await expect(mainWindow.getByText('Reset grid?')).toBeVisible()
     await mainWindow.getByRole('button', { name: 'Reset grid' }).click()
     // Every cell is gone and the grid is a proper blank again — only empty pads,

@@ -1552,6 +1552,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
                     onResetGrid={() => setResetConfirmOpen(true)}
+                    gridEmpty={gridState.cells.length === 0}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
                     viewMode={viewMode}

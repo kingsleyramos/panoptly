@@ -82,8 +82,10 @@ export interface AppShellProps {
    *  control, not a home for managing a list of URLs/proxies — that lives in the
    *  Import overlay. */
   onOpenImport: () => void
-  /** Reset the grid to a blank workspace (closes all cells) — behind a confirm. */
+  /** Reset the grid (closes all cells) — behind a confirm. */
   onResetGrid: () => void
+  /** No cells exist → the Reset control is disabled. */
+  gridEmpty: boolean
   /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
   selectMode: boolean
   onToggleSelectMode: () => void
@@ -597,6 +599,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onTableFilterChange,
     onOpenImport,
     onResetGrid,
+    gridEmpty,
     selectMode,
     onToggleSelectMode,
     viewMode,
@@ -640,6 +643,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
   // filtered grid when it closes. hideCells/showCells are ref-counted in main,
   // so onOverlayOpenChange must fire exactly once per open/close transition.
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const [resetOpen, setResetOpen] = React.useState(false)
   const searchOpenRef = React.useRef(false)
   const searchInputRef = React.useRef<HTMLInputElement>(null)
   const setSearch = (open: boolean): void => {
@@ -745,16 +749,30 @@ export function AppShell(props: AppShellProps): JSX.Element {
               Launch
             </Button>
           </Tooltip>
-          <Menu>
-            <MenuTrigger asChild>
+          <Popover
+            open={resetOpen}
+            onOpenChange={setResetOpen}
+            align="end"
+            trigger={
               <IconButton variant="primary" size="sm" aria-label="More launch actions" data-testid="launch-menu">
                 <ChevronDown size={13} />
               </IconButton>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem danger onSelect={onResetGrid}>Reset grid…</MenuItem>
-            </MenuContent>
-          </Menu>
+            }
+          >
+            <Tooltip content={gridEmpty ? 'Nothing to reset — the grid is empty.' : 'Close every cell and empty the grid.'}>
+              <span className={s.resetWrap}>
+                <button
+                  type="button"
+                  className={s.resetBtn}
+                  disabled={gridEmpty}
+                  data-testid="reset-grid"
+                  onClick={() => { setResetOpen(false); onResetGrid() }}
+                >
+                  Reset
+                </button>
+              </span>
+            </Tooltip>
+          </Popover>
         </div>
 
         {/* Batch ops */}

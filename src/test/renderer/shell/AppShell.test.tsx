@@ -29,6 +29,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
     onResetGrid: vi.fn(),
+    gridEmpty: false,
     selectMode: false,
     onToggleSelectMode: vi.fn(),
     viewMode: 'grid',

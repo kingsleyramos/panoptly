@@ -335,6 +335,31 @@
   gap: 1px;
 }
 
+/* Reset action (in the Launch chevron popover): a solid-red, fit-content button. */
+.resetWrap {
+  display: inline-flex;
+}
+.resetBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 7px 14px;
+  border: none;
+  border-radius: var(--radius-control, 6px);
+  background: var(--status-dead);
+  color: #fff;
+  font: 600 12px/1 var(--font-ui);
+  cursor: pointer;
+}
+.resetBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--status-dead) 86%, #000);
+}
+.resetBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .url {
   flex: 1;
   min-width: 160px;
