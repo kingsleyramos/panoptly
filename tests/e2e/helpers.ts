@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page, type ElectronApplication } from '@playwright/test'
 import { networkInterfaces } from 'node:os'
 
 /**
@@ -29,6 +29,66 @@ export function rowUrlInput(mainWindow: Page, i: number) {
  *  accessible name is the longer "Launch all cells from the URL bar". */
 export function applyAllButton(mainWindow: Page) {
   return mainWindow.getByRole('button', { name: 'Launch all', exact: true })
+}
+
+// ── Table-view per-cell edits (the redesign's replacement for the old config
+//    table). Setup launches go through launchBatch (IPC); live-cell edits happen
+//    in the Table view's click-to-edit cells. Table semantics match the old
+//    table: a Proxy edit relaunches that cell, a URL edit navigates it in place.
+
+/** Switch to the Table view (where each cell's Label/Proxy/URL is editable). */
+export async function openTableView(mainWindow: Page): Promise<void> {
+  await mainWindow.getByTestId('advanced-toggle').click()
+}
+
+/**
+ * Widen the app window so the full, dense Table view fits without horizontal
+ * scroll — otherwise far-right columns (URL, Actions) land under the sticky
+ * Actions cell and aren't clickable. Best-effort: the OS may clamp on a small
+ * display, but the table only needs the width, not the height.
+ */
+export async function widenWindow(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ BrowserWindow }) => {
+    const w0 = BrowserWindow.getAllWindows()[0]
+    if (w0.isMaximized()) w0.unmaximize()
+    w0.setContentSize(1840, 980)
+  })
+}
+
+/**
+ * Edit a live cell's Label / Proxy / URL via the Table view's click-to-edit cell
+ * (button → input on click; both carry the same accessible name). Must be in the
+ * Table view first (`openTableView`).
+ */
+export async function editTableCell(
+  mainWindow: Page,
+  kind: 'Label' | 'Proxy' | 'URL',
+  i: number,
+  value: string,
+): Promise<void> {
+  const name = `${kind} for cell ${i + 1}`
+  await mainWindow.getByRole('button', { name }).click()
+  const input = mainWindow.getByRole('textbox', { name })
+  await input.fill(value)
+  await input.press('Enter')
+}
+
+/**
+ * Assert a live cell's Table-view Label/Proxy/URL cell holds `expected`. The cell
+ * renders a short summary (e.g. the URL column shows only the host), so this opens
+ * the click-to-edit input to read its full value, then cancels with Escape.
+ */
+export async function expectTableCellValue(
+  mainWindow: Page,
+  kind: 'Label' | 'Proxy' | 'URL',
+  i: number,
+  expected: string | RegExp,
+): Promise<void> {
+  const name = `${kind} for cell ${i + 1}`
+  await mainWindow.getByRole('button', { name }).click()
+  const input = mainWindow.getByRole('textbox', { name })
+  await expect(input).toHaveValue(expected)
+  await input.press('Escape')
 }
 
 /**

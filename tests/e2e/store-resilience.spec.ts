@@ -284,10 +284,20 @@ test('repeated store operations do not leak main-process memory', async ({ elect
     if (i % 10 === 0) await restore(mainWindow, sharedSessionFile('198.51.100.' + (i % 250), 8080))
   }
   await delay(1000)
+  // RSS (workingSetSize) includes V8 heap that hasn't been collected yet; 200×
+  // readFileSync/JSON.parse leaves a large transient allocation backlog. Force a
+  // GC in the main process (--expose-gc, set in fixtures) so we measure RETAINED
+  // memory (a real leak), not the lazily-collected churn.
+  await electronApp.evaluate(() => (globalThis as { gc?: () => void }).gc?.())
+  await electronApp.evaluate(() => (globalThis as { gc?: () => void }).gc?.())
+  await delay(500)
   const after = await sample(electronApp)
   const growth = (after.totalRssMb - base.totalRssMb) / base.totalRssMb
   const alive = await appResponsive(electronApp)
   const TOL = 0.15
+  // Per-process breakdown so a failure points at main vs renderer.
+  const byType = (s: typeof base): string =>
+    Object.entries(s.byType).map(([t, v]) => `${t}=${v.rssMb.toFixed(0)}`).join(' ')
 
   measure('Store-op leak', `${ITERS}× snapshot/list/list/missingCreds (+restore/10) → RSS ${base.totalRssMb.toFixed(0)}→${after.totalRssMb.toFixed(0)} MB (${(growth*100).toFixed(1)}%); responsive=${alive}`, Math.abs(growth) <= TOL ? 'PASS' : 'FAIL')
   if (growth > TOL) finding({
@@ -295,7 +305,7 @@ test('repeated store operations do not leak main-process memory', async ({ elect
     severity: 'medium', effort: 'M', confidence: 'medium',
     detail: `After ${ITERS} store-op iterations RSS grew ${(growth*100).toFixed(1)}% (>${TOL*100}% tol). The workspace/pool stores readFileSync on every call and restore round-trips destroyAllActive(); a retained reference along that path would accumulate.`,
   })
-  console.log(`[store] op-leak: base=${base.totalRssMb.toFixed(0)} after=${after.totalRssMb.toFixed(0)} growth=${(growth*100).toFixed(1)}% responsive=${alive}`)
+  console.log(`[store] op-leak: base=${base.totalRssMb.toFixed(0)} after=${after.totalRssMb.toFixed(0)} growth=${(growth*100).toFixed(1)}% responsive=${alive} | base[${byType(base)}] after[${byType(after)}]`)
   expect(alive, 'app responsive after store-op loop').toBe(true)
   expect(growth, 'no runaway growth from store ops').toBeLessThanOrEqual(TOL)
 })

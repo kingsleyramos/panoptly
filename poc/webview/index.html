@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root { --accent:#3b9bff; --ok:#33c46b; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; height:100%; background:#0d0f13; color:#e7ebf2;
+      font:13px/1.5 -apple-system, 'Segoe UI', system-ui, sans-serif; }
+    body { display:flex; flex-direction:column; }
+
+    .banner { padding:10px 16px; background:#1b1e24; border-bottom:1px solid #2a2f37; }
+    .banner h1 { margin:0 0 2px; font-size:14px; }
+    .banner h1 span { color:var(--accent); }
+    .banner p { margin:0; color:#9aa3b1; font-size:12px; }
+    .banner b { color:var(--ok); }
+    .controls { display:flex; gap:8px; align-items:center; margin-top:8px; }
+    .controls button { background:#2a2f38; color:#e7ebf2; border:1px solid #2a2f37;
+      border-radius:6px; padding:5px 10px; cursor:pointer; font:inherit; }
+    .controls button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+    .grid { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px; min-height:0; }
+
+    /* A cell = the live webview + a DOM overlay layer stacked above it. */
+    .cell { position:relative; border-radius:10px; overflow:hidden; border:1px solid #2a2f37; background:#000; }
+    .cell webview { position:absolute; inset:0; width:100%; height:100%; }
+
+    /* THE POINT: this overlay sits ON TOP of the live page (z-index) and is
+       pointer-events:none, so the page beneath stays fully interactive. Only the
+       bits that must capture input (the context menu) flip pointer-events back on. */
+    .overlay { position:absolute; inset:0; z-index:10; pointer-events:none; }
+
+    .ghost { position:absolute; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%;
+      background:radial-gradient(circle, rgba(59,155,255,.9), rgba(59,155,255,0));
+      box-shadow:0 0 12px var(--accent); transition:transform .04s linear; opacity:0; }
+    .ring { position:absolute; inset:6px; border:2px solid var(--accent); border-radius:8px;
+      box-shadow:0 0 18px rgba(59,155,255,.4) inset; opacity:0; transition:opacity .15s; }
+    .badge { position:absolute; top:8px; left:8px; display:flex; align-items:center; gap:5px;
+      background:var(--accent); color:#fff; font-weight:800; font-size:11px; padding:3px 8px;
+      border-radius:6px; box-shadow:0 4px 14px rgba(0,0,0,.4); opacity:0; transform:scale(.8);
+      transition:opacity .15s, transform .15s; }
+    .tip { position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+      background:#23272f; border:1px solid #2a2f37; color:#e7ebf2; font-size:11px;
+      padding:5px 10px; border-radius:6px; white-space:nowrap; opacity:0; transition:opacity .15s; }
+    .cell:hover .ring, .cell:hover .tip { opacity:1; }
+    .cell.selected .badge { opacity:1; transform:scale(1); }
+    .cell.selected .ring { opacity:1; border-color:var(--ok); }
+
+    .menu { position:absolute; min-width:160px; background:#1d2128; border:1px solid #2a2f37;
+      border-radius:8px; box-shadow:0 24px 64px rgba(0,0,0,.6); padding:4px; z-index:20;
+      pointer-events:auto; display:none; }
+    .menu.open { display:block; }
+    .menu div { padding:6px 10px; border-radius:5px; cursor:pointer; font-size:12px; }
+    .menu div:hover { background:#2a2f38; }
+    .menu hr { border:none; border-top:1px solid #2a2f37; margin:4px 0; }
+    .label { position:absolute; bottom:8px; right:8px; font-size:10px; color:#646d7a;
+      background:rgba(13,15,19,.7); padding:2px 6px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <h1>Panoptly overlay POC — <span>&lt;webview&gt;</span> (cells are DOM elements)</h1>
+    <p>Every blue/green thing below is plain HTML overlaid <b>on top of the live, proxied page</b> via z-index — the page is never hidden and stays interactive. Move the mouse over a cell (ghost cursor + hover ring), click <b>Select</b> (checkmark), <b>right-click</b> a cell (context menu), and try typing/scrolling in the page <i>underneath</i> the overlays.</p>
+    <div class="controls">
+      <button id="selBtn">◻ Select mode</button>
+      <button id="ovBtn" class="on">👁 Overlays ON</button>
+      <span style="color:#646d7a">Pages load through each cell's own session (set POC_PROXY_0 / POC_PROXY_1 to route via a real proxy).</span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="menu" id="menu">
+    <div data-act="reload">↻ Reload cell</div>
+    <div data-act="select">✓ Toggle select</div>
+    <hr/>
+    <div data-act="back">← Back</div>
+    <div data-act="fwd">→ Forward</div>
+  </div>
+
+  <script>
+    const CELLS = [
+      { partition: 'poc-cell-0', src: 'https://en.wikipedia.org/wiki/Special:Random' },
+      { partition: 'poc-cell-1', src: 'https://duckduckgo.com/' },
+    ]
+    const grid = document.getElementById('grid')
+    const menu = document.getElementById('menu')
+    let selectMode = false, menuCell = null
+
+    CELLS.forEach((c, i) => {
+      const cell = document.createElement('div')
+      cell.className = 'cell'
+      cell.innerHTML = `
+        <webview partition="${c.partition}" src="${c.src}" allowpopups></webview>
+        <div class="overlay">
+          <div class="ghost"></div>
+          <div class="ring"></div>
+          <div class="badge">✓ SELECTED</div>
+          <div class="tip">tooltip over live content — cell ${i + 1}</div>
+        </div>
+        <div class="label">${c.partition} · DOM &lt;webview&gt;</div>`
+      grid.appendChild(cell)
+
+      const ghost = cell.querySelector('.ghost')
+      const wv = cell.querySelector('webview')
+      cell.addEventListener('mousemove', (e) => {
+        const r = cell.getBoundingClientRect()
+        ghost.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`
+        ghost.style.opacity = '1'
+      })
+      cell.addEventListener('mouseleave', () => (ghost.style.opacity = '0'))
+      cell.addEventListener('click', () => { if (selectMode) cell.classList.toggle('selected') })
+      cell.addEventListener('contextmenu', (e) => {
+        e.preventDefault()
+        menuCell = { el: cell, wv }
+        menu.style.left = e.clientX + 'px'
+        menu.style.top = e.clientY + 'px'
+        menu.classList.add('open')
+      })
+    })
+
+    document.getElementById('selBtn').addEventListener('click', (e) => {
+      selectMode = !selectMode
+      e.target.className = selectMode ? 'on' : ''
+      e.target.textContent = selectMode ? '☑ Select mode' : '◻ Select mode'
+    })
+    document.getElementById('ovBtn').addEventListener('click', (e) => {
+      const on = !document.body.classList.toggle('hideOverlays')
+      e.target.className = on ? 'on' : ''
+      e.target.textContent = on ? '👁 Overlays ON' : '🚫 Overlays OFF'
+      document.querySelectorAll('.overlay').forEach((o) => (o.style.display = on ? '' : 'none'))
+    })
+
+    window.addEventListener('click', () => menu.classList.remove('open'))
+    menu.addEventListener('click', (e) => {
+      const act = e.target.dataset.act
+      if (!menuCell) return
+      if (act === 'reload') menuCell.wv.reload()
+      if (act === 'select') menuCell.el.classList.toggle('selected')
+      if (act === 'back' && menuCell.wv.canGoBack()) menuCell.wv.goBack()
+      if (act === 'fwd' && menuCell.wv.canGoForward()) menuCell.wv.goForward()
+    })
+  </script>
+</body>
+</html>

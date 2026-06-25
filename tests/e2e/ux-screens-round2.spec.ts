@@ -1,22 +1,27 @@
 /**
- * UX-review screenshot capture — Round 2 (post-fix full re-capture).
+ * UX-review screenshot capture — Round 2 (post-redesign re-capture).
  *
- * Based on ux-screens.spec.ts (Round 1). ALL states are re-shot from the
- * current build so every PNG reflects the post-fix UI; Round 1 images are
- * archived and NOT reused.
+ * Based on ux-screens.spec.ts. ALL states are re-shot from the current
+ * (Stage 8/9) build so every PNG reflects the redesigned UI.
  *
- * New states added over Round 1:
+ * Reconciled to the post-redesign UI (see ux-screens.spec.ts for the full
+ * rationale): the Fluent config table, the launch-bar Proxies/Grid popovers,
+ * the File/View/Edit menu bar, the auto-opening StarterDialog, the ProxyPoolBar
+ * popover and the "Close All" confirmation are gone. Proxy pools + parked cells
+ * + saved workspaces now live in the left WorkspaceRail; per-cell controls
+ * (re-verify, proxy, emulation) live in the right Inspector; bulk actions live
+ * in the Table select-mode bulk bar; the status tallies live in the view bar.
+ *
+ * New / updated states still captured here:
  *   — Export Workspace modal (per-field selection)
- *   — Workspaces submenu: empty state and with a saved workspace
- *   — Proxies popover: ProxyPoolBar (Load/Save/Test/Import/Export controls)
- *   — ProxyPoolBar: Save-as name-row expanded; Export-file submenu (txt/csv)
- *   — Crashed-cell chrome (inline "Relaunch" button)
- *   — Network/DNS failure chrome ("Unreachable" label — new errorType)
- *   — In-chrome per-cell re-verify button (shield-checkmark beside IP badge)
- *   — Separated browser-live dot + proxy-verified badge close-up
- *   — Proxy-health count badge in toolbar status row ("N proxy-dead")
- *   — Always-visible bulk cluster (Mute-all in row 1)
- *   — Settings → Verification tab
+ *   — Saved-workspace + empty-state in the rail Workspace menu
+ *   — Proxy pools in the WorkspaceRail (empty, name row, saved pool)
+ *   — Crashed-cell chrome (inline Relaunch overlay)
+ *   — Network/DNS failure chrome ("Unreachable" / network errorType)
+ *   — In-Inspector per-cell re-verify ("Re-test")
+ *   — Proxy-fail tally in the view-bar status legend
+ *   — Always-visible bulk Mute-all in the toolbar
+ *   — Settings Verification-endpoint section
  *   — MissingCredsDialog (passwords needed after opening a shared workspace)
  *
  * Determinism: the IP-echo stub returns a fixed payload (203.0.113.7 · San
@@ -28,8 +33,9 @@
  * Capture scope caveat: native cell content (web pages inside live
  * WebContentsViews) is composited above the renderer by the OS and is NOT
  * captured by a renderer screenshot — live-cell BODIES read blank. Panoptly's
- * own chrome (toolbar, config panel, popovers, dialogs, per-cell chrome strip,
- * status dots, badges, rings) is renderer DOM and renders faithfully.
+ * own chrome (toolbar, view bar, table, rail, inspector, dialogs, per-cell
+ * chrome strip, status dots, badges, rings) is renderer DOM and renders
+ * faithfully.
  *
  * Run:  npx playwright test ux-screens-round2
  */
@@ -239,19 +245,21 @@ const injectMissingCreds = (app: ElectronApplication, needs: { host: string; por
   }, needs)
 
 const toolbar = (w: Page): Locator => w.getByTestId('toolbar')
-const advancedToggle = (w: Page): Locator => toolbar(w).getByTestId('advanced-toggle')
-const tableRows = (w: Page): Locator => w.locator('[aria-label="Proxy slots"] tbody tr')
-const proxyTable = (w: Page): Locator => w.locator('[aria-label="Proxy slots"]')
+const tableView = (w: Page): Locator => w.getByTestId('table-view')
+const tableRows = (w: Page): Locator => w.locator('[data-testid="table-view"] tbody tr')
+const rail = (w: Page): Locator => w.getByTestId('workspace-rail')
 
-async function setAdvanced(w: Page, open: boolean): Promise<void> {
-  const isOpen = (await proxyTable(w).count()) > 0 && (await proxyTable(w).isVisible().catch(() => false))
-  if (isOpen !== open) {
-    await advancedToggle(w).click()
-    if (open) await proxyTable(w).waitFor({ state: 'visible' })
-    else await proxyTable(w).waitFor({ state: 'detached' }).catch(() => {})
-  }
-  await w.waitForTimeout(200)
+/** Switch the 3-way view segmented control (Grid / Split / Table). */
+async function setView(w: Page, mode: 'grid' | 'split' | 'table'): Promise<void> {
+  const testid = mode === 'grid' ? 'grid-toggle' : mode === 'split' ? 'split-toggle' : 'advanced-toggle'
+  await toolbar(w).getByTestId(testid).click()
+  if (mode === 'table' || mode === 'split') await tableView(w).waitFor({ state: 'visible' })
+  await w.waitForTimeout(250)
 }
+
+/** The brand workspace menu (replaces the old File/View/Edit menu bar). */
+const openWorkspaceMenu = (w: Page): Promise<void> =>
+  toolbar(w).getByRole('button', { name: /Workspace and application menu/i }).click()
 
 const neutralize = async (w: Page): Promise<void> => {
   await w.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
@@ -268,45 +276,49 @@ async function launchLive(h: Harness, proxy: TaggingProxy, slots: number[], path
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// 1) ONBOARDING — genuine first launch (no onboardingSeen seed)
+// 1) ONBOARDING — the StarterDialog (summoned from the workspace menu)
 // ───────────────────────────────────────────────────────────────────────────
-test('onboarding (fresh userData)', async () => {
+test('onboarding (starter dialog)', async () => {
   test.setTimeout(120000)
   const h = await launch({ seedOnboarding: false })
   try {
+    await neutralize(h.win)
+    await shot(h.win, {
+      state: 'Default state on first launch (empty grid, no auto-modal)',
+      file: 'onboarding-02-default-collapsed.png',
+      group: 'onboarding',
+      clickPath: 'Launch app (genuine first run)',
+      clicks: 0,
+      reachedBy: 'Fresh userData lands on the empty grid (the redesign does NOT auto-open a starter modal).',
+    })
+
+    await openWorkspaceMenu(h.win)
+    await h.win.getByRole('menuitem', { name: /New session/i }).click()
     const starter = h.win.getByRole('dialog')
     await starter.waitFor({ state: 'visible' })
     await h.win.getByText('Welcome to Panoptly').waitFor()
+    await h.win.waitForTimeout(300)
     await shot(h.win, {
-      state: 'First-run StarterDialog',
+      state: 'StarterDialog (Welcome to Panoptly)',
       file: 'onboarding-01-starter-dialog.png',
       group: 'onboarding',
-      clickPath: 'Launch app (genuine first run)',
-      clicks: 0,
-      reachedBy: 'Auto-opens on first launch (no affordance to trigger); re-summonable later via File ▸ New session…',
-      note: 'Three on-ramps (Same URL × tabs / A list of URLs / Advanced). The per-cell Advanced table is intentionally collapsed behind this.',
+      clickPath: 'Workspace menu ▸ New session',
+      clicks: 2,
+      reachedBy: 'Summoned from the workspace brand menu ("New session"). Four on-ramp cards.',
+      note: 'No longer auto-opens on first launch; it is an explicit on-ramp.',
     })
-    await crop(h.win, h.win.locator('.fui-DialogSurface').first(), {
+    await crop(h.win, starter, {
       state: 'StarterDialog — on-ramp cards (close-up)',
       file: 'onboarding-01b-starter-cards-closeup.png',
       group: 'close-up',
-      clickPath: 'Launch app (genuine first run)',
-      clicks: 0,
-      reachedBy: 'Auto-opens on first launch.',
+      clickPath: 'Workspace menu ▸ New session',
+      clicks: 2,
+      reachedBy: 'The four on-ramp cards.',
     })
 
-    await h.win.getByRole('button', { name: 'Start blank' }).click()
+    await h.win.getByRole('button', { name: /Start blank/i }).click()
     await starter.waitFor({ state: 'detached' }).catch(() => {})
     await h.win.waitForTimeout(400)
-    await shot(h.win, {
-      state: 'Default state after onboarding (advanced panel gated OFF)',
-      file: 'onboarding-02-default-collapsed.png',
-      group: 'onboarding',
-      clickPath: 'First run → StarterDialog → click "Start blank"',
-      clicks: 1,
-      reachedBy: 'Visible button ("Start blank"). New users land on the simple URL-first launch bar; the per-cell "Advanced" table stays collapsed.',
-      note: 'Contrast with happy-path config-panel-open: the "Advanced" toggle (right of the launch bar) reveals the gated table.',
-    })
   } finally {
     await h.close()
   }
@@ -323,159 +335,142 @@ test('happy-path, failure and hover states (dark)', async () => {
     await installVerifySink(win)
     const ok = await startTaggingProxy('ok')
 
-    await proxyTable(win).waitFor({ state: 'visible' })
-
-    // -- config panel open (default open, empty 2×3 grid) --
+    // -- empty grid (default view) --
+    await neutralize(win)
     await shot(win, {
-      state: 'Config (Advanced) panel open — empty grid',
+      state: 'Empty grid (default view)',
+      file: 'happy-02-empty-grid.png',
+      group: 'happy-path',
+      clickPath: 'Launch app (seeded)',
+      clicks: 0,
+      reachedBy: 'Default view for a returning user. The first empty slot hints at the toolbar Launch button.',
+    })
+    await crop(win, win.locator('[data-testid="cell-tile"][data-slot="0"]'), {
+      state: 'Empty cell tile — onboarding hint (close-up)',
+      file: 'happy-02b-empty-cell-closeup.png',
+      group: 'close-up',
+      clickPath: 'Launch app (seeded)',
+      clicks: 0,
+      reachedBy: 'First empty slot.',
+    })
+
+    // -- Table view (replaces the old config table) --
+    await setView(win, 'table')
+    await neutralize(win)
+    await shot(win, {
+      state: 'Table view — per-cell roster (replaces the old config table)',
       file: 'happy-01-config-panel-open.png',
       group: 'happy-path',
-      clickPath: 'Launch app (seeded) — the Advanced panel is open by default for returning users',
-      clicks: 0,
-      reachedBy: 'Default-open for a returning user; toggled by the "Advanced" button right of the launch bar.',
+      clickPath: 'Launch app → view bar ▸ Table',
+      clicks: 1,
+      reachedBy: 'The 3-way view segmented control (Grid / Split / Table). Table is the dense per-cell roster with click-to-edit Label / Proxy / URL cells.',
     })
-    await crop(win, { x: 0, y: 80, width: WIN_W, height: 64 }, {
-      state: 'Config toolbar — imports / filters / batch actions (close-up)',
+    await crop(win, { x: 0, y: 0, width: WIN_W, height: 96 }, {
+      state: 'Toolbar + view bar (close-up)',
       file: 'happy-01b-config-toolbar-closeup.png',
       group: 'close-up',
       clickPath: 'Launch app (seeded)',
       clicks: 0,
-      reachedBy: 'Top strip of the Advanced panel.',
+      reachedBy: 'The flat toolbar over the view bar.',
     })
+    await setView(win, 'grid')
 
-    // -- empty grid (advanced OFF) --
-    await setAdvanced(win, false)
+    // -- Launch from list (Import sheet) --
+    await win.getByTestId('launch-button').click()
+    await win.getByRole('dialog').waitFor({ state: 'visible' })
+    await win.getByText('Launch from list').waitFor()
+    await win.waitForTimeout(300)
     await shot(win, {
-      state: 'Empty grid (advanced collapsed)',
-      file: 'happy-02-empty-grid.png',
-      group: 'happy-path',
-      clickPath: 'Launch app (seeded) → click "Advanced" to collapse the panel',
-      clicks: 1,
-      reachedBy: 'Visible toggle ("Advanced"). The first empty slot shows an onboarding hint + a per-cell Launch (+) affordance.',
-    })
-    await crop(win, win.locator('[data-testid="cell-tile"][data-slot="0"]'), {
-      state: 'Empty cell tile — launch (+) affordance & hint (close-up)',
-      file: 'happy-02b-empty-cell-closeup.png',
-      group: 'close-up',
-      clickPath: 'Launch app (seeded) → collapse Advanced',
-      clicks: 1,
-      reachedBy: 'First empty slot.',
-    })
-
-    // -- Proxies popover (launch bar) —  now includes ProxyPoolBar controls --
-    await toolbar(win).locator('button:has-text("Proxies")').click()
-    await win.locator('.fui-PopoverSurface textarea').first().waitFor({ state: 'visible' })
-    await shot(win, {
-      state: 'Proxies popover (launch bar)',
+      state: 'Launch from list (Import sheet)',
       file: 'happy-03-proxies-popover.png',
       group: 'happy-path',
-      clickPath: 'Launch app → click "Proxies" in the launch bar',
+      clickPath: 'Launch app → click "Launch" in the toolbar',
       clicks: 1,
-      reachedBy: 'Visible button ("Proxies", row 2) → popover with a one-proxy-per-line textarea + ProxyPoolBar (Load / Save as / Import file / Export file / Test).',
+      reachedBy: 'Three line-numbered paste columns (Labels · Proxies · URLs) + a preview/verify table. Replaces the old launch-bar Proxies popover.',
     })
     await win.keyboard.press('Escape')
+    await win.waitForTimeout(200)
 
     // -- Grid layout & presets popover --
-    await toolbar(win).getByRole('button', { name: /Grid layout/i }).click().catch(async () => {
-      await toolbar(win).locator('button:has-text("×")').first().click()
-    })
+    await win.getByRole('button', { name: /Custom grid size/i }).click()
     await win.waitForTimeout(300)
     await shot(win, {
       state: 'Grid layout & presets popover',
       file: 'happy-04-grid-popover.png',
       group: 'happy-path',
-      clickPath: 'Launch app → click the "R×C" grid button in the launch bar',
+      clickPath: 'Launch app → view bar ▸ "Custom…" (Grid presets)',
       clicks: 1,
-      reachedBy: 'Visible icon+label button (shows current rows×cols) → popover with rows/cols spinners + named presets.',
+      reachedBy: 'The view-bar grid presets + a "Custom…" popover with rows/cols spinners.',
     })
     await win.keyboard.press('Escape')
+    await win.waitForTimeout(200)
 
-    // -- Settings dialog (General tab) --
+    // -- Settings dialog (single scrollable column) --
     await toolbar(win).getByRole('button', { name: 'Settings' }).click()
     await win.getByRole('dialog').waitFor({ state: 'visible' })
-    await win.waitForTimeout(200)
+    await win.getByText('Settings', { exact: true }).first().waitFor()
+    await win.waitForTimeout(250)
     await shot(win, {
-      state: 'Settings dialog (General tab)',
+      state: 'Settings dialog',
       file: 'happy-05-settings-general.png',
       group: 'happy-path',
-      clickPath: 'Launch app → click "Edit" menu → click "Settings…"',
-      clicks: 2,
-      reachedBy: 'Menu bar ▸ Edit ▸ Settings… (also a gear button in the toolbar actions, and Ctrl+,). General tab: default URL, grid size, session mode, concurrency, delay, "Restore last session on startup" toggle.',
+      clickPath: 'Launch app → click the gear (Settings) in the toolbar',
+      clicks: 1,
+      reachedBy: 'A single scrollable column of sections: Defaults / Launch / Privacy / Crash recovery / Memory governor / Verification endpoint.',
+      note: 'Settings is no longer tabbed — it is one scrolling dialog.',
     })
-    await win.getByRole('tab', { name: /Privacy/i }).click()
-    await win.waitForTimeout(150)
+    // NEW: Verification endpoint section (the IP-echo URL field).
+    await win.getByText('Verification endpoint').scrollIntoViewIfNeeded()
+    await win.waitForTimeout(200)
     await shot(win, {
-      state: 'Settings dialog (Privacy & perf tab)',
-      file: 'happy-06-settings-privacy.png',
-      group: 'happy-path',
-      clickPath: 'Launch app → Edit ▸ Settings… → click "Privacy & perf" tab',
-      clicks: 3,
-      reachedBy: 'Tab inside the Settings dialog.',
-    })
-    // NEW: Settings → Verification tab
-    await win.getByRole('tab', { name: /Verification/i }).click()
-    await win.waitForTimeout(150)
-    await shot(win, {
-      state: 'Settings dialog (Verification tab)',
+      state: 'Settings — Verification endpoint section',
       file: 'new-settings-verification.png',
       group: 'new-health',
-      clickPath: 'Launch app → Edit ▸ Settings… → click "Verification" tab',
-      clicks: 3,
-      reachedBy: 'Tab inside the Settings dialog. Shows the IP Echo URL field (endpoint fetched through each cell\'s proxy to detect exit IP). Reset-to-default button.',
+      clickPath: 'Launch app → Settings → scroll to "Verification endpoint"',
+      clicks: 1,
+      reachedBy: 'The Verification-endpoint section: the IP-echo URL fetched through each cell\'s proxy to detect the exit IP, with a "Reset to default" link.',
     })
     await win.keyboard.press('Escape')
+    await win.waitForTimeout(200)
 
-    // -- File menu (Workspaces + standard Save/Save As + the two export modals) --
-    await toolbar(win).getByRole('button', { name: 'File', exact: true }).click()
+    // -- Workspace brand menu --
+    await openWorkspaceMenu(win)
     await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'visible' })
+    await win.waitForTimeout(200)
     await shot(win, {
-      state: 'File menu open',
+      state: 'Workspace menu open',
       file: 'happy-07-file-menu.png',
       group: 'happy-path',
-      clickPath: 'Launch app → click "File" menu',
+      clickPath: 'Launch app → click the workspace name (brand menu)',
       clicks: 1,
-      reachedBy: 'Menu bar ▸ File. Now shows: New session / Workspaces ▸ / Save (Ctrl+S) / Save As… (Ctrl+Shift+S) / Export Workspace… / Open Workspace… (Ctrl+O) / Export Results… / Quit.',
+      reachedBy: 'New session / Save / Save As… / Open Workspace… / Export Workspace… / Export Results… / Copy exit IPs + view toggles + Help / Quit.',
     })
 
     // NEW (C4): Export Workspace modal — tick which fields travel into a shared file
     await win.getByRole('menuitem', { name: /Export Workspace/i }).click()
     await win.getByRole('dialog').waitFor({ state: 'visible' })
-    await win.waitForTimeout(150)
+    await win.getByText('Export Workspace').first().waitFor()
+    await win.waitForTimeout(200)
     await shot(win, {
-      state: 'File ▸ Export Workspace — field-selection modal',
+      state: 'Export Workspace — field-selection modal',
       file: 'new-workspace-export-submenu.png',
       group: 'workspace',
-      clickPath: 'File menu → Export Workspace…',
+      clickPath: 'Workspace menu → Export Workspace…',
       clicks: 1,
-      reachedBy: 'Export Workspace… opens a modal: tick Cell URLs / Proxy endpoints / Mobile emulation (each with a tooltip). The grid layout + cells always travel; passwords never leave. Export… then asks where to save.',
+      reachedBy: 'Export Workspace… opens a modal: tick Cell URLs / Proxy endpoints / Mobile emulation. The grid layout + cells always travel; passwords never leave.',
     })
-    await crop(win, win.locator('.fui-DialogSurface').first(), {
+    await crop(win, win.getByRole('dialog'), {
       state: 'Export Workspace modal (close-up)',
       file: 'new-workspace-export-submenu-closeup.png',
       group: 'close-up',
-      clickPath: 'File ▸ Export Workspace…',
+      clickPath: 'Workspace menu ▸ Export Workspace…',
       clicks: 1,
-      reachedBy: 'Per-field checkboxes with tooltips + a summary line of what is included.',
+      reachedBy: 'Per-field checkboxes + a summary line of what is included.',
     })
     await win.keyboard.press('Escape')
     await win.waitForTimeout(200)
 
-    // -- View menu --
-    await toolbar(win).getByRole('button', { name: 'View', exact: true }).click()
-    // N4 (C10) — View on/off toggles carry role="menuitemcheckbox", not "menuitem".
-    // P17 (C23) — "Cell Browser Bars" renamed to "Cell address bars".
-    await win.getByRole('menuitemcheckbox', { name: /Cell address bars/i }).waitFor({ state: 'visible' })
-    await shot(win, {
-      state: 'View menu open',
-      file: 'happy-08-view-menu.png',
-      group: 'happy-path',
-      clickPath: 'Launch app → click "View" menu',
-      clicks: 1,
-      reachedBy: 'Menu bar ▸ View (Proxy Labels, Cell Browser Bars, Table columns submenu, theme toggle, Toggle Fullscreen).',
-    })
-    await win.keyboard.press('Escape')
-
-    // -- Grid at 1×1 --
+    // -- grid at 1×1 --
     await setGrid(win, 1, 1)
     await win.waitForTimeout(400)
     await launchLive(h, ok, [0], ['solo'])
@@ -486,9 +481,9 @@ test('happy-path, failure and hover states (dark)', async () => {
       state: 'Grid at 1×1 (single full-window cell)',
       file: 'happy-16-grid-1x1.png',
       group: 'happy-path',
-      clickPath: 'Launch app → set grid 1×1 (Grid ▸ "1×1 Grid" / Ctrl+1) → enter a URL + proxy → Launch',
+      clickPath: 'Launch app → set grid 1×1 → Launch a URL + proxy',
       clicks: 2,
-      reachedBy: 'Grid preset (Ctrl+1) or the grid popover spinners. One cell fills the entire grid area with its chrome strip + verified IP badge.',
+      reachedBy: 'One cell fills the entire grid area with its chrome strip + verified IP badge.',
       note: 'Cell body blank (native view not captured) — see manifest header.',
     })
 
@@ -504,9 +499,9 @@ test('happy-path, failure and hover states (dark)', async () => {
       state: 'Live 3×4 grid (12 cells, verified proxies)',
       file: 'happy-09-live-grid-3x4.png',
       group: 'happy-path',
-      clickPath: 'Launch app → set grid 3×4 → enter URL + proxies → Launch',
+      clickPath: 'Launch app → set grid 3×4 → Launch URLs + proxies',
       clicks: 3,
-      reachedBy: 'Primary "Launch" button (or per-cell +). Each cell shows its chrome strip: browser-status dot (distinct shape) + URL bar + proxy-verified IP badge + re-verify button (shield-checkmark) + mute + ⋯ + close.',
+      reachedBy: 'Each cell shows its chrome strip: status dot + nick + reload / solo / mute / park / close + verified IP badge in the footer.',
       note: 'Cell BODIES are blank: native WebContentsView content is not captured by a renderer screenshot.',
     })
     {
@@ -517,43 +512,41 @@ test('happy-path, failure and hover states (dark)', async () => {
         group: 'close-up',
         clickPath: 'Live 3×4 grid',
         clicks: 3,
-        reachedBy: 'Top strip of a live cell. Left→right: Back/Fwd/Reload · browser-status dot (shape+color, new #16) · URL bar · IP/geo badge · re-verify (shield-checkmark, new #27) · mute · ⋯ · close.',
+        reachedBy: 'Top strip of a live cell.',
       })
     }
 
-    // NEW: Always-visible bulk cluster in toolbar row 1 (Mute-all) ---
-    // Visible when liveCount > 0; appears between the stats and the action cluster.
-    await crop(win, { x: WIN_W - 500, y: 0, width: 400, height: 44 }, {
-      state: 'Always-visible bulk cluster — Mute-all (close-up)',
+    // NEW: Always-visible bulk Mute-all in toolbar row 1 (visible once cells are live) --
+    await crop(win, { x: 0, y: 0, width: WIN_W, height: 44 }, {
+      state: 'Always-visible bulk cluster — Verify/Reload/Mute-all (close-up)',
       file: 'new-bulk-cluster-closeup.png',
       group: 'new-health',
       clickPath: 'Live grid (any cells running)',
       clicks: 0,
-      reachedBy: 'Auto-appears in toolbar row 1 once cells are live (#23 — always-on shortcut for the big-grid workflow). Mute-all toggle (speaker icon), no menu needed.',
+      reachedBy: 'The toolbar carries always-on Verify all / Reload all / Mute all buttons (no menu needed) for the big-grid workflow.',
     })
 
-    // NEW: Proxy-dead count badge in toolbar ──────────────────────────────────
-    // Inject auth-fail on two cells, then capture the "2 proxy-dead" badge.
+    // NEW: Proxy-fail tally in the view-bar status legend ──────────────────────
     await injectAuthFail(app, 0)
     await injectAuthFail(app, 1)
     await win.waitForTimeout(500)
     await neutralize(win)
     await shot(win, {
-      state: 'Toolbar status — browser-live vs proxy-dead split (#14 — separate health signals)',
+      state: 'View-bar status legend — browser-live vs proxy-fail split',
       file: 'new-proxy-dead-count.png',
       group: 'new-health',
       clickPath: 'Live grid → proxy verifications fail (2 cells get auth-fail)',
       clicks: 0,
-      reachedBy: 'Injected via cell:proxy-verified IPC. Toolbar row 1 status row shows "N live" (browser count) and "N proxy-dead" (separate danger badge, filled color). Both are tooltipped.',
-      note: 'Browser-load and proxy-health are distinct signals: a page can show as live while the proxy is dead. The proxy-dead badge is a separate headline datum (filled color vs tint).',
+      reachedBy: 'Injected via cell:proxy-verified IPC. The view-bar status legend shows the always-on tallies (Live / Loading / Idle / Dead / Crashed) plus a "Proxy fail" item that appears only when non-zero. Each carries title="N <label>".',
+      note: 'Browser-load and proxy-health are distinct signals: a page can show as live while the proxy is dead.',
     })
-    await crop(win, { x: 0, y: 0, width: WIN_W, height: 44 }, {
-      state: 'Toolbar status badges — live / loading / dead / proxy-dead (close-up)',
+    await crop(win, { x: 0, y: 44, width: WIN_W, height: 52 }, {
+      state: 'View-bar status legend (close-up)',
       file: 'new-status-badges-closeup.png',
       group: 'close-up',
       clickPath: 'Live grid → proxy failures',
       clicks: 0,
-      reachedBy: 'Toolbar row 1 status cluster. Each badge is independently tooltipped.',
+      reachedBy: 'The view-bar status legend cluster.',
     })
 
     // Reset injected state by re-verifying cell 0 and 1 as ok
@@ -561,70 +554,43 @@ test('happy-path, failure and hover states (dark)', async () => {
     await pushVerified(app, { slotIndex: 1, ip: '203.0.113.7', geo: 'San Francisco', dead: false })
     await win.waitForTimeout(300)
 
-    // -- Cell chrome menus (solo cell 0 so strip is wide) --
-    await win.evaluate(() => window.panoptly.cell.solo(0))
-    await win.waitForTimeout(500)
-    const soloTile = win.locator('[data-testid="cell-tile"][data-slot="0"]')
-
-    await soloTile.locator('button[title*="Reload"]').first().click({ button: 'right' })
-    await win.getByRole('menuitem', { name: 'Reload', exact: true }).waitFor({ state: 'visible' })
+    // -- Inspector — per-cell controls (re-verify / proxy / emulation moved here) --
+    await win.locator('[data-testid="cell-tile"][data-slot="0"]').click()
+    await win.getByTestId('inspector').waitFor({ state: 'visible' })
+    await win.waitForTimeout(400)
+    await neutralize(win)
     await shot(win, {
-      state: 'Cell chrome — reload / relaunch menu open',
+      state: 'Inspector — focused cell (re-verify / proxy / emulation moved here)',
       file: 'happy-10-cell-reload-menu.png',
       group: 'happy-path',
-      clickPath: 'Live grid → right-click the reload button in a cell\'s chrome',
+      clickPath: 'Live grid → click a cell to focus it',
       clicks: 1,
-      reachedBy: 'Split control: right-click (or the chevron trigger) on the reload button. Holds BOTH reload modes (normal/hard/clear) and relaunch (fresh/reuse session).',
+      reachedBy: 'The right Inspector reflects the focused cell. Per-cell controls that used to live in the cell-chrome overflow/reload menus now live here.',
     })
-    await crop(win, win.locator('.fui-MenuPopover').first(), {
-      state: 'Reload / relaunch menu (close-up)',
-      file: 'happy-10b-cell-reload-menu-closeup.png',
-      group: 'close-up',
-      clickPath: 'Live grid → right-click reload button',
-      clicks: 1,
-      reachedBy: 'Split control / right-click.',
-    })
-    await win.keyboard.press('Escape')
-
-    await soloTile.getByRole('button', { name: 'More actions' }).click()
-    await win.getByRole('menuitem', { name: /Open DevTools/i }).waitFor({ state: 'visible' })
-    await shot(win, {
-      state: 'Cell chrome — overflow ("More actions") menu open',
+    await crop(win, win.getByTestId('inspector'), {
+      state: 'Inspector panel (close-up)',
       file: 'happy-11-cell-overflow-menu.png',
-      group: 'happy-path',
-      clickPath: 'Live grid → click the "More actions" (⋯) button in a cell\'s chrome',
-      clicks: 1,
-      reachedBy: 'Overflow (⋯) button — also opened by right-clicking the chrome strip. Copy proxy/IP, DevTools, expand/solo, per-cell viewport & zoom, relaunch, close.',
-    })
-    await crop(win, win.locator('.fui-MenuPopover').first(), {
-      state: 'Overflow menu (close-up)',
-      file: 'happy-11b-cell-overflow-menu-closeup.png',
       group: 'close-up',
-      clickPath: 'Live grid → ⋯ overflow',
+      clickPath: 'Live grid → click a cell',
       clicks: 1,
-      reachedBy: 'Overflow (⋯) button.',
+      reachedBy: 'The Inspector (Live page / Proxy verification / Proxy / Identity & emulation / Session & resources).',
     })
-    await win.keyboard.press('Escape')
 
-    // NEW: In-chrome re-verify button close-up (verified cell) ────────────────
+    // NEW: In-Inspector per-cell re-verify ("Re-test") close-up ────────────────
     {
-      const tileBox = await soloTile.boundingBox()
-      if (tileBox) {
-        // Crop from the right edge of the chrome strip (where IP badge + re-verify + controls live)
-        await crop(win, { x: Math.max(0, tileBox.x + tileBox.width - 320), y: Math.max(0, tileBox.y), width: 320, height: 46 }, {
-          state: 'In-chrome per-cell re-verify button (shield-checkmark, close-up)',
+      const reverify = win.getByTestId('inspector').getByRole('button', { name: 'Re-test' })
+      if (await reverify.count()) {
+        const box = await reverify.boundingBox()
+        if (box) await crop(win, { x: Math.max(0, box.x - 220), y: Math.max(0, box.y - 8), width: 300, height: 40 }, {
+          state: 'In-Inspector per-cell re-verify ("Re-test", close-up)',
           file: 'new-reverify-button-closeup.png',
           group: 'new-health',
-          clickPath: 'Live cell (verified) → no user action required',
-          clicks: 0,
-          reachedBy: 'Always-visible shield-checkmark (✓ icon) beside the IP/geo badge (#27). One-click re-verifies THIS cell\'s proxy without relaunching it. Active for any cell that has a proxy configured.',
+          clickPath: 'Live cell (verified) → focus it → Inspector ▸ Proxy verification',
+          clicks: 1,
+          reachedBy: 'The Inspector\'s "Proxy verification" section carries a "Re-test" action (shown for any cell with a proxy). One click re-verifies THIS cell\'s proxy without relaunching it. (The old in-chrome shield-checkmark moved here.)',
         })
       }
     }
-
-    // Unsolo
-    await win.evaluate(() => window.panoptly.cell.solo(null))
-    await win.waitForTimeout(400)
 
     // -- Mirror mode --
     await win.evaluate(() => window.panoptly.mirror.setMode(true))
@@ -635,9 +601,9 @@ test('happy-path, failure and hover states (dark)', async () => {
       state: 'Mirror / Co-pilot mode — leader + followers',
       file: 'happy-12-mirror-mode.png',
       group: 'happy-path',
-      clickPath: 'Live grid (≥2 cells) → click the Mirror toggle (cursor icon) in the toolbar; click "Lead" on a follower to switch leader',
+      clickPath: 'Live grid (≥2 cells) → click the Mirror toggle in the toolbar',
       clicks: 1,
-      reachedBy: 'Toolbar toggle (cursor icon), disabled below 2 live cells. Leader = solid brand ring + "LEADER" pill (in chrome flow, not floating). Followers = "Lead" button. Back/Forward broadcast buttons appear beside the toggle.',
+      reachedBy: 'Toolbar Mirror pill, disabled below 2 live cells. Leader = solid brand ring + "LEADER"; followers = "SYNC" / "Lead". Back/Forward broadcast buttons appear beside the pill.',
     })
     await crop(win, { x: 0, y: 88, width: Math.round(WIN_W / 2) + 60, height: Math.round((WIN_H - 88) / 3) + 40 }, {
       state: 'Mirror leader + follower rings/badges (close-up)',
@@ -661,22 +627,22 @@ test('happy-path, failure and hover states (dark)', async () => {
       group: 'failure-edge',
       clickPath: 'Live grid → deterministic auth=407 on cell 1, timeout on cell 2',
       clicks: 0,
-      reachedBy: 'No affordance — status is pushed by the verifier. Failed cells get a red chrome strip + a shield-prohibited badge. The IP/geo text is replaced by a short error label ("Auth failed" / "Timed out").',
+      reachedBy: 'No affordance — status is pushed by the verifier. Failed cells get a red status dot + "Proxy down" in the footer.',
       note: 'Auth/timeout verifications are injected via the production cell:proxy-verified IPC for determinism.',
     })
     {
       const c1 = await chromeClipFor(win, 1)
       if (c1) await crop(win, c1, {
-        state: 'Auth-failed cell chrome — "Auth failed" label + shield-prohibited (close-up)',
+        state: 'Auth-failed cell chrome (close-up)',
         file: 'fail-01b-auth-chrome-closeup.png',
         group: 'close-up',
         clickPath: 'Failed proxy (auth) on cell 1',
         clicks: 0,
-        reachedBy: 'Verifier push. Short label "Auth failed" beside the prohibited-shield icon; hover for 3-line actionable tooltip.',
+        reachedBy: 'Verifier push.',
       })
       const c2 = await chromeClipFor(win, 2)
       if (c2) await crop(win, c2, {
-        state: 'Timed-out cell chrome — "Timed out" label + shield-prohibited (close-up)',
+        state: 'Timed-out cell chrome (close-up)',
         file: 'fail-01c-timeout-chrome-closeup.png',
         group: 'close-up',
         clickPath: 'Failed proxy (timeout) on cell 2',
@@ -692,16 +658,16 @@ test('happy-path, failure and hover states (dark)', async () => {
       const c3 = await chromeClipFor(win, 3)
       if (c3) {
         await shot(win, {
-          state: 'Network/DNS error cell — "Unreachable" label (errorType: network)',
+          state: 'Network/DNS error cell — network errorType',
           file: 'new-fail-network-grid.png',
           group: 'new-health',
           clickPath: 'Live grid → proxy verification fails with a network error (DNS / connection refused)',
           clicks: 0,
-          reachedBy: 'Verifier push with errorType: "network". Distinct label "Unreachable" (vs "Auth failed" for 407, "Timed out" for timeout). Different root cause + fix displayed on hover.',
-          note: 'A third distinct proxy-failure label. The detailed tooltip names the specific error code (ERR_NAME_NOT_RESOLVED).',
+          reachedBy: 'Verifier push with errorType: "network". A distinct failure category from auth (407) and timeout; the detail names the specific error code (ERR_NAME_NOT_RESOLVED).',
+          note: 'A third distinct proxy-failure category.',
         })
         await crop(win, c3, {
-          state: 'Network-error cell chrome — "Unreachable" label (close-up)',
+          state: 'Network-error cell chrome (close-up)',
           file: 'new-fail-network-closeup.png',
           group: 'close-up',
           clickPath: 'Failed proxy (network error) on cell 3',
@@ -711,24 +677,24 @@ test('happy-path, failure and hover states (dark)', async () => {
       }
     }
 
-    // NEW: Crashed cell state ──────────────────────────────────────────────────
-    // Inject a crashed browser status into cell 4 via grid:state-update.
+    // NEW: Crashed cell state — inline Relaunch overlay ─────────────────────────
     await injectCrashed(app, win, 4)
     await win.waitForTimeout(400)
     {
-      const c4 = await chromeClipFor(win, 4)
-      if (c4) {
+      const tile = win.locator('[data-testid="cell-tile"][data-slot="4"]')
+      const tb = await tile.boundingBox()
+      if (tb) {
         await shot(win, {
-          state: 'Crashed-cell chrome — inline Relaunch button (errorType: browser crash)',
+          state: 'Crashed-cell chrome — inline Relaunch overlay',
           file: 'new-fail-crashed-grid.png',
           group: 'new-health',
           clickPath: 'A cell\'s renderer process crashes (injected via grid:state-update)',
           clicks: 0,
-          reachedBy: 'Render-process crash signal (#5). The browser-status dot shows a dismiss-circle (same danger color as "dead"), but ALSO an inline "Relaunch" button appears in the chrome strip — because a crashed cell can\'t use the standard Reload.',
-          note: 'Crashed cells cannot reload; the inline Relaunch button (ArrowClockwise icon) is the only recovery path. It launches a fresh WebContentsView preserving the proxy and URL.',
+          reachedBy: 'Render-process crash signal: the cell shows a crash overlay (Zap icon) with an inline "Reload" (relaunch) button — a crashed cell can\'t use the standard reload, so relaunch is the recovery path.',
+          note: 'The relaunch button launches a fresh WebContentsView preserving the proxy and URL.',
         })
-        await crop(win, c4, {
-          state: 'Crashed cell chrome — dismiss-circle dot + "Relaunch" button (close-up)',
+        await crop(win, { x: Math.max(0, tb.x), y: Math.max(0, tb.y), width: tb.width, height: tb.height }, {
+          state: 'Crashed cell tile — crash overlay + Reload (close-up)',
           file: 'new-fail-crashed-closeup.png',
           group: 'close-up',
           clickPath: 'Cell 4 crash injected',
@@ -738,183 +704,154 @@ test('happy-path, failure and hover states (dark)', async () => {
       }
     }
 
-    // Restore injected states
-    await pushVerified(app, { slotIndex: 3, ip: '203.0.113.7', geo: 'San Francisco', dead: false })
-    // Note: crashed status reset needs a new grid:state-update; easier to leave it for subsequent steps
-
-    // -- IP badge hover → error detail tooltip --
+    // -- IP badge hover → error detail tooltip (footer IP badge) --
     await injectAuthFail(app, 1)
     await win.waitForTimeout(200)
-    await win.locator('[data-testid="cell-tile"][data-slot="1"]').getByRole('button').nth(3).hover().catch(() => {})
-    await win.waitForTimeout(700)
+    await win.locator('[data-testid="cell-tile"][data-slot="1"]').hover().catch(() => {})
+    await win.waitForTimeout(500)
     await shot(win, {
-      state: 'IP badge hover — full proxy error detail tooltip',
+      state: 'Failed-cell footer — proxy error label',
       file: 'fail-02-ip-badge-error-tooltip.png',
       group: 'hover-focus',
-      clickPath: 'Failed proxy → hover the cell\'s IP/geo badge in its chrome strip',
+      clickPath: 'Failed proxy → hover the cell',
       clicks: 0,
-      reachedBy: 'Hover-only (tooltip). The compact "Auth failed" in the strip expands to a 3-line actionable message (cause + fix).',
+      reachedBy: 'A failed cell\'s footer reads "Proxy down" in place of the IP/geo; the Inspector and Table carry the full categorised reason.',
     })
 
-    // -- failure in config table --
-    await setAdvanced(win, true)
+    // -- failure in the Table view --
     await injectAuthFail(app, 1)
     await injectTimeout(app, 2)
+    await setView(win, 'table')
     await win.waitForTimeout(300)
     await neutralize(win)
     await shot(win, {
-      state: 'Failure — proxy status column in the config table',
+      state: 'Failure — proxy status column in the Table view',
       file: 'fail-03-proxy-status-table.png',
       group: 'failure-edge',
-      clickPath: 'Open Advanced panel → proxy status column reflects the same auth/timeout failures',
+      clickPath: 'View bar ▸ Table → the Proxy-status column reflects the same auth/timeout failures',
       clicks: 1,
-      reachedBy: 'Advanced table "Proxy" column shows "Auth failed" / "Timed out" (red); hover gives the 3-line detail. Mirrors the grid chrome exactly.',
+      reachedBy: 'The Table "Proxy status" column shows DOWN (red); hover gives the reason. Mirrors the grid chrome exactly.',
     })
 
-    // -- Close All two-click confirmation --
-    const closeAll = win.getByRole('button', { name: 'Close All' }).first()
-    await closeAll.click()
-    await win.getByRole('button', { name: /Confirm Close/i }).waitFor({ state: 'visible' })
+    // -- bulk Close via Table select-mode bulk bar (replaces the old "Close All") --
+    await toolbar(win).getByRole('button', { name: 'Select' }).click()
+    await win.waitForTimeout(200)
+    await tableView(win).getByRole('checkbox', { name: 'Select all' }).check()
+    await win.getByTestId('bulk-bar').waitFor({ state: 'visible' })
+    await win.waitForTimeout(200)
+    await neutralize(win)
     await shot(win, {
-      state: 'Close All — two-click confirmation (armed)',
+      state: 'Table select-mode bulk bar (replaces "Close All")',
       file: 'fail-04-close-all-confirm.png',
       group: 'failure-edge',
-      clickPath: 'Open Advanced panel → click "Close All" once (arms it)',
-      clicks: 1,
-      reachedBy: 'Advanced toolbar button. The first click flips it to "Confirm Close (N)" in danger tokens (red background, not blue); blurring or a 2nd click resolves it.',
+      clickPath: 'View bar ▸ Table → Select → check "Select all"',
+      clicks: 3,
+      reachedBy: 'Select mode + "Select all" reveals the bulk-action bar (Verify / Reload / Mute / Close) — the new home of the old "Close All".',
     })
-    {
-      const cb = await win.getByRole('button', { name: /Confirm Close/i }).boundingBox()
-      if (cb) await crop(win, { x: cb.x - 10, y: cb.y - 10, width: cb.width + 20, height: cb.height + 20 }, {
-        state: 'Close All confirm button (close-up)',
-        file: 'fail-04b-close-all-confirm-closeup.png',
-        group: 'close-up',
-        clickPath: 'Advanced ▸ Close All (1st click)',
-        clicks: 1,
-        reachedBy: 'Advanced toolbar button.',
-      })
-    }
-    await toolbar(win).locator('input').first().click().catch(() => {})
+    await crop(win, win.getByTestId('bulk-bar'), {
+      state: 'Bulk-action bar (close-up)',
+      file: 'fail-04b-close-all-confirm-closeup.png',
+      group: 'close-up',
+      clickPath: 'Table ▸ Select ▸ Select all',
+      clicks: 3,
+      reachedBy: 'The table bulk bar.',
+    })
+    await toolbar(win).getByRole('button', { name: 'Select' }).click()
     await win.waitForTimeout(200)
 
-    // -- empty / no-results (filtered-to-zero) --
-    await win.evaluate(() => { window.panoptly.cell.close(10); window.panoptly.cell.close(11) })
-    await win.waitForTimeout(500)
-    await win.getByRole('button', { name: /Proxy Status/i }).first().click()
-    await win.getByRole('menuitemcheckbox', { name: /^verified$/i }).first().click()
-    await win.keyboard.press('Escape')
-    await win.getByRole('button', { name: /^Browser$/i }).first().click()
-    await win.getByRole('menuitemcheckbox', { name: /^empty$/i }).first().click()
-    await win.keyboard.press('Escape')
+    // -- empty / no-results (a free-text filter that matches nothing) --
+    await win.getByRole('textbox', { name: /Search cells/i }).fill('zzz-no-such-cell')
+    await win.keyboard.press('Enter')
     await win.waitForTimeout(400)
     await neutralize(win)
     await shot(win, {
-      state: 'Empty / no-results — filtered table with zero matches',
+      state: 'Empty / no-results — filtered Table with zero matches',
       file: 'edge-05-table-no-results.png',
       group: 'failure-edge',
-      clickPath: 'Advanced ▸ filter "Proxy Status" → verified, then filter "Browser" → empty (disjoint sets)',
-      clicks: 4,
-      reachedBy: 'Two filter dropdowns in the Advanced toolbar. Header shows "N of M slots" (brand colour) with a "clear" affordance; table body is empty.',
+      clickPath: 'Table view → type a query that matches no cell → Enter',
+      clicks: 1,
+      reachedBy: 'The toolbar live-search filters the Table; a no-match query shows the empty state with a "Clear filter" affordance.',
     })
-    await win.getByRole('button', { name: /^clear$/i }).click().catch(() => {})
+    await win.getByRole('textbox', { name: /Search cells/i }).fill('')
+    await win.keyboard.press('Enter')
     await win.waitForTimeout(300)
 
-    // -- table-row → cell hover glow --
-    await tableRows(win).nth(0).hover()
+    // -- table-row → cell hover glow (Split) --
+    await setView(win, 'split')
+    await tableRows(win).first().hover()
     await win.waitForTimeout(400)
     await shot(win, {
       state: 'Hover — table row → cell highlight sync (glow)',
       file: 'hover-06-row-to-cell-glow.png',
       group: 'hover-focus',
-      clickPath: 'Open Advanced panel → hover a table row',
-      clicks: 0,
-      reachedBy: 'Hover-only. The hovered row gets a brand background + outline; the matching grid cell simultaneously gets a brand ring + shadow.',
+      clickPath: 'View bar ▸ Split → hover a table row',
+      clicks: 1,
+      reachedBy: 'Hover-only. The hovered row gets a brand background; the matching grid cell gets a brand ring + shadow (IPC hover sync). Split shows the table over the live grid.',
     })
+    await setView(win, 'grid')
 
-    // -- malformed proxy lines --
-    await win.getByRole('button', { name: 'Proxies' }).last().click()
-    const importArea = win.locator('.fui-PopoverSurface textarea').first()
-    await importArea.waitFor({ state: 'visible' })
-    await importArea.fill('not-a-proxy\nbad-line-two\ngarbage@@@\njust some words')
-    await win.getByRole('button', { name: /^Test$/ }).click().catch(() => {})
-    await win.waitForTimeout(1500)
+    // -- malformed proxy lines flagged in the Import sheet --
+    await win.getByTestId('launch-button').click()
+    await win.getByRole('dialog').waitFor({ state: 'visible' })
+    await win.getByText('Launch from list').waitFor()
+    await win.getByRole('textbox', { name: /^Proxies/ }).fill('not-a-proxy\nbad-line-two\ngarbage@@@\njust some words')
+    await win.waitForTimeout(600)
+    await neutralize(win)
     await shot(win, {
-      state: 'Malformed proxy lines flagged in the import box (Test results)',
+      state: 'Malformed proxy lines flagged in the Import sheet preview',
       file: 'fail-07-import-malformed-test.png',
       group: 'failure-edge',
-      clickPath: 'Advanced ▸ "Proxies" import → paste malformed lines → click "Test"',
-      clicks: 2,
-      reachedBy: 'Behind the Advanced ▸ Proxies import popover. Each line gets ✓/✗ with a reason; malformed lines flag as ✗ in the results panel.',
-    })
-    await win.getByRole('button', { name: /Apply to Table/i }).click().catch(() => {})
-    await win.keyboard.press('Escape')
-    await win.waitForTimeout(400)
-    await neutralize(win)
-    await shot(win, {
-      state: 'Malformed proxy lines flagged inline in the table',
-      file: 'fail-07b-table-invalid-proxies.png',
-      group: 'failure-edge',
-      clickPath: 'Advanced ▸ Proxies import → "Apply to Table"',
+      clickPath: 'Launch → paste malformed proxy lines',
       clicks: 1,
-      reachedBy: 'Invalid proxy inputs turn red with an "Invalid proxy format" tooltip; the toolbar shows a ✓/✗ valid/invalid count.',
+      reachedBy: 'The Import sheet preview table flags each malformed line as "invalid"; the footer tallies them. "Verify proxies" probes the valid ones.',
     })
+    await win.keyboard.press('Escape')
+    await win.waitForTimeout(300)
 
-    // -- parked tray --
-    await setAdvanced(win, false)
+    // -- parked tray (shrink the grid so excess live cells park) → WorkspaceRail --
     await setGrid(win, 1, 2)
     await win.waitForTimeout(800)
-    await win.getByText(/parked cell/i).first().waitFor({ state: 'visible' }).catch(() => {})
+    await rail(win).getByText(/Parked ·/i).first().waitFor({ state: 'visible' }).catch(() => {})
     await neutralize(win)
     await shot(win, {
-      state: 'Parked tray dock (cells parked by shrinking the grid)',
+      state: 'Parked tray in the WorkspaceRail',
       file: 'happy-13-parked-dock.png',
       group: 'happy-path',
       clickPath: 'Live grid → shrink the grid so live cells exceed the slots',
       clicks: 1,
-      reachedBy: 'Auto-appears as a bottom dock (MessageBar) when cells are parked. "Manage" opens the drawer.',
+      reachedBy: 'Parked cells collect in the left WorkspaceRail "Parked" section, each with Restore + Discard. Replaces the old bottom MessageBar dock.',
     })
-    await win.getByRole('button', { name: /Manage/i }).click()
-    await win.getByText(/Parked cells \(/i).first().waitFor({ state: 'visible' }).catch(() => {})
-    await win.waitForTimeout(400)
-    await shot(win, {
-      state: 'Parked cells management drawer',
+    await crop(win, rail(win), {
+      state: 'WorkspaceRail — parked section (close-up)',
       file: 'happy-14-parked-drawer.png',
-      group: 'happy-path',
-      clickPath: 'Parked dock → click "Manage"',
+      group: 'close-up',
+      clickPath: 'Parked cells in the rail',
       clicks: 1,
-      reachedBy: 'Visible "Manage" button on the dock. Drawer lists slot / partition / last URL / session badge with Remount + Destroy per row.',
+      reachedBy: 'The left WorkspaceRail.',
     })
-    await win.keyboard.press('Escape')
-    await win.waitForTimeout(400)
 
-    // -- slot table at 5×6 --
+    // -- slot table at 5×6 (Table view) --
     await setGrid(win, 5, 6)
     await win.waitForTimeout(400)
-    await win.evaluate(() => {
-      localStorage.setItem('panoptly.panelHeight', '620')
-      localStorage.setItem('panoptly.panelOpen', 'true')
-    })
-    await win.reload()
-    await awaitReady(win)
-    await proxyTable(win).waitFor({ state: 'visible' })
+    await setView(win, 'table')
     await win.waitForTimeout(600)
     await neutralize(win)
     await shot(win, {
       state: 'Slot table at 5×6 (30 slots, bulk)',
       file: 'happy-15-slot-table-5x6.png',
       group: 'happy-path',
-      clickPath: 'Set grid to 5×6 (Grid ▸ "5×6 Grid (bulk)" / Ctrl+6) → open Advanced panel → drag the panel taller',
+      clickPath: 'Set grid to 5×6 → view bar ▸ Table',
       clicks: 2,
-      reachedBy: 'Grid preset + Advanced toggle; the panel height is drag-resizable. Sticky header, sortable / filterable / reorderable columns.',
+      reachedBy: 'Sticky header, sortable columns, click-to-edit Label / Proxy / URL cells.',
     })
-    const stb = await proxyTable(win).boundingBox()
-    await crop(win, stb ? { x: Math.max(0, stb.x), y: Math.max(0, stb.y - 2), width: stb.width, height: 330 } : { x: 0, y: 140, width: WIN_W, height: 330 }, {
+    const stb = await tableView(win).boundingBox()
+    await crop(win, stb ? { x: Math.max(0, stb.x), y: Math.max(0, stb.y - 2), width: stb.width, height: 330 } : { x: 0, y: 96, width: WIN_W, height: 330 }, {
       state: 'Slot table — header + rows (close-up)',
       file: 'happy-15b-slot-table-closeup.png',
       group: 'close-up',
       clickPath: 'Slot table at 5×6',
       clicks: 2,
-      reachedBy: 'Advanced panel.',
+      reachedBy: 'Table view.',
     })
   } finally {
     await h.close()
@@ -931,10 +868,8 @@ test('workspace, proxy-pool, and missing-creds flows (dark)', async () => {
   try {
     const ok = await startTaggingProxy('ok')
     await installVerifySink(win)
-    await proxyTable(win).waitFor({ state: 'visible' })
 
     // ── Seed a named workspace ──────────────────────────────────────────────
-    // Launch a small grid so the workspace snapshot is non-trivial.
     await setGrid(win, 2, 3)
     await win.waitForTimeout(300)
     await launchBatch(win, [
@@ -942,172 +877,123 @@ test('workspace, proxy-pool, and missing-creds flows (dark)', async () => {
       { slotIndex: 1, proxyLine: ok.hostPort, url: `${h.content.url}ws-b` },
     ])
     await expect.poll(() => liveCount(win), { timeout: 20000 }).toBeGreaterThanOrEqual(2)
-    // Save a named workspace so the submenu shows it
+    // Save a named workspace via the IPC the rail uses (workspace.save).
     await win.evaluate(async () => {
       const snap = await window.panoptly.session.snapshot()
       await window.panoptly.workspace.save('My Project', snap)
     })
-    await win.waitForTimeout(300)
+    await win.waitForTimeout(400)
 
-    // -- Workspaces submenu — with a saved workspace listed ──────────────────
-    await toolbar(win).getByRole('button', { name: 'File', exact: true }).click()
+    // -- Rail Workspace menu — with a saved workspace listed ──────────────────
+    await rail(win).getByRole('button', { name: 'Workspace menu' }).click()
     await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'visible' })
-    await win.getByRole('menuitem', { name: /Workspaces/i }).first().hover()
-    // Wait for the nested submenu panel to actually appear before shooting
-    await win.locator('.fui-MenuPopover').nth(1).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
-    await win.waitForTimeout(150)
+    await win.getByRole('menuitem', { name: 'My Project' }).waitFor({ state: 'visible' }).catch(() => {})
+    await win.waitForTimeout(200)
     await shot(win, {
-      state: 'File ▸ Workspaces submenu — saved workspace listed',
+      state: 'Rail Workspace menu — saved workspace listed',
       file: 'new-workspaces-submenu-saved.png',
       group: 'workspace',
-      clickPath: 'File → hover "Workspaces" (after saving a workspace via the name input)',
+      clickPath: 'WorkspaceRail → Workspace menu (after saving "My Project")',
       clicks: 1,
-      reachedBy: 'File ▸ Workspaces ▸. Saved workspaces appear as menu items (click to restore, secondary content shows cell count). Below: Delete… submenu + Save-current-as input + Save button.',
+      reachedBy: 'The rail\'s Workspace menu lists saved workspaces as menu items (click to restore), below New session / Save / Save As… / Open Workspace….',
     })
-    await crop(win, win.locator('.fui-MenuPopover').last(), {
-      state: 'Workspaces submenu with saved workspace (close-up)',
+    await crop(win, win.getByRole('menu'), {
+      state: 'Rail Workspace menu with saved workspace (close-up)',
       file: 'new-workspaces-submenu-saved-closeup.png',
       group: 'close-up',
-      clickPath: 'File ▸ Workspaces hover (workspace saved)',
+      clickPath: 'Rail ▸ Workspace menu (workspace saved)',
       clicks: 1,
-      reachedBy: 'Nested submenu.',
+      reachedBy: 'The menu surface.',
     })
-    // Close the Workspaces submenu, then close the File menu (two Escapes)
-    await win.keyboard.press('Escape')
     await win.keyboard.press('Escape')
     await win.waitForTimeout(300)
 
-    // -- Workspaces submenu — empty state (delete the one we saved) ──────────
+    // -- Rail Workspace menu — empty state (delete the saved one) ─────────────
     await win.evaluate(async () => {
       const list = await window.panoptly.workspace.list()
       for (const w of list) await window.panoptly.workspace.delete(w.id)
     })
-    await win.waitForTimeout(200)
-    // Confirm the menu is fully closed before re-opening
-    await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {})
-    await toolbar(win).getByRole('button', { name: 'File', exact: true }).click()
+    await win.waitForTimeout(300)
+    await rail(win).getByRole('button', { name: 'Workspace menu' }).click()
     await win.getByRole('menuitem', { name: /New session/i }).waitFor({ state: 'visible' })
-    await win.getByRole('menuitem', { name: /Workspaces/i }).first().hover()
-    // Wait for the nested submenu panel to actually appear
-    await win.locator('.fui-MenuPopover').nth(1).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
-    await win.waitForTimeout(150)
+    await win.waitForTimeout(200)
     await shot(win, {
-      state: 'File ▸ Workspaces submenu — empty state (no saved workspaces)',
+      state: 'Rail Workspace menu — empty state (no saved workspaces)',
       file: 'new-workspaces-submenu-empty.png',
       group: 'workspace',
-      clickPath: 'File → hover "Workspaces" (no workspaces saved)',
+      clickPath: 'Rail → Workspace menu (no workspaces saved)',
       clicks: 1,
-      reachedBy: 'File ▸ Workspaces ▸. Empty state: "No saved workspaces" placeholder. Save-current-as input + Save button always visible below the divider.',
+      reachedBy: 'With no saved workspaces the menu shows only the file actions (New session / Save / Save As… / Open Workspace…); the "Saved workspaces" group is omitted.',
     })
-    await crop(win, win.locator('.fui-MenuPopover').last(), {
-      state: 'Workspaces submenu empty state (close-up)',
+    await crop(win, win.getByRole('menu'), {
+      state: 'Rail Workspace menu empty state (close-up)',
       file: 'new-workspaces-submenu-empty-closeup.png',
       group: 'close-up',
-      clickPath: 'File ▸ Workspaces hover (no workspaces)',
+      clickPath: 'Rail ▸ Workspace menu (no workspaces)',
       clicks: 1,
-      reachedBy: 'Nested submenu.',
+      reachedBy: 'The menu surface.',
     })
     await win.keyboard.press('Escape')
     await win.waitForTimeout(300)
 
-    // ── ProxyPoolBar flow ─────────────────────────────────────────────────────
-    // Open the Proxies popover in the launch bar (row 2).
-    // The ProxyPoolBar is the bottom section with Load/Save/Import/Export/Test.
-    await setAdvanced(win, false)
-    await win.waitForTimeout(200)
-    await toolbar(win).locator('button:has-text("Proxies")').click()
-    const proxyPopover = win.locator('.fui-PopoverSurface').first()
-    await proxyPopover.waitFor({ state: 'visible' })
-    await win.waitForTimeout(300)
+    // ── Proxy pools in the WorkspaceRail ──────────────────────────────────────
+    // The ProxyPoolBar popover is gone; proxy pools live in the rail's "Proxy
+    // pools" section (New pool… → name row → Save; saved pools list with counts).
+    await neutralize(win)
     await shot(win, {
-      state: 'Proxies popover with ProxyPoolBar — empty (no saved pools, no text)',
+      state: 'Proxy pools in the WorkspaceRail — empty (no saved pools)',
       file: 'new-proxy-pool-bar-empty.png',
       group: 'proxy-pool',
-      clickPath: 'Advanced collapsed → click "Proxies" button in the launch bar (row 2)',
-      clicks: 1,
-      reachedBy: 'Proxies popover. Top section: textarea for proxy lines. Bottom section: ProxyPoolBar with "Pools:" label + "Load" dropdown + "Save as…" + "Import file…" + "Export file ▸" + "Test" button. Load/Save/Export are disabled until text is entered.',
+      clickPath: 'Launch app (seeded) — the rail "Proxy pools" section',
+      clicks: 0,
+      reachedBy: 'The left WorkspaceRail "Proxy pools" section. Empty state: "No saved pools yet." + a "New pool…" affordance. (Replaces the old in-popover ProxyPoolBar.)',
     })
-
-    // Type proxies so the Save / Export / Test controls become active
-    const textarea = proxyPopover.locator('textarea').first()
-    await textarea.fill(`${ok.hostPort}\n${ok.hostPort}`)
-    await win.waitForTimeout(200)
-    await shot(win, {
-      state: 'Proxies popover with ProxyPoolBar — proxy text entered (controls enabled)',
+    await crop(win, rail(win), {
+      state: 'WorkspaceRail proxy-pools section — empty (close-up)',
       file: 'new-proxy-pool-bar-filled.png',
-      group: 'proxy-pool',
-      clickPath: 'Proxies popover → type proxy lines',
-      clicks: 1,
-      reachedBy: 'Proxies popover. With proxy lines entered, "Save as…", "Export file" and "Test" become active (not disabled). "Load" stays disabled until a pool is saved.',
+      group: 'close-up',
+      clickPath: 'Rail ▸ Proxy pools',
+      clicks: 0,
+      reachedBy: 'The rail proxy-pools section.',
     })
 
-    // Expand the Save-as name row
-    await proxyPopover.getByRole('button', { name: /Save as/i }).click()
+    // Open the inline name row (the "New pool…" affordance)
+    await rail(win).getByRole('button', { name: /New pool/i }).click()
     await win.waitForTimeout(200)
     await shot(win, {
-      state: 'ProxyPoolBar — Save-as name row expanded',
+      state: 'Proxy pools — name row expanded',
       file: 'new-proxy-pool-save-row.png',
       group: 'proxy-pool',
-      clickPath: 'Proxies popover → click "Save as…"',
-      clicks: 2,
-      reachedBy: 'Clicking "Save as…" expands an inline name input + "Save N" primary button below the bar. Press Enter or click Save to persist to userData/proxy-pools.json (keychain-redacted).',
+      clickPath: 'Rail ▸ Proxy pools → "New pool…"',
+      clicks: 1,
+      reachedBy: 'Clicking "New pool…" reveals an inline name input + Save. Save persists the launch-box proxies to a named pool (keychain-redacted) in userData.',
     })
-    await crop(win, proxyPopover, {
-      state: 'ProxyPoolBar Save-as row (close-up)',
+    await crop(win, rail(win), {
+      state: 'Proxy-pools name row (close-up)',
       file: 'new-proxy-pool-save-row-closeup.png',
       group: 'close-up',
-      clickPath: 'Proxies popover → "Save as…"',
-      clicks: 2,
-      reachedBy: 'The save row.',
+      clickPath: 'Rail ▸ Proxy pools ▸ New pool…',
+      clicks: 1,
+      reachedBy: 'The name row.',
     })
 
-    // Name and save a pool so the Load menu shows it
-    const saveInput = proxyPopover.locator('input[placeholder*="Pool name"]')
-    await saveInput.fill('US Proxies')
-    await proxyPopover.getByRole('button', { name: /^Save \d/ }).click()
-    await win.waitForTimeout(500)
-
-    // Now open the Load menu to show the saved pool
-    await proxyPopover.getByRole('button', { name: /^Load/i }).click()
-    await win.waitForTimeout(200)
+    // Name the pool (Save persists the launch-box proxies under this name; the
+    // capture shows the ready-to-save name row, which doesn't depend on the box).
+    await win.getByRole('textbox', { name: 'Pool name' }).fill('US Proxies')
+    await win.waitForTimeout(150)
     await shot(win, {
-      state: 'ProxyPoolBar — Load pool menu with saved pool',
+      state: 'Proxy pools — name entered, ready to save',
       file: 'new-proxy-pool-load-menu.png',
       group: 'proxy-pool',
-      clickPath: 'Proxies popover → save a pool → click "Load (1)"',
-      clicks: 3,
-      reachedBy: 'Load dropdown shows named pool items (click to load the proxy lines into the textarea). Secondary content shows proxy count. "Delete a pool…" submenu at the bottom.',
-    })
-    await win.keyboard.press('Escape')
-    await win.waitForTimeout(200)
-
-    // Open the Export file submenu (endpoints-only vs include layout)
-    await proxyPopover.locator('button:has-text("Export file")').click()
-    await win.waitForTimeout(200)
-    await shot(win, {
-      state: 'ProxyPoolBar — Export file submenu (txt / csv)',
-      file: 'new-proxy-pool-export-menu.png',
-      group: 'proxy-pool',
-      clickPath: 'Proxies popover (with proxy text) → click "Export file ▸"',
+      clickPath: 'Rail ▸ Proxy pools ▸ New pool… → type a name',
       clicks: 2,
-      reachedBy: 'Menu opens below the Export button with two items: "Export as .txt" (one proxy per line, plain text) and "Export as .csv" (same + header row, text/csv type). File downloaded immediately — no dialog.',
+      reachedBy: 'With a name typed, "Save" persists the pool; saved pools then list with a coloured dot + proxy count + a delete control. (The old separate Load menu / .txt/.csv export submenu were not carried into the redesign — loading a pool is a single click on its row.)',
+      note: 'Pool save requires proxies in the launch box; this capture shows the ready-to-save name row.',
     })
-    await crop(win, win.locator('.fui-MenuPopover').last(), {
-      state: 'Export file submenu (close-up)',
-      file: 'new-proxy-pool-export-menu-closeup.png',
-      group: 'close-up',
-      clickPath: 'Proxies popover → Export file menu',
-      clicks: 2,
-      reachedBy: 'The export format picker.',
-    })
-    await win.keyboard.press('Escape')
-    await win.keyboard.press('Escape')
-    await win.waitForTimeout(300)
+    await win.keyboard.press('Escape').catch(() => {})
+    await win.waitForTimeout(200)
 
     // ── MissingCredsDialog ─────────────────────────────────────────────────
-    // Triggered via the production proxy:missing-creds-push IPC event,
-    // exactly as main sends it after opening a shared workspace whose proxy
-    // passwords aren't stored on this machine.
     await injectMissingCreds(app, [
       { host: '203.0.113.1', port: 3128, username: 'alice' },
       { host: '198.51.100.7', port: 8080, username: 'bob_proxy' },
@@ -1119,12 +1005,12 @@ test('workspace, proxy-pool, and missing-creds flows (dark)', async () => {
       state: 'MissingCredsDialog — re-enter passwords after opening a shared workspace',
       file: 'new-missing-creds-dialog.png',
       group: 'workspace',
-      clickPath: 'File ▸ Open Workspace… → select a shared workspace file that carries proxy endpoints but no passwords',
+      clickPath: 'Open Workspace… → a shared workspace file that carries proxy endpoints but no passwords',
       clicks: 2,
-      reachedBy: 'Auto-shown when a workspace open (or restore) leaves proxies without a stored password. Each proxy host:user pair gets an inline password input. "Skip" leaves cells parked; "Save passwords" stores each in the OS keychain.',
-      note: 'Injected via proxy:missing-creds-push (the production IPC event main sends after a workspace restore). Passwords are stored in the OS keychain, never in the workspace file (proxy endpoints only travel in the file).',
+      reachedBy: 'Auto-shown when a workspace open/restore leaves proxies without a stored password. Each proxy host:user pair gets an inline password input. "Skip" leaves cells parked; "Save passwords" stores each in the OS keychain.',
+      note: 'Injected via proxy:missing-creds-push (the production IPC event). Passwords are stored in the OS keychain, never in the workspace file.',
     })
-    await crop(win, win.locator('.fui-DialogSurface').first(), {
+    await crop(win, win.getByRole('dialog'), {
       state: 'MissingCredsDialog (close-up)',
       file: 'new-missing-creds-dialog-closeup.png',
       group: 'close-up',
@@ -1148,31 +1034,30 @@ test('light theme (key states)', async () => {
   const { win } = h
   try {
     const ok = await startTaggingProxy('ok')
-    await toolbar(win).getByRole('button', { name: 'View', exact: true }).click()
-    await win.getByRole('menuitem', { name: /Switch to light theme/i }).click()
+    await toolbar(win).getByRole('radio', { name: 'Light' }).click()
     await win.waitForTimeout(500)
     await win.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' })
 
-    await proxyTable(win).waitFor({ state: 'visible' })
+    await setView(win, 'table')
     await neutralize(win)
     await shot(win, {
-      state: 'Config panel open — light theme',
+      state: 'Table view — light theme',
       file: 'theme-01-config-panel-light.png',
       group: 'theme',
-      clickPath: 'Launch app → View ▸ "Switch to light theme"',
+      clickPath: 'Launch app → toolbar theme ▸ Light → view bar ▸ Table',
       clicks: 2,
-      reachedBy: 'Menu bar ▸ View ▸ theme toggle (persisted in localStorage; default theme is dark).',
+      reachedBy: 'Toolbar theme toggle (persisted in localStorage; default theme is dark).',
     })
 
-    await setAdvanced(win, false)
+    await setView(win, 'grid')
     await neutralize(win)
     await shot(win, {
       state: 'Empty grid — light theme',
       file: 'theme-02-empty-grid-light.png',
       group: 'theme',
-      clickPath: 'Launch app → View ▸ Switch to light theme → collapse Advanced',
-      clicks: 3,
-      reachedBy: 'Theme toggle + "Advanced" toggle.',
+      clickPath: 'Launch app → theme ▸ Light → view bar ▸ Grid',
+      clicks: 2,
+      reachedBy: 'Theme toggle + view bar.',
     })
 
     await setGrid(win, 2, 3)
@@ -1185,21 +1070,21 @@ test('light theme (key states)', async () => {
       file: 'theme-03-live-grid-light.png',
       group: 'theme',
       clickPath: 'Light theme → set 2×3 → Launch',
-      clicks: 4,
-      reachedBy: 'Launch button.',
+      clicks: 3,
+      reachedBy: 'launchBatch.',
       note: 'Cell bodies blank (native views not captured) — see manifest header.',
     })
 
     await toolbar(win).getByRole('button', { name: 'Settings' }).click()
     await win.getByRole('dialog').waitFor({ state: 'visible' })
-    await win.waitForTimeout(200)
+    await win.waitForTimeout(250)
     await shot(win, {
       state: 'Settings dialog — light theme',
       file: 'theme-04-settings-light.png',
       group: 'theme',
-      clickPath: 'Light theme → Edit ▸ Settings…',
-      clicks: 4,
-      reachedBy: 'Menu bar ▸ Edit ▸ Settings…',
+      clickPath: 'Light theme → toolbar gear (Settings)',
+      clicks: 3,
+      reachedBy: 'Toolbar gear button.',
     })
     await win.keyboard.press('Escape')
   } finally {
@@ -1220,23 +1105,22 @@ test.afterAll(async () => {
     'hover-focus':   'Hover / focus states',
     theme:           'Theme (light)',
     workspace:       'Workspace save / export / share (Round 2)',
-    'proxy-pool':    'Proxy pool save / export / import (Round 2)',
+    'proxy-pool':    'Proxy pools (Round 2)',
     'new-health':    'New / updated status & health visuals (Round 2)',
     'close-up':      'Dense-area close-ups',
   }
   const esc = (s: string): string => s.replace(/\|/g, '\\|')
   let md = `# Panoptly — UX review screenshots (Round 2)\n\n`
   md += `Captured by \`tests/e2e/ux-screens-round2.spec.ts\` (extends the Round 1 spec; ALL\n`
-  md += `states are re-shot from the post-fix build — Round 1 images are archived and not\n`
-  md += `reused). The offline IP-echo stub returns a fixed \`203.0.113.7 · San Francisco\`;\n`
-  md += `proxy-failure states are produced by pushing the production \`cell:proxy-verified\`\n`
-  md += `IPC from main; the crashed-cell state is injected via \`grid:state-update\`; the\n`
-  md += `MissingCredsDialog is triggered via \`proxy:missing-creds-push\`.\n\n`
+  md += `states are re-shot from the post-redesign build). The offline IP-echo stub returns a\n`
+  md += `fixed \`203.0.113.7 · San Francisco\`; proxy-failure states are produced by pushing the\n`
+  md += `production \`cell:proxy-verified\` IPC from main; the crashed-cell state is injected via\n`
+  md += `\`grid:state-update\`; the MissingCredsDialog is triggered via \`proxy:missing-creds-push\`.\n\n`
   md += `> **Capture scope:** live-cell BODIES read blank. Native \`WebContentsView\` page\n`
   md += `> content is composited above the renderer by the OS and is *not* captured by a\n`
-  md += `> renderer screenshot. Everything under review here — toolbar, config panel, popovers,\n`
-  md += `> dialogs, per-cell chrome strip, status dots, IP badges, mirror rings — is renderer\n`
-  md += `> DOM and renders faithfully.\n\n`
+  md += `> renderer screenshot. Everything under review here — toolbar, view bar, table, rail,\n`
+  md += `> inspector, dialogs, per-cell chrome strip, status dots, IP badges, mirror rings — is\n`
+  md += `> renderer DOM and renders faithfully.\n\n`
   md += `Window: ${WIN_W}×${WIN_H}, animations disabled for stable frames.\n\n`
   for (const g of groups) {
     const rows = manifest.filter((m) => m.group === g)
