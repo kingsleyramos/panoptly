@@ -184,8 +184,9 @@ export function computeGridLayout(input: GridLayoutInput): GridLayout {
   let scrollable = false
 
   if (mode === 'fit') {
-    // All N on one screen; rows auto-grow. Direction is ignored (row-major).
-    const rows = Math.max(1, Math.ceil(N / C))
+    // All N on one screen; rows auto-grow but never fall below the R window, so a
+    // sparse/empty grid still shows the configured C×R of pads. Direction ignored.
+    const rows = Math.max(R, Math.ceil(N / C))
     const fitRowH = rows > 0 ? (areaH - gap * (rows - 1)) / rows : areaH
     const total = rows * C
     for (let g = 0; g < total; g++) {
@@ -218,7 +219,7 @@ export function computeGridLayout(input: GridLayoutInput): GridLayout {
   // R rows (vertical) / C columns (horizontal) fill the view; the cross-axis
   // flexes to fill. Cells scrolled partly off-screen are hidden (visible:false).
   if (dir === 'horizontal') {
-    const totalCols = Math.max(1, Math.ceil(N / R))
+    const totalCols = Math.max(C, Math.ceil(N / R))
     contentW = totalCols * colW + gap * (totalCols - 1)
     contentH = areaH
     const maxScroll = Math.max(0, contentW - areaW)
@@ -232,7 +233,7 @@ export function computeGridLayout(input: GridLayoutInput): GridLayout {
       place(g, { x, y: r * (rowH + gap), width: colW, height: rowH }, x >= -EPS && x + colW <= areaW + EPS)
     }
   } else {
-    const totalRows = Math.max(1, Math.ceil(N / C))
+    const totalRows = Math.max(R, Math.ceil(N / C))
     contentH = totalRows * rowH + gap * (totalRows - 1)
     contentW = areaW
     const maxScroll = Math.max(0, contentH - areaH)

@@ -16,9 +16,12 @@ test.describe('smoke', () => {
     await expect(mainWindow.getByTestId('launch-button')).toBeVisible()
     await mainWindow.getByTestId('grid-toggle').click()
 
-    // Default grid renders one tile per slot, all empty (nothing launched).
-    const tiles = mainWindow.getByTestId('cell-tile')
-    await expect(tiles).toHaveCount(DEFAULT_GRID_ROWS * DEFAULT_GRID_COLS)
-    await expect(mainWindow.locator('[data-testid="cell-tile"][data-live="true"]')).toHaveCount(0)
+    // Nothing launched → no active browser cells. Empty slots now render as
+    // non-interactive EMPTY pads filling the C×R window (cells are empty pads or
+    // active browsers — no idle "click to launch" tiles), with one lead pad
+    // carrying the quick-launch (+).
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(0)
+    await expect(mainWindow.getByTestId('empty-pad')).toHaveCount(DEFAULT_GRID_ROWS * DEFAULT_GRID_COLS)
+    await expect(mainWindow.locator('[data-testid="empty-pad"][data-lead="true"]')).toHaveCount(1)
   })
 })

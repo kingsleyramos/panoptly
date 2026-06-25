@@ -1437,6 +1437,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const emptyPad = (key: string, style: React.CSSProperties, lead: boolean): JSX.Element => (
         <div
             key={key}
+            data-testid="empty-pad"
+            data-lead={lead ? 'true' : 'false'}
             className={lead ? `${styles.emptyPad} ${styles.emptyPadLead}` : styles.emptyPad}
             style={style}
         >
