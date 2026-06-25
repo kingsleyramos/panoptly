@@ -124,4 +124,31 @@ test.describe('smoke', () => {
       mainWindow.locator('[data-testid="empty-pad"][data-lead="true"]').getByRole('button', { name: 'Add cell' }),
     ).toBeVisible()
   })
+
+  test('Pages mode shows one C×R page at a time, flipped by the pager', async ({ mainWindow }) => {
+    await mainWindow.getByTestId('grid-toggle').click()
+    await mainWindow.evaluate(() => window.panoptly.grid.setSize(2, 1)) // 2 cells per page
+    await mainWindow.evaluate(() => {
+      for (let i = 0; i < 4; i++) window.panoptly.cell.createPlaceholder({ slotIndex: i, label: `C${i}` })
+    })
+    // Fit (default) shows all four cells.
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(4)
+
+    // Switch to Pages via the sizing dropdown, then close the popover.
+    await mainWindow.getByRole('button', { name: 'Grid sizing and scroll' }).click()
+    await mainWindow.getByText('Pages').click()
+    await mainWindow.keyboard.press('Escape')
+
+    // Only the current page (2 cells) renders; the off-page cells are not in the DOM.
+    await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(2)
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="0"]')).toHaveCount(1)
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="2"]')).toHaveCount(0)
+
+    // The pager appears (pages > 1); flipping to page 2 swaps in the other cells.
+    const pager = mainWindow.getByRole('group', { name: 'Pages' })
+    await expect(pager).toBeVisible()
+    await pager.getByRole('button', { name: 'Next page' }).click()
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="2"]')).toHaveCount(1)
+    await expect(mainWindow.locator('[data-testid="cell-tile"][data-slot="0"]')).toHaveCount(0)
+  })
 })
