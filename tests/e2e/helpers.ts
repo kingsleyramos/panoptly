@@ -1,4 +1,4 @@
-import type { Page, ElectronApplication } from '@playwright/test'
+import { expect, type Page, type ElectronApplication } from '@playwright/test'
 import { networkInterfaces } from 'node:os'
 
 /**
@@ -71,6 +71,24 @@ export async function editTableCell(
   const input = mainWindow.getByRole('textbox', { name })
   await input.fill(value)
   await input.press('Enter')
+}
+
+/**
+ * Assert a live cell's Table-view Label/Proxy/URL cell holds `expected`. The cell
+ * renders a short summary (e.g. the URL column shows only the host), so this opens
+ * the click-to-edit input to read its full value, then cancels with Escape.
+ */
+export async function expectTableCellValue(
+  mainWindow: Page,
+  kind: 'Label' | 'Proxy' | 'URL',
+  i: number,
+  expected: string | RegExp,
+): Promise<void> {
+  const name = `${kind} for cell ${i + 1}`
+  await mainWindow.getByRole('button', { name }).click()
+  const input = mainWindow.getByRole('textbox', { name })
+  await expect(input).toHaveValue(expected)
+  await input.press('Escape')
 }
 
 /**
