@@ -290,6 +290,7 @@ export function TableView(props: TableViewProps): JSX.Element {
       const live = cell.state === 'live'
       const active =
         live ||
+        cell.state === 'placeholder' ||
         (status != null && status !== 'idle') ||
         hasProxy ||
         !!url

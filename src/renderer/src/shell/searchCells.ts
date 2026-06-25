@@ -58,7 +58,12 @@ export function buildSearchRows(
     const hasProxy = !!proxy?.raw
     const status = cell.status
     const live = cell.state === 'live'
-    const active = live || (status != null && status !== 'idle') || hasProxy || !!url
+    const active =
+      live ||
+      cell.state === 'placeholder' ||
+      (status != null && status !== 'idle') ||
+      hasProxy ||
+      !!url
     if (!active) continue
     const pv = proxyVerified.get(i)
     const alive = pv && !pv.dead
@@ -70,7 +75,7 @@ export function buildSearchRows(
       live,
       statusKey: status ?? 'idle',
       statusLabel: cap(status ?? 'idle'),
-      label: proxy?.label?.trim() || String(i + 1).padStart(2, '0'),
+      label: cell.label?.trim() || String(i + 1).padStart(2, '0'),
       geo,
       ip: alive ? (pv.ip ?? '') : '',
       proxyHost: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',
