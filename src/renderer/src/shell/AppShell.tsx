@@ -982,8 +982,17 @@ export function AppShell(props: AppShellProps): JSX.Element {
             { value: 'table', label: 'Table', testid: 'advanced-toggle' },
           ]}
         />
-        <Tooltip content="Export workspace (proxies, URLs, emulation)">
-          <Button variant="default" size="sm" className={s.dimBtn} iconLeft={<Download size={14} />} onClick={onExportWorkspace}>
+        {/* Context-aware: in Table view you're looking at results data, so Export
+            exports the results; elsewhere it exports the workspace config (the
+            toolbar menu still offers both explicitly). */}
+        <Tooltip content={viewMode === 'table' ? 'Export results (table data)' : 'Export workspace (proxies, URLs, emulation)'}>
+          <Button
+            variant="default"
+            size="sm"
+            className={s.dimBtn}
+            iconLeft={<Download size={14} />}
+            onClick={viewMode === 'table' ? onExportResults : onExportWorkspace}
+          >
             Export…
           </Button>
         </Tooltip>
