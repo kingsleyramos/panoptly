@@ -61,18 +61,18 @@ describe('CellTile error state (4b)', () => {
   })
 })
 
-describe('CellTile empty slot launch affordance', () => {
-  it('launches when the Launch button is clicked', () => {
+describe('CellTile empty slot add affordance', () => {
+  it('adds a cell when the Add cell button is clicked', () => {
     const { onLaunch } = renderTile()
-    fireEvent.click(screen.getByRole('button', { name: /launch cell 1/i }))
+    fireEvent.click(screen.getByRole('button', { name: /add cell 1/i }))
     expect(onLaunch).toHaveBeenCalledTimes(1)
   })
 
   // Regression: clicking empty space in the cell used to launch a browser,
-  // which made accidental opens easy. Only the + button should launch now.
-  it('does not launch when clicking elsewhere in the cell', () => {
+  // which made accidental opens easy. Only the + button should act now.
+  it('does not act when clicking elsewhere in the cell', () => {
     const { onLaunch } = renderTile()
-    const button = screen.getByRole('button', { name: /launch cell 1/i })
+    const button = screen.getByRole('button', { name: /add cell 1/i })
     const tile = button.closest('div')?.parentElement as HTMLElement
     fireEvent.click(tile)
     expect(onLaunch).not.toHaveBeenCalled()

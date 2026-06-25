@@ -56,8 +56,6 @@ import {
     setViewportWidth as persistViewportWidth,
     getLocationId,
     setLocationId as persistLocationId,
-    getSavedLaunchUrl,
-    persistLaunchUrl,
     getSavedProxyText,
     persistProxyText,
     type TableColumnPrefs,
@@ -137,10 +135,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // current proxies + URL — they come back on next launch (see effects below).
     const [proxyText, setProxyText] = useState(() => getSavedProxyText());
     const [importOpen, setImportOpen] = useState(false);
-    // launchUrl is the per-slot click-to-launch URL (idle cell → launch); the
-    // Import sheet owns multi-cell launches. No toolbar editor for it now, so it
-    // keeps its persisted/default value.
-    const [launchUrl] = useState(() => getSavedLaunchUrl('https://example.com'));
     const [navStates, setNavStates] = useState<
         Map<number, CellNavStatePayload>
     >(new Map());
@@ -416,9 +410,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.settings.setLocation(id);
     }, []);
 
-    // Persist the launch bar so the current proxies + URL survive an accidental
-    // close and come back on next launch (alongside the M19 grid auto-restore).
-    useEffect(() => persistLaunchUrl(launchUrl), [launchUrl]);
+    // Persist the proxy editor text so it survives an accidental close and comes
+    // back on next launch (alongside the M19 grid auto-restore).
     useEffect(() => persistProxyText(proxyText), [proxyText]);
 
     // Mirror / Co-pilot mode (Phase M): main owns the truth; we reflect it.
@@ -761,10 +754,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, []);
 
     const launchSlot = useCallback(
+        // The empty-cell "+" adds a placeholder (no browser yet), consistent with
+        // a no-URL import row — a cell with no URL is always the "NO URL SET"
+        // state, however it was created. Setting a URL in the inspector launches it.
         (slotIndex: number): void => {
-            window.panoptly.cell.launch(slotIndex, parseLines(proxyText)[0] ?? '', launchUrl);
+            void window.panoptly.cell.createPlaceholder({ slotIndex });
         },
-        [proxyText, launchUrl],
+        [],
     );
 
     // Unified launcher for the URL-first bar: pair URLs + proxies by index,

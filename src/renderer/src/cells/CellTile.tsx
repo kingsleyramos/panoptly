@@ -296,12 +296,12 @@ export function CellTile(props: CellTileProps): JSX.Element {
             type="button"
             className={cstyles.launchButton}
             onClick={onLaunch}
-            aria-label={`Launch cell ${index + 1}`}
+            aria-label={`Add cell ${index + 1}`}
           >
             <div className={cstyles.addCircle}>
               <Plus size={24} />
             </div>
-            <span className={cstyles.launchRow}>Launch</span>
+            <span className={cstyles.launchRow}>Add cell</span>
           </button>
           {showHint && (
             <span className={cstyles.hint}>Click Launch above, or the + in any cell</span>
