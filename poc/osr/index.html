@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root { --accent:#3b9bff; --ok:#33c46b; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; height:100%; background:#0d0f13; color:#e7ebf2;
+      font:13px/1.5 -apple-system,'Segoe UI',system-ui,sans-serif; }
+    body { display:flex; flex-direction:column; align-items:center; }
+    .banner { width:100%; padding:10px 16px; background:#1b1e24; border-bottom:1px solid #2a2f37; }
+    .banner h1 { margin:0 0 2px; font-size:14px; } .banner h1 span { color:var(--accent); }
+    .banner p { margin:0; color:#9aa3b1; font-size:12px; } .banner b { color:var(--ok); }
+    .controls { display:flex; gap:8px; align-items:center; margin-top:8px; }
+    .controls button { background:#2a2f38; color:#e7ebf2; border:1px solid #2a2f37; border-radius:6px;
+      padding:5px 10px; cursor:pointer; font:inherit; }
+    .controls button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .fps { font-family:monospace; color:#9aa3b1; }
+
+    .stage { margin:14px; position:relative; border-radius:10px; overflow:hidden; border:1px solid #2a2f37;
+      box-shadow:0 24px 64px rgba(0,0,0,.5); }
+    /* The cell is a <canvas> — a plain DOM element. */
+    canvas { display:block; background:#000; cursor:none; }
+
+    /* Overlay layer ON TOP of the canvas (z-index). pointer-events:none lets all
+       input fall through to the canvas (which forwards it to the offscreen page). */
+    .overlay { position:absolute; inset:0; z-index:10; pointer-events:none; }
+    .ghost { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%;
+      background:radial-gradient(circle, rgba(59,155,255,.95), rgba(59,155,255,0));
+      box-shadow:0 0 12px var(--accent); opacity:0; }
+    .ring { position:absolute; inset:6px; border:2px solid var(--accent); border-radius:8px; opacity:0;
+      box-shadow:0 0 18px rgba(59,155,255,.35) inset; transition:opacity .15s; }
+    .badge { position:absolute; top:8px; left:8px; display:flex; gap:5px; align-items:center;
+      background:var(--accent); color:#fff; font-weight:800; font-size:11px; padding:3px 8px; border-radius:6px;
+      opacity:0; transform:scale(.8); transition:opacity .15s, transform .15s; }
+    .tip { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:#23272f;
+      border:1px solid #2a2f37; font-size:11px; padding:5px 10px; border-radius:6px; opacity:0; transition:opacity .15s; }
+    .stage:hover .ring, .stage:hover .tip { opacity:1; }
+    .stage.selected .badge { opacity:1; transform:scale(1); }
+    .stage.selected .ring { opacity:1; border-color:var(--ok); }
+    .menu { position:absolute; min-width:150px; background:#1d2128; border:1px solid #2a2f37; border-radius:8px;
+      box-shadow:0 24px 64px rgba(0,0,0,.6); padding:4px; z-index:20; pointer-events:auto; display:none; }
+    .menu.open { display:block; } .menu div { padding:6px 10px; border-radius:5px; cursor:pointer; font-size:12px; }
+    .menu div:hover { background:#2a2f38; }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <h1>Panoptly overlay POC — <span>Offscreen → &lt;canvas&gt;</span> (the cell is a DOM element)</h1>
+    <p>The page below is rendered <b>offscreen</b> and painted into a <b>&lt;canvas&gt;</b>; the blue/green overlays are plain HTML on top via z-index. Move/click/scroll/type over it — input is forwarded to the live page with <b>sendInputEvent</b>. Overlays never hide the cell.</p>
+    <div class="controls">
+      <button id="selBtn">◻ Select mode</button>
+      <button id="reloadBtn">↻ Reload cell</button>
+      <span class="fps" id="fps">– fps</span>
+      <span style="color:#646d7a">toDataURL transport (the slow path — see README for getBitmap / shared-texture)</span>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="860" height="560" tabindex="0"></canvas>
+    <div class="overlay">
+      <div class="ghost" id="ghost"></div>
+      <div class="ring"></div>
+      <div class="badge">✓ SELECTED</div>
+      <div class="tip">tooltip over the offscreen page</div>
+    </div>
+    <div class="menu" id="menu">
+      <div data-act="select">✓ Toggle select</div>
+      <div data-act="reload">↻ Reload</div>
+    </div>
+  </div>
+
+  <script>
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d')
+    const stage = document.getElementById('stage'), ghost = document.getElementById('ghost'), menu = document.getElementById('menu')
+    let selectMode = false, frames = 0, latest = null, drawing = false
+    const img = new Image()
+
+    // Draw only the most recent frame (coalesce) to avoid backlog.
+    img.onload = () => { ctx.drawImage(img, 0, 0, cv.width, cv.height); frames++; drawing = false; if (latest) flush() }
+    function flush() { if (drawing) return; drawing = true; const d = latest; latest = null; img.src = d }
+    window.poc.onFrame((dataUrl) => { latest = dataUrl; flush() })
+    setInterval(() => { document.getElementById('fps').textContent = frames + ' fps'; frames = 0 }, 1000)
+
+    // ── Forward input to the offscreen page (canvas is 1:1 with the cell size) ──
+    const pt = (e) => ({ x: Math.round(e.offsetX), y: Math.round(e.offsetY) })
+    cv.addEventListener('mousemove', (e) => {
+      const p = pt(e); window.poc.sendInput({ type: 'mouseMove', ...p })
+      ghost.style.transform = `translate(${p.x}px, ${p.y}px)`; ghost.style.opacity = '1'
+    })
+    cv.addEventListener('mouseleave', () => (ghost.style.opacity = '0'))
+    cv.addEventListener('mousedown', (e) => {
+      cv.focus()
+      if (selectMode) { stage.classList.toggle('selected'); return }
+      window.poc.sendInput({ type: 'mouseDown', ...pt(e), button: 'left', clickCount: 1 })
+    })
+    cv.addEventListener('mouseup', (e) => window.poc.sendInput({ type: 'mouseUp', ...pt(e), button: 'left', clickCount: 1 }))
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); window.poc.sendInput({ type: 'mouseWheel', ...pt(e), deltaX: -e.deltaX, deltaY: -e.deltaY }) }, { passive: false })
+    cv.addEventListener('contextmenu', (e) => { e.preventDefault(); menu.style.left = e.offsetX + 'px'; menu.style.top = e.offsetY + 'px'; menu.classList.add('open') })
+    cv.addEventListener('keydown', (e) => {
+      const printable = e.key.length === 1
+      const keyCode = printable ? e.key : ({ Enter: 'Return', Backspace: 'Backspace', Tab: 'Tab', ' ': 'Space',
+        ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' }[e.key])
+      if (!keyCode) return
+      window.poc.sendInput({ type: 'keyDown', keyCode })
+      if (printable) window.poc.sendInput({ type: 'char', keyCode })
+      window.poc.sendInput({ type: 'keyUp', keyCode })
+    })
+
+    document.getElementById('selBtn').addEventListener('click', (e) => {
+      selectMode = !selectMode; e.target.className = selectMode ? 'on' : ''
+      e.target.textContent = selectMode ? '☑ Select mode' : '◻ Select mode'
+    })
+    document.getElementById('reloadBtn').addEventListener('click', () => window.poc.reload())
+    window.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.classList.remove('open') })
+    menu.addEventListener('click', (e) => {
+      if (e.target.dataset.act === 'select') stage.classList.toggle('selected')
+      if (e.target.dataset.act === 'reload') window.poc.reload()
+      menu.classList.remove('open')
+    })
+  </script>
+</body>
+</html>
