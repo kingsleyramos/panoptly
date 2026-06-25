@@ -1626,6 +1626,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onHoverSlot={setHoveredSlot}
                             soloedSlot={soloedSlot}
                             onSelectCell={setFocusedSlot}
+                            selectMode={selectMode}
                             columnWidths={tableColumns.widths}
                             onColumnWidth={(id, w) =>
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))

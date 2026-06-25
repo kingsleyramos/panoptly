@@ -38,6 +38,9 @@ export interface TableViewProps {
   onHoverSlot: (s: number | null) => void
   soloedSlot: number | null
   onSelectCell: (slot: number) => void
+  /** Select mode (shared with the grid via the view-bar Select button). When on,
+   *  the leading column shows a checkbox in place of the row number. */
+  selectMode: boolean
   /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
   columnWidths?: Record<string, number>
   /** Persist a dragged column width (App merges it into the table-column prefs). */
@@ -45,10 +48,10 @@ export interface TableViewProps {
 }
 
 /** Ordered table columns: stable id + default width (px). `url` is the flexible
- *  column (no width) that absorbs slack; check/num/url/actions aren't resizable. */
+ *  column (no width) that absorbs slack; num/url/actions aren't resizable. The
+ *  leading `num` column shows the row number, or a checkbox in Select mode. */
 const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
-  { id: 'check', w: 34 },
-  { id: 'num', w: 40 },
+  { id: 'num', w: 44 },
   { id: 'status', w: 82, resizable: true },
   { id: 'result', w: 64, resizable: true },
   { id: 'label', w: 110, resizable: true },
@@ -191,6 +194,10 @@ export function TableView(props: TableViewProps): JSX.Element {
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  // Leaving Select mode drops any selection so a stale set can't drive the bulk bar.
+  useEffect(() => {
+    if (!props.selectMode) setSelected(new Set())
+  }, [props.selectMode])
   const c = window.panoptly.cell
 
   // Resizable columns: effective width = persisted override ?? default. Dragging a
@@ -395,12 +402,15 @@ export function TableView(props: TableViewProps): JSX.Element {
             </colgroup>
             <thead className={s.thead}>
               <tr>
-                <th>
-                  <input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
-                </th>
-                <th className={s.sortable} onClick={() => toggleSort('num')}>
-                  #<Arrow col="num" />
-                </th>
+                {props.selectMode ? (
+                  <th>
+                    <input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
+                  </th>
+                ) : (
+                  <th className={s.sortable} onClick={() => toggleSort('num')}>
+                    #<Arrow col="num" />
+                  </th>
+                )}
                 <th className={s.sortable} onClick={() => toggleSort('browser')}>
                   Status<Arrow col="browser" />
                   {resizer('status')}
@@ -439,11 +449,16 @@ export function TableView(props: TableViewProps): JSX.Element {
                     onMouseLeave={() => props.onHoverSlot(null)}
                     onClick={() => props.onSelectCell(r.i)}
                   >
-                    <td className={s.td} onClick={(e) => e.stopPropagation()}>
-                      <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
-                    </td>
-                    <td className={cx(s.td, s.num)} style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}>
-                      {r.i + 1}
+                    <td
+                      className={cx(s.td, s.num)}
+                      style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}
+                      onClick={props.selectMode ? (e) => e.stopPropagation() : undefined}
+                    >
+                      {props.selectMode ? (
+                        <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
+                      ) : (
+                        r.i + 1
+                      )}
                     </td>
                     <td className={s.td}>
                       <span className={s.statusCell}>

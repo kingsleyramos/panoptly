@@ -26,9 +26,10 @@ const NAV: CellNavStatePayload = {
   isLoading: false,
 }
 
-function renderTable(): void {
+function renderTable(selectMode = false): void {
   render(
     <TableView
+      selectMode={selectMode}
       totalSlots={1}
       cells={[CELL]}
       navStates={new Map([[0, NAV]])}
@@ -90,5 +91,20 @@ describe('TableView — inline cell editing', () => {
     fireEvent.change(input, { target: { value: 'discarded' } })
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(mockPanoptly.cell.setLabel).not.toHaveBeenCalledWith(0, 'discarded')
+  })
+})
+
+// The leading column shows the row number, swapping to a checkbox only in
+// Select mode (no always-on checkbox column).
+describe('TableView — select mode', () => {
+  it('shows no checkboxes when not selecting', () => {
+    renderTable(false)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('replaces the number with checkboxes (select-all + per-row) in select mode', () => {
+    renderTable(true)
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Select cell 1' })).toBeTruthy()
   })
 })

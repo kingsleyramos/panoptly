@@ -260,15 +260,15 @@ describe('AppShell — column visibility (Split + Table)', () => {
   })
 })
 
-// Select mode (▤ Select) acts on grid tiles, so it shows in Grid + Split.
-describe('AppShell — select mode (Grid + Split)', () => {
-  it('shows the Select toggle in Grid + Split, not Table', () => {
+// Select mode (▤ Select) is available in every view (grid tiles + table rows).
+describe('AppShell — select mode (all views)', () => {
+  it('shows the Select toggle in Grid, Split, and Table', () => {
     const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
     expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
-    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
   })
 
   it('toggles select mode from the view bar', () => {

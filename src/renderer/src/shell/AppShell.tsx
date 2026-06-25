@@ -1070,24 +1070,21 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </>
         )}
 
-        {/* Select mode acts on grid tiles, so it shows where the grid is visible
-            (Grid + Split). Table has its own always-on row checkboxes. */}
-        {viewMode !== 'table' && (
-          <>
-            <div className={s.divider} />
-            <Tooltip content="Select cells for bulk actions">
-              <Button
-                variant={selectMode ? 'primary' : 'subtle'}
-                size="sm"
-                iconLeft={<ListChecks size={14} />}
-                onClick={onToggleSelectMode}
-                aria-pressed={selectMode}
-              >
-                Select
-              </Button>
-            </Tooltip>
-          </>
-        )}
+        {/* Select mode is available in every view: it toggles checkbox overlays
+            on grid tiles and swaps the table's leading number column for a
+            checkbox. */}
+        <div className={s.divider} />
+        <Tooltip content="Select cells for bulk actions">
+          <Button
+            variant={selectMode ? 'primary' : 'subtle'}
+            size="sm"
+            iconLeft={<ListChecks size={14} />}
+            onClick={onToggleSelectMode}
+            aria-pressed={selectMode}
+          >
+            Select
+          </Button>
+        </Tooltip>
 
         <div className={s.spacer} />
 
