@@ -543,15 +543,16 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const dm = densityMetrics(getSettings().cellDensity);
     const cch = cellChromeVisible ? dm.chromeH : 0;
     const cfh = cellChromeVisible ? dm.footerH : 0;
-    // Inset a 1px right border + the header (top) and footer (bottom) when chrome
-    // is visible, so the React cell's border / header / footer are never covered
-    // by the native WebContentsView. (The 3px left status bar was dropped to match
-    // the design — no left inset now.)
+    // Inset 1px on left+right borders; clear the top border via max(cch,1) so
+    // the native view never sits under the cell border even when chrome is hidden.
+    // Right border (width-1) and bottom border (height-1 at the end) were already
+    // cleared; this adds the missing left-border + chrome-off top-border insets.
+    const topOff = Math.max(cch, 1)
     return {
-        x: rect.x,
-        y: rect.y + CHROME_HEIGHT + panelHeight + cch,
-        width: Math.max(0, rect.width - 1),
-        height: Math.max(0, rect.height - cch - cfh - 1),
+        x: rect.x + 1,
+        y: rect.y + CHROME_HEIGHT + panelHeight + topOff,
+        width: Math.max(0, rect.width - 2),
+        height: Math.max(0, rect.height - topOff - cfh - 1),
     };
 }
 
@@ -567,11 +568,12 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cfh = cellChromeVisible ? dm.footerH : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
+    const topOff = Math.max(cch, 1)
     return {
-        x: GRID_OUTER_PAD + sideInsetLeft,
-        y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
-        width: Math.max(0, areaW - 1),
-        height: Math.max(0, areaH - cch - cfh - 1),
+        x: GRID_OUTER_PAD + sideInsetLeft + 1,
+        y: CHROME_HEIGHT + panelHeight + gridTopOffset + topOff,
+        width: Math.max(0, areaW - 2),
+        height: Math.max(0, areaH - topOff - cfh - 1),
     };
 }
 
