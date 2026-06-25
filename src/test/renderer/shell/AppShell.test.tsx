@@ -40,6 +40,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onToggleChrome: vi.fn(),
     columnToggles: [],
     onToggleColumn: vi.fn(),
+    onReorderColumns: vi.fn(),
     onResetTableColumns: vi.fn(),
     anyMuted: false,
     onToggleMuteAll: vi.fn(),
@@ -254,7 +255,7 @@ describe('AppShell — column visibility (Split + Table)', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Geo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Geo' }))
     expect(onToggleColumn).toHaveBeenCalledWith('geo')
   })
 })

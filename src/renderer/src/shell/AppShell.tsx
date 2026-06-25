@@ -100,6 +100,7 @@ export interface AppShellProps {
   onToggleChrome: () => void
   columnToggles: { id: string; label: string; visible: boolean }[]
   onToggleColumn: (id: string) => void
+  onReorderColumns: (order: string[]) => void
   onResetTableColumns: () => void
   anyMuted: boolean
   onToggleMuteAll: () => void
@@ -345,21 +346,50 @@ function EmulationControl({
 function ColumnsControl({
   columns,
   onToggle,
+  onReorder,
   onReset,
   onOverlayOpenChange,
 }: {
   columns: { id: string; label: string; visible: boolean }[]
   onToggle: (id: string) => void
+  onReorder: (order: string[]) => void
   onReset: () => void
   onOverlayOpenChange: (open: boolean) => void
 }): JSX.Element {
-  // Design (§7.4 / handoff §6.5): Columns opens a Column-visibility *modal*, not
-  // an inline popover. Keep native cells hidden while it's open.
   const [open, setOpen] = React.useState(false)
+  const [order, setOrder] = React.useState<string[]>([])
+  const dragOver = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    if (open) setOrder(columns.map((c) => c.id))
+  }, [open, columns])
+
   const setOpenAndNotify = (o: boolean): void => {
     setOpen(o)
     onOverlayOpenChange(o)
   }
+
+  const byOrder = order.length ? order.map((id) => columns.find((c) => c.id === id)).filter(Boolean) as typeof columns : columns
+
+  const onDragStart = (e: React.DragEvent, i: number): void => {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', String(i))
+  }
+  const onDragOver = (e: React.DragEvent, i: number): void => {
+    e.preventDefault()
+    dragOver.current = i
+  }
+  const onDrop = (e: React.DragEvent, toIdx: number): void => {
+    e.preventDefault()
+    const fromIdx = Number(e.dataTransfer.getData('text/plain'))
+    if (fromIdx === toIdx) return
+    const next = [...order]
+    const [moved] = next.splice(fromIdx, 1)
+    next.splice(toIdx, 0, moved)
+    setOrder(next)
+    onReorder(next)
+  }
+
   return (
     <>
       <Button
@@ -374,21 +404,37 @@ function ColumnsControl({
       </Button>
       <Dialog open={open} onOpenChange={setOpenAndNotify}>
         <DialogContent
-          title="Column visibility"
-          description="Show or hide table columns."
+          title="Columns"
           width={360}
           footer={
-            <Button variant="subtle" onClick={onReset}>
-              Reset to defaults
-            </Button>
+            <>
+              <Button variant="subtle" onClick={onReset}>Reset to defaults</Button>
+              <Button variant="primary" onClick={() => setOpenAndNotify(false)}>Done</Button>
+            </>
           }
         >
           <div className={s.columnsModal}>
-            {columns.map((col) => (
-              <label key={col.id} className={s.columnsRow}>
-                <Checkbox checked={col.visible} aria-label={col.label} onCheckedChange={() => onToggle(col.id)} />
-                <span>{col.label}</span>
-              </label>
+            <div className={s.colsHint}>Drag ⠿ to reorder · click to show/hide</div>
+            {byOrder.map((col, i) => (
+              <div
+                key={col.id}
+                className={s.columnsRow}
+                draggable
+                onDragStart={(e) => onDragStart(e, i)}
+                onDragOver={(e) => onDragOver(e, i)}
+                onDrop={(e) => onDrop(e, i)}
+                onClick={() => onToggle(col.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
+                aria-pressed={col.visible}
+              >
+                <span className={s.colsDragHandle} aria-hidden>⠿</span>
+                <span className={cx(s.colsCheck, col.visible && s.colsCheckOn)} aria-hidden>
+                  {col.visible ? '✓' : ''}
+                </span>
+                <span className={s.colsLabel}>{col.label}</span>
+              </div>
             ))}
           </div>
         </DialogContent>
@@ -595,6 +641,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onToggleChrome,
     columnToggles,
     onToggleColumn,
+    onReorderColumns,
     onResetTableColumns,
     anyMuted,
     onToggleMuteAll,
@@ -1057,6 +1104,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <ColumnsControl
               columns={columnToggles}
               onToggle={onToggleColumn}
+              onReorder={onReorderColumns}
               onReset={onResetTableColumns}
               onOverlayOpenChange={onOverlayOpenChange}
             />

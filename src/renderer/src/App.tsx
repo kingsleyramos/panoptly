@@ -65,10 +65,10 @@ import {
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
-    OPTIONAL_COLUMNS,
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
+import { TABLE_COL_DEFS } from './table/TableView';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
@@ -180,25 +180,32 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const t = setTimeout(() => persistTableColumns(tableColumns), 200);
         return () => clearTimeout(t);
     }, [tableColumns]);
+    // Column toggles for the Columns modal — derived from the new TABLE_COL_DEFS.
+    // Pinned columns (num, actions) are excluded from the modal.
+    const [hiddenTableCols, setHiddenTableCols] = useState<string[]>(
+        () => TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id)
+    );
+    const [tableColOrder, setTableColOrder] = useState<string[]>(
+        () => TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id)
+    );
     const columnToggles = useMemo(
         () =>
-            OPTIONAL_COLUMNS.map((c) => ({
+            TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => ({
                 id: c.id,
                 label: c.label,
-                visible: !tableColumns.hidden.includes(c.id),
+                visible: !hiddenTableCols.includes(c.id),
             })),
-        [tableColumns.hidden],
+        [hiddenTableCols],
     );
     const toggleTableColumn = useCallback((id: string): void => {
-        setTableColumns((p) => ({
-            ...p,
-            hidden: p.hidden.includes(id)
-                ? p.hidden.filter((x) => x !== id)
-                : [...p.hidden, id],
-        }));
+        setHiddenTableCols((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
+    }, []);
+    const reorderTableColumns = useCallback((order: string[]): void => {
+        setTableColOrder(order);
     }, []);
     const resetTableColumns = useCallback((): void => {
-        setTableColumns(defaultTableColumnPrefs());
+        setHiddenTableCols(TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id));
+        setTableColOrder(TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id));
     }, []);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
@@ -1568,6 +1575,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     }}
                     columnToggles={columnToggles}
                     onToggleColumn={toggleTableColumn}
+                    onReorderColumns={reorderTableColumns}
                     onResetTableColumns={resetTableColumns}
                     anyMuted={anyMuted}
                     onToggleMuteAll={() => {
@@ -1771,6 +1779,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
                             }
                             onAddCell={addCell}
+                            hiddenCols={hiddenTableCols}
+                            colOrder={tableColOrder}
                         />
                         {/* ConfigPanel kept mounted but hidden purely for its side
                             effects (Export registration + the periodic re-verify
