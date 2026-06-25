@@ -211,3 +211,88 @@ Persistence: `localStorage['panoptly.layout'] = { mode, dir }`, validated on mou
 - [ ] **No auto-parking:** grid-shrink confirm gone; import Grow/Over-capacity + overflow banner gone; shrinking the grid re-pages. Manual ⏸ Park still works.
 - [ ] **No drag-to-resize handles**; scrollbars remain (Snap-scroll).
 - [ ] Mode + direction persist across reload.
+
+---
+
+## 15. Addendum — cell model & cell management (QA round, 2026-06-25)
+
+Decisions made and shipped after §1–14, refining how cells are created, edited,
+ordered, and cleared once C×R became a per-screen window. All implemented on
+branch `design-refresh/10.0-grid-sizing-redo`.
+
+### 15.1 Cell-state model
+A grid position is **empty** or **active** — nothing else.
+- **Empty** = a dashed **pad**. It has no name, proxy, or URL, and **only ever
+  appears at the end** (after the last active cell). It can never sit between two
+  active cells. The pads are layout fillers, not data.
+- **Active** = a real cell, in one of two sub-states:
+  - **No URL** — a launched-but-blank cell with a (default) label, no proxy, not
+    navigated. Renders as a normal cell tile (`state: 'placeholder'` in code).
+  - **Has URL** — a navigated/live cell.
+
+### 15.2 Compaction (packing)
+Cells render in **display order** (main emits `cellOrder()` = sorted slot
+indices, gaps removed; the renderer lays out `gridState.cells[p]` at position p).
+Closing a **middle** cell shifts the rest **forward** (`CELL_CLOSE` →
+`layoutAllCells()`), so empties only ever trail. A cell's `slotIndex` stays its
+identity (no reindex → its nav/verify/stats data stays valid); roving arrow-nav
+and Alt+1–9 move through the packed order.
+
+### 15.3 Adding cells — always append
+New cells land at the **end** (slot = max existing + 1); they never overwrite an
+existing cell or fill a closed gap.
+- **Lead pad "+ Add cell"** (the first trailing pad) and **`Ctrl+Enter`** add one
+  active no-URL cell with a default label (`Cell N`) and focus it (edit it in the
+  inspector). **`Ctrl+Shift+Enter`** adds a whole row.
+- **Launch / the Cells sheet** also append (see §15.4).
+
+### 15.4 The Cells sheet (was "Launch from list")
+The Launch button opens the **Cells** sheet, now **pre-filled from the current
+grid** — one line per cell, in grid order, across the three columns
+(Labels · Proxies · URLs). It is both the "see my cells" view and the bulk editor.
+
+**Apply** reconciles line-by-line (`alignEditLines` → `handleApplyGrid`):
+- **Line i edits cell i in place**, only the fields that changed: an untouched
+  (redacted) proxy keeps its credentials; a changed proxy **relaunches**; a
+  URL-only change **navigates**; a label change **renames**.
+- **Extra lines at the bottom append** new cells (batched with the launch
+  concurrency/delay).
+- **Blank lines:** an **interior** blank line (content on a later line) is an
+  **active no-URL cell with a default label** — `Cell N`, no proxy/URL — so
+  **row N ↔ line N** (positions never shift up). **Trailing** all-blank lines are
+  dropped (they become the trailing empty pads). Example: URLs on lines 1–2, then
+  3/4/5 blank → two active cells + empty pads at 3/4/5.
+- **Never deletes:** a blank/removed line never closes a cell (close from the
+  grid). To clear a field you delete its line and move the rows up.
+- **"Clear all"** empties the sheet's text only — it does not touch the grid.
+- Button label is **Apply**.
+
+### 15.5 Reset grid
+The Launch button is a **split button**: the chevron opens a menu whose
+**"Reset grid…"** item closes **every cell** behind a confirm modal. It closes
+cells **only** — it does **not** touch the workspace name, settings, parked
+cells, or saved sessions. (`CELLS_CLOSE_ALL` also clears placeholders + per-slot
+state and disposes each session, so no gap cells linger.)
+
+### 15.6 Scrollbar spacing
+A unified `scrollGutter` reserves a strip **plus a spacing gap** for the Pages
+pager and the Snap-scroll indicator (both directions), so neither touches the
+cells. (`snapScrollable` is area-independent: overflow ⇔ more lines than the
+window.)
+
+### 15.7 Auto-hide chrome (overlay airspace)
+Native cell views composite above the DOM, so every overlay must hide them first.
+This is now built into the overlay **primitives** (`Dialog`, `Popover`, `Menu`,
+`Select`) via `useOverlayChrome` / `useHideCellsWhileOpen` — every modal/dropdown
+hides the cells automatically (ref-counted in main; nests safely). New call sites
+get it for free; no per-surface wiring.
+
+### 15.8 New `data-testid`s
+- `launch-menu` — the Launch split-button's chevron (opens Reset grid…).
+- `empty-pad` — each trailing empty pad ([App.tsx](src/renderer/src/App.tsx));
+  the lead one carries `data-lead="true"` (the + quick-add).
+
+### 15.9 Still open
+Remaining E2E-spec reconciliation; visual-baseline regen; whether **no-URL**
+active cells should also list in the **Table view** (it currently filters them
+out); the pre-existing `App.tsx` vs `AppShell` `MenuId` mismatch (separate task).
