@@ -22,6 +22,11 @@ past stays easy to scroll to.
   sections). Do one clean regen pass together.
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
+- **`baseUrl` deprecation (TS 7.0)** — `tsconfig.web.json:11` still uses `compilerOptions.baseUrl`,
+  which TypeScript 5.5+ flags as deprecated ("will stop functioning in TypeScript 7.0"). The
+  `@/*` and `@renderer/*` path aliases depend on it. Real fix: drop `baseUrl` and make the
+  `paths` self-contained (they resolve relative to the tsconfig in modern TS), so the aliases
+  keep working without the deprecated option; `"ignoreDeprecations": "6.0"` is only a stopgap.
 
 ## ▶ YOU ARE HERE — 2026-06 · `qa/electron-42-upgrade` (off `design-refresh/10.0-qa-round3`)
 
