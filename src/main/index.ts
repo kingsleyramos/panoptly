@@ -3063,7 +3063,6 @@ ipcMain.handle(
         });
         wireLoadErrorCapture(wc, cell);
         wireCrashDetection(wc, cell);
-    wireCrashDetection(wc, cell);
 
         // Force-emulation (mobile/desktop) for this cell, if active. UA applies
         // immediately; device metrics are deferred until the frame is ready.
