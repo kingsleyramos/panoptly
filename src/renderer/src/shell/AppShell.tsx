@@ -67,6 +67,10 @@ export interface AppShellProps {
   onOpenImport: () => void
   /** Reset the grid (closes all cells) — behind a confirm. */
   onResetGrid: () => void
+  /** Activate every parked cell (remount each into its own slot). */
+  onActivateAllParked: () => void
+  /** Delete every parked cell's saved session (with one shared Undo window). */
+  onDeleteAllParked: () => void
   /** Number of active cells (live + not-yet-launched). 0 → Reset disabled; also
    *  the Fit-mode lower bound for the grid stepper. */
   activeCells: number
@@ -620,6 +624,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onTableFilterChange,
     onOpenImport,
     onResetGrid,
+    onActivateAllParked,
+    onDeleteAllParked,
     activeCells,
     selectMode,
     onToggleSelectMode,
@@ -768,29 +774,36 @@ export function AppShell(props: AppShellProps): JSX.Element {
               Launch
             </Button>
           </Tooltip>
-          <Popover
-            align="start"
-            className={s['reset__popover']}
-            onOpenChange={onOverlayOpenChange}
-            trigger={
+          <Menu onOpenChange={onOverlayOpenChange}>
+            <MenuTrigger asChild>
               <IconButton variant="primary" aria-label="More launch actions" data-testid="launch-menu">
                 <ChevronDownIcon size={13} />
               </IconButton>
-            }
-          >
-            <Tooltip content={activeCells === 0 ? 'Nothing to reset — the grid is already empty.' : 'Close every cell and clear the grid.'}>
-              <span className={s['reset__wrap']}>
-                <button
-                  className={s['reset__button']}
-                  disabled={activeCells === 0}
-                  data-testid="reset-grid"
-                  onClick={onResetGrid}
-                >
-                  Reset
-                </button>
-              </span>
-            </Tooltip>
-          </Popover>
+            </MenuTrigger>
+            <MenuContent align="start">
+              <MenuItem
+                disabled={statusCounts.parked === 0}
+                onSelect={onActivateAllParked}
+              >
+                Activate parked{statusCounts.parked > 0 ? ` (${statusCounts.parked})` : ''}
+              </MenuItem>
+              <MenuItem
+                disabled={statusCounts.parked === 0}
+                onSelect={onDeleteAllParked}
+              >
+                Delete parked{statusCounts.parked > 0 ? ` (${statusCounts.parked})` : ''}
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                danger
+                disabled={activeCells === 0}
+                data-testid="reset-grid"
+                onSelect={onResetGrid}
+              >
+                Reset grid…
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         </div>
 
         {/* Batch ops — icon-only direct toolbar children sharing the toolbar's 6px

@@ -1476,6 +1476,41 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         });
     }, []);
 
+    // Bulk parked actions (the Launch-button dropdown). Activate remounts every
+    // parked cell into its own slot, staggered so the main process spawns one
+    // native view at a time. Delete drops them all after one shared Undo window.
+    const onActivateAllParked = useCallback((): void => {
+        const parked = gridState.cells.filter((c) => c.state === 'parked' && c.partition);
+        parked.forEach((c, i) => {
+            const fire = (): void => void window.panoptly.parked.remount(c.partition as string, c.slotIndex);
+            if (i === 0) fire(); else setTimeout(fire, i * 90);
+        });
+    }, [gridState]);
+    const onDeleteAllParked = useCallback((): void => {
+        const partitions = gridState.cells
+            .filter((c) => c.state === 'parked' && c.partition)
+            .map((c) => c.partition as string)
+            .filter((p) => !parkedDeleteTimers.current.has(p));
+        if (partitions.length === 0) return;
+        partitions.forEach((p) => {
+            const id = setTimeout(() => {
+                parkedDeleteTimers.current.delete(p);
+                void window.panoptly.parked.destroy(p);
+            }, 6000);
+            parkedDeleteTimers.current.set(p, id);
+        });
+        toast.warning(partitions.length === 1 ? 'Parked cell deleted' : `${partitions.length} parked cells deleted`, {
+            duration: 6000,
+            action: {
+                label: 'Undo',
+                onClick: () => partitions.forEach((p) => {
+                    const t = parkedDeleteTimers.current.get(p);
+                    if (t) { clearTimeout(t); parkedDeleteTimers.current.delete(p); }
+                }),
+            },
+        });
+    }, [gridState]);
+
     // The lead empty pad's quick-add (+) creates one empty cell inline (default
     // name, no URL / proxy), then focuses it for editing in the inspector. The
     // Import sheet stays the path for pasting many cells at once.
@@ -1596,6 +1631,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
                     onResetGrid={() => setResetConfirmOpen(true)}
+                    onActivateAllParked={onActivateAllParked}
+                    onDeleteAllParked={onDeleteAllParked}
                     activeCells={gridState.cells.length}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
