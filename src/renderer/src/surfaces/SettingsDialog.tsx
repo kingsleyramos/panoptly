@@ -154,11 +154,11 @@ export function SettingsDialog({
             </div>
             <div className={s.row}>
               <div className={s.rowText}>
-                <span className={s.rowLabel}>Cell density</span>
+                <span className={s.rowLabel}>Grid & Table density</span>
                 <span className={s.rowHint}>Scales the cell chrome and the Table view.</span>
               </div>
               <SegmentedControl
-                aria-label="Cell density"
+                aria-label="Grid & Table density"
                 value={draft.cellDensity}
                 onValueChange={(v) => set('cellDensity', v as AppSettings['cellDensity'])}
                 options={[

@@ -78,7 +78,7 @@ export const TABLE_COL_DEFS: TableColDef[] = [
   { id: 'url', label: 'URL' },
   { id: 'ram', label: 'RAM', w: 74, resizable: true, defaultHidden: true },
   { id: 'cpu', label: 'CPU', w: 74, resizable: true, defaultHidden: true },
-  { id: 'actions', label: 'Actions', w: 140, pinned: true },
+  { id: 'actions', label: 'Actions', w: 165, pinned: true },
 ]
 const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
 const COL_MIN_W = 40

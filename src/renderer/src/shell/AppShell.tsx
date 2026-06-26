@@ -808,7 +808,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 data-testid="reset-grid"
                 onSelect={onResetGrid}
               >
-                Reset grid…
+                Reset
               </MenuItem>
             </MenuContent>
           </Menu>
