@@ -14,6 +14,7 @@ import {
   Crown,
   Check,
   CornerDownLeft,
+  Diamond,
 } from 'lucide-react'
 import {
   Button,
@@ -492,7 +493,7 @@ export function Inspector({
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
         <KeyValueRow
-          label={<>Device{deviceOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default">◆</span>}</>}
+          label={<>Device{deviceOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><Diamond size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
@@ -510,7 +511,7 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Viewport{vpOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default">◆</span>}</>}
+          label={<>Viewport{vpOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><Diamond size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
@@ -532,7 +533,7 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Zoom{zoomOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default">◆</span>}</>}
+          label={<>Zoom{zoomOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><Diamond size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>

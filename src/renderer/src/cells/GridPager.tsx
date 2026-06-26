@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { GridDir } from '../../../shared/layout'
 import s from './gridPager.module.css'
 
@@ -65,7 +66,7 @@ export function GridPager({
       disabled={atStart}
       onClick={() => onPage(page - 1)}
     >
-      {vertical ? '▴' : '‹'}
+      {vertical ? <ChevronUp size={16} /> : <ChevronLeft size={16} />}
     </button>
   )
   const next = (
@@ -76,7 +77,7 @@ export function GridPager({
       disabled={atEnd}
       onClick={() => onPage(page + 1)}
     >
-      {vertical ? '▾' : '›'}
+      {vertical ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
     </button>
   )
 

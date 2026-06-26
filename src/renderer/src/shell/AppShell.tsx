@@ -17,6 +17,13 @@ import {
   ListChecks,
   Pause,
   Plus,
+  LayoutGrid,
+  ChevronsUpDown,
+  ArrowDown,
+  Circle,
+  GripVertical,
+  Check,
+  type LucideIcon,
 } from 'lucide-react'
 import {
   Button,
@@ -425,7 +432,7 @@ function ColumnsControl({
           }
         >
           <div className={s['columns']}>
-            <div className={s['columns__hint']}>Drag ⠿ to reorder · click to show/hide</div>
+            <div className={s['columns__hint']}>Drag <GripVertical size={11} aria-hidden /> to reorder · click to show/hide</div>
             {byOrder.map((col, i) => (
               <div
                 key={col.id}
@@ -440,9 +447,9 @@ function ColumnsControl({
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
                 aria-pressed={col.visible}
               >
-                <span className={s['columns__drag-handle']} aria-hidden>⠿</span>
+                <span className={s['columns__drag-handle']} aria-hidden><GripVertical size={14} /></span>
                 <span className={cx(s['columns__check'], col.visible && s['columns__check--on'])} aria-hidden>
-                  {col.visible ? '✓' : ''}
+                  {col.visible ? <Check size={13} /> : null}
                 </span>
                 <span className={s['columns__label']}>{col.label}</span>
               </div>
@@ -457,10 +464,10 @@ function ColumnsControl({
 // ── Grid sizing & scroll (▦ Fit ▾ menu) ──────────────────────────────────────
 // Three modes; C×R is the per-screen window. Pages & Snap-scroll add a Direction
 // toggle that also sets reading order, so axis and order can't contradict.
-const SIZING_MODES: { value: GridSizingPref['mode']; icon: string; label: string; hint: string }[] = [
-  { value: 'fit', icon: '▦', label: 'Fit', hint: 'Everything on one screen — cells shrink to fit. No scrolling.' },
-  { value: 'pages', icon: '▭', label: 'Pages', hint: 'Whole cells only — flip a full screen at a time.' },
-  { value: 'scroll', icon: '↕', label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
+const SIZING_MODES: { value: GridSizingPref['mode']; icon: LucideIcon; label: string; hint: string }[] = [
+  { value: 'fit', icon: LayoutGrid, label: 'Fit', hint: 'Everything on one screen — cells shrink to fit. No scrolling.' },
+  { value: 'pages', icon: Square, label: 'Pages', hint: 'Whole cells only — flip a full screen at a time.' },
+  { value: 'scroll', icon: ChevronsUpDown, label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
 ]
 
 function DimStepper({
@@ -510,6 +517,7 @@ function GridSizingControl({
   activeCells: number
 }): JSX.Element {
   const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
+  const ActiveIcon = active.icon
   const [warn, setWarn] = React.useState('')
   // The grid can never be smaller than the active cells it holds — in any mode —
   // or cells would be lost. Close cells first to shrink below the current count.
@@ -530,7 +538,7 @@ function GridSizingControl({
       onOpenChange={(o) => { if (!o) setWarn(''); onOverlayOpenChange(o) }}
       trigger={
         <button className={cx(s['pill-button'], s['view-bar__control'], sizing.mode !== 'fit' && s['pill-button--active'])} style={noDrag} aria-label="Grid sizing and scroll">
-          <span aria-hidden className={s['grid-sizing__mode-glyph']}>{active.icon}</span>
+          <ActiveIcon size={14} aria-hidden className={s['grid-sizing__mode-glyph']} />
           {active.label}
           <ChevronDown size={14} />
         </button>
@@ -545,22 +553,25 @@ function GridSizingControl({
         </div>
         {warn && <div className={s['grid-sizing__warning']} role="alert">{warn}</div>}
         <div className={s['grid-sizing__modes']}>
-          {SIZING_MODES.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              className={cx(s['grid-sizing__mode'], sizing.mode === m.value && s['grid-sizing__mode--active'])}
-              aria-current={sizing.mode === m.value ? 'true' : undefined}
-              onClick={() => pickMode(m.value)}
-            >
-              <span className={s['grid-sizing__mode-icon']} aria-hidden>{m.icon}</span>
-              <span className={s['grid-sizing__mode-text']}>
-                <span className={s['grid-sizing__mode-label']}>{m.label}</span>
-                <span className={s['grid-sizing__mode-hint']}>{m.hint}</span>
-              </span>
-              {sizing.mode === m.value && <span className={s['grid-sizing__mode-dot']} aria-hidden>●</span>}
-            </button>
-          ))}
+          {SIZING_MODES.map((m) => {
+            const ModeIcon = m.icon
+            return (
+              <button
+                key={m.value}
+                type="button"
+                className={cx(s['grid-sizing__mode'], sizing.mode === m.value && s['grid-sizing__mode--active'])}
+                aria-current={sizing.mode === m.value ? 'true' : undefined}
+                onClick={() => pickMode(m.value)}
+              >
+                <span className={s['grid-sizing__mode-icon']} aria-hidden><ModeIcon size={16} /></span>
+                <span className={s['grid-sizing__mode-text']}>
+                  <span className={s['grid-sizing__mode-label']}>{m.label}</span>
+                  <span className={s['grid-sizing__mode-hint']}>{m.hint}</span>
+                </span>
+                {sizing.mode === m.value && <Circle size={8} fill="currentColor" aria-hidden className={s['grid-sizing__mode-dot']} />}
+              </button>
+            )
+          })}
         </div>
         {sizing.mode !== 'fit' && (
           <div className={s['grid-sizing__dir-row']}>
@@ -572,7 +583,7 @@ function GridSizingControl({
                 aria-pressed={sizing.dir === 'vertical'}
                 onClick={() => onChange({ ...sizing, dir: 'vertical' })}
               >
-                ↓ Vertical
+                <ArrowDown size={13} aria-hidden /> Vertical
               </button>
               <button
                 type="button"
@@ -580,7 +591,7 @@ function GridSizingControl({
                 aria-pressed={sizing.dir === 'horizontal'}
                 onClick={() => onChange({ ...sizing, dir: 'horizontal' })}
               >
-                → Horizontal
+                <ArrowRight size={13} aria-hidden /> Horizontal
               </button>
             </div>
           </div>

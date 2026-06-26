@@ -540,6 +540,9 @@
   color: var(--faint);
   margin-bottom: 8px;
 }
+.columns__hint svg {
+  vertical-align: middle;
+}
 .columns__row {
   display: flex;
   align-items: center;
@@ -557,8 +560,9 @@
 }
 .columns__drag-handle {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   color: var(--faint);
-  font-size: 14px;
   cursor: grab;
   padding: 0 2px;
   line-height: 1;
@@ -766,10 +770,10 @@
 }
 .grid-sizing__mode-icon {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
-  text-align: center;
-  font-size: 14px;
-  line-height: 1.3;
   color: var(--dim);
 }
 .grid-sizing__mode--active .grid-sizing__mode-icon {
@@ -813,6 +817,10 @@
   overflow: hidden;
 }
 .grid-sizing__dir-seg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   padding: 5px 9px;
   border: none;
   background: transparent;
