@@ -144,6 +144,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A parked chip whose remount is in flight: accent border + a spinning label. */
+.workspace-rail__parked-row--restoring {
+  border-style: solid;
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.workspace-rail__parked-restoring {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+}
 .workspace-rail__bulk-row {
   display: inline-flex;
   gap: 4px;

@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, ProxyAlertIcon, ProxyOkIcon, ResetIcon } from '../ui/icons'
 import {
   IconButton,
   Dot,
   Input,
   Button,
+  Spinner,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -43,6 +44,11 @@ const POOL_COLORS = [
   'var(--status-dead)',
 ]
 const DISCARD_UNDO_MS = 6000
+const RESTORE_UNDO_MS = 6000
+// Gap between successive remount dispatches so the main process spawns one native
+// view at a time (each is a synchronous renderer-process spawn) and the UI stays
+// responsive / cells pop in progressively instead of one big freeze.
+const RESTORE_STAGGER_MS = 90
 
 export interface WorkspaceRailProps {
   parkedCells: ParkedCellInfo[]
@@ -75,6 +81,24 @@ export function WorkspaceRail({
   const [wsName, setWsName] = useState('')
   const [wsNameOpen, setWsNameOpen] = useState(false)
   const discardTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  // Partitions hidden optimistically while their discard-undo window is open
+  // (so "Discard" feels instant; Undo brings them back).
+  const [pendingDiscard, setPendingDiscard] = useState<Set<string>>(new Set())
+  // Partitions whose remount is in flight — the chip shows a "Restoring…" spinner
+  // until the cell mounts (and leaves parkedCells) or Undo re-parks it.
+  const [restoring, setRestoring] = useState<Set<string>>(new Set())
+
+  // Prune optimistic state once the backend confirms: a restored cell leaves
+  // parkedCells when it mounts; a discarded one when destroy() lands.
+  useEffect(() => {
+    const live = new Set(parkedCells.map((c) => c.partition))
+    const prune = (prev: Set<string>): Set<string> => {
+      const next = new Set([...prev].filter((p) => live.has(p)))
+      return next.size === prev.size ? prev : next
+    }
+    setRestoring(prune)
+    setPendingDiscard(prune)
+  }, [parkedCells])
 
   // ── pools ──
   const loadPool = (proxies: string[]): void => {
@@ -121,18 +145,50 @@ export function WorkspaceRail({
       for (let i = 0; i < totalSlots; i++) if (!claimed.has(i)) return i
       return null
     }
+    // Plan target slots up front (skip cells already restoring / pending discard).
+    const plan: { partition: string; target: number }[] = []
     for (const cell of toRestore) {
+      if (restoring.has(cell.partition) || pendingDiscard.has(cell.partition)) continue
       const target = !claimed.has(cell.originalSlotIndex) ? cell.originalSlotIndex : firstFree()
       if (target === null) {
         toast.error('No empty slot — grow the grid or close a cell first')
         break
       }
       claimed.add(target)
-      void window.panoptly.parked.remount(cell.partition, target)
+      plan.push({ partition: cell.partition, target })
     }
+    if (plan.length === 0) return
+    setRestoring((prev) => new Set([...prev, ...plan.map((p) => p.partition)]))
+    // Stagger the remounts so the main process spawns one native view at a time.
+    // The first fires immediately (no delay for a single / first cell); the rest
+    // are spaced out so the UI stays responsive and cells pop in progressively.
+    const timers: ReturnType<typeof setTimeout>[] = []
+    plan.forEach((p, i) => {
+      if (i === 0) {
+        void window.panoptly.parked.remount(p.partition, p.target)
+      } else {
+        timers.push(setTimeout(() => void window.panoptly.parked.remount(p.partition, p.target), i * RESTORE_STAGGER_MS))
+      }
+    })
+    toast(plan.length === 1 ? 'Restoring parked cell' : `Restoring ${plan.length} parked cells`, {
+      duration: RESTORE_UNDO_MS,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          // Cancel any not-yet-dispatched remounts and re-park the ones that mounted.
+          timers.forEach(clearTimeout)
+          plan.forEach((p) => void window.panoptly.cell.park(p.target))
+          setRestoring((prev) => {
+            const next = new Set(prev)
+            plan.forEach((p) => next.delete(p.partition))
+            return next
+          })
+        },
+      },
+    })
   }
   const discardMany = (toDiscard: ParkedCellInfo[]): void => {
-    const fresh = toDiscard.filter((c) => !discardTimers.current.has(c.partition))
+    const fresh = toDiscard.filter((c) => !discardTimers.current.has(c.partition) && !restoring.has(c.partition))
     if (fresh.length === 0) return
     const partitions = fresh.map((c) => {
       const id = setTimeout(() => {
@@ -142,6 +198,8 @@ export function WorkspaceRail({
       discardTimers.current.set(c.partition, id)
       return c.partition
     })
+    // Hide them immediately so "Discard" feels instant; Undo un-hides.
+    setPendingDiscard((prev) => new Set([...prev, ...partitions]))
     toast.warning(fresh.length === 1 ? 'Parked cell discarded' : `${fresh.length} parked cells discarded`, {
       duration: DISCARD_UNDO_MS,
       action: {
@@ -153,6 +211,11 @@ export function WorkspaceRail({
               clearTimeout(t)
               discardTimers.current.delete(p)
             }
+          })
+          setPendingDiscard((prev) => {
+            const next = new Set(prev)
+            partitions.forEach((p) => next.delete(p))
+            return next
           })
         },
       },
@@ -169,6 +232,9 @@ export function WorkspaceRail({
     }
     return `Slot ${c.originalSlotIndex + 1}`
   }
+
+  // Hide cells whose discard-undo window is open (optimistic discard).
+  const visibleParked = parkedCells.filter((c) => !pendingDiscard.has(c.partition))
 
   return (
     <div className={s['workspace-rail']} data-testid="workspace-rail">
@@ -286,41 +352,52 @@ export function WorkspaceRail({
       {/* Parked */}
       <div className={s['workspace-rail__section']}>
         <div className={s['workspace-rail__section-head']}>
-          <SectionLabel>Parked · {parkedCells.length}</SectionLabel>
-          {parkedCells.length > 0 && (
+          <SectionLabel>Parked · {visibleParked.length}</SectionLabel>
+          {visibleParked.length > 0 && (
             <span className={s['workspace-rail__bulk-row']}>
               <Tooltip content="Restore all parked cells">
-                <IconButton size="sm" aria-label="Restore all parked" onClick={() => restoreMany(parkedCells)}>
+                <IconButton size="sm" aria-label="Restore all parked" onClick={() => restoreMany(visibleParked)}>
                   <ResetIcon size={15} />
                 </IconButton>
               </Tooltip>
               <Tooltip content="Discard all parked cells">
-                <IconButton size="sm" aria-label="Discard all parked" onClick={() => discardMany(parkedCells)}>
+                <IconButton size="sm" aria-label="Discard all parked" onClick={() => discardMany(visibleParked)}>
                   <CloseIcon size={15} />
                 </IconButton>
               </Tooltip>
             </span>
           )}
         </div>
-        {parkedCells.length === 0 && <div className={s['workspace-rail__empty']}>Cells you park appear here.</div>}
-        {parkedCells.map((c) => (
-          <div key={c.partition} className={s['workspace-rail__parked-row']}>
-            <div className={s['workspace-rail__parked-info']}>
-              <div className={s['workspace-rail__parked-name']}>{parkedLabel(c)}</div>
-              <div className={s['workspace-rail__parked-meta']}>{c.persistent ? 'Reused session' : 'Ephemeral session'}</div>
+        {visibleParked.length === 0 && <div className={s['workspace-rail__empty']}>Cells you park appear here.</div>}
+        {visibleParked.map((c) => {
+          const isRestoring = restoring.has(c.partition)
+          return (
+            <div key={c.partition} className={cx(s['workspace-rail__parked-row'], isRestoring && s['workspace-rail__parked-row--restoring'])}>
+              <div className={s['workspace-rail__parked-info']}>
+                <div className={s['workspace-rail__parked-name']}>{parkedLabel(c)}</div>
+                <div className={s['workspace-rail__parked-meta']}>
+                  {isRestoring ? (
+                    <span className={s['workspace-rail__parked-restoring']}>
+                      <Spinner size={11} /> Restoring…
+                    </span>
+                  ) : (
+                    c.persistent ? 'Reused session' : 'Ephemeral session'
+                  )}
+                </div>
+              </div>
+              <Tooltip content="Restore">
+                <IconButton size="sm" aria-label={`Restore ${parkedLabel(c)}`} disabled={isRestoring} onClick={() => restoreMany([c])}>
+                  <ResetIcon size={15} />
+                </IconButton>
+              </Tooltip>
+              <Tooltip content="Discard">
+                <IconButton size="sm" aria-label={`Discard ${parkedLabel(c)}`} disabled={isRestoring} onClick={() => discardMany([c])}>
+                  <CloseIcon size={15} />
+                </IconButton>
+              </Tooltip>
             </div>
-            <Tooltip content="Restore">
-              <IconButton size="sm" aria-label={`Restore ${parkedLabel(c)}`} onClick={() => restoreMany([c])}>
-                <ResetIcon size={15} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip content="Discard">
-              <IconButton size="sm" aria-label={`Discard ${parkedLabel(c)}`} onClick={() => discardMany([c])}>
-                <CloseIcon size={15} />
-              </IconButton>
-            </Tooltip>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Credential store */}
