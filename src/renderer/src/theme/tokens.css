@@ -183,6 +183,10 @@
   --canvas:   var(--color-canvas);
   --cell:     var(--color-surface-cell);
   --cellhead: var(--color-surface-hover);
+  /* Table surface — kept distinct from --page so the row dividers (--borders)
+     stay visible. Light mode lifts it to pure white (the app bg is too close to
+     the divider colour otherwise); dark mode tracks the app backdrop. */
+  --table-surface: var(--page);
 
   /* lines */
   --border:  var(--color-border-default);
@@ -234,7 +238,8 @@
   --color-bg-deep:        #c6cbd6;
   --color-bg-app:         #fafbfc;
   --color-bg-page:        #fafbfc;
-  --color-canvas:         #d0d4de;
+  /* Grid backdrop — canonical design value (was #d0d4de, too dark/muddy). */
+  --color-canvas:         #dcdfe8;
   --color-surface-rail:   #f0f1f5;
   --color-surface-panel:  #f8f9fc;
   --color-surface-chrome: #f6f7f9;
@@ -248,6 +253,9 @@
 
   --color-btn-bg:    #ffffff;
   --color-btn-hover: #e9ebf0;
+
+  /* Lift the Table view to pure white so the subtle row dividers read. */
+  --table-surface: #ffffff;
 
   --color-text-primary:   #191d25;
   --color-text-secondary: #4d5768;

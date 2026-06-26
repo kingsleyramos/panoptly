@@ -399,10 +399,11 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   return (
     <div className={s.wrap} data-testid="table-view">
-      {/* Bulk-action bar — shown for filter-scoped ops (N filtered) or, in
-          uncontrolled mode, for explicit selection. In controlled (split) mode,
-          the lifted selectedSlots drives the bottom BulkActionBar instead. */}
-      {bulkTargets.length > 0 && (
+      {/* Bulk-action bar — only in uncontrolled (table-only) mode. In controlled
+          mode (the app always lifts selectedSlots) the single bottom
+          BulkActionBar is the unified bulk bar for both grid and table, so this
+          inline bar is suppressed to avoid a second, duplicate bar. */}
+      {!controlled && bulkTargets.length > 0 && (
         <div className={s.bulkBar} data-testid="bulk-bar">
           <span className={s.bulkCount}>
             {bulkTargets.length} {uncontrolledSelected ? 'selected' : 'filtered'}
@@ -489,7 +490,11 @@ export function TableView(props: TableViewProps): JSX.Element {
                     className={cx(s.tr, selected.has(r.i) && s.trSelected, props.hoveredSlot === r.i && s.trHovered)}
                     onMouseEnter={() => props.onHoverSlot(r.i)}
                     onMouseLeave={() => props.onHoverSlot(null)}
-                    onClick={() => props.onSelectCell(r.i)}
+                    // In select mode a click anywhere on the row toggles its
+                    // selection (matching the grid, and keeping table↔grid in
+                    // sync via the lifted selectedSlots); otherwise it focuses
+                    // the cell for the inspector.
+                    onClick={() => props.selectMode ? toggleOne(r.i) : props.onSelectCell(r.i)}
                   >
                     {visibleCols.map((col) => {
                       switch (col.id) {

@@ -5,7 +5,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--page);
+  background: var(--table-surface);
 }
 
 /* Selection / scope bar above the table */
