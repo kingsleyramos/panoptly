@@ -1,7 +1,7 @@
 import * as React from 'react'
-import { ChevronDownIcon, CheckIcon, DragHandleIcon } from '../ui/icons'
-import { Button, Dialog, DialogContent, cx } from '../ui'
-import s from './appshell.module.css'
+import { ChevronDownIcon, CheckIcon, DragHandleIcon } from '../../ui/icons'
+import { Button, Dialog, DialogContent, cx } from '../../ui'
+import s from '../appshell.module.css'
 
 /** Table-column visibility + reorder modal (the view-bar "Columns ▾" button).
  *  Lists every reorderable/hideable column (the pinned `#` anchor is excluded by

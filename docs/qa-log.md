@@ -37,6 +37,24 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-parking-rework — current branch
+- **Shell folder restructure + Inspector/Rail splits (maintainability, 2026-06-26).**
+  Committed continuously (one commit per unit). `src/renderer/src/shell/` is now grouped
+  by area instead of a flat pile:
+  - `topbar/` (Toolbar + SearchBox / EmulationControl / WindowControls), `viewbar/`
+    (ViewBar + GridSizingControl / ColumnsControl / StatusLegend), `statusbar/`
+    (BottomStatusBar + BulkActionBar, with their CSS), plus the AppShell composer,
+    `chromeUtils.ts`, `AppShell.types.ts`, `searchCells.ts` at the root.
+  - **Inspector split** — `Inspector.tsx` (636 lines) → `shell/inspector/`: a dispatcher
+    over PlaceholderView / ParkedView / LiveView, with InspectorParts (frame + Section /
+    LivePage / EditableName / ReopenButton), types, helpers, an index barrel, and the CSS.
+  - **WorkspaceRail split** — `WorkspaceRail.tsx` → `shell/rail/`: WorkspaceSection +
+    ProxyPoolsSection (each owns its hook + state) + RailReopenButton + barrel + CSS.
+  - All moves are pure (barrels keep App.tsx imports stable / minimal). typecheck green,
+    build clean, 403 unit tests pass. CLAUDE.md `data-testid` map updated to the new paths.
+- **Parked cell tile rework (2026-06-26):** a parked cell now renders the normal cell
+  **header + footer** (a ⏸ pause glyph replaces the status dot; leak badges + the live
+  action row suppressed) instead of a standalone card. The body drops the redundant park
+  icon + title and shows the **URL** host (not the proxy). ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) + [CellChrome.tsx](src/renderer/src/CellChrome.tsx)).
 - **AppShell split (maintainability, 2026-06-26):** the 1170-line `AppShell.tsx`
   monolith is now a thin composer (~50 lines) that wires shared search state and
   stacks two rows. Extracted, one concern per file, all in `src/renderer/src/shell/`:

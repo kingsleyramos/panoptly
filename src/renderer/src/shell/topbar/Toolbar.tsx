@@ -11,7 +11,7 @@ import {
   SettingsIcon,
   UnmuteIcon,
   VerifyIcon,
-} from '../ui/icons'
+} from '../../ui/icons'
 import {
   Button,
   IconButton,
@@ -25,14 +25,14 @@ import {
   MenuLabel,
   MenuSeparator,
   cx,
-} from '../ui'
-import { TOOLBAR_HEIGHT } from '../../../shared/constants'
-import { isMac, noDrag, w } from './chromeUtils'
+} from '../../ui'
+import { TOOLBAR_HEIGHT } from '../../../../shared/constants'
+import { isMac, noDrag, w } from '../chromeUtils'
 import { SearchBox } from './SearchBox'
 import { EmulationControl } from './EmulationControl'
 import { WindowsControls, MacTrafficLights } from './WindowControls'
-import type { AppShellProps, SearchData } from './AppShell.types'
-import s from './appshell.module.css'
+import type { AppShellProps, SearchData } from '../AppShell.types'
+import s from '../appshell.module.css'
 
 /** The top app-chrome row (the OS-level toolbar): brand/workspace menu, Launch
  *  split-button, the all-cells batch ops, the search box, emulation, mirror,

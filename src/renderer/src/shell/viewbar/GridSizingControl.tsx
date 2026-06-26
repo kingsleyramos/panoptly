@@ -9,11 +9,11 @@ import {
   PlusIcon,
   ScrollModeIcon,
   type LucideIcon,
-} from '../ui/icons'
-import { Popover, cx } from '../ui'
-import { noDrag } from './chromeUtils'
-import type { GridSizingPref } from '../lib/uiState'
-import s from './appshell.module.css'
+} from '../../ui/icons'
+import { Popover, cx } from '../../ui'
+import { noDrag } from '../chromeUtils'
+import type { GridSizingPref } from '../../lib/uiState'
+import s from '../appshell.module.css'
 
 // ── Grid sizing & scroll (▦ Fit ▾ menu) ──────────────────────────────────────
 // Three modes; C×R is the per-screen window. Pages & Snap-scroll add a Direction

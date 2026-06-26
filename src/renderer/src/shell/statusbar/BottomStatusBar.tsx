@@ -1,7 +1,7 @@
-import { ChevronUpIcon, ReloadIcon } from '../ui/icons'
-import { cx, Tooltip } from '../ui'
-import { STATUS_BAR_HEIGHT, GOV_PANEL_HEIGHT } from '../../../shared/constants'
-import type { StatsPayload } from '../../../shared/types'
+import { ChevronUpIcon, ReloadIcon } from '../../ui/icons'
+import { cx, Tooltip } from '../../ui'
+import { STATUS_BAR_HEIGHT, GOV_PANEL_HEIGHT } from '../../../../shared/constants'
+import type { StatsPayload } from '../../../../shared/types'
 import s from './bottomstatusbar.module.css'
 
 export interface BottomStatusBarProps {

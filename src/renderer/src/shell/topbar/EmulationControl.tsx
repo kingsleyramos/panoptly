@@ -1,11 +1,11 @@
 import * as React from 'react'
-import { ChevronDownIcon } from '../ui/icons'
-import { Button, Input, SegmentedControl, Select, Popover, cx } from '../ui'
-import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../shared/emulation'
-import { LOCATIONS, findLocation } from '../../../shared/locations'
-import { noDrag } from './chromeUtils'
-import type { AppShellProps } from './AppShell.types'
-import s from './appshell.module.css'
+import { ChevronDownIcon } from '../../ui/icons'
+import { Button, Input, SegmentedControl, Select, Popover, cx } from '../../ui'
+import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../../shared/emulation'
+import { LOCATIONS, findLocation } from '../../../../shared/locations'
+import { noDrag } from '../chromeUtils'
+import type { AppShellProps } from '../AppShell.types'
+import s from '../appshell.module.css'
 
 /** Emulation pill (render mode + viewport width + location spoof) — applies to
  *  every cell and to new launches while active. */

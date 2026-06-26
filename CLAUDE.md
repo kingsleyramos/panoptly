@@ -96,11 +96,12 @@ Generated CSS-module class names are fragile (the app is now Fluent-free — Sta
 with CSS Modules over design-token CSS vars) — select by `data-testid`, added only where E2E needs
 stable hooks:
 - `toolbar` — the top app chrome wrapper ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)). AppShell is a thin
-  composer of two rows: [Toolbar.tsx](src/renderer/src/shell/Toolbar.tsx) (top bar) over [ViewBar.tsx](src/renderer/src/shell/ViewBar.tsx) (view bar);
-  the individual controls live in their own files (`SearchBox`, `EmulationControl`,
-  `GridSizingControl`, `ColumnsControl`, `WindowControls`, `StatusLegend`), with shared
-  `drag`/`noDrag`/`isMac`/`w` in [chromeUtils.ts](src/renderer/src/shell/chromeUtils.ts) and the prop contract in [AppShell.types.ts](src/renderer/src/shell/AppShell.types.ts).
-- `launch-button` — the primary Launch button ([Toolbar.tsx](src/renderer/src/shell/Toolbar.tsx)); it is a **split button** whose
+  composer of two rows: [topbar/Toolbar.tsx](src/renderer/src/shell/topbar/Toolbar.tsx) over [viewbar/ViewBar.tsx](src/renderer/src/shell/viewbar/ViewBar.tsx). The
+  shell folder is grouped by area: `topbar/` (Toolbar + SearchBox / EmulationControl /
+  WindowControls), `viewbar/` (ViewBar + GridSizingControl / ColumnsControl /
+  StatusLegend), `inspector/`, `rail/`, `statusbar/`; shared `drag`/`noDrag`/`isMac`/`w`
+  in [chromeUtils.ts](src/renderer/src/shell/chromeUtils.ts) and the prop contract in [AppShell.types.ts](src/renderer/src/shell/AppShell.types.ts).
+- `launch-button` — the primary Launch button ([topbar/Toolbar.tsx](src/renderer/src/shell/topbar/Toolbar.tsx)); it is a **split button** whose
   chevron is `launch-menu` (a dropdown → **Reset grid…** confirms then closes all cells, see grid-sizing §15.5).
 - `cell-tile` — each **active** grid cell ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
   `data-slot={slotIndex}` and `data-live={'true'|'false'}`. Cells are packed in display order (a closed
@@ -115,7 +116,8 @@ stable hooks:
   divided by a draggable `role="separator"` bar — it reuses the `panelHeight` inset (table-pane height)
   so the native grid auto-confines below; cells are NOT hidden (unlike Table). `viewMode` +
   `splitRatio` persist in [uiState.ts](src/renderer/src/lib/uiState.ts).
-- `status-bar` — the app-wide bottom status bar ([BottomStatusBar.tsx](src/renderer/src/shell/BottomStatusBar.tsx)).
-- `inspector` — the right per-cell inspector ([Inspector.tsx](src/renderer/src/shell/Inspector.tsx)).
+- `status-bar` — the app-wide bottom status bar ([statusbar/BottomStatusBar.tsx](src/renderer/src/shell/statusbar/BottomStatusBar.tsx)).
+- `inspector` — the right per-cell inspector ([inspector/Inspector.tsx](src/renderer/src/shell/inspector/Inspector.tsx)); a dispatcher over
+  per-state views (Placeholder / Parked / Live) under `shell/inspector/`.
 
 Add new ones at the same altitude (stable container / actionable control), not on styled leaf nodes.

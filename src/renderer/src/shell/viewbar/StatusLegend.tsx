@@ -1,7 +1,7 @@
-import { ParkIcon } from '../ui/icons'
-import { Dot, cx } from '../ui'
-import type { AppShellProps } from './AppShell.types'
-import s from './appshell.module.css'
+import { ParkIcon } from '../../ui/icons'
+import { Dot, cx } from '../../ui'
+import type { AppShellProps } from '../AppShell.types'
+import s from '../appshell.module.css'
 
 /** View-bar status tally: the five canonical browser-status counts (always shown)
  *  + "Proxy fail" (when non-zero) + a trailing "⏸ N parked". */

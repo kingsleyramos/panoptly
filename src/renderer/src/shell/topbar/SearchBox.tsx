@@ -1,11 +1,11 @@
 import * as React from 'react'
-import { CloseIcon, SearchIcon } from '../ui/icons'
-import { FilterChip, KeyHint, cx } from '../ui'
-import { STATUS_VAR } from '../lib/cellStatus'
-import { noDrag } from './chromeUtils'
-import type { SearchCellRow, SearchMatchField } from './searchCells'
-import type { AppShellProps, SearchData } from './AppShell.types'
-import s from './appshell.module.css'
+import { CloseIcon, SearchIcon } from '../../ui/icons'
+import { FilterChip, KeyHint, cx } from '../../ui'
+import { STATUS_VAR } from '../../lib/cellStatus'
+import { noDrag } from '../chromeUtils'
+import type { SearchCellRow, SearchMatchField } from '../searchCells'
+import type { AppShellProps, SearchData } from '../AppShell.types'
+import s from '../appshell.module.css'
 
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.

@@ -1,7 +1,7 @@
-import { CloseIcon, CopyIcon, MinusIcon, WindowMaximizeIcon } from '../ui/icons'
-import { cx } from '../ui'
-import { noDrag, w } from './chromeUtils'
-import s from './appshell.module.css'
+import { CloseIcon, CopyIcon, MinusIcon, WindowMaximizeIcon } from '../../ui/icons'
+import { cx } from '../../ui'
+import { noDrag, w } from '../chromeUtils'
+import s from '../appshell.module.css'
 
 /** Windows/Linux min / max-restore / close cluster (frameless window). */
 export function WindowsControls({ isMaximized }: { isMaximized: boolean }): JSX.Element {

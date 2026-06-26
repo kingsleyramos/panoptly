@@ -1,5 +1,5 @@
-import { CloseIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
-import { Button, cx } from '../ui'
+import { CloseIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../../ui/icons'
+import { Button, cx } from '../../ui'
 import s from './bulkbar.module.css'
 
 /** Quick-pick subsets that set the selection in one click. */
