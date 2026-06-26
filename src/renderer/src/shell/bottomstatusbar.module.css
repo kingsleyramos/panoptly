@@ -19,14 +19,31 @@
   color: var(--dim);
   font: 11px/1 var(--font-ui);
 }
-/* Inline-expanded governor panel above the status row (the bar "grows"). */
+/* Inline-expanded governor row — a single dot-separated stat line that grows
+   the status bar (design: expanded governor in the Workspace status bar). */
 .govExpand {
   display: flex;
-  align-items: flex-start;
-  padding: 12px 14px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
   background: var(--chrome);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--borders);
+  color: var(--faint);
+  font: 10.5px/1 var(--font-ui);
   overflow: hidden;
+  white-space: nowrap;
+}
+.govSep {
+  color: var(--faint);
+}
+.govVal {
+  color: var(--dim);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.govOn {
+  color: var(--status-live);
+  font-weight: 600;
 }
 .item {
   display: inline-flex;
@@ -56,37 +73,6 @@
 }
 .govChevronOpen {
   transform: rotate(180deg);
-}
-.govPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 240px;
-  max-width: 380px;
-}
-.govPanelTitle {
-  color: var(--text);
-  font: 600 12px/1 var(--font-ui);
-  margin-bottom: 2px;
-}
-.govRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font: 12px/1 var(--font-ui);
-}
-.govRowK {
-  color: var(--dim);
-}
-.govRowV {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.govNote {
-  color: var(--faint);
-  font: 11px/1.4 var(--font-ui);
-  margin-top: 2px;
 }
 .num {
   color: var(--text);

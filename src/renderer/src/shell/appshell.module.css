@@ -23,6 +23,18 @@
   padding: 0 8px;
 }
 
+/* Uniform 28px height for every actionable control in the toolbar + view bar
+   (Export was 26, Filter 28, Emulation 30 — now all 28). Excludes the window
+   controls (.winBtn, full-height) and the macOS traffic lights (.light, 12px
+   dots); segmented-control items carry data-state and keep their own sizing
+   (their 24px item + 2px track padding already totals 28px). */
+.toolbar button:not(.winBtn):not(.light):not([data-state]),
+.toolbar input,
+.viewbar button:not([data-state]),
+.viewbar input {
+  height: 28px;
+}
+
 /* Workspace-name trigger (top-left; also the app menu) */
 .brand {
   display: inline-flex;

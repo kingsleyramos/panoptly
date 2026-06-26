@@ -75,7 +75,7 @@ export const TABLE_COL_DEFS: TableColDef[] = [
   { id: 'city', label: 'City', w: 110, resizable: true },
   { id: 'latency', label: 'Latency', w: 72, resizable: true },
   { id: 'pstatus', label: 'Proxy status', w: 92, resizable: true },
-  { id: 'url', label: 'URL' },
+  { id: 'url', label: 'URL', w: 220, resizable: true },
   { id: 'ram', label: 'RAM', w: 74, resizable: true, defaultHidden: true },
   { id: 'cpu', label: 'CPU', w: 74, resizable: true, defaultHidden: true },
   { id: 'actions', label: 'Actions', w: 165, pinned: true },
@@ -472,7 +472,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                     case 'city': return <th key="city">City{resizer('city')}</th>
                     case 'latency': return <th key="latency" className={s.sortable} onClick={() => toggleSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
                     case 'pstatus': return <th key="pstatus">Proxy status{resizer('pstatus')}</th>
-                    case 'url': return <th key="url" className={s.sortable} onClick={() => toggleSort('url')}>URL<Arrow col="url" /></th>
+                    case 'url': return <th key="url" className={s.sortable} onClick={() => toggleSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
                     case 'ram': return <th key="ram">RAM{resizer('ram')}</th>
                     case 'cpu': return <th key="cpu">CPU{resizer('cpu')}</th>
                     case 'actions': return <th key="actions">Actions</th>

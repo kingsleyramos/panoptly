@@ -49,7 +49,7 @@ export const BULK_BAR_HEIGHT = 50;
 /** Height of the memory-governor detail panel that expands inline above the
  *  status row when "Gov · N/M awake" is clicked (interaction-map §9: the status
  *  bar grows). Reserved as a bottom inset so native cells move up, not under it. */
-export const GOV_PANEL_HEIGHT = 100;
+export const GOV_PANEL_HEIGHT = 22;
 
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
