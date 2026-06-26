@@ -84,7 +84,13 @@ const SELECT_COL: TableColDef = { id: 'select', label: '', w: 40, pinned: true }
 const SELECT_W = 40
 
 interface Row {
+  /** Stable slot index — the cell's identity (nav/verify/data are keyed by it). */
   i: number
+  /** 1-based display POSITION in the packed grid order (the spreadsheet-style row
+   *  number). Unlike the slot index it has no gaps: closing a cell renumbers the
+   *  rest, so position N is always the Nth cell. Drives the # column + the default
+   *  label, never the data. */
+  pos: number
   live: boolean
   /** Parked (suspended) cell — holds its slot, shown with a "parked" status and
    *  its last-known info (no live browser to edit / act on). */
@@ -323,6 +329,9 @@ export function TableView(props: TableViewProps): JSX.Element {
       const stat = cellStats.get(i)
       out.push({
         i,
+        // Position = rank in the packed display order; `cells` arrives packed
+        // (gaps removed), so it's just the count of active rows so far + 1.
+        pos: out.length + 1,
         live,
         parked,
         partition: cell.partition,
@@ -365,7 +374,7 @@ export function TableView(props: TableViewProps): JSX.Element {
     const dir = sortDir === 'asc' ? 1 : -1
     const key = (r: Row): string | number =>
       sortCol === 'num'
-        ? r.i
+        ? r.pos
         : sortCol === 'url'
           ? r.host
           : sortCol === 'proxy'
@@ -537,7 +546,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                         case 'select': return (
                           // Leftmost sticky cell in select mode → it carries the status line.
                           <td key="select" className={cx(s['table-view__td'], s['table-view__sticky'], s['table-view__select-col'])} style={{ left: 0, boxShadow: statusLine }} onClick={(e) => e.stopPropagation()}>
-                            <input className={s['table-view__check']} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
+                            <input className={s['table-view__check']} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.pos}`} />
                           </td>
                         )
                         case 'num': return (
@@ -552,7 +561,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                               boxShadow: props.selectMode ? edgeDivider : `${statusLine}, ${edgeDivider}`,
                             }}
                           >
-                            {r.i + 1}
+                            {r.pos}
                           </td>
                         )
                         case 'status': return (
@@ -575,10 +584,10 @@ export function TableView(props: TableViewProps): JSX.Element {
                         case 'label': return (
                           <td key="label" className={s['table-view__td']} title={r.label || r.host}>
                             {r.parked
-                              ? <span className={s['table-view__static-cell']}>{r.label || String(r.i + 1).padStart(2, '0')}</span>
-                              : <EditableCell editValue={r.label} placeholder={String(r.i + 1).padStart(2, '0')}
-                                  ariaLabel={`Label for cell ${r.i + 1}`} onCommit={(v) => void c.setLabel(r.i, v)}>
-                                  {r.label || String(r.i + 1).padStart(2, '0')}
+                              ? <span className={s['table-view__static-cell']}>{r.label || String(r.pos).padStart(2, '0')}</span>
+                              : <EditableCell editValue={r.label} placeholder={String(r.pos).padStart(2, '0')}
+                                  ariaLabel={`Label for cell ${r.pos}`} onCommit={(v) => void c.setLabel(r.i, v)}>
+                                  {r.label || String(r.pos).padStart(2, '0')}
                                 </EditableCell>}
                           </td>
                         )
@@ -587,7 +596,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                             {r.parked
                               ? <span className={s['table-view__static-cell']}>{r.proxyText || '—'}</span>
                               : <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
-                                  ariaLabel={`Proxy for cell ${r.i + 1}`}
+                                  ariaLabel={`Proxy for cell ${r.pos}`}
                                   onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
                                   {r.proxyText || '—'}
                                 </EditableCell>}
@@ -618,7 +627,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                             {r.parked
                               ? <span className={s['table-view__static-cell']}>{r.host || '—'}</span>
                               : <EditableCell editValue={r.url} placeholder="https://…"
-                                  ariaLabel={`URL for cell ${r.i + 1}`}
+                                  ariaLabel={`URL for cell ${r.pos}`}
                                   onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
                                   {r.host || '—'}
                                 </EditableCell>}

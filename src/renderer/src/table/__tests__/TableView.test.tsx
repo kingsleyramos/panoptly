@@ -95,6 +95,42 @@ describe('TableView — inline cell editing', () => {
   })
 })
 
+// The # column is a 1-based POSITION (spreadsheet row number), not the slot index:
+// closing a cell renumbers the rest with no gaps.
+describe('TableView — # is positional', () => {
+  it('numbers rows 1..N by position regardless of slot index', () => {
+    const cells: CellInfo[] = [
+      { slotIndex: 3, state: 'live', status: 'live', hasProxy: false, muted: false } as CellInfo,
+      { slotIndex: 7, state: 'live', status: 'live', hasProxy: false, muted: false } as CellInfo,
+    ]
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={8}
+        cells={cells}
+        navStates={new Map([
+          [3, { slotIndex: 3, url: 'https://a.test', canGoBack: false, canGoForward: false, isLoading: false }],
+          [7, { slotIndex: 7, url: 'https://b.test', canGoBack: false, canGoForward: false, isLoading: false }],
+        ])}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+      />,
+    )
+    // Slot indices are 3 and 7, but the # column shows positions 1 and 2.
+    expect(screen.getByText('1')).toBeTruthy()
+    expect(screen.getByText('2')).toBeTruthy()
+    expect(screen.queryByText('4')).toBeNull() // would be slot 3 + 1 under the old scheme
+    expect(screen.queryByText('8')).toBeNull() // would be slot 7 + 1
+  })
+})
+
 // A parked cell lists in the table with a "parked" status and its last-known
 // info (no inline editing — there's no live browser), plus Activate / Delete.
 describe('TableView — parked rows', () => {
