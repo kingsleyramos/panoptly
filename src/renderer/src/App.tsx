@@ -88,7 +88,7 @@ import {BulkActionBar, type SelectPick} from './shell/BulkActionBar';
 import {TableView} from './table/TableView';
 import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
-import {AppShell} from './shell/AppShell';
+import {AppShell, type MenuId} from './shell/AppShell';
 import {buildSearchRows} from './shell/searchCells';
 import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
@@ -348,7 +348,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         });
     }, []);
     const overlayPresets = useCellOverlay();
-    type MenuId = 'file' | 'edit' | 'grid' | 'view' | 'help'
     const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
     // "Engaged" = the user clicked a menu and the menu bar is now in active mode,
     // where hovering a sibling trigger switches to it. A ref (not state) so it
