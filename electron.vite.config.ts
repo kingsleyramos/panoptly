@@ -1,16 +1,12 @@
-import { resolve, basename } from 'path'
+import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 
-// CSS-Module class-name output. Dev emits a readable, traceable name in the DOM
-// (`<file>__<local>`, e.g. `appshell__toolbar__control`) so DevTools pinpoints
-// the element + its source file with no hash noise; production hashes for
-// obfuscation + size. The file prefix keeps dev names collision-free while
-// classes are mid-migration to globally-unique BEM blocks — once the rename is
-// complete this can be simplified to the bare `'[local]'` name.
-const devScopedName = (name: string, filename: string): string =>
-  `${basename(filename).replace(/\.module\.\w+$/, '')}__${name}`
-
+// CSS-Module class-name output. Dev emits the LITERAL BEM name in the DOM
+// (`'[local]'`, e.g. `cell-tile__footer`, `button--primary`) so DevTools shows
+// exactly what the stylesheet calls it, no hash noise; production hashes for
+// obfuscation + size. Safe to drop the hash in dev because the BEM rename made
+// every block__element name globally unique (no cross-file collisions).
 export default defineConfig(({ command }) => {
   const isProd = command === 'build'
   return {
@@ -44,7 +40,7 @@ export default defineConfig(({ command }) => {
       },
       css: {
         modules: {
-          generateScopedName: isProd ? '[hash:base64:6]' : devScopedName
+          generateScopedName: isProd ? '[hash:base64:6]' : '[local]'
         }
       },
       plugins: [react()]
