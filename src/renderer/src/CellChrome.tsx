@@ -3,7 +3,7 @@ import { Tooltip, cx } from './ui'
 import { STATUS_VAR } from './lib/cellStatus'
 import { cellName } from './lib/cellName'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
-import s from './cellchrome.module.css'
+import './cellchrome.css'
 
 export interface CellChromeProps {
   slotIndex: number
@@ -65,27 +65,27 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
     : 'No proxy — connecting via your real IP'
 
   return (
-    <div className={cx(s['cell-chrome'], leakLoud && s['cell-chrome__chrome-alert'])} onContextMenu={(e) => e.preventDefault()}>
+    <div className={cx('cell-chrome', leakLoud && 'cell-chrome__chrome-alert')} onContextMenu={(e) => e.preventDefault()}>
       {parked ? (
-        <span className={s['cell-chrome__park-glyph']} role="img" aria-label="Parked">
+        <span className={'cell-chrome__park-glyph'} role="img" aria-label="Parked">
           <ParkIcon size={12} />
         </span>
       ) : (
         <span
-          className={cx(s['cell-chrome__dot'], dotPulsing && s['cell-chrome__dot--pulse'])}
+          className={cx('cell-chrome__dot', dotPulsing && 'cell-chrome__dot--pulse')}
           style={{ background: dotColor, boxShadow: dotGlow }}
           role="img"
           aria-label={`Browser status: ${statusKey}`}
           data-status={statusKey}
         />
       )}
-      <span className={s['cell-chrome__name']} title={navState?.url}>
+      <span className={'cell-chrome__name'} title={navState?.url}>
         {cellName(slotIndex, label, newCellLabelMode)}
       </span>
 
       {mirroring && (
         <span
-          className={cx(s['cell-chrome__role'], isLeader ? s['cell-chrome__role--leader'] : s['cell-chrome__role--sync'])}
+          className={cx('cell-chrome__role', isLeader ? 'cell-chrome__role--leader' : 'cell-chrome__role--sync')}
           title={isLeader ? 'Mirror leader — drives the other cells' : 'Mirror follower — replays the leader'}
         >
           {isLeader ? 'LEADER' : 'SYNC'}
@@ -93,43 +93,43 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       )}
 
       {leakLoud && (
-        <span className={s['cell-chrome__leak--loud']} title="Proxy not in use — leaking your real IP">
+        <span className={'cell-chrome__leak--loud'} title="Proxy not in use — leaking your real IP">
           <WarningIcon size={9} /> {realIp}
         </span>
       )}
       {leakQuiet && (
-        <span className={s['cell-chrome__leak--quiet']} title={leakQuietTitle}>
+        <span className={'cell-chrome__leak--quiet'} title={leakQuietTitle}>
           {realIp}
         </span>
       )}
-      <span className={s['cell-chrome__spacer']} />
+      <span className={'cell-chrome__spacer'} />
 
       {/* A parked cell has no live browser — its actions (Activate / Delete) live
           on the parked card, so the live action row is suppressed here. */}
       {!parked && (
-      <span className={s['cell-chrome__actions']}>
+      <span className={'cell-chrome__actions'}>
         <Tooltip content={navState?.isLoading ? 'Stop' : 'Reload'}>
-          <button className={s['cell-chrome__icon']} aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
+          <button className={'cell-chrome__icon'} aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
             <ReloadIcon size={14} />
           </button>
         </Tooltip>
         <Tooltip content={soloed ? 'Exit solo' : 'Solo view'}>
-          <button className={s['cell-chrome__icon']} aria-label={soloed ? 'Exit solo' : 'Solo cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
+          <button className={'cell-chrome__icon'} aria-label={soloed ? 'Exit solo' : 'Solo cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
             {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
           </button>
         </Tooltip>
         <Tooltip content={muted ? 'Unmute' : 'Mute'}>
-          <button className={cx(s['cell-chrome__icon'], muted && s['cell-chrome__icon--active'])} aria-label={muted ? 'Unmute this cell' : 'Mute this cell'} onClick={() => void cell.setMuted(slotIndex, !muted)}>
+          <button className={cx('cell-chrome__icon', muted && 'cell-chrome__icon--active')} aria-label={muted ? 'Unmute this cell' : 'Mute this cell'} onClick={() => void cell.setMuted(slotIndex, !muted)}>
             {muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}
           </button>
         </Tooltip>
         <Tooltip content="Park (suspend to free memory)">
-          <button className={cx(s['cell-chrome__icon'], s['cell-chrome__icon-park'])} aria-label="Park this cell" onClick={() => void cell.park(slotIndex)}>
+          <button className={cx('cell-chrome__icon', 'cell-chrome__icon-park')} aria-label="Park this cell" onClick={() => void cell.park(slotIndex)}>
             <ParkIcon size={14} />
           </button>
         </Tooltip>
         <Tooltip content="Close cell">
-          <button className={cx(s['cell-chrome__icon'], s['cell-chrome__icon-close'])} aria-label="Close cell" onClick={() => void cell.close(slotIndex)}>
+          <button className={cx('cell-chrome__icon', 'cell-chrome__icon-close')} aria-label="Close cell" onClick={() => void cell.close(slotIndex)}>
             <CloseIcon size={14} />
           </button>
         </Tooltip>
