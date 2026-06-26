@@ -1889,6 +1889,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     </div>
                 )}
 
+                {/* Full Table view replaces the grid entirely; rendering the grid
+                    overlay there collapses it to ~0 height and its DOM cell tiles
+                    (placeholders have no native view to hide) leak over the status
+                    bar. Split view keeps the grid below the table, so only skip it
+                    when the table is full-screen. */}
+                {!tableOpen && (
                 <div
                     className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: bottomInset}}
@@ -1985,6 +1991,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         </div>
                     )}
                 </div>
+                )}
 
                 {/* Parked cells now live in the left workspace rail (Stage 3). */}
 
