@@ -515,7 +515,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
+  /* Height is the single-source VIEWBAR_HEIGHT (shared/constants.ts), applied
+     inline so the main process and grid layout stay in lockstep — not set here. */
   flex-shrink: 0;
   padding: 0 10px;
   background: var(--chrome2);
