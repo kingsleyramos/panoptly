@@ -10,7 +10,8 @@ the IP-echo URL (default `https://ipapi.co/json/`, override via `settings.setIpE
 
 ## Tests
 
-- `npm run test:run` — unit/component suite (Vitest, no Electron). Globs `src/test/**`.
+- `npm run test:run` — unit/component suite (Vitest, no Electron). Co-located in
+  `__tests__/` folders next to the code under test; globs `src/**/__tests__/**`.
 - `npm run test:e2e` — build, then Playwright E2E (`tests/e2e`).
 - `npm run test:e2e:run` — Playwright against the existing `out/` (skip rebuild).
 

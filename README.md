@@ -600,26 +600,29 @@ npm run test:coverage # generate HTML coverage report in coverage/
 
 ### Test structure
 
+Unit/component tests are co-located in `__tests__/` folders next to the code they
+cover (the React Testing Library convention), discovered via `src/**/__tests__/**`:
+
 ```
-src/test/
-  setup.ts                           # @testing-library/jest-dom + window.panoptly mock
-  shared/
+src/
+  test-setup.ts                        # @testing-library/jest-dom + window.panoptly mock
+  shared/__tests__/
     proxyParser.test.ts
     layout.test.ts
-  renderer/
-    lib/
+  main/__tests__/
+    settingsSchema.test.ts
+  renderer/src/
+    __tests__/CellChrome.test.tsx
+    lib/__tests__/
       cellStatus.test.ts
       exportData.test.ts
       proxyErrorMessages.test.ts
       gridPresets.test.ts
-    components/
-      CellChrome.test.tsx
-      ParkedTray.test.tsx
 ```
 
 ### Performance tests
 
-`src/test/shared/layout.perf.test.ts` contains timing regression tests — `computeLayout` must complete a 300-cell (10×30) grid in under 5ms averaged over 100 runs. These run as part of the standard test suite.
+`src/shared/__tests__/layout.perf.test.ts` contains timing regression tests — `computeLayout` must complete a 300-cell (10×30) grid in under 5ms averaged over 100 runs. These run as part of the standard test suite.
 
 ### What is not tested (yet)
 
