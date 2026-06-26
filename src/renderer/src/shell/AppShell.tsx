@@ -815,33 +815,32 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Popover>
         </div>
 
-        {/* Batch ops */}
-        <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
-          <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
-            <Button variant="default" onClick={() => window.panoptly.verifyAll()}>
-              Verify all
+        {/* Batch ops — direct toolbar children so they share the toolbar's 6px
+            gap; each opts out of the window drag region with noDrag. */}
+        <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
+          <Button variant="default" style={noDrag} onClick={() => window.panoptly.verifyAll()}>
+            Verify all
+          </Button>
+        </Tooltip>
+        <Tooltip content="Reload the current page in every live cell.">
+          <Button variant="default" style={noDrag} onClick={() => window.panoptly.reloadAll('normal')}>
+            Reload all
+          </Button>
+        </Tooltip>
+        {/* Span trigger so the tooltip still shows when the button is disabled. */}
+        <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
+          <span style={{ ...noDrag, display: 'inline-flex' }}>
+            <Button
+              variant="default"
+              disabled={liveCount === 0}
+              onClick={onToggleMuteAll}
+              aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+              className={cx(anyMuted ? s.muteActive : s.dimBtn)}
+            >
+              {anyMuted ? 'Unmute all' : 'Mute all'}
             </Button>
-          </Tooltip>
-          <Tooltip content="Reload the current page in every live cell.">
-            <Button variant="default" onClick={() => window.panoptly.reloadAll('normal')}>
-              Reload all
-            </Button>
-          </Tooltip>
-          {/* Span trigger so the tooltip still shows when the button is disabled. */}
-          <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
-            <span style={{ display: 'inline-flex' }}>
-              <Button
-                variant="default"
-                disabled={liveCount === 0}
-                onClick={onToggleMuteAll}
-                aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-                className={cx(anyMuted ? s.muteActive : s.dimBtn)}
-              >
-                {anyMuted ? 'Unmute all' : 'Mute all'}
-              </Button>
-            </span>
-          </Tooltip>
-        </div>
+          </span>
+        </Tooltip>
 
         {/* Filter cells (hero, flex) + live search dropdown */}
         <div
