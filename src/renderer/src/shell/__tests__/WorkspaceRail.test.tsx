@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { WorkspaceRail, type WorkspaceRailProps } from '../WorkspaceRail'
+import { WorkspaceRail, type WorkspaceRailProps } from '../rail'
 
 function makeProps(over: Partial<WorkspaceRailProps> = {}): WorkspaceRailProps {
   return {

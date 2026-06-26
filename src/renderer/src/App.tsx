@@ -81,7 +81,7 @@ import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
-import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
+import {WorkspaceRail, RailReopenButton} from './shell/rail';
 import {Inspector, InspectorReopenButton} from './shell/inspector';
 import {BottomStatusBar} from './shell/BottomStatusBar';
 import {BulkActionBar, type SelectPick} from './shell/BulkActionBar';
