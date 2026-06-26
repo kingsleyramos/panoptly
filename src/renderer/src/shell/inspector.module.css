@@ -195,26 +195,7 @@
   gap: 3px;
   margin-top: 10px;
 }
-.inspector__nav-btn {
-  background: var(--btn);
-  color: var(--dim);
-  border-color: var(--border);
-}
-.inspector__nav-btn:hover:not(:disabled) {
-  background: var(--btnh);
-  color: var(--text);
-}
 /* Close cell — destructive, matches the table's red-tinted close button. */
-.inspector__nav-btn--danger {
-  border-color: rgba(255, 90, 82, 0.2);
-  background: rgba(255, 90, 82, 0.06);
-  color: var(--status-dead);
-}
-.inspector__nav-btn--danger:hover:not(:disabled) {
-  background: rgba(255, 90, 82, 0.14);
-  border-color: rgba(255, 90, 82, 0.4);
-  color: var(--status-dead);
-}
 .inspector__reload-group {
   display: inline-flex;
   gap: 1px;

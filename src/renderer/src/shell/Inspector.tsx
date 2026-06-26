@@ -347,24 +347,24 @@ export function Inspector({
         {/* Nav + cell actions — icon-only with tooltips. Order: ← → ↻▾ | solo mute park close */}
         <div className={s['inspector__nav-row']}>
           <Tooltip content="Go back">
-            <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} className={s['inspector__nav-btn']}>
+            <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} variant="bordered">
               <ArrowLeft size={14} />
             </IconButton>
           </Tooltip>
           <Tooltip content="Go forward">
-            <IconButton size="sm" aria-label="Go forward" disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)} className={s['inspector__nav-btn']}>
+            <IconButton size="sm" aria-label="Go forward" disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)} variant="bordered">
               <ArrowRight size={14} />
             </IconButton>
           </Tooltip>
           <div className={s['inspector__reload-group']}>
             <Tooltip content="Reload">
-              <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} className={s['inspector__nav-btn']}>
+              <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} variant="bordered">
                 <RotateCw size={14} />
               </IconButton>
             </Tooltip>
             <Menu onOpenChange={(o) => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())}>
               <MenuTrigger asChild>
-                <IconButton size="sm" aria-label="Reload options" className={s['inspector__nav-btn']}>
+                <IconButton size="sm" aria-label="Reload options" variant="bordered">
                   <ChevronDown size={13} />
                 </IconButton>
               </MenuTrigger>
@@ -380,22 +380,22 @@ export function Inspector({
           </div>
           <div className={s['inspector__nav-sep']} />
           <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
-            <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} className={s['inspector__nav-btn']}>
+            <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} variant="bordered">
               {soloed ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </IconButton>
           </Tooltip>
           <Tooltip content={muted ? 'Unmute' : 'Mute'}>
-            <IconButton size="sm" aria-label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => void c.setMuted(slotIndex, !muted)} className={s['inspector__nav-btn']}>
+            <IconButton size="sm" aria-label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => void c.setMuted(slotIndex, !muted)} variant="bordered">
               {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </IconButton>
           </Tooltip>
           <Tooltip content="Park">
-            <IconButton size="sm" aria-label="Park" onClick={() => void c.park(slotIndex)} className={s['inspector__nav-btn']}>
+            <IconButton size="sm" aria-label="Park" onClick={() => void c.park(slotIndex)} variant="bordered">
               <Pause size={14} />
             </IconButton>
           </Tooltip>
           <Tooltip content="Close cell">
-            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} className={cx(s['inspector__nav-btn'], s['inspector__nav-btn--danger'])}>
+            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} variant="bordered" danger>
               <X size={14} />
             </IconButton>
           </Tooltip>

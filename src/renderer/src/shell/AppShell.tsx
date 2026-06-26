@@ -829,7 +829,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         </Tooltip>
         {/* Span trigger so the tooltip still shows when the button is disabled. */}
         <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
-          <span style={{ ...noDrag, display: 'inline-flex' }}>
+          <span style={noDrag} className={s['toolbar__mute-wrap']}>
             <Button
               variant="default"
               disabled={liveCount === 0}
@@ -980,7 +980,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         />
 
         {/* Mirror */}
-        <div style={{ ...noDrag, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+        <div style={noDrag} className={s['toolbar__mirror-group']}>
           <Tooltip
             content={
               mirrorEnabled

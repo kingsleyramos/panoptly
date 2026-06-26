@@ -836,3 +836,14 @@
 .grid-sizing__mode-glyph {
   font-size: 13px;
 }
+
+/* Layout-only wrappers split out of mixed `{...noDrag, …}` inline styles
+   (Stage 6) — the noDrag drag-region opt-out stays inline (functional). */
+.toolbar__mirror-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.toolbar__mute-wrap {
+  display: inline-flex;
+}

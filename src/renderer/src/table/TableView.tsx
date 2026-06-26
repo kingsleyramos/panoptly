@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   ListX,
 } from 'lucide-react'
-import { Button, ProgressMeter, cx } from '../ui'
+import { Button, IconButton, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
 import { type TableFilter, filterCount } from './filter'
@@ -582,11 +582,11 @@ export function TableView(props: TableViewProps): JSX.Element {
                         case 'actions': return (
                           <td key="actions" className={cx(s['table-view__td'], s['table-view__td--actions'])} onClick={(e) => e.stopPropagation()}>
                             <span className={s['table-view__actions']}>
-                              <button className={s['table-view__icon-btn']} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
-                              <button className={s['table-view__icon-btn']} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>
-                              <button className={s['table-view__icon-btn']} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
-                              <button className={s['table-view__icon-btn']} title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></button>
-                              <button className={cx(s['table-view__icon-btn'], s['table-view__icon-btn--danger'])} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
+                              <IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><X size={14} /></IconButton>
                             </span>
                           </td>
                         )
