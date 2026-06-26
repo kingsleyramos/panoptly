@@ -51,6 +51,12 @@ export interface AppSettings {
   memSystemPct: number
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
+  /** Default display when a cell has no user-set label: 'number' = "01", "02"…;
+   *  'dash' = "–" (minimal). */
+  newCellLabelMode: 'number' | 'dash'
+  /** Name shown in the inspector header for a live cell: 'hostname' = domain;
+   *  'title' = page title reported by the browser. */
+  activeCellNameMode: 'hostname' | 'title'
 }
 
 export type AppSettingsPatch = Partial<AppSettings>

@@ -13,6 +13,7 @@ import {
 } from '../ui'
 import { SwitchField } from './fields'
 import type { AppSettings, SessionMode } from '../../../shared/types'
+import type { ThemeMode } from '../theme/tokens'
 import s from './settings.module.css'
 
 /** Deep-link target: 'performance' scrolls to the Launch / Memory area. */
@@ -29,6 +30,9 @@ export interface SettingsDialogProps {
   onClose: () => void
   /** Open scrolled to a section (e.g. the Parked tray → memory governor). */
   initialTab?: SettingsSection
+  /** Current theme + toggle — applied live (not part of the saved draft). */
+  themeMode: ThemeMode
+  onToggleTheme: () => void
 }
 
 const RETRY_OPTIONS = [
@@ -101,6 +105,8 @@ export function SettingsDialog({
   onSave,
   onClose,
   initialTab = 'general',
+  themeMode,
+  onToggleTheme,
 }: SettingsDialogProps): JSX.Element {
   const [draft, setDraft] = useState<AppSettings>(initial)
   const perfRef = useRef<HTMLDivElement>(null)
@@ -142,6 +148,26 @@ export function SettingsDialog({
         }
       >
         <div className={s.scroll}>
+          {/* ── APPEARANCE ── */}
+          <section className={s.section}>
+            <div className={s.sectionHead}><SectionLabel>Appearance</SectionLabel></div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>Theme</span>
+                <span className={s.rowHint}>Applies immediately — no need to save.</span>
+              </div>
+              <SegmentedControl
+                aria-label="Theme"
+                value={themeMode}
+                onValueChange={(v) => v !== themeMode && onToggleTheme()}
+                options={[
+                  { value: 'dark', label: 'Dark' },
+                  { value: 'light', label: 'Light' },
+                ]}
+              />
+            </div>
+          </section>
+
           {/* ── DEFAULTS ── */}
           <section className={s.section}>
             <div className={s.sectionHead}><SectionLabel>Defaults</SectionLabel></div>
@@ -154,11 +180,11 @@ export function SettingsDialog({
             </div>
             <div className={s.row}>
               <div className={s.rowText}>
-                <span className={s.rowLabel}>Cell density</span>
+                <span className={s.rowLabel}>Grid & Table density</span>
                 <span className={s.rowHint}>Scales the cell chrome and the Table view.</span>
               </div>
               <SegmentedControl
-                aria-label="Cell density"
+                aria-label="Grid & Table density"
                 value={draft.cellDensity}
                 onValueChange={(v) => set('cellDensity', v as AppSettings['cellDensity'])}
                 options={[
@@ -199,6 +225,36 @@ export function SettingsDialog({
                   onChange={(e) => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) set('defaultRows', Math.max(1, Math.min(20, v))) }}
                   style={{ width: 64 }} />
               </span>
+            </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>New cell label</span>
+                <span className={s.rowHint}>What an unlabelled cell shows for its name.</span>
+              </div>
+              <SegmentedControl
+                aria-label="New cell label"
+                value={draft.newCellLabelMode ?? 'number'}
+                onValueChange={(v) => set('newCellLabelMode', v as AppSettings['newCellLabelMode'])}
+                options={[
+                  { value: 'number', label: 'Number' },
+                  { value: 'dash', label: 'Dash' },
+                ]}
+              />
+            </div>
+            <div className={s.row}>
+              <div className={s.rowText}>
+                <span className={s.rowLabel}>Active cell name</span>
+                <span className={s.rowHint}>What the inspector shows as the primary name for a live cell.</span>
+              </div>
+              <SegmentedControl
+                aria-label="Active cell name"
+                value={draft.activeCellNameMode ?? 'hostname'}
+                onValueChange={(v) => set('activeCellNameMode', v as AppSettings['activeCellNameMode'])}
+                options={[
+                  { value: 'hostname', label: 'Hostname' },
+                  { value: 'title', label: 'Page title' },
+                ]}
+              />
             </div>
             <SwitchField checked={draft.restoreOnStartup} onChange={(v) => set('restoreOnStartup', v)}
               label="Restore last session on startup"

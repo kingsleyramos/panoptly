@@ -49,7 +49,7 @@ export const BULK_BAR_HEIGHT = 50;
 /** Height of the memory-governor detail panel that expands inline above the
  *  status row when "Gov · N/M awake" is clicked (interaction-map §9: the status
  *  bar grows). Reserved as a bottom inset so native cells move up, not under it. */
-export const GOV_PANEL_HEIGHT = 100;
+export const GOV_PANEL_HEIGHT = 22;
 
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
@@ -82,7 +82,7 @@ export const DEFAULT_IP_ECHO_URL = 'https://ipapi.co/json/';
 
 export const DEFAULT_LAUNCH_URL = 'https://example.com';
 export const DEFAULT_GRID_ROWS = 2;
-export const DEFAULT_GRID_COLS = 3;
+export const DEFAULT_GRID_COLS = 2;
 export const DEFAULT_LAUNCH_CONCURRENCY = 5; // max parallel launches per wave
 export const DEFAULT_LAUNCH_DELAY_MS = 300; // ms between waves (avoids proxy rate-limit)
 
@@ -110,4 +110,6 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   memRamBudgetMb: 0, // Phase 2 — 0 = no RAM-budget auto-park
   memSystemPct: 0, // Phase 2 — 0 = no system-memory auto-park
   onboardingSeen: false,
+  newCellLabelMode: 'number' as const,
+  activeCellNameMode: 'hostname' as const,
 };

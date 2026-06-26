@@ -155,6 +155,27 @@
   font: 600 16px/1.2 var(--font-mono);
   word-break: break-all;
 }
+.nameInput {
+  display: block;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: 600 16px/1.2 var(--font-mono);
+  padding: 1px 0 2px;
+  outline: none;
+}
+.nameInput::placeholder {
+  color: var(--faint);
+  font-weight: 400;
+}
+.nameInput:hover {
+  border-bottom-color: var(--border);
+}
+.nameInput:focus {
+  border-bottom-color: var(--accent);
+}
 
 .row {
   display: flex;
@@ -164,6 +185,46 @@
 }
 .grow {
   flex: 1;
+}
+
+/* Icon-only nav + action button row */
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 10px;
+}
+.navBtn {
+  background: var(--btn);
+  color: var(--dim);
+  border-color: var(--border);
+}
+.navBtn:hover:not(:disabled) {
+  background: var(--btnh);
+  color: var(--text);
+}
+/* Close cell — destructive, matches the table's red-tinted close button. */
+.navBtnDanger {
+  border-color: rgba(255, 90, 82, 0.2);
+  background: rgba(255, 90, 82, 0.06);
+  color: var(--status-dead);
+}
+.navBtnDanger:hover:not(:disabled) {
+  background: rgba(255, 90, 82, 0.14);
+  border-color: rgba(255, 90, 82, 0.4);
+  color: var(--status-dead);
+}
+.reloadGroup {
+  display: inline-flex;
+  gap: 1px;
+}
+.navSep {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 3px;
+  align-self: center;
+  flex-shrink: 0;
 }
 
 /* Verification box */
@@ -342,18 +403,18 @@
   width: 100%;
   height: 100%;
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
   background: var(--panel);
   border-left: 1px solid var(--border);
 }
-/* A bare chevron (no border/box) at the top, aligned with the toolbar row. */
+/* The whole strip is the expand control — a full-height button with the chevron
+   centered (vertically + horizontally). */
 .collapsedExpand {
+  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 34px;
+  height: 100%;
   border: none;
   background: transparent;
   color: var(--dim);

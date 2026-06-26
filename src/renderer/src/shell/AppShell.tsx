@@ -7,6 +7,7 @@ import {
   Copy,
   X,
   Maximize2,
+  Minimize2,
   HelpCircle,
   MousePointer2,
   ArrowLeft,
@@ -15,6 +16,7 @@ import {
   Search,
   ListChecks,
   Pause,
+  Plus,
 } from 'lucide-react'
 import {
   Button,
@@ -48,8 +50,7 @@ import { STATUS_VAR } from '../lib/cellStatus'
 import { matchField, type SearchCellRow, type SearchMatchField } from './searchCells'
 import type { TableFilter } from '../table/filter'
 import type { ViewMode, GridSizingPref } from '../lib/uiState'
-import type { ThemeMode } from '../theme/tokens'
-import type { EmulationMode, CellLabelMode } from '../../../shared/types'
+import type { EmulationMode } from '../../../shared/types'
 import s from './appshell.module.css'
 
 /** Retained for App.tsx's controlled-menu state; the flat toolbar no longer
@@ -82,8 +83,11 @@ export interface AppShellProps {
    *  control, not a home for managing a list of URLs/proxies — that lives in the
    *  Import overlay. */
   onOpenImport: () => void
-  /** Reset the grid to a blank workspace (closes all cells) — behind a confirm. */
+  /** Reset the grid (closes all cells) — behind a confirm. */
   onResetGrid: () => void
+  /** Number of active cells (live + not-yet-launched). 0 → Reset disabled; also
+   *  the Fit-mode lower bound for the grid stepper. */
+  activeCells: number
   /** Grid select mode (▤ Select): multi-select cells for bulk actions. */
   selectMode: boolean
   onToggleSelectMode: () => void
@@ -92,12 +96,11 @@ export interface AppShellProps {
   onViewModeChange: (v: ViewMode) => void
   showProxyLabels: boolean
   onToggleProxyLabels: () => void
-  cellLabel: CellLabelMode
-  onSetCellLabel: (mode: CellLabelMode) => void
   chromeVisible: boolean
   onToggleChrome: () => void
   columnToggles: { id: string; label: string; visible: boolean }[]
   onToggleColumn: (id: string) => void
+  onReorderColumns: (order: string[]) => void
   onResetTableColumns: () => void
   anyMuted: boolean
   onToggleMuteAll: () => void
@@ -113,6 +116,7 @@ export interface AppShellProps {
   locationId: string | null
   onSetLocation: (locationId: string | null) => void
   isMaximized: boolean
+  isFullScreen: boolean
   statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; parked: number }
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -123,33 +127,26 @@ export interface AppShellProps {
   onCopyIps: () => void
   openSettings: () => void
   onNewSession: () => void
-  themeMode: ThemeMode
-  onToggleTheme: () => void
 }
 
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
 const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 const isMac = typeof navigator !== 'undefined' && navigator.userAgent.includes('Macintosh')
 
-const QUICK_PRESETS = [
-  { r: 1, c: 1, label: '1×1' },
-  { r: 2, c: 2, label: '2×2' },
-  { r: 3, c: 3, label: '3×3' },
-  { r: 6, c: 4, label: '6×4' },
-]
-
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.
-const SEARCH_FIELDS = ['Nickname', 'Status', 'Country / city', 'Exit IP', 'Proxy host']
+const SEARCH_FIELDS = ['Label', 'Status', 'Country / city', 'Exit IP', 'Proxy host', 'URL', 'Page title']
 const SEARCH_EXAMPLES = ['live', 'US', 'gateway.io', '198.51']
 // How many result rows the dropdown lists before collapsing to "+ N more".
 const SEARCH_RESULT_CAP = 7
 const MATCH_BADGE: Record<SearchMatchField, string> = {
-  nick: 'nick',
+  label: 'label',
   status: 'status',
   geo: 'geo',
   ip: 'ip',
   proxy: 'proxy',
+  url: 'url',
+  title: 'title',
 }
 
 /** Highlight every case-insensitive occurrence of `query` inside `text`. */
@@ -187,7 +184,12 @@ function SearchResultRow({
   field: SearchMatchField
   onPick: () => void
 }): JSX.Element {
-  const secondary = [row.statusLabel, row.geo, row.ip].filter(Boolean).join(' · ')
+  const fieldExtra =
+    field === 'proxy' ? row.proxyHost :
+    field === 'url' ? row.url :
+    field === 'title' ? row.pageTitle :
+    null
+  const secondary = [row.statusLabel, row.geo, row.ip, fieldExtra].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
@@ -205,7 +207,7 @@ function SearchResultRow({
       />
       <span className={s.searchRowBody}>
         <span className={s.searchRowName}>
-          <Highlighted text={row.nickname} query={query} />
+          <Highlighted text={row.label} query={query} />
         </span>
         {secondary && <span className={s.searchRowMeta}>{secondary}</span>}
       </span>
@@ -217,11 +219,16 @@ function SearchResultRow({
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
 // ── Window controls ─────────────────────────────────────────────────────────
-function WindowsControls({ isMaximized }: { isMaximized: boolean }): JSX.Element {
+function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; isFullScreen: boolean }): JSX.Element {
   return (
     <div className={s.winControls} style={noDrag}>
-      <button className={s.winBtn} title="Full screen" aria-label="Full screen" onClick={() => w().toggleFullScreen()}>
-        <Maximize2 size={14} />
+      <button
+        className={s.winBtn}
+        title={isFullScreen ? 'Exit full screen' : 'Full screen'}
+        aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
+        onClick={() => w().toggleFullScreen()}
+      >
+        {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
       </button>
       <button className={s.winBtn} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
         <Minus size={16} />
@@ -350,21 +357,50 @@ function EmulationControl({
 function ColumnsControl({
   columns,
   onToggle,
+  onReorder,
   onReset,
   onOverlayOpenChange,
 }: {
   columns: { id: string; label: string; visible: boolean }[]
   onToggle: (id: string) => void
+  onReorder: (order: string[]) => void
   onReset: () => void
   onOverlayOpenChange: (open: boolean) => void
 }): JSX.Element {
-  // Design (§7.4 / handoff §6.5): Columns opens a Column-visibility *modal*, not
-  // an inline popover. Keep native cells hidden while it's open.
   const [open, setOpen] = React.useState(false)
+  const [order, setOrder] = React.useState<string[]>([])
+  const dragOver = React.useRef<number | null>(null)
+
+  React.useEffect(() => {
+    if (open) setOrder(columns.map((c) => c.id))
+  }, [open, columns])
+
   const setOpenAndNotify = (o: boolean): void => {
     setOpen(o)
     onOverlayOpenChange(o)
   }
+
+  const byOrder = order.length ? order.map((id) => columns.find((c) => c.id === id)).filter(Boolean) as typeof columns : columns
+
+  const onDragStart = (e: React.DragEvent, i: number): void => {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', String(i))
+  }
+  const onDragOver = (e: React.DragEvent, i: number): void => {
+    e.preventDefault()
+    dragOver.current = i
+  }
+  const onDrop = (e: React.DragEvent, toIdx: number): void => {
+    e.preventDefault()
+    const fromIdx = Number(e.dataTransfer.getData('text/plain'))
+    if (fromIdx === toIdx) return
+    const next = [...order]
+    const [moved] = next.splice(fromIdx, 1)
+    next.splice(toIdx, 0, moved)
+    setOrder(next)
+    onReorder(next)
+  }
+
   return (
     <>
       <Button
@@ -379,93 +415,42 @@ function ColumnsControl({
       </Button>
       <Dialog open={open} onOpenChange={setOpenAndNotify}>
         <DialogContent
-          title="Column visibility"
-          description="Show or hide table columns."
+          title="Columns"
           width={360}
           footer={
-            <Button variant="subtle" onClick={onReset}>
-              Reset to defaults
-            </Button>
+            <>
+              <Button variant="subtle" onClick={onReset}>Reset to defaults</Button>
+              <Button variant="primary" onClick={() => setOpenAndNotify(false)}>Done</Button>
+            </>
           }
         >
           <div className={s.columnsModal}>
-            {columns.map((col) => (
-              <label key={col.id} className={s.columnsRow}>
-                <Checkbox checked={col.visible} aria-label={col.label} onCheckedChange={() => onToggle(col.id)} />
-                <span>{col.label}</span>
-              </label>
+            <div className={s.colsHint}>Drag ⠿ to reorder · click to show/hide</div>
+            {byOrder.map((col, i) => (
+              <div
+                key={col.id}
+                className={s.columnsRow}
+                draggable
+                onDragStart={(e) => onDragStart(e, i)}
+                onDragOver={(e) => onDragOver(e, i)}
+                onDrop={(e) => onDrop(e, i)}
+                onClick={() => onToggle(col.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
+                aria-pressed={col.visible}
+              >
+                <span className={s.colsDragHandle} aria-hidden>⠿</span>
+                <span className={cx(s.colsCheck, col.visible && s.colsCheckOn)} aria-hidden>
+                  {col.visible ? '✓' : ''}
+                </span>
+                <span className={s.colsLabel}>{col.label}</span>
+              </div>
             ))}
           </div>
         </DialogContent>
       </Dialog>
     </>
-  )
-}
-
-// ── Grid presets + custom ────────────────────────────────────────────────────
-function GridControl({
-  rows,
-  cols,
-  setGridSize,
-  onOverlayOpenChange,
-}: Pick<AppShellProps, 'rows' | 'cols' | 'setGridSize' | 'onOverlayOpenChange'>): JSX.Element {
-  return (
-    <div className={s.presets}>
-      <span className={s.dimLabel}>Grid</span>
-      <div className={s.presetGroup}>
-      {QUICK_PRESETS.map((p) => {
-        const isActive = p.r === rows && p.c === cols
-        return (
-          <button
-            key={p.label}
-            className={cx(s.presetBtn, isActive && s.presetActive)}
-            aria-current={isActive ? 'true' : undefined}
-            onClick={() => setGridSize(p.r, p.c)}
-          >
-            {p.label}
-          </button>
-        )
-      })}
-      <Popover
-        onOpenChange={onOverlayOpenChange}
-        trigger={
-          <button className={s.presetBtn} aria-label="Custom grid size">
-            Custom…
-          </button>
-        }
-      >
-        <div className={s.gridPop}>
-          <div className={s.gridPopRow}>
-            <span className={s.dimLabel}>Rows</span>
-            <Input
-              type="number"
-              min={1}
-              max={20}
-              value={rows}
-              onChange={(e) => Number.isFinite(+e.target.value) && setGridSize(Math.max(1, +e.target.value), cols)}
-              aria-label="Grid rows"
-              style={{ width: 72 }}
-            />
-            <span className={s.dimLabel}>Cols</span>
-            <Input
-              type="number"
-              min={1}
-              max={30}
-              value={cols}
-              onChange={(e) => Number.isFinite(+e.target.value) && setGridSize(rows, Math.max(1, +e.target.value))}
-              aria-label="Grid columns"
-              style={{ width: 72 }}
-            />
-          </div>
-          <div className={s.gridPopRow}>
-            <span className={s.dimLabel}>
-              {rows}×{cols} per screen
-            </span>
-          </div>
-        </div>
-      </Popover>
-      </div>
-    </div>
   )
 }
 
@@ -478,19 +463,71 @@ const SIZING_MODES: { value: GridSizingPref['mode']; icon: string; label: string
   { value: 'scroll', icon: '↕', label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
 ]
 
+function DimStepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  onChange: (v: number) => void
+}): JSX.Element {
+  return (
+    <div className={s.stepRow}>
+      <span className={s.dimLabel}>{label}</span>
+      <div className={s.stepCtl}>
+        <button type="button" className={s.stepBtn} aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
+          <Minus size={13} />
+        </button>
+        <span className={s.stepVal}>{value}</span>
+        <button type="button" className={s.stepBtn} aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+          <Plus size={13} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function GridSizingControl({
   sizing,
   onChange,
   onOverlayOpenChange,
+  rows,
+  cols,
+  setGridSize,
+  activeCells,
 }: {
   sizing: GridSizingPref
   onChange: (next: GridSizingPref) => void
   onOverlayOpenChange: (open: boolean) => void
+  rows: number
+  cols: number
+  setGridSize: (rows: number, cols: number) => void
+  activeCells: number
 }): JSX.Element {
   const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
+  const [warn, setWarn] = React.useState('')
+  // The grid can never be smaller than the active cells it holds — in any mode —
+  // or cells would be lost. Close cells first to shrink below the current count.
+  const trySetGrid = (r: number, c: number): void => {
+    if (activeCells > 0 && r * c < activeCells) {
+      setWarn(`The grid can't be smaller than the ${activeCells} active cells (${c}×${r} = ${c * r}). Close cells first to shrink further.`)
+      return
+    }
+    setWarn('')
+    setGridSize(r, c)
+  }
+  const pickMode = (mode: GridSizingPref['mode']): void => {
+    setWarn('')
+    onChange({ ...sizing, mode })
+  }
   return (
     <Popover
-      onOpenChange={onOverlayOpenChange}
+      onOpenChange={(o) => { if (!o) setWarn(''); onOverlayOpenChange(o) }}
       trigger={
         <button className={cx(s.pillBtn, sizing.mode !== 'fit' && s.pillActive)} style={noDrag} aria-label="Grid sizing and scroll">
           <span aria-hidden style={{ fontSize: 13 }}>{active.icon}</span>
@@ -501,6 +538,12 @@ function GridSizingControl({
     >
       <div className={s.sizingPop}>
         <span className={s.dimLabel}>Grid sizing &amp; scroll</span>
+        {/* The cols × rows steppers are the only way to change the grid window. */}
+        <div className={s.gridSteppers}>
+          <DimStepper label="Columns" value={cols} min={1} max={30} onChange={(c) => trySetGrid(rows, c)} />
+          <DimStepper label="Rows" value={rows} min={1} max={20} onChange={(r) => trySetGrid(r, cols)} />
+        </div>
+        {warn && <div className={s.gridWarn} role="alert">{warn}</div>}
         <div className={s.sizingModes}>
           {SIZING_MODES.map((m) => (
             <button
@@ -508,7 +551,7 @@ function GridSizingControl({
               type="button"
               className={cx(s.sizingMode, sizing.mode === m.value && s.sizingModeActive)}
               aria-current={sizing.mode === m.value ? 'true' : undefined}
-              onClick={() => onChange({ ...sizing, mode: m.value })}
+              onClick={() => pickMode(m.value)}
             >
               <span className={s.sizingModeIcon} aria-hidden>{m.icon}</span>
               <span className={s.sizingModeText}>
@@ -521,8 +564,8 @@ function GridSizingControl({
         </div>
         {sizing.mode !== 'fit' && (
           <div className={s.dirRow}>
-            <span className={s.dimLabel}>Direction</span>
-            <div className={s.dirSeg} role="group" aria-label="Direction">
+            <span className={s.dimLabel}>Scroll Direction</span>
+            <div className={s.dirSeg} role="group" aria-label="Scroll Direction">
               <button
                 type="button"
                 className={cx(s.dirSegBtn, sizing.dir === 'vertical' && s.dirSegOn)}
@@ -599,18 +642,18 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onTableFilterChange,
     onOpenImport,
     onResetGrid,
+    activeCells,
     selectMode,
     onToggleSelectMode,
     viewMode,
     onViewModeChange,
     showProxyLabels,
     onToggleProxyLabels,
-    cellLabel,
-    onSetCellLabel,
     chromeVisible,
     onToggleChrome,
     columnToggles,
     onToggleColumn,
+    onReorderColumns,
     onResetTableColumns,
     anyMuted,
     onToggleMuteAll,
@@ -626,6 +669,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     locationId,
     onSetLocation,
     isMaximized,
+    isFullScreen,
     statusCounts,
     onOverlayOpenChange,
     onExportWorkspace,
@@ -633,8 +677,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onCopyIps,
     openSettings,
     onNewSession,
-    themeMode,
-    onToggleTheme,
   } = props
 
   const followers = Math.max(0, liveCount - 1)
@@ -749,16 +791,29 @@ export function AppShell(props: AppShellProps): JSX.Element {
               Launch
             </Button>
           </Tooltip>
-          <Menu>
-            <MenuTrigger asChild>
+          <Popover
+            align="start"
+            className={s.resetPop}
+            onOpenChange={onOverlayOpenChange}
+            trigger={
               <IconButton variant="primary" size="sm" aria-label="More launch actions" data-testid="launch-menu">
                 <ChevronDown size={13} />
               </IconButton>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem danger onSelect={onResetGrid}>Reset grid…</MenuItem>
-            </MenuContent>
-          </Menu>
+            }
+          >
+            <Tooltip content={activeCells === 0 ? 'Nothing to reset — the grid is already empty.' : 'Close every cell and clear the grid.'}>
+              <span className={s.resetWrap}>
+                <button
+                  className={s.resetBtn}
+                  disabled={activeCells === 0}
+                  data-testid="reset-grid"
+                  onClick={onResetGrid}
+                >
+                  Reset
+                </button>
+              </span>
+            </Tooltip>
+          </Popover>
         </div>
 
         {/* Batch ops */}
@@ -892,7 +947,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                       </span>
                       <span className={s.searchEmptyTitle}>No cells match</span>
                       <span className={s.searchEmptyHint}>
-                        Try a nickname, status, country code, IP, or proxy host.
+                        Try a label, status, country code, IP, proxy host, URL, or page title.
                       </span>
                       <button
                         type="button"
@@ -960,25 +1015,14 @@ export function AppShell(props: AppShellProps): JSX.Element {
           )}
         </div>
 
-        {/* Settings + theme */}
+        {/* Settings (theme lives inside Settings → Appearance) */}
         <Tooltip content="Settings (Ctrl+,)">
           <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
             <Settings size={17} />
           </IconButton>
         </Tooltip>
-        <div style={noDrag}>
-          <SegmentedControl
-            aria-label="Theme"
-            value={themeMode}
-            onValueChange={(v) => v !== themeMode && onToggleTheme()}
-            options={[
-              { value: 'dark', label: 'Dark' },
-              { value: 'light', label: 'Light' },
-            ]}
-          />
-        </div>
 
-        {!isMac && <WindowsControls isMaximized={isMaximized} />}
+        {!isMac && <WindowsControls isMaximized={isMaximized} isFullScreen={isFullScreen} />}
       </div>
 
       {/* ── View bar (row 2) ── */}
@@ -1013,33 +1057,17 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {viewMode !== 'table' && (
           <>
             <div className={s.divider} />
-            <GridControl
-              rows={rows}
-              cols={cols}
-              setGridSize={setGridSize}
-              onOverlayOpenChange={onOverlayOpenChange}
-            />
             <GridSizingControl
               sizing={gridSizing}
               onChange={onSetGridSizing}
               onOverlayOpenChange={onOverlayOpenChange}
+              rows={rows}
+              cols={cols}
+              setGridSize={setGridSize}
+              activeCells={activeCells}
             />
           </>
         )}
-
-        <div className={s.divider} />
-
-        <span className={s.dimLabel}>Label</span>
-        <Select
-          aria-label="Cell label"
-          value={cellLabel}
-          onValueChange={onSetCellLabel}
-          options={[
-            { value: 'url', label: 'URL' },
-            { value: 'exitip', label: 'Exit IP' },
-            { value: 'both', label: 'IP + URL' },
-          ]}
-        />
 
         <div className={s.divider} />
         <FilterControl
@@ -1074,6 +1102,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <ColumnsControl
               columns={columnToggles}
               onToggle={onToggleColumn}
+              onReorder={onReorderColumns}
               onReset={onResetTableColumns}
               onOverlayOpenChange={onOverlayOpenChange}
             />

@@ -31,28 +31,11 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
   const budget = p.ramBudgetMb > 0 ? p.ramBudgetMb : 4000
   const ramPct = Math.max(0, Math.min(100, (p.stats.ramMb / budget) * 100))
 
+  const parked = Math.max(0, p.total - p.live)
+  const ramGb = (budget / 1024).toFixed(0)
+
   return (
     <div className={s.root} data-testid="status-bar">
-      {/* Governor detail panel — expands inline above the row, growing the bar. */}
-      {p.expanded && (
-        <div className={s.govExpand} style={{ height: GOV_PANEL_HEIGHT }}>
-          <div className={s.govPanel}>
-            <div className={s.govPanelTitle}>Memory governor</div>
-            <div className={s.govRow}>
-              <span className={s.govRowK}>Status</span>
-              <span className={s.govRowV}>{p.governorEnabled ? 'On' : 'Off'}</span>
-            </div>
-            <div className={s.govRow}>
-              <span className={s.govRowK}>Max awake</span>
-              <span className={s.govRowV}>{p.maxAwakeCells} cells</span>
-            </div>
-            <div className={s.govNote}>
-              When on, excess live cells are auto-parked to stay under the cap. Change it in Settings → Memory governor.
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className={s.bar} style={{ height: STATUS_BAR_HEIGHT }}>
       <button
         className={cx(s.item, s.govBtn)}
@@ -89,6 +72,22 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
         </span>
       </span>
       </div>
+
+      {/* Governor detail — a single dot-separated stat row that grows the bar
+          (design: Panoptly Workspace status bar, expanded governor). */}
+      {p.expanded && (
+        <div className={s.govExpand} style={{ height: GOV_PANEL_HEIGHT }}>
+          <span>{parked} auto-parked (LRU)</span>
+          <span className={s.govSep}>·</span>
+          <span>Max awake: <b className={s.govVal}>{p.maxAwakeCells}</b></span>
+          <span className={s.govSep}>·</span>
+          <span>RAM budget: <b className={s.govVal}>{ramGb} GB</b></span>
+          <span className={s.govSep}>·</span>
+          <span>Fail-closed proxying: <b className={p.failClosed ? s.govOn : s.govVal}>{p.failClosed ? 'ON' : 'OFF'}</b></span>
+          <span className={s.govSep}>·</span>
+          <span>WebRTC guard: <b className={p.webrtcGuard ? s.govOn : s.govVal}>{p.webrtcGuard ? 'ON' : 'OFF'}</b></span>
+        </div>
+      )}
     </div>
   )
 }

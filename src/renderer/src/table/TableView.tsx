@@ -41,32 +41,46 @@ export interface TableViewProps {
   /** Select mode (shared with the grid via the view-bar Select button). When on,
    *  the leading column shows a checkbox in place of the row number. */
   selectMode: boolean
+  /** Lifted selection set (shared with the grid's selectedSlots for cross-view sync). */
+  selectedSlots?: Set<number>
+  /** Toggle a single slot in the lifted selection (add if absent, remove if present). */
+  onToggleSlot?: (i: number) => void
+  /** Replace the entire lifted selection set (used for select-all / deselect-all). */
+  onSetSlots?: (slots: Set<number>) => void
   /** Persisted per-column widths (px), keyed by column id. Overrides defaults. */
   columnWidths?: Record<string, number>
   /** Persist a dragged column width (App merges it into the table-column prefs). */
   onColumnWidth?: (id: string, width: number) => void
+  /** Add a new empty placeholder cell (mirrors the grid's lead-pad + affordance). */
+  onAddCell?: () => void
+  /** Columns to hide (by id). Defaults to defaultHidden cols. */
+  hiddenCols?: string[]
+  /** Custom column order (by id). Applies within the reorderable group between num and actions. */
+  colOrder?: string[]
 }
 
 /** Ordered table columns: stable id + default width (px). `url` is the flexible
  *  column (no width) that absorbs slack; num/url/actions aren't resizable. The
  *  leading `num` column shows the row number, or a checkbox in Select mode. */
-const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = [
-  { id: 'num', w: 44 },
-  { id: 'status', w: 82, resizable: true },
-  { id: 'result', w: 64, resizable: true },
-  { id: 'label', w: 110, resizable: true },
-  { id: 'proxy', w: 140, resizable: true },
-  { id: 'type', w: 60, resizable: true },
-  { id: 'ip', w: 106, resizable: true },
-  { id: 'geo', w: 50, resizable: true },
-  { id: 'city', w: 110, resizable: true },
-  { id: 'latency', w: 72, resizable: true },
-  { id: 'pstatus', w: 92, resizable: true },
-  { id: 'url' },
-  { id: 'ram', w: 74, resizable: true },
-  { id: 'cpu', w: 74, resizable: true },
-  { id: 'actions', w: 140 },
+export interface TableColDef { id: string; label: string; w?: number; resizable?: boolean; pinned?: boolean; defaultHidden?: boolean }
+export const TABLE_COL_DEFS: TableColDef[] = [
+  { id: 'num', label: '#', w: 44, pinned: true },
+  { id: 'status', label: 'Status', w: 82, resizable: true },
+  { id: 'result', label: 'Result', w: 64, resizable: true },
+  { id: 'label', label: 'Label', w: 110, resizable: true },
+  { id: 'proxy', label: 'Proxy', w: 140, resizable: true },
+  { id: 'type', label: 'Type', w: 60, resizable: true },
+  { id: 'ip', label: 'Exit IP', w: 106, resizable: true },
+  { id: 'geo', label: 'Geo', w: 50, resizable: true },
+  { id: 'city', label: 'City', w: 110, resizable: true },
+  { id: 'latency', label: 'Latency', w: 72, resizable: true },
+  { id: 'pstatus', label: 'Proxy status', w: 92, resizable: true },
+  { id: 'url', label: 'URL', w: 220, resizable: true },
+  { id: 'ram', label: 'RAM', w: 74, resizable: true, defaultHidden: true },
+  { id: 'cpu', label: 'CPU', w: 74, resizable: true, defaultHidden: true },
+  { id: 'actions', label: 'Actions', w: 165, pinned: true },
 ]
+const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
 const COL_MIN_W = 40
 
 interface Row {
@@ -190,14 +204,42 @@ function EditableCell({
 }
 
 export function TableView(props: TableViewProps): JSX.Element {
-  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth } = props
+  const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth, onAddCell, hiddenCols, colOrder } = props
+  // Build the effective ordered+visible column list.
+  const visibleCols = useMemo(() => {
+    const hidden = new Set(hiddenCols ?? TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id))
+    const pinned = TABLE_COL_DEFS.filter((c) => c.pinned)
+    const reorderable = TABLE_COL_DEFS.filter((c) => !c.pinned)
+    const ordered = colOrder
+      ? [...colOrder.map((id) => reorderable.find((c) => c.id === id)).filter(Boolean) as TableColDef[],
+         ...reorderable.filter((c) => !colOrder.includes(c.id))]
+      : reorderable
+    const front = pinned.slice(0, 1)
+    const back = pinned.slice(1)
+    return [...front, ...ordered, ...back].filter((c) => !hidden.has(c.id))
+  }, [hiddenCols, colOrder])
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
-  const [selected, setSelected] = useState<Set<number>>(new Set())
-  // Leaving Select mode drops any selection so a stale set can't drive the bulk bar.
+  // Selection is controlled externally when selectedSlots/onToggleSlot props are
+  // provided (split view: synced with the grid). Falls back to internal state for
+  // table-only view where callers don't wire the lifted props.
+  const [internalSelected, setInternalSelected] = useState<Set<number>>(new Set())
   useEffect(() => {
-    if (!props.selectMode) setSelected(new Set())
+    if (!props.selectMode) setInternalSelected(new Set())
   }, [props.selectMode])
+  const controlled = props.selectedSlots !== undefined
+  const selected = controlled ? props.selectedSlots! : internalSelected
+  const toggleOne = (i: number): void => {
+    if (controlled) {
+      props.onToggleSlot?.(i)
+    } else {
+      setInternalSelected((prev) => {
+        const next = new Set(prev)
+        if (next.has(i)) next.delete(i); else next.add(i)
+        return next
+      })
+    }
+  }
   const c = window.panoptly.cell
 
   // Resizable columns: effective width = persisted override ?? default. Dragging a
@@ -248,6 +290,7 @@ export function TableView(props: TableViewProps): JSX.Element {
       const live = cell.state === 'live'
       const active =
         live ||
+        cell.state === 'placeholder' ||
         (status != null && status !== 'idle') ||
         hasProxy ||
         !!url
@@ -326,22 +369,27 @@ export function TableView(props: TableViewProps): JSX.Element {
   const filteredSlots = filtered.map((r) => r.i)
   const selCount = filteredSlots.filter((i) => selected.has(i)).length
   const allSelected = filteredSlots.length > 0 && selCount === filteredSlots.length
-  const toggleAll = (): void =>
-    setSelected(allSelected ? new Set() : new Set(filteredSlots))
-  const toggleOne = (i: number): void =>
-    setSelected((prev) => {
-      const next = new Set(prev)
-      next.has(i) ? next.delete(i) : next.add(i)
-      return next
-    })
+  const toggleAll = (): void => {
+    if (controlled) {
+      props.onSetSlots?.(allSelected ? new Set() : new Set(filteredSlots))
+    } else {
+      setInternalSelected(allSelected ? new Set() : new Set(filteredSlots))
+    }
+  }
+  const clearSelection = (): void => {
+    if (controlled) { props.onSetSlots?.(new Set()) } else { setInternalSelected(new Set()) }
+  }
 
   const filterActive = filterText.trim() !== '' || filterCount(filter) > 0
-  // Bulk acts on the explicit checkbox selection, or — if none — the active
-  // filter's result set ("N filtered"), mirroring the prototype's scoping.
-  const bulkTargets = selCount > 0 ? filteredSlots.filter((i) => selected.has(i)) : filterActive ? filteredSlots : []
+  // Filter-scoped bulk: only the rows matching the active filter (when no rows are
+  // explicitly checked). Explicit selection is hoisted to the bottom BulkActionBar
+  // (controlled mode) or handled inline below (uncontrolled / table-only mode).
+  const filterTargets = filterActive ? filteredSlots : []
+  const uncontrolledSelected = !controlled && selCount > 0
+  const bulkTargets = uncontrolledSelected ? filteredSlots.filter((i) => selected.has(i)) : filterTargets
   const bulk = (fn: (slot: number) => void): void => {
     bulkTargets.forEach(fn)
-    setSelected(new Set())
+    if (uncontrolledSelected) clearSelection()
   }
 
   const Arrow = ({ col }: { col: SortCol }): JSX.Element | null =>
@@ -351,12 +399,14 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   return (
     <div className={s.wrap} data-testid="table-view">
-      {/* Bulk-action bar — only when rows are selected/filtered. No sticky
-          "N cells" count bar otherwise (the footer ResourceBar carries counts). */}
-      {bulkTargets.length > 0 && (
-        <div className={s.bulkBar}>
+      {/* Bulk-action bar — only in uncontrolled (table-only) mode. In controlled
+          mode (the app always lifts selectedSlots) the single bottom
+          BulkActionBar is the unified bulk bar for both grid and table, so this
+          inline bar is suppressed to avoid a second, duplicate bar. */}
+      {!controlled && bulkTargets.length > 0 && (
+        <div className={s.bulkBar} data-testid="bulk-bar">
           <span className={s.bulkCount}>
-            {bulkTargets.length} {selCount > 0 ? 'selected' : 'filtered'}
+            {bulkTargets.length} {uncontrolledSelected ? 'selected' : 'filtered'}
           </span>
           <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
             Verify
@@ -370,8 +420,8 @@ export function TableView(props: TableViewProps): JSX.Element {
           <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
             Close
           </Button>
-          {selCount > 0 && (
-            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={() => setSelected(new Set())}>
+          {uncontrolledSelected && (
+            <button className={s.ipBtn} style={{ color: 'var(--dim)' }} onClick={clearSelection}>
               Clear
             </button>
           )}
@@ -382,7 +432,12 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.empty}>
           <ListX size={26} />
           {rows.length === 0 ? (
-            <div>No active cells. Use the Launch button in the top bar to add cells.</div>
+            <>
+              <div>No active cells yet.</div>
+              {onAddCell && (
+                <button className={s.addCellEmpty} onClick={onAddCell}>+ Add cell</button>
+              )}
+            </>
           ) : (
             <>
               <div>No cells match “{filterText.trim()}”.</div>
@@ -396,46 +451,34 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.scroll}>
           <table className={s.table}>
             <colgroup>
-              {TABLE_COLS.map((col) => (
+              {visibleCols.map((col) => (
                 <col key={col.id} style={{ width: colWidth(col) }} />
               ))}
             </colgroup>
             <thead className={s.thead}>
               <tr>
-                {props.selectMode ? (
-                  <th>
-                    <input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
-                  </th>
-                ) : (
-                  <th className={s.sortable} onClick={() => toggleSort('num')}>
-                    #<Arrow col="num" />
-                  </th>
-                )}
-                <th className={s.sortable} onClick={() => toggleSort('browser')}>
-                  Status<Arrow col="browser" />
-                  {resizer('status')}
-                </th>
-                <th>Result{resizer('result')}</th>
-                <th>Label{resizer('label')}</th>
-                <th className={s.sortable} onClick={() => toggleSort('proxy')}>
-                  Proxy<Arrow col="proxy" />
-                  {resizer('proxy')}
-                </th>
-                <th>Type{resizer('type')}</th>
-                <th>Exit IP{resizer('ip')}</th>
-                <th>Geo{resizer('geo')}</th>
-                <th>City{resizer('city')}</th>
-                <th className={s.sortable} onClick={() => toggleSort('latency')}>
-                  Latency<Arrow col="latency" />
-                  {resizer('latency')}
-                </th>
-                <th>Proxy status{resizer('pstatus')}</th>
-                <th className={s.sortable} onClick={() => toggleSort('url')}>
-                  URL<Arrow col="url" />
-                </th>
-                <th>RAM{resizer('ram')}</th>
-                <th>CPU{resizer('cpu')}</th>
-                <th>Actions</th>
+                {visibleCols.map((col) => {
+                  switch (col.id) {
+                    case 'num': return props.selectMode
+                      ? <th key="num"><input className={s.check} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" /></th>
+                      : <th key="num" className={s.sortable} onClick={() => toggleSort('num')}>#<Arrow col="num" /></th>
+                    case 'status': return <th key="status" className={s.sortable} onClick={() => toggleSort('browser')}>Status<Arrow col="browser" />{resizer('status')}</th>
+                    case 'result': return <th key="result">Result{resizer('result')}</th>
+                    case 'label': return <th key="label">Label{resizer('label')}</th>
+                    case 'proxy': return <th key="proxy" className={s.sortable} onClick={() => toggleSort('proxy')}>Proxy<Arrow col="proxy" />{resizer('proxy')}</th>
+                    case 'type': return <th key="type">Type{resizer('type')}</th>
+                    case 'ip': return <th key="ip">Exit IP{resizer('ip')}</th>
+                    case 'geo': return <th key="geo">Geo{resizer('geo')}</th>
+                    case 'city': return <th key="city">City{resizer('city')}</th>
+                    case 'latency': return <th key="latency" className={s.sortable} onClick={() => toggleSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
+                    case 'pstatus': return <th key="pstatus">Proxy status{resizer('pstatus')}</th>
+                    case 'url': return <th key="url" className={s.sortable} onClick={() => toggleSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
+                    case 'ram': return <th key="ram">RAM{resizer('ram')}</th>
+                    case 'cpu': return <th key="cpu">CPU{resizer('cpu')}</th>
+                    case 'actions': return <th key="actions">Actions</th>
+                    default: return null
+                  }
+                })}
               </tr>
             </thead>
             <tbody>
@@ -447,125 +490,119 @@ export function TableView(props: TableViewProps): JSX.Element {
                     className={cx(s.tr, selected.has(r.i) && s.trSelected, props.hoveredSlot === r.i && s.trHovered)}
                     onMouseEnter={() => props.onHoverSlot(r.i)}
                     onMouseLeave={() => props.onHoverSlot(null)}
-                    onClick={() => props.onSelectCell(r.i)}
+                    // In select mode a click anywhere on the row toggles its
+                    // selection (matching the grid, and keeping table↔grid in
+                    // sync via the lifted selectedSlots); otherwise it focuses
+                    // the cell for the inspector.
+                    onClick={() => props.selectMode ? toggleOne(r.i) : props.onSelectCell(r.i)}
                   >
-                    <td
-                      className={cx(s.td, s.num)}
-                      style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}
-                      onClick={props.selectMode ? (e) => e.stopPropagation() : undefined}
-                    >
-                      {props.selectMode ? (
-                        <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
-                      ) : (
-                        r.i + 1
-                      )}
-                    </td>
-                    <td className={s.td}>
-                      <span className={s.statusCell}>
-                        <span className={s.dot} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />
-                        {r.statusLabel}
-                      </span>
-                    </td>
-                    <td className={s.td}>
-                      {r.httpStatus != null ? (
-                        <span className={s.resultBadge} style={{ color: resultColor(r.httpStatus) }}>
-                          {r.httpStatus}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={s.td} title={r.label || r.host}>
-                      <EditableCell
-                        editValue={r.label}
-                        placeholder={String(r.i + 1).padStart(2, '0')}
-                        ariaLabel={`Label for cell ${r.i + 1}`}
-                        onCommit={(v) => void c.setLabel(r.i, v)}
-                      >
-                        {r.label || String(r.i + 1).padStart(2, '0')}
-                      </EditableCell>
-                    </td>
-                    <td className={cx(s.td, s.tdMono)} title={r.proxyText}>
-                      <EditableCell
-                        editValue={r.proxyText}
-                        placeholder="host:port:user:pass"
-                        ariaLabel={`Proxy for cell ${r.i + 1}`}
-                        onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}
-                      >
-                        {r.proxyText || '—'}
-                      </EditableCell>
-                    </td>
-                    <td className={cx(s.td, s.tdMono)}>
-                      {r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}
-                    </td>
-                    <td className={cx(s.td, s.tdMono)}>
-                      {r.ip ? (
-                        <button className={s.ipBtn} title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>
-                          {r.ip}
-                        </button>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={s.td} title={r.geo}>
-                      {r.cc ? <span className={s.geoCC}>{r.cc}</span> : '—'}
-                    </td>
-                    <td className={s.td} title={r.geo}>
-                      {r.city ? (
-                        <span className={s.geoCity}>{r.city}</span>
-                      ) : !r.cc && r.geo ? (
-                        r.geo
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={cx(s.td, s.tdMono)}>
-                      {r.latencyMs != null ? `${r.latencyMs}ms` : '—'}
-                    </td>
-                    <td className={s.td}>
-                      <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>
-                        {ps.label}
-                      </span>
-                    </td>
-                    <td className={cx(s.td, s.tdMono)} title={r.url}>
-                      <EditableCell
-                        editValue={r.url}
-                        placeholder="https://…"
-                        ariaLabel={`URL for cell ${r.i + 1}`}
-                        onCommit={(v) => {
-                          const u = normalizeUrl(v)
-                          if (u) void c.loadUrl(r.i, u)
-                        }}
-                      >
-                        {r.host || '—'}
-                      </EditableCell>
-                    </td>
-                    <td className={cx(s.td, s.tdMono)}>
-                      {r.ram != null ? (
-                        <ProgressMeter value={(r.ram / 1024) * 100} display={`${r.ram.toFixed(0)}MB`} novisual />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={cx(s.td, s.tdMono)}>
-                      {r.cpu != null ? (
-                        <ProgressMeter value={r.cpu} display={`${r.cpu.toFixed(0)}%`} novisual />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={s.td} onClick={(e) => e.stopPropagation()}>
-                      <span className={s.actions}>
-                        <button className={s.iconBtn} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
-                        <button className={s.iconBtn} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>
-                        <button className={s.iconBtn} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
-                        <button className={s.iconBtn} title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></button>
-                        <button className={s.iconBtn} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
-                      </span>
-                    </td>
+                    {visibleCols.map((col) => {
+                      switch (col.id) {
+                        case 'num': return (
+                          <td key="num" className={cx(s.td, s.num)}
+                            style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}
+                            onClick={props.selectMode ? (e) => e.stopPropagation() : undefined}
+                          >
+                            {props.selectMode
+                              ? <input className={s.check} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
+                              : r.i + 1}
+                          </td>
+                        )
+                        case 'status': return (
+                          <td key="status" className={s.td}>
+                            <span className={s.statusCell}>
+                              <span className={s.dot} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />
+                              {r.statusLabel}
+                            </span>
+                          </td>
+                        )
+                        case 'result': return (
+                          <td key="result" className={s.td}>
+                            {r.httpStatus != null
+                              ? <span className={s.resultBadge} style={{ color: resultColor(r.httpStatus) }}>{r.httpStatus}</span>
+                              : '—'}
+                          </td>
+                        )
+                        case 'label': return (
+                          <td key="label" className={s.td} title={r.label || r.host}>
+                            <EditableCell editValue={r.label} placeholder={String(r.i + 1).padStart(2, '0')}
+                              ariaLabel={`Label for cell ${r.i + 1}`} onCommit={(v) => void c.setLabel(r.i, v)}>
+                              {r.label || String(r.i + 1).padStart(2, '0')}
+                            </EditableCell>
+                          </td>
+                        )
+                        case 'proxy': return (
+                          <td key="proxy" className={cx(s.td, s.tdMono)} title={r.proxyText}>
+                            <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
+                              ariaLabel={`Proxy for cell ${r.i + 1}`}
+                              onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
+                              {r.proxyText || '—'}
+                            </EditableCell>
+                          </td>
+                        )
+                        case 'type': return <td key="type" className={cx(s.td, s.tdMono)}>{r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}</td>
+                        case 'ip': return (
+                          <td key="ip" className={cx(s.td, s.tdMono)}>
+                            {r.ip
+                              ? <button className={s.ipBtn} title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>{r.ip}</button>
+                              : '—'}
+                          </td>
+                        )
+                        case 'geo': return <td key="geo" className={s.td} title={r.geo}>{r.cc ? <span className={s.geoCC}>{r.cc}</span> : '—'}</td>
+                        case 'city': return (
+                          <td key="city" className={s.td} title={r.geo}>
+                            {r.city ? <span className={s.geoCity}>{r.city}</span> : !r.cc && r.geo ? r.geo : '—'}
+                          </td>
+                        )
+                        case 'latency': return <td key="latency" className={cx(s.td, s.tdMono)}>{r.latencyMs != null ? `${r.latencyMs}ms` : '—'}</td>
+                        case 'pstatus': return (
+                          <td key="pstatus" className={s.td}>
+                            <span className={s.pill} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>{ps.label}</span>
+                          </td>
+                        )
+                        case 'url': return (
+                          <td key="url" className={cx(s.td, s.tdMono)} title={r.url}>
+                            <EditableCell editValue={r.url} placeholder="https://…"
+                              ariaLabel={`URL for cell ${r.i + 1}`}
+                              onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
+                              {r.host || '—'}
+                            </EditableCell>
+                          </td>
+                        )
+                        case 'ram': return (
+                          <td key="ram" className={cx(s.td, s.tdMono)}>
+                            {r.ram != null ? <ProgressMeter value={(r.ram / 1024) * 100} display={`${r.ram.toFixed(0)}MB`} novisual /> : '—'}
+                          </td>
+                        )
+                        case 'cpu': return (
+                          <td key="cpu" className={cx(s.td, s.tdMono)}>
+                            {r.cpu != null ? <ProgressMeter value={r.cpu} display={`${r.cpu.toFixed(0)}%`} novisual /> : '—'}
+                          </td>
+                        )
+                        case 'actions': return (
+                          <td key="actions" className={s.td} style={{overflow: 'visible'}} onClick={(e) => e.stopPropagation()}>
+                            <span className={s.actions}>
+                              <button className={s.iconBtn} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
+                              <button className={s.iconBtn} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>
+                              <button className={s.iconBtn} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
+                              <button className={s.iconBtn} title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></button>
+                              <button className={cx(s.iconBtn, s.iconBtnDanger)} title="Close" onClick={() => void c.close(r.i)}><X size={14} /></button>
+                            </span>
+                          </td>
+                        )
+                        default: return null
+                      }
+                    })}
                   </tr>
                 )
               })}
+              {onAddCell && !filterText.trim() && (
+                <tr className={s.addRow} onClick={onAddCell}>
+                  <td className={cx(s.td, s.addCell)} colSpan={visibleCols.length}>
+                    + Add cell
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

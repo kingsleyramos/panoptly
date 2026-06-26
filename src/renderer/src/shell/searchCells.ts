@@ -7,13 +7,14 @@ import type {
 type CellInfoT = GridStatePayload['cells'][number]
 
 /** Which field a live-search query matched, surfaced as the result-row badge. */
-export type SearchMatchField = 'nick' | 'status' | 'geo' | 'ip' | 'proxy'
+export type SearchMatchField = 'label' | 'status' | 'geo' | 'ip' | 'proxy' | 'url' | 'title'
 
 /**
  * A normalized, searchable view of one active cell — the data the toolbar's
- * live-search dropdown filters across (nickname / status / country-city / exit
- * IP / proxy host) and previews as result rows. Built from the same "active
- * cell" set the Table view shows so the `N of M` count stays consistent.
+ * live-search dropdown filters across (label / status / country-city / exit
+ * IP / proxy host / URL / page title) and previews as result rows. Built from
+ * the same "active cell" set the Table view shows so the `N of M` count stays
+ * consistent.
  */
 export interface SearchCellRow {
   slot: number
@@ -22,12 +23,16 @@ export interface SearchCellRow {
   statusKey: string
   /** Capitalized status for the secondary line ('Live', 'Loading', …). */
   statusLabel: string
-  /** Persona / label, falling back to the zero-padded cell number ("01"). */
-  nickname: string
+  /** User-defined label, falling back to the zero-padded cell number ("01"). */
+  label: string
   /** "DE Berlin" (country code + city) or the combined geo string. */
   geo: string
   ip: string
   proxyHost: string
+  /** Full page URL (from navState). */
+  url: string
+  /** Page <title> (from navState). */
+  pageTitle: string
 }
 
 function cap(s: string): string {
@@ -53,7 +58,12 @@ export function buildSearchRows(
     const hasProxy = !!proxy?.raw
     const status = cell.status
     const live = cell.state === 'live'
-    const active = live || (status != null && status !== 'idle') || hasProxy || !!url
+    const active =
+      live ||
+      cell.state === 'placeholder' ||
+      (status != null && status !== 'idle') ||
+      hasProxy ||
+      !!url
     if (!active) continue
     const pv = proxyVerified.get(i)
     const alive = pv && !pv.dead
@@ -65,27 +75,30 @@ export function buildSearchRows(
       live,
       statusKey: status ?? 'idle',
       statusLabel: cap(status ?? 'idle'),
-      nickname: proxy?.label?.trim() || String(i + 1).padStart(2, '0'),
+      label: cell.label?.trim() || String(i + 1).padStart(2, '0'),
       geo,
       ip: alive ? (pv.ip ?? '') : '',
       proxyHost: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',
+      url,
+      pageTitle: nav?.pageTitle ?? '',
     })
   }
   return out
 }
 
 /**
- * The first field (in nick → status → geo → ip → proxy priority) whose value
- * contains the query, or null when the row doesn't match. The priority order
- * also decides the result-row badge label.
+ * The first field (in label → status → geo → ip → proxy → url → title priority)
+ * whose value contains the query, or null when the row doesn't match.
  */
 export function matchField(row: SearchCellRow, query: string): SearchMatchField | null {
   const q = query.trim().toLowerCase()
   if (!q) return null
-  if (row.nickname.toLowerCase().includes(q)) return 'nick'
+  if (row.label.toLowerCase().includes(q)) return 'label'
   if (row.statusLabel.toLowerCase().includes(q)) return 'status'
   if (row.geo.toLowerCase().includes(q)) return 'geo'
   if (row.ip.toLowerCase().includes(q)) return 'ip'
   if (row.proxyHost.toLowerCase().includes(q)) return 'proxy'
+  if (row.url.toLowerCase().includes(q)) return 'url'
+  if (row.pageTitle.toLowerCase().includes(q)) return 'title'
   return null
 }

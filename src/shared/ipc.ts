@@ -8,8 +8,9 @@ export const IPC = {
   WINDOW_CLOSE: 'window:close',
   WINDOW_IS_MAXIMIZED: 'window:is-maximized',
   WINDOW_SHOW_MENU: 'window:show-menu',
-  // Main → renderer push: boolean (true=maximized)
-  WINDOW_MAXIMIZED_CHANGE: 'window:maximized-change',
+  // Main → renderer push: boolean (true=maximized / true=fullscreen)
+  WINDOW_MAXIMIZED_CHANGE:  'window:maximized-change',
+  WINDOW_FULLSCREEN_CHANGE: 'window:fullscreen-change',
   // Main → renderer push: {visible: boolean} when menu toggles browser bars
   CHROME_VISIBLE_CHANGE: 'chrome-visible-change',
 

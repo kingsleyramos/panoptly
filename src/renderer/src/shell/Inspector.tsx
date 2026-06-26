@@ -77,6 +77,10 @@ export interface InspectorProps {
   /** Per-cell CPU/RAM for the SESSION & RESOURCES section (live; data-novisual). */
   stats?: { cpuPercent: number; ramMb: number }
   onCollapse: () => void
+  /** Controls the fallback name for cells with no user-set label. */
+  newCellLabelMode?: 'number' | 'dash'
+  /** Controls the live-cell header name: domain or page title. */
+  activeCellNameMode?: 'hostname' | 'title'
 }
 
 /** Soft reference for the RAM meter fill (the exact MB value is authoritative). */
@@ -198,6 +202,32 @@ function Section({
   )
 }
 
+/** Inline-editable cell name for a no-URL placeholder. Press Enter or blur to commit. */
+function EditableName({ slotIndex, label, mode }: { slotIndex: number; label?: string; mode?: 'number' | 'dash' }): JSX.Element {
+  const display = cellName(slotIndex, label, mode)
+  const [draft, setDraft] = useState(label ?? '')
+  useEffect(() => setDraft(label ?? ''), [label])
+  const commit = (): void => {
+    const v = draft.trim()
+    if (v !== (label ?? '')) void window.panoptly.cell.setLabel(slotIndex, v)
+  }
+  return (
+    <input
+      className={s.nameInput}
+      value={draft}
+      placeholder={display}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur() }
+        else if (e.key === 'Escape') { setDraft(label ?? ''); (e.target as HTMLInputElement).blur() }
+      }}
+      aria-label="Cell name (press Enter to rename)"
+      spellCheck={false}
+    />
+  )
+}
+
 export function Inspector({
   cell,
   mirroring,
@@ -207,6 +237,8 @@ export function Inspector({
   locationLabel,
   stats,
   onCollapse,
+  newCellLabelMode,
+  activeCellNameMode,
 }: InspectorProps): JSX.Element {
   const [editProxyOpen, setEditProxyOpen] = useState(false)
   const c = window.panoptly.cell
@@ -231,7 +263,7 @@ export function Inspector({
             <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
             <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
           </div>
-          <div className={s.name}>{cellName(cell.slotIndex, cell.label)}</div>
+          <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
         </div>
         <Section label="Live page">
           <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />
@@ -308,19 +340,32 @@ export function Inspector({
             </Pill>
           )}
         </div>
-        <div className={s.name}>{cell.url ? safeHost(cell.url) : cellName(slotIndex, cell.label)}</div>
-        <div className={s.row} style={{ marginTop: 10 }}>
-          <Button size="sm" variant="subtle" iconLeft={<ArrowLeft size={15} />} disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)}>
-            Back
-          </Button>
-          <div style={{ display: 'inline-flex', gap: 1 }}>
-            <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => reload('normal')}>
-              Reload
-            </Button>
+        <div className={s.name}>{cell.url
+          ? (activeCellNameMode === 'title' && cell.navState?.pageTitle ? cell.navState.pageTitle : safeHost(cell.url))
+          : cellName(slotIndex, cell.label, newCellLabelMode)
+        }</div>
+        {/* Nav + cell actions — icon-only with tooltips. Order: ← → ↻▾ | solo mute park close */}
+        <div className={s.navRow}>
+          <Tooltip content="Go back">
+            <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} className={s.navBtn}>
+              <ArrowLeft size={14} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip content="Go forward">
+            <IconButton size="sm" aria-label="Go forward" disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)} className={s.navBtn}>
+              <ArrowRight size={14} />
+            </IconButton>
+          </Tooltip>
+          <div className={s.reloadGroup}>
+            <Tooltip content="Reload">
+              <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} className={s.navBtn}>
+                <RotateCw size={14} />
+              </IconButton>
+            </Tooltip>
             <Menu onOpenChange={(o) => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())}>
               <MenuTrigger asChild>
-                <IconButton size="sm" aria-label="Reload options">
-                  <ChevronDown size={14} />
+                <IconButton size="sm" aria-label="Reload options" className={s.navBtn}>
+                  <ChevronDown size={13} />
                 </IconButton>
               </MenuTrigger>
               <MenuContent align="end">
@@ -333,23 +378,27 @@ export function Inspector({
               </MenuContent>
             </Menu>
           </div>
-          <Button size="sm" variant="subtle" iconRight={<ArrowRight size={15} />} disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)}>
-            Fwd
-          </Button>
-        </div>
-        <div className={s.row} style={{ marginTop: 6 }}>
-          <Button size="sm" variant="subtle" iconLeft={soloed ? <Minimize2 size={14} /> : <Maximize2 size={14} />} onClick={() => void c.solo(soloed ? null : slotIndex)}>
-            {soloed ? 'Unsolo' : 'Solo'}
-          </Button>
-          <Button size="sm" variant="subtle" iconLeft={muted ? <VolumeX size={15} /> : <Volume2 size={15} />} onClick={() => void c.setMuted(slotIndex, !muted)}>
-            {muted ? 'Unmute' : 'Mute'}
-          </Button>
-          <Button size="sm" variant="subtle" iconLeft={<Pause size={15} />} onClick={() => void c.park(slotIndex)}>
-            Park
-          </Button>
-          <Button size="sm" variant="subtle" iconLeft={<X size={15} />} onClick={() => void c.close(slotIndex)}>
-            Close
-          </Button>
+          <div className={s.navSep} />
+          <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
+            <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} className={s.navBtn}>
+              {soloed ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip content={muted ? 'Unmute' : 'Mute'}>
+            <IconButton size="sm" aria-label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => void c.setMuted(slotIndex, !muted)} className={s.navBtn}>
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            </IconButton>
+          </Tooltip>
+          <Tooltip content="Park">
+            <IconButton size="sm" aria-label="Park" onClick={() => void c.park(slotIndex)} className={s.navBtn}>
+              <Pause size={14} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip content="Close cell">
+            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} className={cx(s.navBtn, s.navBtnDanger)}>
+              <X size={14} />
+            </IconButton>
+          </Tooltip>
         </div>
         {!mirroring ? (
           <Button

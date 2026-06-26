@@ -4,6 +4,7 @@ import {
     ipcMain,
     WebContentsView,
     session as electronSession,
+    net,
     dialog,
     Menu,
     screen,
@@ -128,7 +129,7 @@ const MOBILE_UA =
 const DESKTOP_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-const DEFAULT_COLS = 3;
+const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
 
 // M16: build the Chromium proxyRules string, honouring an optional scheme.
@@ -320,11 +321,18 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     // #7 — with no proxy configured, the session fetches the echo DIRECTLY, so a
     // successful result is the user's REAL IP. Flag it so the UI can mark it.
     const direct = !activeCells.get(slotIndex)?.proxy?.raw;
+    // For direct cells use net.fetch (main-process privileged network) rather than
+    // the cell's partitioned session — ses.fetch on a freshly-created partition is
+    // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
+    // through Electron's own stack and reliably returns the machine's real IP.
+    const fetchFn = direct
+        ? (url: string) => net.fetch(url)
+        : (url: string) => ses.fetch(url);
 
     try {
         const started = Date.now();
         const res = await Promise.race([
-            ses.fetch(getSettings().ipEchoUrl),
+            fetchFn(getSettings().ipEchoUrl),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
@@ -532,6 +540,10 @@ function getSlotRects(): Array<{ x: number; y: number; width: number; height: nu
     }));
 }
 
+/** Px the native cell view is inset on each border-bearing edge so it never sits
+ *  over the cell tile's 1px (rounded) border. See getCellViewBounds. */
+const CELL_VIEW_INSET = 2;
+
 function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     // Cells are packed to the front, so a slot's native view sits at its display
     // POSITION (its rank in the sorted order), not at its raw slot index.
@@ -543,15 +555,17 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const dm = densityMetrics(getSettings().cellDensity);
     const cch = cellChromeVisible ? dm.chromeH : 0;
     const cfh = cellChromeVisible ? dm.footerH : 0;
-    // Inset a 1px right border + the header (top) and footer (bottom) when chrome
-    // is visible, so the React cell's border / header / footer are never covered
-    // by the native WebContentsView. (The 3px left status bar was dropped to match
-    // the design — no left inset now.)
+    // Inset CELL_VIEW_INSET (2px) on every border-bearing edge. The cell tile has a
+    // 1px border + rounded corners; a single-px inset left the square native view
+    // poking over the (rounded) border on fractional-DPI displays. 2px guarantees a
+    // hairline of cell background between the border and the web content. The top is
+    // cleared by the chrome when visible (max(cch,2)); the footer clears the bottom.
+    const topOff = Math.max(cch, CELL_VIEW_INSET)
     return {
-        x: rect.x,
-        y: rect.y + CHROME_HEIGHT + panelHeight + cch,
-        width: Math.max(0, rect.width - 1),
-        height: Math.max(0, rect.height - cch - cfh - 1),
+        x: rect.x + CELL_VIEW_INSET,
+        y: rect.y + CHROME_HEIGHT + panelHeight + topOff,
+        width: Math.max(0, rect.width - CELL_VIEW_INSET * 2),
+        height: Math.max(0, rect.height - topOff - cfh - CELL_VIEW_INSET),
     };
 }
 
@@ -567,11 +581,12 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cfh = cellChromeVisible ? dm.footerH : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
+    const topOff = Math.max(cch, CELL_VIEW_INSET)
     return {
-        x: GRID_OUTER_PAD + sideInsetLeft,
-        y: CHROME_HEIGHT + panelHeight + gridTopOffset + cch,
-        width: Math.max(0, areaW - 1),
-        height: Math.max(0, areaH - cch - cfh - 1),
+        x: GRID_OUTER_PAD + sideInsetLeft + CELL_VIEW_INSET,
+        y: CHROME_HEIGHT + panelHeight + gridTopOffset + topOff,
+        width: Math.max(0, areaW - CELL_VIEW_INSET * 2),
+        height: Math.max(0, areaH - topOff - cfh - CELL_VIEW_INSET),
     };
 }
 
@@ -1904,6 +1919,8 @@ function createWindow(): void {
         safeSend(IPC.WINDOW_MAXIMIZED_CHANGE, false);
         persistWindowBounds();
     });
+    mainWindow.on('enter-full-screen', () => { safeSend(IPC.WINDOW_FULLSCREEN_CHANGE, true); });
+    mainWindow.on('leave-full-screen', () => { safeSend(IPC.WINDOW_FULLSCREEN_CHANGE, false); });
 
     // Synchronous final write so the last geometry survives quit.
     mainWindow.on('close', () => {
@@ -2061,12 +2078,12 @@ function createWindow(): void {
                     },
                 },
                 {
-                    label: '2×3 Grid (default)',
+                    label: '2×2 Grid (default)',
                     accelerator: 'CmdOrCtrl+2',
                     click: () => {
-                        gridCols = 3;
+                        gridCols = 2;
                         gridRows = 2;
-                        columnWeights = defaultWeights(3);
+                        columnWeights = defaultWeights(2);
                         rowWeights = defaultWeights(2);
                         layoutAllCells();
                         pushGridState();

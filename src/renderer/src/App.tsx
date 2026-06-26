@@ -65,10 +65,10 @@ import {
     type TableColumnPrefs,
 } from './lib/uiState';
 import {
-    OPTIONAL_COLUMNS,
     seedTableColumnPrefs,
     defaultTableColumnPrefs,
 } from './config/tableColumns';
+import { TABLE_COL_DEFS } from './table/TableView';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {startupNoticeToasts} from './lib/startupNotices';
@@ -104,7 +104,7 @@ import type {
     CellLabelMode,
 } from '../../shared/types';
 
-const DEFAULT_COLS = 3;
+const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
 
 
@@ -180,29 +180,37 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const t = setTimeout(() => persistTableColumns(tableColumns), 200);
         return () => clearTimeout(t);
     }, [tableColumns]);
+    // Column toggles for the Columns modal — derived from the new TABLE_COL_DEFS.
+    // Pinned columns (num, actions) are excluded from the modal.
+    const [hiddenTableCols, setHiddenTableCols] = useState<string[]>(
+        () => TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id)
+    );
+    const [tableColOrder, setTableColOrder] = useState<string[]>(
+        () => TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id)
+    );
     const columnToggles = useMemo(
         () =>
-            OPTIONAL_COLUMNS.map((c) => ({
+            TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => ({
                 id: c.id,
                 label: c.label,
-                visible: !tableColumns.hidden.includes(c.id),
+                visible: !hiddenTableCols.includes(c.id),
             })),
-        [tableColumns.hidden],
+        [hiddenTableCols],
     );
     const toggleTableColumn = useCallback((id: string): void => {
-        setTableColumns((p) => ({
-            ...p,
-            hidden: p.hidden.includes(id)
-                ? p.hidden.filter((x) => x !== id)
-                : [...p.hidden, id],
-        }));
+        setHiddenTableCols((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
+    }, []);
+    const reorderTableColumns = useCallback((order: string[]): void => {
+        setTableColOrder(order);
     }, []);
     const resetTableColumns = useCallback((): void => {
-        setTableColumns(defaultTableColumnPrefs());
+        setHiddenTableCols(TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id));
+        setTableColOrder(TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id));
     }, []);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
+    const [isFullScreen, setIsFullScreen] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     // D4 — what each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
     // like Proxy Labels; 'both' is the zero-config default.
@@ -378,7 +386,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     useEffect(() => {
         window.panoptly.window.isMaximized().then(setIsMaximized);
-        return window.panoptly.on.windowMaximizedChange(setIsMaximized);
+        const unsubMax = window.panoptly.on.windowMaximizedChange(setIsMaximized);
+        const unsubFs = window.panoptly.on.windowFullScreenChange(setIsFullScreen);
+        return () => { unsubMax(); unsubFs(); };
     }, []);
 
     useEffect(
@@ -907,6 +917,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             else next.add(i);
             return next;
         });
+    }, []);
+    const setSelectSlots = useCallback((slots: Set<number>): void => {
+        setSelectPick(null);
+        setSelectedSlots(slots);
     }, []);
 
     const applySelectPick = useCallback(
@@ -1483,6 +1497,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
                 density={appSettings.cellDensity}
                 proxyEnforce={appSettings.proxyEnforcementWarn}
+                newCellLabelMode={appSettings.newCellLabelMode}
             />
         );
     };
@@ -1552,14 +1567,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
                     onResetGrid={() => setResetConfirmOpen(true)}
+                    activeCells={gridState.cells.length}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
                     viewMode={viewMode}
                     onViewModeChange={changeViewMode}
                     showProxyLabels={showProxyLabels}
                     onToggleProxyLabels={() => setShowProxyLabels((s) => !s)}
-                    cellLabel={cellLabel}
-                    onSetCellLabel={setCellLabel}
                     chromeVisible={chromeVisible}
                     onToggleChrome={() => {
                         const next = !chromeVisible;
@@ -1568,6 +1582,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     }}
                     columnToggles={columnToggles}
                     onToggleColumn={toggleTableColumn}
+                    onReorderColumns={reorderTableColumns}
                     onResetTableColumns={resetTableColumns}
                     anyMuted={anyMuted}
                     onToggleMuteAll={() => {
@@ -1590,6 +1605,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onToggleMirror={onToggleMirror}
                     onMirrorNav={(action) => void window.panoptly.mirror.nav({action})}
                     isMaximized={isMaximized}
+                    isFullScreen={isFullScreen}
                     statusCounts={statusCounts}
                     openMenu={openMenu}
                     onMenuOpenChange={onMenuOpenChange}
@@ -1614,8 +1630,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetViewportWidth={onSetViewportWidth}
                     locationId={locationId}
                     onSetLocation={onSetLocation}
-                    themeMode={themeMode}
-                    onToggleTheme={onToggleTheme}
                 />
 
                 {/* ── Left workspace rail (new IA) ─────────────────────────── */}
@@ -1695,6 +1709,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             locationLabel={inspectorLocationLabel}
                             stats={cellStats.get(focusedSlot)}
                             onCollapse={() => setInspectorCollapsed(true)}
+                            newCellLabelMode={appSettings.newCellLabelMode}
+                            activeCellNameMode={appSettings.activeCellNameMode}
                         />
                     </div>
                 )}
@@ -1764,10 +1780,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             soloedSlot={soloedSlot}
                             onSelectCell={setFocusedSlot}
                             selectMode={selectMode}
+                            selectedSlots={selectedSlots}
+                            onToggleSlot={toggleSelectSlot}
+                            onSetSlots={setSelectSlots}
                             columnWidths={tableColumns.widths}
                             onColumnWidth={(id, w) =>
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
                             }
+                            onAddCell={addCell}
+                            hiddenCols={hiddenTableCols}
+                            colOrder={tableColOrder}
                         />
                         {/* ConfigPanel kept mounted but hidden purely for its side
                             effects (Export registration + the periodic re-verify
@@ -1867,6 +1889,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     </div>
                 )}
 
+                {/* Full Table view replaces the grid entirely; rendering the grid
+                    overlay there collapses it to ~0 height and its DOM cell tiles
+                    (placeholders have no native view to hide) leak over the status
+                    bar. Split view keeps the grid below the table, so only skip it
+                    when the table is full-screen. */}
+                {!tableOpen && (
                 <div
                     className={styles.gridOverlay}
                     style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: bottomInset}}
@@ -1963,6 +1991,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         </div>
                     )}
                 </div>
+                )}
 
                 {/* Parked cells now live in the left workspace rail (Stage 3). */}
 
@@ -1974,6 +2003,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSave={saveSettings}
                     onClose={closeSettings}
                     initialTab={settingsTab}
+                    themeMode={themeMode}
+                    onToggleTheme={onToggleTheme}
                 />
 
                 {/* ── Export Workspace / Export Results modals (C4) ────────── */}

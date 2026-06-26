@@ -22,6 +22,8 @@ export interface CellChromeProps {
   label?: string
   /** Proxy enforcement on — a configured-but-direct leak is loud red, not amber. */
   proxyEnforce?: boolean
+  /** Controls the fallback name when the cell has no user-set label. */
+  newCellLabelMode?: 'number' | 'dash'
 }
 
 /**
@@ -33,7 +35,7 @@ export interface CellChromeProps {
  */
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce, newCellLabelMode } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -67,7 +69,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
         data-status={statusKey}
       />
       <span className={s.name} title={navState?.url}>
-        {cellName(slotIndex, label)}
+        {cellName(slotIndex, label, newCellLabelMode)}
       </span>
 
       {mirroring && (

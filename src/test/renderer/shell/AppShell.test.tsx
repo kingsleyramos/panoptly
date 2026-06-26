@@ -5,8 +5,8 @@ import { EMPTY_FILTER } from '../../../renderer/src/table/filter'
 import type { SearchCellRow } from '../../../renderer/src/shell/searchCells'
 
 const SEARCH_SAMPLE: SearchCellRow[] = [
-  { slot: 0, live: true, statusKey: 'live', statusLabel: 'Live', nickname: 'persona-ber-01', geo: 'DE Berlin', ip: '104.21.45.82', proxyHost: 'gateway.io:8080' },
-  { slot: 1, live: false, statusKey: 'idle', statusLabel: 'Idle', nickname: 'persona-nyc-02', geo: 'US New York', ip: '198.51.10.4', proxyHost: 'edge.example:3128' },
+  { slot: 0, live: true, statusKey: 'live', statusLabel: 'Live', label: 'persona-ber-01', geo: 'DE Berlin', ip: '104.21.45.82', proxyHost: 'gateway.io:8080', url: 'https://example.com/', pageTitle: 'Example Domain' },
+  { slot: 1, live: false, statusKey: 'idle', statusLabel: 'Idle', label: 'persona-nyc-02', geo: 'US New York', ip: '198.51.10.4', proxyHost: 'edge.example:3128', url: '', pageTitle: '' },
 ]
 
 /** Build AppShellProps with sane defaults; override per test. */
@@ -29,18 +29,18 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
     onResetGrid: vi.fn(),
+    activeCells: 0,
     selectMode: false,
     onToggleSelectMode: vi.fn(),
     viewMode: 'grid',
     onViewModeChange: vi.fn(),
     showProxyLabels: false,
     onToggleProxyLabels: vi.fn(),
-    cellLabel: 'both',
-    onSetCellLabel: vi.fn(),
     chromeVisible: true,
     onToggleChrome: vi.fn(),
     columnToggles: [],
     onToggleColumn: vi.fn(),
+    onReorderColumns: vi.fn(),
     onResetTableColumns: vi.fn(),
     anyMuted: false,
     onToggleMuteAll: vi.fn(),
@@ -153,11 +153,12 @@ describe('AppShell — flat toolbar (no menu bar)', () => {
     expect(screen.queryByText('Edit')).toBeNull()
   })
 
-  it('exposes Settings, the theme toggle, and the Grid/Table view switch directly', () => {
+  it('exposes Settings and the Grid/Table view switch directly (theme lives in Settings)', () => {
     render(<AppShell {...makeProps()} />)
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
-    expect(screen.getByText('Dark')).toBeTruthy()
-    expect(screen.getByText('Light')).toBeTruthy()
+    // The Dark/Light toggle moved into Settings → Appearance; it is no longer in the toolbar.
+    expect(screen.queryByText('Dark')).toBeNull()
+    expect(screen.queryByText('Light')).toBeNull()
     expect(screen.getByTestId('advanced-toggle')).toBeTruthy()
   })
 
@@ -187,7 +188,7 @@ describe('AppShell — live-search dropdown', () => {
     render(<AppShell {...makeProps()} />)
     fireEvent.focus(screen.getByLabelText('Search cells'))
     expect(screen.getByText('Search across')).toBeTruthy()
-    expect(screen.getByText('Nickname')).toBeTruthy()
+    expect(screen.getByText('Label')).toBeTruthy()
     expect(screen.getByText('gateway.io')).toBeTruthy()
   })
 
@@ -255,7 +256,7 @@ describe('AppShell — column visibility (Split + Table)', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Geo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Geo' }))
     expect(onToggleColumn).toHaveBeenCalledWith('geo')
   })
 })
@@ -330,22 +331,34 @@ describe('AppShell — grid sizing menu (▦)', () => {
   })
 })
 
-// Grid presets live in the view bar; the active one is marked.
-describe('AppShell — grid presets (view bar)', () => {
-  it('marks the active preset', () => {
-    render(<AppShell {...makeProps({ rows: 6, cols: 4 })} />)
-    expect(screen.getByRole('button', { name: '6×4' })).toHaveAttribute('aria-current', 'true')
-  })
-
-  it('changes the grid on preset click', () => {
+// Grid sizing is now a cols×rows stepper inside the ▦ Fit ▾ dropdown (no presets).
+describe('AppShell — grid steppers (in the sizing dropdown)', () => {
+  it('the cols/rows steppers change the grid', () => {
     const setGridSize = vi.fn()
-    render(<AppShell {...makeProps({ setGridSize })} />)
-    fireEvent.click(screen.getByRole('button', { name: '2×2' }))
-    expect(setGridSize).toHaveBeenCalledWith(2, 2)
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2 })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Columns' }))
+    expect(setGridSize).toHaveBeenCalledWith(2, 3) // (rows, cols+1)
   })
 
-  it('has no standalone spinbutton in the always-visible bars (folded into Custom…)', () => {
-    render(<AppShell {...makeProps()} />)
-    expect(screen.queryAllByRole('spinbutton')).toHaveLength(0)
+  it('blocks shrinking below the active-cell count in Fit mode, with a warning', () => {
+    const setGridSize = vi.fn()
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 4, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    // 2×2 = 4 holds the 4 active cells; dropping a column → 1×2 = 2 < 4 → blocked.
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
+    expect(setGridSize).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toBeTruthy()
+  })
+
+  it('blocks shrinking below the active-cell count in Pages / Snap-scroll too', () => {
+    // The grid can never be smaller than the cells it holds — in any mode — or
+    // cells would be lost. The clamp now applies to Pages / Snap-scroll as well.
+    const setGridSize = vi.fn()
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 4, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
+    expect(setGridSize).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toBeTruthy()
   })
 })

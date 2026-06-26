@@ -5,7 +5,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--canvas);
+  background: var(--table-surface);
 }
 
 /* Selection / scope bar above the table */
@@ -33,9 +33,6 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  /* Clearance so the right-most Actions cell (the ✕) never sits under the
-     collapsed inspector strip, which paints over the flush panel edge. */
-  padding-right: 8px;
 }
 
 .table {
@@ -104,7 +101,8 @@
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .trSelected {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  /* Design: selected row is accent @18% (hover is @8%). */
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* Cross-highlight when the matching grid cell is hovered (design: accent tint,
  * not a neutral grey). */
@@ -247,17 +245,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: transparent;
+  background: var(--btn);
   color: var(--dim);
   cursor: pointer;
+  flex: none;
 }
 .iconBtn:hover {
   background: var(--btnh);
   color: var(--text);
+  border-color: var(--border);
+}
+.iconBtnDanger {
+  border-color: rgba(255, 90, 82, 0.2);
+  background: rgba(255, 90, 82, 0.06);
+  color: var(--status-dead);
+}
+.iconBtnDanger:hover {
+  background: rgba(255, 90, 82, 0.14);
+  border-color: rgba(255, 90, 82, 0.4);
+  color: var(--status-dead);
 }
 
 .check {
@@ -280,3 +290,38 @@
   font: 13px/1.5 var(--font-ui);
 }
 
+
+/* "+ Add cell" button inside the empty state */
+.addCellEmpty {
+  margin-top: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--btn);
+  color: var(--dim);
+  font: 12px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.1s, background 0.1s, border-color 0.1s;
+}
+.addCellEmpty:hover {
+  background: var(--btnh);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+/* Ghost row at the bottom of the table — click to add a new empty cell. */
+.addRow {
+  cursor: pointer;
+}
+.addRow:hover .addCell {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.addCell {
+  color: var(--faint);
+  font: 12px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  text-align: left;
+  transition: color 0.1s, background 0.1s;
+}
