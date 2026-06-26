@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, ProxyAlertIcon, ProxyOkIcon, ResetIcon } from '../ui/icons'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, ResetIcon } from '../ui/icons'
 import {
   IconButton,
   Dot,
@@ -56,7 +56,6 @@ export interface WorkspaceRailProps {
   occupiedSlots: Set<number>
   proxyText: string
   onProxyText: (t: string) => void
-  credStoreUnavailable: boolean
   onWorkspaceName: (name: string) => void
   onCollapse: () => void
   onNewSession: () => void
@@ -68,7 +67,6 @@ export function WorkspaceRail({
   occupiedSlots,
   proxyText,
   onProxyText,
-  credStoreUnavailable,
   onWorkspaceName,
   onCollapse,
   onNewSession,
@@ -400,23 +398,6 @@ export function WorkspaceRail({
         })}
       </div>
 
-      {/* Credential store */}
-      <div className={s['workspace-rail__section']}>
-        <div className={s['workspace-rail__section-head']}>
-          <SectionLabel>Credential store</SectionLabel>
-        </div>
-        {credStoreUnavailable ? (
-          <div className={cx(s['workspace-rail__cred-box'], s['workspace-rail__cred--warn'])}>
-            <ProxyAlertIcon size={16} className={s['workspace-rail__cred-icon--warn']} />
-            Proxy passwords won&apos;t persist (no OS credential store).
-          </div>
-        ) : (
-          <div className={cx(s['workspace-rail__cred-box'], s['workspace-rail__cred--ok'])}>
-            <ProxyOkIcon size={16} className={s['workspace-rail__cred-icon--ok']} />
-            System credential store available
-          </div>
-        )}
-      </div>
     </div>
   )
 }

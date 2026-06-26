@@ -1663,7 +1663,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             occupiedSlots={occupiedSlots}
                             proxyText={proxyText}
                             onProxyText={setProxyText}
-                            credStoreUnavailable={credStoreUnavailable}
                             onWorkspaceName={setWorkspaceName}
                             onCollapse={() => setRailCollapsed(true)}
                             onNewSession={() => {
@@ -2005,6 +2004,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     initialTab={settingsTab}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
+                    credStoreUnavailable={credStoreUnavailable}
                 />
 
                 {/* ── Export Workspace / Export Results modals (C4) ────────── */}

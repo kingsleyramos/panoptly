@@ -327,6 +327,36 @@ https://host:port               http/https/socks5/socks4)`}
             be reached does not silently fall back to a direct connection.
           </Section>
 
+          <Section title="Credential store">
+            Proxies that need a username + password are handled securely. The password is
+            pulled out of the line and kept in your <B>OS credential store</B> — Windows{' '}
+            <B>DPAPI</B>, macOS <B>Keychain</B>, or Linux <B>libsecret</B> — encrypted at
+            rest and never exposed to the page or the renderer.
+            <ul className={s['help__list']}>
+              <li>
+                <B>Saved files stay safe to share</B>: workspaces, proxy pools, and exports
+                record only the proxy <B>endpoint</B> (<C>host:port:user</C>), never the
+                password — so you can hand off a workspace without leaking credentials.
+              </li>
+              <li>
+                <B>Auto re-attach</B>: when a cell launches (or a workspace / parked cell is
+                restored), the password is re-hydrated from the store by{' '}
+                <C>host:port:user</C> and applied to that cell&apos;s proxy session — you
+                never re-enter it.
+              </li>
+              <li>
+                <B>Secrets stay in the main process</B>: passwords live only in the OS
+                keychain and the main process; the UI only ever handles redacted lines.
+              </li>
+              <li>
+                <B>No backend? Fail safe.</B> If the OS has no encryption backend, passwords
+                are held <B>in memory for the session only and never written</B> — a password
+                lost on quit beats a cleartext file on disk. <B>Settings → Credential store</B>{' '}
+                shows whether the secure backend is active on your machine.
+              </li>
+            </ul>
+          </Section>
+
           <Section title="Parked Cells">
             <B>Parking</B> a cell suspends it and sets it aside in the rail&apos;s{' '}
             <B>Parked</B> section — its session is preserved but the browser is released.

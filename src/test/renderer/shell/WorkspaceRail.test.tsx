@@ -19,7 +19,6 @@ function makeProps(over: Partial<WorkspaceRailProps> = {}): WorkspaceRailProps {
     occupiedSlots: new Set<number>(),
     proxyText: '',
     onProxyText: vi.fn(),
-    credStoreUnavailable: false,
     onWorkspaceName: vi.fn(),
     onCollapse: vi.fn(),
     onNewSession: vi.fn(),
@@ -28,21 +27,12 @@ function makeProps(over: Partial<WorkspaceRailProps> = {}): WorkspaceRailProps {
 }
 
 describe('WorkspaceRail', () => {
-  it('renders the workspace / pools / parked / credential sections', () => {
+  it('renders the workspace / pools / parked sections', () => {
     render(<WorkspaceRail {...makeProps()} />)
     expect(screen.getByText('Proxy pools')).toBeTruthy()
     expect(screen.getByText('Parked · 0')).toBeTruthy()
-    expect(screen.getByText('Credential store')).toBeTruthy()
-  })
-
-  it('shows the credential store as available', () => {
-    render(<WorkspaceRail {...makeProps({ credStoreUnavailable: false })} />)
-    expect(screen.getByText('System credential store available')).toBeTruthy()
-  })
-
-  it('warns when no OS credential store is present', () => {
-    render(<WorkspaceRail {...makeProps({ credStoreUnavailable: true })} />)
-    expect(screen.getByText(/won.t persist/i)).toBeTruthy()
+    // Credential-store status now lives in Settings, not the rail.
+    expect(screen.queryByText('Credential store')).toBeNull()
   })
 
   it('collapses via the chevron', () => {
