@@ -12,16 +12,8 @@ past stays easy to scroll to.
 
 ## Up next / backlog
 
-- **Parking rework** — parked cells stay in the grid in a "Parked" state (never removed);
-  add the Parked cell screen; drop the rail's Parked section; Launch-button dropdown becomes
-  a menu (Activate parked / Delete parked / Reset, Reset kept as the red button). _Planned._
-- **E2E reconciliation** — the Playwright suite still reflects the pre-redesign UI; needs a
-  pass to match the current app (selectors, flows, states).
-- **Visual-baseline regen** — accumulated within-tolerance drift plus the changes this round
-  (import-sheet column swap, governor panel, select-mode placeholder fix, settings cred/guide
-  sections). Do one clean regen pass together.
-- **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
-  signing pipeline yet.
+Worked top-down in this priority order.
+
 - **Electron upgrade (security)** — the 10 high-severity `npm audit` findings are all in
   Electron `^36.9.5`; the fix is `electron@42` (a 6-major-version jump). Needs a dedicated
   branch: handle WebContentsView/session API changes, re-run the full suite, regenerate visual
@@ -35,6 +27,16 @@ past stays easy to scroll to.
   `src/main/index.ts`, plus a stray implicit-`any` param. The build (electron-vite) and the
   unit suite pass regardless, so this isn't caught by CI today. Fix the electron-types
   resolution (and the implicit-`any`) so `typecheck` is green and usable as a gate again.
+- **Parking rework** — parked cells stay in the grid in a "Parked" state (never removed);
+  add the Parked cell screen; drop the rail's Parked section; Launch-button dropdown becomes
+  a menu (Activate parked / Delete parked / Reset, Reset kept as the red button). _Planned._
+- **E2E reconciliation** — the Playwright suite still reflects the pre-redesign UI; needs a
+  pass to match the current app (selectors, flows, states).
+- **Visual-baseline regen** — accumulated within-tolerance drift plus the changes this round
+  (import-sheet column swap, governor panel, select-mode placeholder fix, settings cred/guide
+  sections). Do one clean regen pass together.
+- **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
+  signing pipeline yet.
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-round3`
 
