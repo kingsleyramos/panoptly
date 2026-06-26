@@ -1,7 +1,7 @@
 // Injection + assertion helpers for the resilience / fault-injection pass
 // (resilience.spec.ts). Measurement + fault-injection only — drives the app
 // through `window.panoptly.*` IPC and `electronApp.evaluate()`, no app changes.
-// Fully offline. Findings append to qa/perf-findings.md (the perf pass's file).
+// Fully offline. Findings append to the perf pass's findings markdown file.
 import http from 'node:http'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
@@ -208,7 +208,7 @@ export async function deadLoopbackUrl(): Promise<string> {
   return `http://127.0.0.1:${port}/json/`
 }
 
-// ── Findings collector (separate JSONL; appends to qa/perf-findings.md) ───────
+// ── Findings collector (separate JSONL; appends to the perf-findings file) ────
 // Mirrors the perf pass: results persist to disk so they survive Playwright's
 // worker-restart-on-failure (several resilience tests fail by design).
 
@@ -243,7 +243,7 @@ interface AccRow { kind: string; [k: string]: unknown }
 const readAcc = (): AccRow[] =>
   existsSync(ACC) ? readFileSync(ACC, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as AccRow) : []
 
-/** Build the resilience markdown block and splice it into qa/perf-findings.md
+/** Build the resilience markdown block and splice it into the perf-findings file
  *  between RESIL markers (idempotent: replaces a prior block, else appends). */
 export function appendFindingsBlock(): void {
   const rows = readAcc()

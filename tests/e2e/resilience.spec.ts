@@ -5,8 +5,8 @@
  * and asserts it degrades gracefully: the main process always keeps responding
  * (no crash / no hang), and data is never silently lost.
  *
- * Findings APPEND to qa/perf-findings.md (the perf pass's file) inside RESIL
- * markers — idempotent across re-runs. Results persist to qa/_resil-acc.jsonl so
+ * Findings APPEND to the perf pass's findings file inside RESIL markers —
+ * idempotent across re-runs. Results persist to a JSONL accumulator so
  * they survive Playwright's worker-restart-on-failure (several tests fail by
  * design: the app genuinely lacks renderer-crash handling and malformed-restore
  * safety, and those failures ARE the findings).
@@ -63,7 +63,7 @@ test('renderer crash: app survives, other cells unaffected', async ({ electronAp
     expect(crashed, 'a cell renderer was found and crashed').toBe(true)
     expect(alive, 'main process still responds (no freeze/crash)').toBe(true)
     expect(survivorStatus, 'other cell unaffected').toBe('live')
-    // #5 — the crashed cell must report a 'crashed' status, not a stale 'live'.
+    // The crashed cell must report a 'crashed' status, not a stale 'live'.
     expect(crashedStatus, 'crashed cell is detected (not stale live)').toBe('crashed')
   } finally {
     await srv.close()
@@ -188,7 +188,7 @@ test('batch network outage then recovery: all cells go unreachable, then recover
     const recovered = (await countVerifiedDead(mainWindow, false)) >= N
     record({ scenario: 'Network outage', fault: 'endpoint restored → verify all cells', observed: `${await countVerifiedDead(mainWindow, false)}/${N} cells reachable → recovered`, verdict: recovered ? 'PASS' : 'FAIL' })
 
-    // Page-load surface (N2): navigate the live cell to an unreachable URL. The
+    // Page-load surface: navigate the live cell to an unreachable URL. The
     // proxy answers 502 for the dead target, so HTTP-status awareness must flip
     // the cell to dead/error rather than leave the stale prior page reading 'live'.
     await loadCell(mainWindow, 0, 'http://panoptly-down.invalid/')
@@ -207,7 +207,7 @@ test('batch network outage then recovery: all cells go unreachable, then recover
   }
 })
 
-// ── 4b) Top-level HTTP error surfaces as a failed load (N2) ───────────────────
+// ── 4b) Top-level HTTP error surfaces as a failed load ────────────────────────
 // A proxy 502/504 error page (or a server 4xx/5xx) "loads" a document, so the
 // did-fail-load path never fires; the cell must still read as failed, not 'live'.
 // Deterministic + offline: a loopback content server answers 502 for /http502.
@@ -282,7 +282,7 @@ test('malformed session restore: no crash; flags data loss', async ({ electronAp
     console.log(`[malformed] safeOk=${safeOk} before=${before} after=${liveAfter} dataLost=${dataLost}`)
     expect(aliveAfter, 'main process survives malformed restore (no crash)').toBe(true)
     expect(safeOk, 'safe junk neither crashes nor wipes the grid').toBe(true)
-    // #2 fix: a malformed version:1 file must be validated BEFORE live state is
+    // A malformed version:1 file must be validated BEFORE live state is
     // torn down, so the working grid survives a bad restore (no silent data loss).
     expect(liveAfter, 'malformed version:1 restore must not destroy the working grid').toBe(before)
   } finally {
@@ -355,7 +355,7 @@ test('save disk-write failure: working grid preserved; flags silent failure', as
     console.log(`[save-fail] alive=${alive} before=${before} after=${after} errs=${errs}`)
     expect(alive, 'main process survives a failed save (no crash)').toBe(true)
     expect(dataIntact, 'failed save does not lose the working grid').toBe(true)
-    // #9 fix: a failed write must not fail silently — the user is told.
+    // A failed write must not fail silently — the user is told.
     expect(surfaced, 'a failed save surfaces an error dialog to the user').toBe(true)
   } finally {
     await srv.close()

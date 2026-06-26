@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { FILE_MENU } from '../../shared/menuCommands'
 
-// C4 / D2 — one workspace persistence model. The File-menu labels are a single
+// one workspace persistence model. The File-menu labels are a single
 // shared source so the renderer and native menus can't drift (N38). Standard
 // desktop document commands (Save / Save As / Open), the arrangement and the
 // results each get their own export command named by object, dialog-opening

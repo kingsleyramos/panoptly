@@ -1,5 +1,5 @@
 /**
- * Named workspaces (M18 → A). The list is now owned by main
+ * Named workspaces. The list is now owned by main
  * (`userData/workspaces.json`, via `window.panoptly.workspace.*`); this module
  * provides the React hook and a one-time migration from the legacy localStorage
  * store. Pure helpers live in `shared/workspaces` and are re-exported here for
@@ -19,7 +19,7 @@ import {
 export type { Workspace }
 export { makeWorkspaceId, upsertWorkspaceByName, deleteWorkspace }
 
-/** Legacy localStorage key (pre-A); read once to migrate into the main store. */
+/** Legacy localStorage key (pre main-store); read once to migrate into the main store. */
 const KEY = 'panoptly.workspaces'
 
 /** Read the legacy localStorage list (used only for the one-time migration). */

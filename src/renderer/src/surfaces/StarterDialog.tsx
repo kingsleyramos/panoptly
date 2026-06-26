@@ -15,9 +15,10 @@ export interface StarterDialogProps {
 }
 
 /**
- * First-run starter — the prototype's 2×2 grid of on-ramps. Each card closes
- * the modal and routes/guides; none launch directly (the toolbar does). Shown
- * once, summonable later via the workspace menu's "New session".
+ * First-run starter — a 2×2 grid of on-ramps. Each card closes the modal and
+ * routes or guides the user; none launch directly (the toolbar does that).
+ * Shown once on first run, and can be reopened later via the workspace menu's
+ * "New session".
  */
 export function StarterDialog({ open, onSameUrl, onImportList, onSetupProxies, onDismiss }: StarterDialogProps): JSX.Element {
   return (

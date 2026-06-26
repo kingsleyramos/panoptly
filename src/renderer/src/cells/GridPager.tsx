@@ -20,7 +20,7 @@ interface GridPagerProps {
 }
 
 /**
- * The Pages-mode page-scrollbar (spec §7). It follows the scroll axis and sits
+ * The Pages-mode page-scrollbar. It follows the scroll axis and sits
  * IN FLOW in the strip reserved by pagerInset, so it never covers a cell:
  *   vertical   → right rail (segments stacked, chevrons + count stacked upright)
  *   horizontal → bottom strip (segments left→right, chevrons grouped with count)

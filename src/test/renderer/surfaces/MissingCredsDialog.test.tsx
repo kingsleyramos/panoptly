@@ -44,9 +44,9 @@ describe('MissingCredsDialog (#A — re-enter shared-workspace passwords)', () =
     expect(screen.getByRole('button', { name: /save passwords/i })).toBeDisabled()
   })
 
-  // N23 — when there's no OS credential store, re-entered passwords won't persist;
+  // when there's no OS credential store, re-entered passwords won't persist;
   // warn here (the moment they matter), not as a blocking startup toast. The
-  // wording avoids "keychain" (N33 — Apple trademark, wrong on Windows).
+  // wording avoids "keychain" (Apple trademark, wrong on Windows).
   it('warns when no credential store is available, without the "keychain" trademark', () => {
     render(<MissingCredsDialog needs={needs} credStoreUnavailable onClose={vi.fn()} />)
     const warn = screen.getByText(/no system credential store is available/i)

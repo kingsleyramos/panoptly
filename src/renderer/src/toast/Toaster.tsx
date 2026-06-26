@@ -4,7 +4,7 @@ import { CloseIcon } from '../ui/icons'
 import s from './toaster.module.css'
 
 /**
- * Custom toast surface (migrated off Fluent in Stage 8). Keeps the same
+ * Custom toast surface. Keeps the same
  * sonner-shaped `toast` API the app already calls (`toast.success('…')`,
  * `const id = toast.loading(); … toast.success(msg, { id })`) — backed by a
  * module-level store so callers fire toasts from plain functions, with

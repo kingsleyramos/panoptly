@@ -1,5 +1,5 @@
 /**
- * B1 — the real-IP-leak guarantee (HARDENING, non-negotiable). A proxy tool must
+ * The real-IP-leak guarantee (HARDENING, non-negotiable). A proxy tool must
  * NEVER egress on the machine's real IP when a proxy was intended. This is a
  * STANDING network-path test, not a UI check: it asserts on whether a request
  * actually reached the real IP — a flag/dot colour could read "blocked" while the

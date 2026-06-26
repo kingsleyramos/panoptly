@@ -1,5 +1,5 @@
 /**
- * Session-disposal pass (#4). A non-reuse launch mints a unique partition
+ * Session-disposal pass. A non-reuse launch mints a unique partition
  * `cell-<slot>-<ts>` that Electron registers and never reclaims, so closing the
  * view alone left every launched session's cache + storage resident in the main
  * process — unbounded RSS growth across launch/close cycles. The fix disposes a

@@ -27,9 +27,9 @@ export interface BulkActionBarProps {
 }
 
 /**
- * Grid select-mode bulk-action bar (design select-mode.html / handoff §7.10).
- * Docks above the status bar; the native cells are pushed up by a bottom inset
- * (BULK_BAR_HEIGHT) so they stay visible while selecting.
+ * Grid select-mode bulk-action bar. Docks above the status bar; the native
+ * cells are pushed up by a bottom inset (BULK_BAR_HEIGHT) so they stay visible
+ * while selecting.
  */
 export function BulkActionBar({
   count,

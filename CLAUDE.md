@@ -82,13 +82,12 @@ specs `test.skip()` with a reason rather than failing cryptically.
 
 ## E2E coverage map + manual passes
 
-[tests/e2e/](tests/e2e/) automates the mockable Track-A + QA_PLAN cases (proxy parse/health,
+[tests/e2e/](tests/e2e/) automates the mockable cases (proxy parse/health,
 viewport/location emulation, save/load, parked remount, **Mirror mechanism**, auto-restore).
-[qa/coverage-map.md](qa/coverage-map.md) maps **every** [QA_PLAN.md](QA_PLAN.md) case to
-automated / manual / skip; live-proxy + perceptual + OS cases live in
-[qa/manual-smoke.md](qa/manual-smoke.md). Drive setup over `window.panoptly.*` IPC and assert
-per-cell over CDP; gate on real renderer signals (e.g. an input's `title` flipping to
-"Press Enter to navigate" once a slot is live), not arbitrary waits.
+Drive setup over `window.panoptly.*` IPC and assert per-cell over CDP; gate on real renderer
+signals (e.g. an input's `title` flipping to "Press Enter to navigate" once a slot is live),
+not arbitrary waits. The running QA history + backlog lives in [docs/qa-log.md](docs/qa-log.md)
+(the E2E suite is stale post-redesign and pending a reconciliation pass).
 
 ## `data-testid` conventions
 

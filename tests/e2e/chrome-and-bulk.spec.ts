@@ -1,9 +1,9 @@
 /**
- * Cell-chrome + bulk controls (Round-1 #23 / #24 / #27).
+ * Cell-chrome + bulk controls.
  *
  *   1. In-chrome re-verify: the per-cell ✓ button re-checks that one proxy (a real
  *      hit on the IP-echo), no relaunch.
- *   2. The config toolbar's bulk-action cluster: Verify All re-checks every live
+ *   2. The toolbar's bulk-action cluster: Verify All re-checks every live
  *      cell, Mute All mutes them, Close All (two-step) closes them.
  *   3. Filtered-to-zero reads as an empty STATE ("No slots match…") with a
  *      one-click escape back, not a broken empty body.

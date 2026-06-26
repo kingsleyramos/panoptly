@@ -24,7 +24,7 @@ export const GRID_PRESETS: GridPreset[] = [
 /**
  * Menu accelerators that jump straight to a grid size (mirrors the Grid menu's
  * CmdOrCtrl+1/2/3/6 registered in the main process). Surfaced on the grid-popover
- * presets so the keyboard shortcuts are discoverable (#25).
+ * presets so the keyboard shortcuts are discoverable.
  */
 const GRID_SHORTCUTS: Record<string, string> = {
   '1x1': 'Ctrl+1',

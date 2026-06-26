@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { startupNoticeToasts } from '../../../renderer/src/lib/startupNotices'
 
-// N23 — a corrupt settings reset and a missing OS credential store are both
+// a corrupt settings reset and a missing OS credential store are both
 // silent today; map each boot condition to a clear toast. The user-facing
 // strings (and the N33 "no 'keychain' trademark" rule) are the regression-prone
 // part, so they're pinned here.

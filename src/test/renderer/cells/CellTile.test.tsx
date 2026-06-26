@@ -23,7 +23,7 @@ function renderTile(overrides: Partial<CellTileProps> = {}): void {
   render(<CellTile {...props} />)
 }
 
-// C12 — roving tabindex grid nav: the tile is a focusable group; only the
+// roving tabindex grid nav: the tile is a focusable group; only the
 // current cell is a tab stop, and arrow keys bubble to the grid handler.
 describe('CellTile keyboard nav (C12)', () => {
   it('is the tab stop + fires onKeyDown when it is the focused cell', () => {

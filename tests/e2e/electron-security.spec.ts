@@ -1,7 +1,7 @@
 /**
  * Electron security audit. Static (Electronegativity CSV triage + config review)
  * plus runtime checks against the Electron security checklist. Measurement only —
- * NO app-code changes. Findings APPEND to qa/security-findings.md (AUDIT block).
+ * NO app-code changes. Findings APPEND an AUDIT block to the security-findings file.
  *
  * The CSV is produced out-of-band: npx @doyensec/electronegativity -i . -o qa/_electronegativity.csv
  * Run: npx playwright test electron-security
@@ -89,7 +89,7 @@ test('electron security checklist + runtime isolation/navigation', async ({ elec
       detail: 'The app renderer (loaded from file://) sets no CSP — neither a <meta http-equiv="Content-Security-Policy"> nor a session.webRequest.onHeadersReceived policy. Electronegativity flags this CERTAIN. With contextIsolation+sandbox the blast radius is limited, but a CSP is defense-in-depth against injected/remote script in the privileged renderer. Add a restrictive CSP (e.g. default-src \'self\').',
     })
 
-    // ── Permission request handler (#38) ──
+    // ── Permission request handler ──
     // Probe a sensitive permission from inside the (untrusted) cell page: with a
     // deny-by-default handler registered on the cell session, the geolocation
     // permission must read 'denied' rather than Electron's permissive default.

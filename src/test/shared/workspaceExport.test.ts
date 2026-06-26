@@ -52,7 +52,7 @@ describe('applyExportPreset', () => {
   })
 })
 
-// C4 — the Export Workspace modal's per-field selection. Layout + cells always
+// the Export Workspace modal's per-field selection. Layout + cells always
 // travel; unticked fields are stripped; passwords never appear (redacted upstream).
 describe('applyWorkspaceSelection', () => {
   it('defaults to everything on, and offers a checkbox per toggleable field', () => {

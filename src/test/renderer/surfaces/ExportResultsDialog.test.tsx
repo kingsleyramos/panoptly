@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ExportResultsDialog } from '../../../renderer/src/surfaces/ExportResultsDialog'
 
-// C4 — Export Results modal: pick columns + format, then Save to file (clipboard
+// Export Results modal: pick columns + format, then Save to file (clipboard
 // was dropped — a full table is too large). The write itself is delegated via
 // onExport (ConfigPanel owns the row data).
 describe('ExportResultsDialog (C4)', () => {

@@ -93,7 +93,7 @@ export default function ConfigPanel({
         [],
     );
     const [filterUrl, setFilterUrl] = useState<string[]>([]);
-    // Exit IP and Location are separate filters now (C4 — each column filterable);
+    // Exit IP and Location are separate filters now (each column filterable);
     // filterProxy filters on the proxy endpoint (host:port).
     const [filterIp, setFilterIp] = useState<string[]>([]);
     const [filterGeo, setFilterGeo] = useState<string[]>([]);
@@ -212,7 +212,7 @@ export default function ConfigPanel({
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
     const overlayColumns = useCellOverlay();
-    // N6 — the filtered scope is computed later (it needs tableRows); mirror it into
+    // the filtered scope is computed later (it needs tableRows); mirror it into
     // refs so handleCloseAll (defined here) reads the current value on click.
     const scopedSlotsRef = useRef<number[]>([]);
     const anyFilterActiveRef = useRef(false);
@@ -437,7 +437,7 @@ export default function ConfigPanel({
     const allRowsRef = useRef(allRows);
     allRowsRef.current = allRows;
 
-    // C4 — the Export Results modal (and the legacy export:trigger IPC) drive this
+    // the Export Results modal (and the legacy export:trigger IPC) drive this
     // with a {columns, format, liveOnly} spec. Builds the rows, formats the chosen
     // columns, and saves to a file (clipboard was dropped — a full table is large).
     const handleTriggerExport = useCallback(
@@ -608,7 +608,7 @@ export default function ConfigPanel({
     const invalidCount = proxyValues.filter(
         (l) => l && !parseProxyLine(l).valid,
     ).length;
-    // N6 — when a filter hides cells, batch actions act on the SHOWN (filtered)
+    // when a filter hides cells, batch actions act on the SHOWN (filtered)
     // live cells only; with no filter they hit every live cell via the efficient
     // all-cells IPC. `scoped*` drives both the handlers and the toolbar labels.
     const anyFilterActive =
@@ -679,7 +679,7 @@ export default function ConfigPanel({
         );
     };
 
-    // M13: relaunch only the cells whose proxy is currently unreachable.
+    // relaunch only the cells whose proxy is currently unreachable.
     const deadRows = allRows.filter(
         (r) => r.live && r.proxyStatusKey === 'unreachable',
     );

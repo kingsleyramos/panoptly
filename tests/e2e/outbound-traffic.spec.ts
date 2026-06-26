@@ -7,7 +7,7 @@
  * non-loopback destination (analytics/telemetry/crash/update call-home) is flagged.
  * Deterministic, offline, measurement only — NO app-code changes.
  *
- * Findings APPEND to qa/security-findings.md (PRIV block). Run: npx playwright test outbound-traffic
+ * Findings APPEND a PRIV block to the security-findings file. Run: npx playwright test outbound-traffic
  */
 import { test, expect } from './fixtures'
 import { existsSync, readdirSync } from 'node:fs'

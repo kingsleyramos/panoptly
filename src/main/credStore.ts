@@ -1,5 +1,5 @@
 /**
- * OS-encrypted proxy-credential store (A0 — #3).
+ * OS-encrypted proxy-credential store.
  *
  * Passwords live here, never in cleartext on disk and never in the renderer.
  * Backed by Electron `safeStorage` (DPAPI on Windows / Keychain on macOS /
@@ -22,8 +22,8 @@ function storePath(): string {
 }
 
 /**
- * N23 — is an OS credential backend available? When false, passwords are kept
- * in memory only (never written), so the renderer warns that they won't persist.
+ * Is an OS credential backend available? When false, passwords are kept in
+ * memory only (never written), so the renderer warns that they won't persist.
  */
 export function isCredStoreAvailable(): boolean {
   try {
@@ -56,7 +56,7 @@ function persist(): void {
   }
 }
 
-// N1 — `rememberCred` used to encrypt+write the whole blob on every call, so a
+// `rememberCred` used to encrypt+write the whole blob on every call, so a
 // 1000-line credentialed import did ~1000 sync writes over a growing blob (≈O(n²),
 // ~3.75 s UI freeze). Coalesce a burst into a single write: update the cache now,
 // defer the encrypt+write to one `setImmediate` after the synchronous loop drains.
@@ -97,7 +97,7 @@ export function lookupCred(proxy: ProxyConfig): string | undefined {
   return load()[credKey(proxy.host, proxy.port, proxy.username)]
 }
 
-/** Store a password the user re-entered for a known endpoint (A — shared import). */
+/** Store a password the user re-entered for a known endpoint (shared-workspace import). */
 export function setProxyCred(host: string, port: number, username: string, password: string): void {
   if (!username || !password) return
   rememberCred({ host, port, username, password, valid: true, raw: '' })

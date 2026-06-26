@@ -3,7 +3,7 @@
 // main states in both themes. Measurement only — no app changes. axe is injected
 // manually (not via @axe-core/playwright, whose AxeBuilder calls newPage(), which
 // the Electron browser context rejects with "Target.createTarget: Not supported").
-// Findings → qa/a11y-findings.md.
+// Writes a findings markdown file under a local scratch dir.
 import { test as base, _electron, expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs'
@@ -133,7 +133,7 @@ export async function runAxe(win: Page, context?: string): Promise<AxeViolation[
   }, { ctx: context ?? null, tags: WCAG_TAGS })
 }
 
-// ── Findings collector → qa/a11y-findings.md ─────────────────────────────────
+// ── Findings collector → findings markdown file (local scratch dir) ──────────
 const ACC = path.resolve(ROOT, 'qa', '_a11y-acc.jsonl')
 const OUT = path.resolve(ROOT, 'qa', 'a11y-findings.md')
 

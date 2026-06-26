@@ -34,7 +34,7 @@ function allChecked(): Record<ResultColumnKey, boolean> {
 }
 
 /**
- * C4 — Export Results. Pick which columns + which file format, then Save to file.
+ * Export Results. Pick which columns and which file format, then Save to file.
  * The row data lives in ConfigPanel, so the actual write is delegated via
  * `onExport`. Clipboard was intentionally dropped — a full table is too large.
  */

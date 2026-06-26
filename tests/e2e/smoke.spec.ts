@@ -3,12 +3,12 @@ import { DEFAULT_GRID_ROWS, DEFAULT_GRID_COLS } from '../../src/shared/constants
 
 test.describe('smoke', () => {
   test('app launches with toolbar and the default grid', async ({ mainWindow }) => {
-    // Toolbar renders (data-testid, not a fragile Griffel class).
+    // Toolbar renders (data-testid, not a fragile generated CSS-module class).
     const toolbar = mainWindow.getByTestId('toolbar')
     await expect(toolbar).toBeVisible()
     await expect(toolbar.getByText('Panoptly')).toBeVisible()
 
-    // M2 — the primary "Launch all" stays in its fixed launch-bar slot in EVERY
+    // The primary "Launch all" stays in its fixed launch-bar slot in EVERY
     // state, including while the per-cell setup table is open.
     await expect(mainWindow.getByTestId('launch-button')).toBeVisible()
     await toolbar.getByTestId('advanced-toggle').click()

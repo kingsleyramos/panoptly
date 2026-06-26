@@ -3,7 +3,7 @@ import { startIpEchoStub, STUB_ECHO } from './servers'
 import { nonLoopbackHost, setIpEchoUrl, testProxies } from './helpers'
 
 /**
- * QA-1.1 — pre-launch proxy health test (M13), re-expressed against mocks.
+ * QA-1.1 — pre-launch proxy health test, re-expressed against mocks.
  * `testProxies` probes each line on a throwaway session and categorises the
  * result. The echo is bound to a non-loopback IP so the probe genuinely traverses
  * the proxy (Chromium bypasses loopback) — otherwise auth/timeout could never be

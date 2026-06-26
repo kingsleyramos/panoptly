@@ -35,7 +35,7 @@ import type { ViewMode, GridSizingPref } from '../lib/uiState'
 import type { EmulationMode } from '../../../shared/types'
 import s from './appshell.module.css'
 
-/** Retained for App.tsx's controlled-menu state; the flat toolbar no longer
+/** Retained for App.tsx's controlled-menu state. The flat toolbar no longer
  *  uses a hover-switched menu bar, but the prop contract is unchanged. */
 export type MenuId = 'file' | 'cells' | 'layout' | 'view' | 'help'
 
@@ -570,9 +570,9 @@ function GridSizingControl({
 
 // ── Status legend ────────────────────────────────────────────────────────────
 function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JSX.Element {
-  // The design's scope bar keeps the five canonical status tallies always
-  // visible (Live / Loading / Idle / Dead / Crashed); the app-specific
-  // "Proxy fail" only appears when non-zero, and "⏸ N parked" trails the row.
+  // Keep the five canonical status tallies always visible (Live / Loading /
+  // Idle / Dead / Crashed); the app-specific "Proxy fail" only appears when
+  // non-zero, and "⏸ N parked" trails the row.
   const items = [
     { n: counts.live, label: 'Live', c: 'var(--status-live)', pulse: false, always: true },
     { n: counts.loading, label: 'Loading', c: 'var(--status-loading)', pulse: true, always: true },
@@ -1055,8 +1055,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Button>
         </Tooltip>
 
-        {/* Grid-size presets only make sense where a grid is visible (the mock
-            display:none's them in Table view). */}
+        {/* Grid-size presets only make sense where a grid is visible, so they're
+            hidden in Table view. */}
         {viewMode !== 'table' && (
           <>
             <div className={s['view-bar__divider']} />
@@ -1130,7 +1130,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={s['view-bar__spacer']} />
 
-        {/* CPU/RAM live only in the footer status bar (per QA), not the top bar. */}
+        {/* CPU/RAM live only in the footer status bar, not the top bar. */}
 
         <StatusLegend counts={statusCounts} />
 

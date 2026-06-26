@@ -3,7 +3,8 @@
 // saved session .json, workspace storage, app logs/console, or the proxyRules
 // string, and that the renderer doesn't receive the raw password over IPC.
 // Measurement only — no app changes. The canary password is a unique token so a
-// grep is unambiguous. Findings APPEND to qa/security-findings.md.
+// grep is unambiguous. Findings APPEND to a security-findings markdown file
+// under a local scratch dir.
 import http from 'node:http'
 import net from 'node:net'
 import { once } from 'node:events'
@@ -137,7 +138,7 @@ export async function startAuthProxy(host = '127.0.0.1'): Promise<AuthProxy> {
   }
 }
 
-// ── Findings collector → appends to qa/security-findings.md (CRED block) ─────
+// ── Findings collector → appends a CRED block to the security-findings file ──
 export type Severity = 'blocker' | 'high' | 'medium' | 'low' | 'none'
 export interface Finding { title: string; severity: Severity; effort: 'S' | 'M' | 'L'; confidence: 'high' | 'medium' | 'low'; detail: string }
 export interface MeasureRow { scenario: string; check: string; observed: string; verdict: 'PASS' | 'FAIL' | 'INFO' }

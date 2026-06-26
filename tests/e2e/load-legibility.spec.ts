@@ -8,7 +8,7 @@ import { loadCell, cellStatus, waitForStatus, delay, deadLoopbackUrl } from './r
  * status) used to get reset back to 'live' by the error document's own
  * did-finish-load, leaving the table reading "live" on a page that never loaded.
  * It must now STICK as a failure and carry the Chromium reason, the same way the
- * HTTP-status path (N2) does. Deterministic + offline (a dead loopback port).
+ * HTTP-status path does. Deterministic + offline (a dead loopback port).
  */
 test.describe('load-error legibility', () => {
   test('a net-level failure sticks as an error and carries the reason', async ({ mainWindow }) => {

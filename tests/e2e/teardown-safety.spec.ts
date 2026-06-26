@@ -1,5 +1,5 @@
 /**
- * N22 — teardown safety (hardening). A cell's WebContents event (dom-ready /
+ * Teardown safety (hardening). A cell's WebContents event (dom-ready /
  * did-navigate → pushNavState, or the dom-ready layout pass → getCellViewBounds →
  * getSlotRects → getContentSize) can fire AFTER the view (or the window) has been
  * destroyed. The handlers used to touch a destroyed wc / a gone window and throw

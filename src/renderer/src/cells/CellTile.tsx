@@ -33,11 +33,11 @@ export interface CellTileProps {
   browserStatus?: CellStatus
   /** Last page-load failure for this cell, if any (surfaced as a badge). */
   loadError?: { code: number; description: string }
-  /** D8 — auto-recovery attempts made on a crashed cell (drives the overlay copy). */
+  /** Auto-recovery attempts made on a crashed cell (drives the overlay copy). */
   crashAttempt?: number
   /** Max auto-recovery attempts (from settings), for "attempt N of M". */
   crashMaxRetries?: number
-  /** Mirror / Co-pilot mode (Phase M) is active. */
+  /** Mirror / Co-pilot mode is active. */
   mirrorEnabled?: boolean
   /** This live cell is the mirror leader (drives the others). */
   isLeader?: boolean
@@ -45,13 +45,13 @@ export interface CellTileProps {
   onMakeLeader?: () => void
   onHoverEnter: () => void
   onHoverLeave: () => void
-  /** C12 — roving-tabindex keyboard nav: this tile is the current grid focus. */
+  /** Roving-tabindex keyboard nav: this tile is the current grid focus. */
   isFocused: boolean
   /** Sync the roving focus when this tile is focused (click / Tab into it). */
   onFocus: () => void
   /** Arrow / Home / End / accelerator keys, handled by the grid container. */
   onKeyDown: (e: React.KeyboardEvent) => void
-  /** D4 — what the cell chrome emphasizes (View ▸ Cell label). */
+  /** What the cell chrome emphasizes (View ▸ Cell label). */
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
@@ -71,8 +71,8 @@ export interface CellTileProps {
 
 /**
  * A single grid slot. Live cells are covered by a native browser view, so the
- * DOM tile renders only the chrome strip + status overlays; empty slots get a
- * Fluent empty-state with a launch affordance. Selection mirrors table hover.
+ * DOM tile renders only the chrome strip + status overlays; empty slots get an
+ * empty-state with a launch affordance. Selection mirrors table hover.
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
@@ -98,7 +98,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const crashed = browserStatus === 'crashed'
   const errored = isLive && (browserStatus === 'dead' || browserStatus === 'error' || crashed)
   const errTitle = crashed ? 'This cell crashed' : "This page can't load"
-  // D8 — reflect the live auto-recovery state instead of a static line: mid-retry
+  // Reflect the live auto-recovery state instead of a static line: mid-retry
   // ("Reloading automatically (attempt N of M)"), exhausted ("Recovery failed…"),
   // or no auto-recovery configured (the plain prompt). crashAttempt is the number
   // of attempts initiated; it's only present (>0) while auto-recover is on.
@@ -116,7 +116,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       : 'The page failed to load.'
   const errCode = !crashed && loadError ? `Error ${loadError.code}` : ''
 
-  // C12 — roving tabindex: pull DOM focus to the tile when it becomes the grid's
+  // Roving tabindex: pull DOM focus to the tile when it becomes the grid's
   // current cell (so arrow-nav and "focus cell N" actually move the focus ring).
   // Skip the initial mount so the grid never *steals* focus on app load — slot 0
   // is only the default tab stop; focus moves there once the user navigates.
@@ -173,7 +173,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               <span className={cstyles['cell-tile__error-text']}>{friendlyLoadError(loadError)}</span>
             </div>
           )}
-          {/* #16 — when the chrome strip is shown, the leader/lead indicator is
+          {/* When the chrome strip is shown, the leader/lead indicator is
               rendered INSIDE it (CellChrome) so it can't overlap the nav buttons.
               This floating badge is only the fallback for when the chrome bar is
               hidden — then there are no controls beneath it to collide with. */}

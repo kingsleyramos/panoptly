@@ -19,7 +19,7 @@ export interface LaunchItem {
 
 /**
  * True when at least one line parses to a valid proxy. Drives the passive
- * "launched without a proxy" warning (#19) — a no-proxy launch sends every
+ * "launched without a proxy" warning — a no-proxy launch sends every
  * cell out on the user's real IP.
  */
 export function hasUsableProxy(proxyLines: string[]): boolean {
@@ -274,7 +274,8 @@ export function buildImportCells(labelsText: string, proxiesText: string, urlsTe
       index: i + 1,
       label,
       // Pass the raw proxy line even when it won't parse: main fails such a cell
-      // CLOSED (B1 dead-loopback), never direct. Only a truly empty line is direct.
+      // CLOSED (pinned to a dead loopback), never direct. Only a truly empty line
+      // is direct.
       proxyLine: rawProxy,
       url,
       display: url.replace(/^https?:\/\//i, ''),
@@ -307,8 +308,9 @@ export function applyProbeResults(cells: ImportCell[], results: ProxyTestResult[
 
 /**
  * Cells that launch. Excludes only `no-url` (the pairing error that blocks Launch
- * entirely). An `invalid`-proxy row still launches: main fails it closed (B1 dead
- * loopback), so it appears as a dead cell the user can fix — never a real-IP leak.
+ * entirely). An `invalid`-proxy row still launches: main fails it closed (pinned
+ * to a dead loopback), so it appears as a dead cell the user can fix — never a
+ * real-IP leak.
  */
 export function launchableCells(cells: ImportCell[]): ImportCell[] {
   return cells.filter((c) => c.status !== 'no-url')

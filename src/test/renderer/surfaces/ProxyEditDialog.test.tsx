@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ProxyEditDialog } from '../../../renderer/src/surfaces/ProxyEditDialog'
 
-// M5 — recover a failed cell's proxy in place (no trip to the Advanced table):
+// recover a failed cell's proxy in place (no trip to the Advanced table):
 // pre-fill the current proxy, edit it, Save relaunches the cell through it.
 describe('ProxyEditDialog (M5 — edit a proxy in place)', () => {
   it('pre-fills the current proxy and applies an edited valid value', () => {

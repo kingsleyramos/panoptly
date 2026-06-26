@@ -146,14 +146,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         Map<number, CellProxyVerifiedPayload>
     >(new Map());
     const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([]);
-    // Restore the last view mode (Grid / Split / Table). Defaults to Table — the
-    // dense roster is the primary workflow entry point; the first-run effect
-    // below flips a brand-new user onto the Grid. Split shows the table pane over
-    // the live grid, divided by a draggable bar (splitRatio = the table's share).
-    // Default to the grid (the primary view). Only an explicit persisted choice or
-    // the legacy panel-open flag switches away from it — the first-launch block
-    // below also pins grid, so a fresh, onboarding-seen profile never opens on the
-    // empty table.
+    // Restore the last view mode (Grid / Split / Table), defaulting to the grid
+    // (the primary view). Split shows the table pane over the live grid, divided
+    // by a draggable bar (splitRatio = the table's share). Only an explicit
+    // persisted choice switches away from the grid — the first-launch block below
+    // also pins grid, so a fresh, onboarding-seen profile never opens on the empty
+    // table.
     const [viewMode, setViewMode] = useState<ViewMode>(() => getViewMode('grid'));
     const [splitRatio, setSplitRatio] = useState<number>(() => getSplitRatio());
     const tableOpen = viewMode === 'table';
@@ -212,19 +210,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [isMaximized, setIsMaximized] = useState(false);
     const [isFullScreen, setIsFullScreen] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
-    // D4 — what each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
+    // What each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
     // like Proxy Labels; 'both' is the zero-config default.
     const [cellLabel, setCellLabel] = useState<CellLabelMode>('both');
     const [emulationMode, setEmulationMode] = useState<EmulationMode>('off');
-    // Global viewport-emulation width (M12). 0 = auto. Main is the source of
+    // Global viewport-emulation width. 0 = auto. Main is the source of
     // truth at runtime; we persist locally and re-push the saved value on mount.
     const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
-    // Global location override (M8). null = off. Main is runtime source of truth.
+    // Global location override. null = off. Main is runtime source of truth.
     const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
-    // C12 — roving grid focus: which cell the keyboard arrow-nav currently targets.
+    // Roving grid focus: which cell the keyboard arrow-nav currently targets.
     const [focusedSlot, setFocusedSlot] = useState(0);
-    // Mirror / Co-pilot mode (Phase M) — transient mode state mirrored from main.
+    // Mirror / Co-pilot mode — transient mode state mirrored from main.
     const [mirror, setMirror] = useState<MirrorStatePayload>({
         enabled: false,
         leaderSlot: null,
@@ -237,7 +235,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setGridScroll({left: 0, top: 0});
     }, [gridState.cols, gridState.rows]);
     const [settingsOpen, setSettingsOpen] = useState(false);
-    // C22 — which Settings tab to open on (deep-link from the Parked tray → Performance).
+    // Which Settings tab to open on (deep-link from the Parked tray → Performance).
     const [settingsTab, setSettingsTab] = useState<'general' | 'performance'>('general');
     const [helpOpen, setHelpOpen] = useState(false);
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
@@ -245,13 +243,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [exportWsOpen, setExportWsOpen] = useState(false);
     const [exportResultsOpen, setExportResultsOpen] = useState(false);
     const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
-    // N23 — no OS credential store on this machine; surfaced in the missing-creds
+    // No OS credential store on this machine; surfaced in the missing-creds
     // dialog (where re-entered passwords would otherwise silently fail to persist).
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
     const [railCollapsed, setRailCollapsed] = useState(false);
     const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
-    // Drag-resizable side-panel widths (owner request; design fixes them, so we
-    // clamp + persist — see DR-15). Collapsed overrides these to the 26px strip.
+    // Drag-resizable side-panel widths (owner request; the design fixes them, so we
+    // clamp + persist). Collapsed overrides these to the 26px strip.
     const [railSize, setRailSize] = useState<number>(() => getRailWidth());
     const [inspectorSize, setInspectorSize] = useState<number>(() => getInspectorWidth());
     // Grid sizing mode + direction (the ▦ Fit ▾ menu). page (Pages) + scroll
@@ -356,7 +354,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // where hovering a sibling trigger switches to it. A ref (not state) so it
     // survives the brief gap while one menu closes and the next opens.
     const menuEngagedRef = useRef(false)
-    // #19 — show the "launched without a proxy" warning at most once per session.
+    // Show the "launched without a proxy" warning at most once per session.
     const noProxyWarnedRef = useRef(false)
     const switchMenu = useCallback((id: MenuId) => {
         if (menuEngagedRef.current) setOpenMenu(id)
@@ -443,10 +441,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, []);
 
     // Persist the proxy editor text so it survives an accidental close and comes
-    // back on next launch (alongside the M19 grid auto-restore).
+    // back on next launch (alongside the grid auto-restore).
     useEffect(() => persistProxyText(proxyText), [proxyText]);
 
-    // Mirror / Co-pilot mode (Phase M): main owns the truth; we reflect it.
+    // Mirror / Co-pilot mode: main owns the truth; we reflect it.
     useEffect(
         () => window.panoptly.on.mirrorState((d) => setMirror(d)),
         [],
@@ -466,7 +464,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
-    // N40 — Esc exits the expanded (solo) cell, so you don't have to hunt the ⋯
+    // Esc exits the expanded (solo) cell, so you don't have to hunt the ⋯
     // overflow menu for "Exit expanded view".
     useEffect(() => {
         if (soloedSlot === null) return;
@@ -477,7 +475,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => window.removeEventListener('keydown', onKey);
     }, [soloedSlot]);
 
-    // C12 / N25 — arrow-key navigation between grid cells (roving tabindex). Cells
+    // Arrow-key navigation between grid cells (roving tabindex). Cells
     // are packed in display order, so nav moves through that order (by display
     // POSITION, mapped back to the cell's slot index), skipping closed gaps.
     const handleCellKeyDown = useCallback((e: React.KeyboardEvent): void => {
@@ -512,7 +510,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         });
     }, [gridState.cells]);
 
-    // C12 / N25 — Alt+1–9 focuses the N-th cell in display order directly.
+    // Alt+1–9 focuses the N-th cell in display order directly.
     useEffect(() => {
         const onKey = (e: KeyboardEvent): void => {
             if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
@@ -660,7 +658,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
     useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
-    // D6 — RAM-usage alert. Phase 2 auto-park sends the same channel with a flag.
+    // RAM-usage alert. The memory governor's auto-park sends the same channel with a flag.
     useEffect(() => window.panoptly.on.memWarning((d) => {
         if (d.autoParked) {
             toast.warning(
@@ -681,7 +679,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             ),
         [],
     );
-    // A — after any restore (Open Workspace / Ctrl+O / reopen named / auto-restore),
+    // After any restore (Open Workspace / Ctrl+O / reopen named / auto-restore),
     // main reports proxies whose password isn't on this machine (a shared file);
     // prompt to re-enter them.
     useEffect(
@@ -689,7 +687,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
-    // N23 — surface otherwise-silent boot conditions: a settings file that was
+    // Surface otherwise-silent boot conditions: a settings file that was
     // reset because it couldn't be read (a one-time startup toast), and a missing
     // OS credential store (held in state and shown contextually in the
     // missing-creds dialog, not as a blocking startup toast).
@@ -741,20 +739,20 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         idle: gridState.cells.filter((c) => c.state === 'placeholder').length,
         dead: liveCells.filter((c) => c.status === 'dead' || c.status === 'error')
             .length,
-        // M4 — a crashed renderer is its own headline (distinct from a failed
+        // A crashed renderer is its own headline (distinct from a failed
         // load); a crashed cell keeps state='live' but status='crashed'.
         crashed: countCrashed(liveCells),
-        // #14 — proxy-health is its own signal, not folded into browser-load.
+        // Proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
         // Dormant cells set aside in the rail (design's "⏸ N parked").
         parked: parkedCells.length,
     };
-    // #23 — drives the always-visible bulk Mute toggle in the toolbar.
+    // Drives the always-visible bulk Mute toggle in the toolbar.
     const anyMuted = liveCells.some((c) => c.muted);
 
     // ── Actions ────────────────────────────────────────────────────────────
 
-    // Imperative grid resize used by the shell (SpinButtons, presets, menu).
+    // Imperative grid resize used by the shell (the row/column steppers and menu).
     // Clamps to valid bounds and pushes to the main process.
     const setGridSize = useCallback((rows: number, cols: number): void => {
         const r = Math.max(1, Math.min(rows || DEFAULT_ROWS, 20));
@@ -770,7 +768,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Auto-restore (M19 / #13): pull the auto-saved last session (main returns
+    // Auto-restore: pull the auto-saved last session (main returns
     // null when the setting is off) and bring its cells back **parked / dormant**
     // — nothing auto-navigates or spends proxy bandwidth on startup. This matches
     // manual Load Session and the documented promise; the user remounts the cells
@@ -831,7 +829,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     concurrency: appSettings.launchConcurrency,
                     delayMs: appSettings.launchDelayMs,
                 });
-                // #19 — a no-proxy LAUNCH sends a cell out on the real IP; warn once.
+                // A no-proxy LAUNCH sends a cell out on the real IP; warn once.
                 if (!hasUsableProxy(launchItems.map((it) => it.proxyLine)) && !noProxyWarnedRef.current) {
                     noProxyWarnedRef.current = true;
                     toast.warning('Launched without a proxy', {
@@ -983,7 +981,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [markOnboardingSeen]);
 
     const starterSameUrl = useCallback((): void => {
-        // Design cards 1 + 2 both open the Import sheet (handoff §7.1). A dedicated
+        // The first two starter cards both open the Import sheet. A dedicated
         // "same URL across all cells" broadcast has no home post-restructure — TODO.
         markOnboardingSeen();
         setStarterOpen(false);
@@ -997,7 +995,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [markOnboardingSeen]);
 
     const starterSetupProxies = useCallback((): void => {
-        // Design card 3 (openSettingsFromOnboarding): close, open the rail, and
+        // The "set up proxies" starter card: close it, open the rail, and
         // guide the user to create a proxy pool there.
         dismissStarter();
         setRailCollapsed(false);
@@ -1070,7 +1068,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // "Copy exit IPs" quick action — small (IPs only), so clipboard is fine even
     // though the full results table is save-to-file only. Read through a ref so the
     // handler is stable (the native-menu IPC listener subscribes once). App owns the
-    // verification data, so this works whether or not the Advanced panel is open.
+    // verification data, so this works whether or not the config panel is open.
     const copyIpsRef = useRef<{ slots: number[]; verified: Map<number, CellProxyVerifiedPayload> }>({
         slots: [],
         verified: new Map(),
@@ -1121,7 +1119,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const changeViewMode = useCallback((next: ViewMode): void => {
         setViewMode(next);
         persistViewMode(next);
-        // Design §6.5b: picking Grid re-opens the inspector.
+        // Picking Grid re-opens the inspector.
         if (next === 'grid') setInspectorCollapsed(false);
         // Cell inset is synced by the panel-height effect above.
     }, []);
@@ -1155,7 +1153,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         },
         [height, splitRatio],
     );
-    // #40-style keyboard resize for the split divider (role="separator").
+    // Keyboard resize for the split divider (role="separator").
     const nudgeSplit = useCallback(
         (e: React.KeyboardEvent): void => {
             const STEP = 0.02;
@@ -1288,7 +1286,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [panelHeightOverride, height],
     );
 
-    // #40 — keyboard resize for the panel separator. Mirrors the drag clamp;
+    // Keyboard resize for the panel separator. Mirrors the drag clamp;
     // Arrow = fine step, PageUp/Down = coarse, Home/End = min/max.
     const clampPanelHeight = useCallback(
         (h: number): number => Math.max(80, Math.min(h, height - CHROME_HEIGHT - 100)),
@@ -1337,7 +1335,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     const railWidth = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : railSize;
     const inspectorWidth = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : inspectorSize;
-    // N — cells that exist (active + placeholders), packed in display order (main
+    // Cells that exist (active + placeholders), packed in display order (main
     // emits them sorted, gaps removed). C×R is just the window; the tail is pads.
     const cellCount = gridState.cells.length;
     // Reserve a strip (+ spacing) for the pager / snap indicator; subtract the
@@ -1523,7 +1521,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         </div>
     );
 
-    // Grid keyboard (spec §9): Pages flips pages; Snap-scroll steps one whole
+    // Grid keyboard: Pages flips pages; Snap-scroll steps one whole
     // line. Ignores typing and cell-focused arrow nav (the roving grid owns
     // those); PageUp/PageDown always act. preventDefault only when it acts.
     gridNavRef.current = (e: KeyboardEvent): void => {
@@ -1548,7 +1546,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     return (
         <div className={styles['app']} style={densityVars(appSettings.cellDensity)}>
-                {/* ── App shell — Fluent title bar + command bar ──────────── */}
+                {/* ── App shell — title bar + command bar ─────────────────── */}
                 <AppShell
                     rows={gridState.rows}
                     cols={gridState.cols}
@@ -1632,7 +1630,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetLocation={onSetLocation}
                 />
 
-                {/* ── Left workspace rail (new IA) ─────────────────────────── */}
+                {/* ── Left workspace rail ──────────────────────────────────── */}
                 {railCollapsed ? (
                     <div
                         style={{
@@ -1674,7 +1672,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     </div>
                 )}
 
-                {/* ── Right inspector (new IA) ─────────────────────────────── */}
+                {/* ── Right inspector ──────────────────────────────────────── */}
                 {inspectorCollapsed ? (
                     <div
                         style={{
@@ -1792,7 +1790,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         />
                         {/* ConfigPanel kept mounted but hidden purely for its side
                             effects (Export registration + the periodic re-verify
-                            loop) until Stage 8 extracts that logic and deletes it. */}
+                            loop) until that logic is extracted and it can be deleted. */}
                         <div style={{display: 'none'}} aria-hidden>
                             <ConfigPanel
                                 totalSlots={gridState.rows * gridState.cols}
@@ -1844,7 +1842,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 )}
 
                 {/* ── Grid overlay ─────────────────────────────────────────── */}
-                {/* C12 / N25 — a labelled landmark for the cell grid; tiles use a
+                {/* A labelled landmark for the cell grid; tiles use a
                     roving tabindex so Tab enters once and arrow keys move between
                     cells (handled per-tile via onKeyDown). */}
                 <BottomStatusBar
@@ -1992,7 +1990,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 </div>
                 )}
 
-                {/* Parked cells now live in the left workspace rail (Stage 3). */}
+                {/* Parked cells now live in the left workspace rail. */}
 
                 {/* ── Settings ─────────────────────────────────────────────── */}
                 <SettingsDialog
@@ -2008,7 +2006,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onOpenUserGuide={() => void openHelp()}
                 />
 
-                {/* ── Export Workspace / Export Results modals (C4) ────────── */}
+                {/* ── Reset-grid confirmation ──────────────────────────────── */}
                 <ResetGridDialog
                     open={resetConfirmOpen}
                     cellCount={gridState.cells.length}
@@ -2026,7 +2024,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* ── User guide ───────────────────────────────────────────── */}
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
 
-                {/* ── Re-enter proxy passwords after a shared-workspace open (A) ── */}
+                {/* ── Re-enter proxy passwords after a shared-workspace open ── */}
                 <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={() => setCredNeeds([])} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
@@ -2052,7 +2050,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetupProxies={starterSetupProxies}
                 />
 
-                {/* ── Toasts — bottom-right, themed by FluentProvider ──────── */}
+                {/* ── Toasts — bottom-right stack ──────────────────────────── */}
                 <PanoptlyToaster />
         </div>
     );

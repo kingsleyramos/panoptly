@@ -67,8 +67,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           </Button>
         }
       >
-        {/* M18 — the scroll region must be keyboard-focusable so a keyboard-only
-            user can scroll the guide (WCAG 2.1.1). */}
+        {/* The scroll region must be keyboard-focusable so a keyboard-only user
+            can scroll the guide (WCAG 2.1.1 keyboard accessibility). */}
         <div className={s['help__scroll']} tabIndex={0} role="region" aria-label="User guide content">
           <p className={s['help__lede']}>
             A multi-browser grid tool that opens many fully isolated browser

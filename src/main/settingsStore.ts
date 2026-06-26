@@ -13,15 +13,15 @@ import { mergeSettings, sanitizeSettings } from './settingsSchema'
  * `set` calls (e.g. typing) collapse into one disk write.
  *
  * Validation lives in `settingsSchema` (pure, unit-tested); this owns IO + cache.
- * It is the foundation the rest of the roadmap reads from (defaults, launch
- * pipeline, and later the proxy pool / profiles).
+ * It is the foundation the rest of the app reads from — defaults, the launch
+ * pipeline, and the proxy pool.
  */
 
 let cache: AppSettings = { ...DEFAULT_APP_SETTINGS }
 let loaded = false
 let writeTimer: ReturnType<typeof setTimeout> | null = null
-// N23 — true when an EXISTING settings file failed to parse and we reset to
-// defaults. The renderer surfaces this once on startup so the reset isn't silent.
+// True when an EXISTING settings file failed to parse and we reset to defaults.
+// The renderer surfaces this once on startup so the reset isn't silent.
 let settingsWasReset = false
 
 function filePath(): string {
@@ -42,7 +42,7 @@ export function loadSettings(): AppSettings {
   return cache
 }
 
-/** N23 — did startup reset a corrupt/unreadable settings file to defaults? */
+/** Did startup reset a corrupt/unreadable settings file to defaults? */
 export function wasSettingsReset(): boolean {
   return settingsWasReset
 }

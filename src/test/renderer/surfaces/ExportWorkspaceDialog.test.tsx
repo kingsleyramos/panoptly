@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { ExportWorkspaceDialog } from '../../../renderer/src/surfaces/ExportWorkspaceDialog'
 import { mockPanoptly } from '../../setup'
 
-// C4 — Export Workspace modal: tick which non-secret fields travel, then Export
+// Export Workspace modal: tick which non-secret fields travel, then Export
 // hands the selection to main (which prompts for the destination).
 describe('ExportWorkspaceDialog (C4)', () => {
   it('offers a checkbox per exportable field, all ticked by default', () => {

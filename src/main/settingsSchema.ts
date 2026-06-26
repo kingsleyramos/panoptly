@@ -20,8 +20,8 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (!raw || typeof raw !== 'object') return {}
   const o = raw as Record<string, unknown>
   const out: AppSettingsPatch = {}
-  // N19/S4 — these URLs are fetched (ipEchoUrl on every verify) or navigated
-  // to (defaultUrl); a non-http(s) value would read a local file or call home.
+  // These URLs are fetched (ipEchoUrl on every verify) or navigated to
+  // (defaultUrl); a non-http(s) value would read a local file or call home.
   // Drop anything that isn't http/https (falls back to the current/default).
   if (isHttpUrl(o.ipEchoUrl)) out.ipEchoUrl = o.ipEchoUrl
   if (isHttpUrl(o.defaultUrl)) out.defaultUrl = o.defaultUrl

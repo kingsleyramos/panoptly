@@ -132,7 +132,7 @@ const DESKTOP_UA =
 const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
 
-// M16: build the Chromium proxyRules string, honouring an optional scheme.
+// Build the Chromium proxyRules string, honouring an optional scheme.
 // Plain HTTP keeps the bare `host:port` form; socks5/socks4/https get a prefix
 // (socks5 resolves DNS remotely, which avoids a local DNS leak).
 function proxyRulesFor(p: ProxyConfig, allowDirectFallback = false): string {
@@ -141,17 +141,17 @@ function proxyRulesFor(p: ProxyConfig, allowDirectFallback = false): string {
         scheme === 'http'
             ? `${p.host}:${p.port}`
             : `${scheme}://${p.host}:${p.port}`;
-    // #9 — opt-in only: a trailing `,direct` makes Chromium fall back to a DIRECT
+    // Opt-in only: a trailing `,direct` makes Chromium fall back to a DIRECT
     // connection when the proxy fails. OFF by default keeps the cell fail-closed.
     return allowDirectFallback ? `${base},direct` : base;
 }
 
-// B1 — fail-closed proxy config for a cell whose proxy was SPECIFIED but won't
-// parse. Route through a guaranteed-dead proxy (a closed loopback port) with the
+// Fail-closed proxy config for a cell whose proxy was SPECIFIED but won't parse.
+// Route through a guaranteed-dead proxy (a closed loopback port) with the
 // implicit loopback bypass REMOVED (`<-loopback>`), so EVERY request fails rather
 // than silently falling back to DIRECT and egressing on the real IP. The cell
 // loads nothing and never verifies. (An empty proxy line is the separate,
-// deliberate "direct" case and is left untouched — the #19 passive warning.)
+// deliberate "direct" case and is left untouched — it gets a passive warning.)
 const FAILCLOSED_PROXY = {
     proxyRules: 'http://127.0.0.1:1',
     proxyBypassRules: '<-loopback>',
@@ -177,13 +177,13 @@ let gridScrollLeft = 0;
 let gridScrollTop = 0;
 let panelHeight = 0;
 let sideInsetLeft = 0; // px reserved on the left for the workspace rail
-let sideInsetRight = 0; // px reserved on the right for the inspector (Stage 5)
+let sideInsetRight = 0; // px reserved on the right for the inspector
 let sideInsetBottom = 0; // px reserved at the bottom for the select-mode bulk-action bar
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
-let locationId: string | null = null; // M8: spoof geolocation + locale to a built-in city; null = off
-// M14: per-cell overrides on top of the global emulation defaults, keyed by slot.
+let locationId: string | null = null; // spoof geolocation + locale to a built-in city; null = off
+// Per-cell overrides on top of the global emulation defaults, keyed by slot.
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
 // device: undefined = inherit global emulationMode, else forces this cell's class.
 const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number; device?: EmulationMode}>();
@@ -193,7 +193,7 @@ function effectiveDevice(slotIndex: number): EmulationMode {
     return cellOverrides.get(slotIndex)?.device ?? emulationMode;
 }
 let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
-// Phase M — Mirror / Co-pilot mode. Transient (never persisted across restart).
+// Mirror / Co-pilot mode. Transient (never persisted across restart).
 let mirrorMode = false;
 let mirrorLeaderSlot: number | null = null; // the cell whose input drives the rest
 
@@ -208,8 +208,8 @@ interface ActiveCell {
     // Last main-frame navigation failure (did-fail-load), cleared on the next
     // successful load. Surfaced per-cell so the user sees *why* a page didn't load.
     loadError?: {code: number; description: string};
-    // N2 — HTTP status of the latest top-level navigation's FINAL response, used
-    // to flag a page that "loaded" but is actually an error (e.g. a proxy 502/504
+    // HTTP status of the latest top-level navigation's FINAL response, used to
+    // flag a page that "loaded" but is actually an error (e.g. a proxy 502/504
     // error page or a server 4xx/5xx). Reset on each new navigation.
     mainFrameStatus?: number;
     // A net-level navigation failure (did-fail-load: DNS/refused/proxy/cert, no HTTP
@@ -229,12 +229,12 @@ interface ParkedCell {
 
 let mainWindow: BrowserWindow | null = null;
 
-// N22 — single choke point for every renderer push. A queued event (a cell wc
-// event, a stats interval, or an IPC reply) can fire after the window/renderer is
-// torn down at quit; `mainWindow?.…` guards null but not *destroyed*, so the raw
-// send throws an uncaught "Object has been destroyed". Route all sends here so
-// none can throw during teardown. (Completes the C1 getSlotRects/pushNavState/
-// dom-ready guards, which missed the status-push sends.)
+// Single choke point for every renderer push. A queued event (a cell wc event, a
+// stats interval, or an IPC reply) can fire after the window/renderer is torn
+// down at quit; `mainWindow?.…` guards null but not *destroyed*, so the raw send
+// throws an uncaught "Object has been destroyed". Route all sends here so none can
+// throw during teardown. (Mirrors the same destroyed-window guards in
+// getSlotRects/pushNavState/dom-ready, which the status-push sends had missed.)
 function safeSend(channel: string, ...args: unknown[]): void {
     // This must NEVER throw — it runs from queued events during teardown. Check the
     // window is alive BEFORE touching `.webContents` (the getter itself throws
@@ -291,12 +291,12 @@ function sessionsDir(): string {
 }
 
 // The auto-saved snapshot of the last arrangement, restored on next launch when
-// the "Restore last session on startup" setting is on (M19).
+// the "Restore last session on startup" setting is on.
 function lastSessionPath(): string {
     return join(app.getPath('userData'), 'last-session.json');
 }
 
-// The per-cell mirror agent (Phase M) injected into every cell's web view.
+// The per-cell mirror agent injected into every cell's web view.
 const CELL_AGENT_PRELOAD = join(__dirname, '../preload/cellAgent.js');
 
 // ── Proxy auth ────────────────────────────────────────────────────────────
@@ -325,7 +325,7 @@ const DIRECT_IP_TTL_MS = 60_000;
 
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     let result: CellProxyVerifiedPayload;
-    // #7 — with no proxy configured, the session fetches the echo DIRECTLY, so a
+    // With no proxy configured, the session fetches the echo DIRECTLY, so a
     // successful result is the user's REAL IP. Flag it so the UI can mark it.
     const direct = !activeCells.get(slotIndex)?.proxy?.raw;
 
@@ -408,7 +408,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     safeSend(IPC.CELL_PROXY_VERIFIED, result);
 }
 
-// ── Pre-launch proxy health test (M13) ──────────────────────────────────────
+// ── Pre-launch proxy health test ─────────────────────────────────────────────
 // Probe a proxy on a throwaway session before committing a cell to it. Mirrors
 // verifyProxy's fetch/parse but returns a standalone result + latency instead of
 // pushing to a slot, and cleans up its temporary session + credentials.
@@ -541,8 +541,8 @@ function gridLayout(): ReturnType<typeof computeGridLayout> {
 
 /** Per-slot rects (offset to window coords) + visibility, indexed by slot. */
 function getSlotRects(): Array<{ x: number; y: number; width: number; height: number; visible: boolean }> {
-    // N22 — getContentSize() throws on a destroyed window; the null check alone
-    // misses the destroyed-but-non-null case a queued teardown event can hit.
+    // getContentSize() throws on a destroyed window; the null check alone misses
+    // the destroyed-but-non-null case a queued teardown event can hit.
     if (!mainWindow || mainWindow.isDestroyed()) return [];
     const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
     return gridLayout().cells.map((r) => ({
@@ -585,7 +585,7 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
 
 /** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
 function getSoloViewBounds(): Electron.Rectangle | null {
-    // N22 — getContentSize() throws on a destroyed window (twin of getSlotRects).
+    // getContentSize() throws on a destroyed window (twin of getSlotRects).
     if (!mainWindow || mainWindow.isDestroyed()) return null;
     const [w, h] = mainWindow.getContentSize();
     const gridTopOffset =
@@ -644,9 +644,9 @@ function buildGridState(): GridStatePayload {
             status: a?.status ?? 'idle',
             // Inline rename wins over the proxy-derived label (active + placeholder).
             label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : p ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label) : undefined,
-            // #20 — the renderer never receives the password/cred-bearing raw;
-            // it gets host:port (+ username/label) and round-trips that, while
-            // main keeps the secret in the keychain.
+            // The renderer never receives the password/cred-bearing raw; it gets
+            // host:port (+ username/label) and round-trips that, while main keeps
+            // the secret in the keychain.
             proxy: redactProxy(a?.proxy ?? p?.proxy),
             // A placeholder's configured URL (live cells report it via nav-state).
             url: p?.url,
@@ -662,7 +662,7 @@ function buildGridState(): GridStatePayload {
 
 function pushGridState(): void {
     safeSend(IPC.GRID_STATE_UPDATE, buildGridState());
-    reconcileMirrorLeader(); // keep the mirror leader valid as cells change (Phase M)
+    reconcileMirrorLeader(); // keep the mirror leader valid as cells change
 }
 
 // Capture per-cell page-load failures so the UI can show *why* a page didn't load
@@ -684,8 +684,8 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
             pushGridState();
         }
     };
-    // N2 — record the top-level navigation's FINAL HTTP status. onCompleted fires
-    // only for the response that actually committed (redirects go through
+    // Record the top-level navigation's FINAL HTTP status. onCompleted fires only
+    // for the response that actually committed (redirects go through
     // onBeforeRedirect, never onCompleted), so this can't false-flag a redirect.
     // `wc.session` is this cell's own partition; re-running on relaunch replaces
     // the prior listener (Electron allows one per event per session).
@@ -699,8 +699,8 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
         // error page, or a server 4xx/5xx — which the did-fail-load path never sees
         // (a document *did* load). Mark those failed instead of letting the launch
         // path's inline `did-finish-load → live` stand (this handler is wired AFTER
-        // it, so it has the last word). N2: a cell that didn't reach its page must
-        // read as failed in the status row, not as a healthy 'live'.
+        // it, so it has the last word). A cell that didn't reach its page must read
+        // as failed in the status row, not as a healthy 'live'.
         const s = cell.mainFrameStatus;
         if (typeof s === 'number' && s >= 400) {
             cell.loadError = {code: s, description: `HTTP ${s}`};
@@ -741,11 +741,11 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     });
 }
 
-// #5 — detect a cell whose renderer process died or hung. Without this a crashed
-// cell keeps reporting a stale 'live' and shows a blank native view with no way
-// back; mark it 'crashed' so the chrome surfaces the state + a Relaunch. Wired on
-// every cell-creation path (launch / relaunch / remount).
-// D8/N17 — auto-recover a crashed cell by reloading its renderer, bounded by
+// Detect a cell whose renderer process died or hung. Without this a crashed cell
+// keeps reporting a stale 'live' and shows a blank native view with no way back;
+// mark it 'crashed' so the chrome surfaces the state + a Relaunch. Wired on every
+// cell-creation path (launch / relaunch / remount).
+// Auto-recover a crashed cell by reloading its renderer, bounded by
 // `crashMaxRetries` with exponential backoff (so a hard-crashing page can't loop
 // forever). Per-slot attempt count: reset when a fresh wc is wired (a manual
 // relaunch / new launch / remount) and on a successful load.
@@ -887,9 +887,9 @@ function onCellNavigated(slotIndex: number, wc: WebContents, code: number): void
 }
 
 function pushNavState(slotIndex: number, wc: WebContents): void {
-    // N22 — a queued nav event can fire after the cell's wc (or the window) is
-    // torn down; reading navigationHistory/getURL on a destroyed wc throws an
-    // uncaught main-process exception. Bail if either is gone.
+    // A queued nav event can fire after the cell's wc (or the window) is torn
+    // down; reading navigationHistory/getURL on a destroyed wc throws an uncaught
+    // main-process exception. Bail if either is gone.
     if (wc.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
     const history = wc.navigationHistory;
     safeSend(IPC.CELL_NAV_STATE, {
@@ -909,11 +909,11 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
 // fromPartition() and never reclaims the Session object, and clearStorageData()
 // empties the data but does NOT release that object. So the old per-launch unique
 // name (`cell-<slot>-<ts>`) minted a fresh, permanently-retained session every
-// launch — unbounded main-process RSS (#M1). The fix is to REUSE a bounded name
-// per slot (see freshCellPartition); this teardown then clears the reused
-// session's cache + storage so the next occupant of that name starts clean and no
-// data lingers. Persistent (`persist:`) partitions are kept intentionally so a
-// reuse-launch (or remount) still finds its cookies.
+// launch — unbounded main-process RSS. The fix is to REUSE a bounded name per slot
+// (see freshCellPartition); this teardown then clears the reused session's cache +
+// storage so the next occupant of that name starts clean and no data lingers.
+// Persistent (`persist:`) partitions are kept intentionally so a reuse-launch (or
+// remount) still finds its cookies.
 function disposeCellSession(partition: string, persistent: boolean): void {
     if (persistent) return;
     const ses = electronSession.fromPartition(partition);
@@ -923,10 +923,10 @@ function disposeCellSession(partition: string, persistent: boolean): void {
 
 // Pick a bounded, reusable partition name for a non-persistent ("fresh") cell.
 // Reusing `cell-<slot>` across launch/close cycles caps the number of distinct
-// Session objects at the grid size instead of growing one per launch (#M1). A
-// name currently held by an active OR parked cell is skipped so a fresh launch
-// can never share another live/preserved cell's session — isolation is kept while
-// the common launch/close cycle (no parking) always reuses the single `cell-<slot>`.
+// Session objects at the grid size instead of growing one per launch. A name
+// currently held by an active OR parked cell is skipped so a fresh launch can
+// never share another live/preserved cell's session — isolation is kept while the
+// common launch/close cycle (no parking) always reuses the single `cell-<slot>`.
 function freshCellPartition(slotIndex: number): string {
     const inUse = new Set<string>();
     for (const c of activeCells.values()) inUse.add(c.partition);
@@ -953,7 +953,7 @@ function parkCell(slotIndex: number): void {
     clearSoloIfGone();
 }
 
-// D6 — memory governor (Phase 1): when enabled and live cells exceed the cap,
+// Memory governor (hard cap): when enabled and live cells exceed the cap,
 // auto-park the excess (oldest-launched first; `activeCells` is insertion-ordered).
 // Park-only by design, so it can never flap — the user restores from the tray.
 // Called after a batch launch and when settings change.
@@ -969,16 +969,16 @@ function enforceMemGovernor(): void {
     pushParkedTray();
 }
 
-// D6 Phase 2 — soft RAM-budget + system-pressure auto-park, driven by the 2s stats
-// tick. Anti-flap by design: park-only (the user restores from the tray), ONE cell
-// per action (oldest-launched), gated by a ~10s sustained breach + a ~25s cooldown
-// so a single GC spike or the lag after a park can't cause it to thrash.
+// Soft RAM-budget + system-pressure auto-park, driven by the 2s stats tick.
+// Anti-flap by design: park-only (the user restores from the tray), ONE cell per
+// action (oldest-launched), gated by a ~10s sustained breach + a ~25s cooldown so
+// a single GC spike or the lag after a park can't cause it to thrash.
 let memBreachStreak = 0;
 let lastGovernorParkAt = 0; // epoch ms (main may use Date.now())
 function governorPressureTick(ramMb: number): void {
     const s = getSettings();
     if (!s.memGovernorEnabled) return;
-    if (s.memRamBudgetMb <= 0 && s.memSystemPct <= 0) return; // Phase 2 triggers off
+    if (s.memRamBudgetMb <= 0 && s.memSystemPct <= 0) return; // soft governor disabled
     const sysTotal = totalmem();
     const sysPct = sysTotal > 0 ? ((sysTotal - freemem()) / sysTotal) * 100 : 0;
     const overBudget = s.memRamBudgetMb > 0 && ramMb > s.memRamBudgetMb;
@@ -1022,7 +1022,7 @@ async function remountCell(
             session: ses,
             contextIsolation: true,
             nodeIntegration: false,
-            preload: CELL_AGENT_PRELOAD, // Phase M mirror agent
+            preload: CELL_AGENT_PRELOAD, // mirror agent
         },
     });
     const bounds = getCellViewBounds(targetSlotIndex);
@@ -1065,7 +1065,7 @@ async function remountCell(
     });
     // errorCode -3 = ERR_ABORTED: fired on every redirect (HTTP→HTTPS, www→non-www), not a real failure
     wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
-        // Main-frame only (#21) — a failing subframe must not flag the cell.
+        // Main-frame only — a failing subframe must not flag the cell.
         if (errorCode !== -3 && isMainFrame !== false) {
             cell.status = 'dead';
             pushGridState();
@@ -1078,8 +1078,8 @@ async function remountCell(
 
     applySessionHardening(ses, wc);
 
-    // M8/S1 — defense-in-depth: only ever load an http(s)/about:blank target,
-    // even though restoreSessionFile already sanitized any imported url.
+    // Defense-in-depth: only ever load an http(s)/about:blank target, even though
+    // restoreSessionFile already sanitized any imported url.
     const safeLastUrl = sanitizeWebUrl(parked.lastUrl, '');
     if (safeLastUrl) {
         cell.status = 'loading';
@@ -1113,7 +1113,7 @@ function destroyAllActive(): void {
 // restriction and is set immediately, before the first request goes out.
 const frameReady = new WeakSet<WebContents>();
 const deviceEmulated = new WeakSet<WebContents>();
-// P1 — last-applied emulation params per cell, so a resize tick can skip the
+// Last-applied emulation params per cell, so a resize tick can skip the
 // (expensive) enableDeviceEmulation call when nothing actually changed.
 const lastEmuSig = new WeakMap<WebContents, string>();
 
@@ -1123,8 +1123,8 @@ function emulationUserAgent(mode: EmulationMode): string {
 
 // Build the device-emulation parameters for a cell from the global emulation
 // mode + viewport width + the cell's current pixel bounds. Mobile keeps its
-// fixed device metric; otherwise a viewport width (M12), if set, scales the page
-// to fit the cell. Returns null when no emulation should be active.
+// fixed device metric; otherwise a viewport width, if set, scales the page to fit
+// the cell. Returns null when no emulation should be active.
 function emulationParams(
     mode: EmulationMode,
     vw: number,
@@ -1167,7 +1167,7 @@ function syncCellEmulation(
 ): void {
     if (wc.isDestroyed()) return;
     const ov = cellOverrides.get(slotIndex);
-    // Page zoom (M14) — safe regardless of frame state.
+    // Page zoom — safe regardless of frame state.
     try {
         wc.setZoomFactor(ov?.zoomFactor ?? 1);
     } catch {
@@ -1178,7 +1178,7 @@ function syncCellEmulation(
     const vw = ov?.viewportWidth ?? viewportWidth;
     const p = emulationParams(effectiveDevice(slotIndex), vw, b);
     if (p) {
-        // P1 — only re-emulate when the computed params changed (a drag fires
+        // Only re-emulate when the computed params changed (a drag fires
         // layoutAllCells every ~8 ms; most ticks don't change the size class).
         const sig = JSON.stringify(p);
         if (lastEmuSig.get(wc) !== sig) {
@@ -1205,13 +1205,13 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         return {action: 'deny'};
     });
     wc.on('dom-ready', () => {
-        // N22 — dom-ready can fire during teardown; bail before touching wc or
-        // computing layout (getCellViewBounds → getSlotRects) on a gone window.
+        // dom-ready can fire during teardown; bail before touching wc or computing
+        // layout (getCellViewBounds → getSlotRects) on a gone window.
         if (wc.isDestroyed()) return;
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
-        if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent (Phase M)
+        if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent
     });
 }
 
@@ -1226,10 +1226,10 @@ function applyEmulationToAll(): void {
     layoutAllCells();
 }
 
-// ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
+// ── Mirror / Co-pilot mode ──────────────────────────────────────────────────
 // One leader cell drives the others. The renderer paints the leader highlight /
 // follower badges / mode banner; nav actions broadcast to every live cell; and
-// (M17.2) the cell agents stream the leader's cursor for a gliding ghost on each
+// the cell agents stream the leader's cursor for a gliding ghost on each
 // follower.
 
 /** Reverse-lookup the slot index for a cell's webContents (agent IPC sender). */
@@ -1327,7 +1327,7 @@ function mirrorBroadcastNav(args: MirrorNavArgs): void {
 
 /**
  * Relay an interaction sample from the leader agent to every follower agent on
- * the given channel. Shared by cursor (M17.2) and scroll (M17.3) — same plumbing,
+ * the given channel. Shared by the cursor and scroll streams — same plumbing,
  * different payload: verify the sender is the leader, then fan out to followers.
  */
 function relayLeaderStream(
@@ -1346,9 +1346,9 @@ function relayLeaderStream(
 }
 
 /**
- * Deliver a *trusted* click into a follower at its own resolved pixel point
- * (M17.4). sendInputEvent is a main-only, coordinate-based API whose events
- * carry `isTrusted: true`, so sites that ignore synthetic `.click()` still react.
+ * Deliver a *trusted* click into a follower at its own resolved pixel point.
+ * sendInputEvent is a main-only, coordinate-based API whose events carry
+ * `isTrusted: true`, so sites that ignore synthetic `.click()` still react.
  * Only followers receive injected clicks; the leader clicks for real.
  */
 function deliverTrustedClick(wc: WebContents, d: MirrorClickDeliver): void {
@@ -1368,9 +1368,9 @@ function deliverTrustedClick(wc: WebContents, d: MirrorClickDeliver): void {
 }
 
 /**
- * Deliver a *trusted* keystroke into a follower (M17.5) — keyDown, a `char` for
- * printable keys (so text actually enters the field), then keyUp. `keyCode`
- * takes the DOM key value ('a', 'Enter', 'Backspace', ' ', …).
+ * Deliver a *trusted* keystroke into a follower — keyDown, a `char` for printable
+ * keys (so text actually enters the field), then keyUp. `keyCode` takes the DOM
+ * key value ('a', 'Enter', 'Backspace', ' ', …).
  */
 function deliverTrustedKey(wc: WebContents, d: MirrorKeyDeliver): void {
     if (wc.isDestroyed()) return;
@@ -1386,7 +1386,7 @@ function deliverTrustedKey(wc: WebContents, d: MirrorKeyDeliver): void {
     }
 }
 
-// ── Location override (M8) ──────────────────────────────────────────────────
+// ── Location override ─────────────────────────────────────────────────────────
 // Spoof the browser's Geolocation API + Accept-Language to a chosen city, so
 // every cell "appears" elsewhere. This is the *browser* location signal only —
 // IP-based geolocation still follows each cell's proxy exit IP.
@@ -1405,7 +1405,7 @@ function injectGeo(wc: WebContents): void {
 
 let statsIntervalId: ReturnType<typeof setInterval> | null = null;
 
-let memWarnActive = false; // D6 — true while RAM is over the warning threshold
+let memWarnActive = false; // true while RAM is over the warning threshold
 
 function startStatsPolling(): void {
     if (statsIntervalId) return;
@@ -1422,7 +1422,7 @@ function startStatsPolling(): void {
             ramMb,
         } as StatsPayload);
 
-        // D6 — RAM warning: alert once when app RAM crosses the user's threshold;
+        // RAM warning: alert once when app RAM crosses the user's threshold;
         // re-arm only after it drops well under (hysteresis, so it doesn't spam).
         const warnMb = getSettings().memRamWarnMb;
         if (warnMb > 0 && ramMb >= warnMb) {
@@ -1437,7 +1437,7 @@ function startStatsPolling(): void {
             memWarnActive = false;
         }
 
-        // D6 Phase 2 — soft RAM-budget / system-pressure governor (this 2s tick).
+        // Soft RAM-budget / system-pressure governor (this 2s tick).
         governorPressureTick(ramMb);
 
         // Per-cell stats: map each cell's OS process to its metrics. Cells that
@@ -1471,7 +1471,7 @@ function startStatsPolling(): void {
 // ── Save / Load ───────────────────────────────────────────────────────────
 
 // Serialize the current grid + cells into a SessionFile. Shared by file-based
-// Save (saveSession) and the in-app named workspaces (M18).
+// Save (saveSession) and the in-app named workspaces.
 function buildSessionFile(): SessionFile {
     const cells: SessionFile['cells'] = [
         ...Array.from(activeCells.values()).map((c) => ({
@@ -1480,8 +1480,8 @@ function buildSessionFile(): SessionFile {
             state: 'live' as CellState,
             partition: c.partition,
             persistent: c.persistent,
-            // #3 — never write the password/cred-bearing raw to disk; the secret
-            // lives in the OS keychain, re-hydrated by host:port:user on restore.
+            // Never write the password/cred-bearing raw to disk; the secret lives
+            // in the OS keychain, re-hydrated by host:port:user on restore.
             proxy: redactProxy(c.proxy),
             url: c.view.webContents.getURL() || undefined,
         })),
@@ -1506,7 +1506,7 @@ function buildSessionFile(): SessionFile {
 // Structural validation of a parsed session file. Run BEFORE any live state is
 // mutated: a malformed version:1 file (e.g. layout:null) used to pass the bare
 // version check, then throw while indexing file.layout AFTER destroyAllActive()
-// had already wiped the working grid — silent data loss with no undo (#2).
+// had already wiped the working grid — silent data loss with no undo.
 function isValidSessionFile(file: unknown): file is SessionFile {
     if (!file || typeof file !== 'object') return false;
     const f = file as Record<string, unknown>;
@@ -1517,17 +1517,17 @@ function isValidSessionFile(file: unknown): file is SessionFile {
         Array.isArray(v) && v.length > 0 &&
         v.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
     if (!positiveFiniteArray(layout.columnWeights) || !positiveFiniteArray(layout.rowWeights)) return false;
-    // N21/H2 — clamp the grid: reject a hostile/garbage file claiming a grid bigger
-    // than the app supports (matches the GRID_SET_SIZE 30×20 bound) before it mints
-    // that many sessions/views.
+    // Clamp the grid: reject a hostile/garbage file claiming a grid bigger than the
+    // app supports (matches the GRID_SET_SIZE 30×20 bound) before it mints that many
+    // sessions/views.
     if ((layout.columnWeights as unknown[]).length > 30 || (layout.rowWeights as unknown[]).length > 20) return false;
     if (!Array.isArray(f.cells)) return false;
     return true;
 }
 
 // Restore a SessionFile: all cells come back parked / dormant — never
-// auto-navigated (§8). Returns false (without touching live state) on an
-// unsupported version OR a malformed/invalid file.
+// auto-navigated. Returns false (without touching live state) on an unsupported
+// version OR a malformed/invalid file.
 function restoreSessionFile(file: SessionFile): boolean {
     if (!isValidSessionFile(file)) return false;
 
@@ -1543,22 +1543,22 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     for (const c of file.cells) {
         if (c.state === 'empty') continue;
-        // N21/H2 — an imported cell is fully untrusted input. Drop a cell with a
-        // garbage slot index rather than minting a `cell-undefined` partition.
+        // An imported cell is fully untrusted input. Drop a cell with a garbage slot
+        // index rather than minting a `cell-undefined` partition.
         if (typeof c.slotIndex !== 'number' || !Number.isInteger(c.slotIndex) || c.slotIndex < 0)
             continue;
-        // A0 — migrate an old cleartext file's embedded password into the
-        // keychain, or re-hydrate a redacted file's password from it (#3).
+        // Migrate an old cleartext file's embedded password into the keychain, or
+        // re-hydrate a redacted file's password from it.
         resolveProxyCreds(c.proxy);
-        // N21/S3 — don't let an imported file force a disk-backed (`persist:`)
-        // session the user never opted into: a non-persistent cell must not carry
-        // a persist: partition. Remint to a fresh in-memory name in that case.
+        // Don't let an imported file force a disk-backed (`persist:`) session the
+        // user never opted into: a non-persistent cell must not carry a persist:
+        // partition. Remint to a fresh in-memory name in that case.
         let partition =
             typeof c.partition === 'string' && c.partition
                 ? c.partition
                 : `cell-${c.slotIndex}`;
         if (!c.persistent && /^persist:/i.test(partition)) partition = `cell-${c.slotIndex}`;
-        // M8/S1 — a shared file's `url` is loaded verbatim on remount; allow only
+        // A shared file's `url` is loaded verbatim on remount; allow only
         // http(s)/about:blank, drop non-web schemes (file://, chrome://, …).
         const lastUrl = sanitizeWebUrl(c.url, '') || undefined;
         parkedCells.set(partition, {
@@ -1573,14 +1573,14 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     pushGridState();
     pushParkedTray();
-    // A — if the restored file came from another machine (shared workspace), some
+    // If the restored file came from another machine (shared workspace), some
     // proxies will have a username but no keychain password; tell the renderer so
     // it can prompt to re-enter them. Empty list ⇒ the renderer shows nothing.
     safeSend(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
     return true;
 }
 
-/** Live/parked proxies usable but missing their password (A — shared import). */
+/** Live/parked proxies usable but missing their password (shared-workspace import). */
 function collectMissingCreds(): ProxyCredNeed[] {
     const seen = new Set<string>();
     const out: ProxyCredNeed[] = [];
@@ -1596,7 +1596,7 @@ function collectMissingCreds(): ProxyCredNeed[] {
     return out;
 }
 
-// ── Auto-restore (M19) ──────────────────────────────────────────────────────
+// ── Auto-restore ──────────────────────────────────────────────────────────────
 
 // Synchronously snapshot the current arrangement to `last-session.json` so it
 // survives quit. Called from the window 'close' handler (alongside the window
@@ -1615,9 +1615,9 @@ function persistLastSession(): void {
 
 // Read the on-disk last-session snapshot (auto-saved on close), or null when the
 // setting is off / there's nothing to restore. The renderer pulls this on mount
-// and restores the cells **parked / dormant** via restoreSessionFile (#13) — so
-// an accidental close brings the arrangement back without auto-navigating or
-// spending proxy bandwidth; the user remounts what they need from the parked tray.
+// and restores the cells **parked / dormant** via restoreSessionFile — so an
+// accidental close brings the arrangement back without auto-navigating or spending
+// proxy bandwidth; the user remounts what they need from the parked tray.
 function readLastSession(): SessionFile | null {
     if (!getSettings().restoreOnStartup) return null;
     const p = lastSessionPath();
@@ -1644,7 +1644,7 @@ async function saveSession(): Promise<void> {
     }
     // Surface write failures (disk full / read-only / bad path) instead of letting
     // the invoke reject silently — the user could otherwise believe it saved when
-    // it did not (#9). The in-memory grid is untouched by save: no data loss.
+    // it did not. The in-memory grid is untouched by save: no data loss.
     try {
         await writeFile(currentWorkspacePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
     } catch (err) {
@@ -1660,8 +1660,8 @@ async function saveSession(): Promise<void> {
 async function saveSessionAs(): Promise<void> {
     if (!mainWindow) return;
 
-    // Non-lossy warning if parked cells exist (§7) — shown on the explicit dialog
-    // path (Save As / first Save), not on silent re-saves of a bound file.
+    // Non-lossy warning if parked cells exist — shown on the explicit dialog path
+    // (Save As / first Save), not on silent re-saves of a bound file.
     if (parkedCells.size > 0) {
         const n = parkedCells.size;
         const resp = dialog.showMessageBoxSync(mainWindow, {
@@ -1696,10 +1696,10 @@ async function saveSessionAs(): Promise<void> {
 }
 
 // Export the current arrangement as a shareable *.panoptly-workspace.json file.
-// Proxy passwords were already stripped upstream (#3), so no export carries a
-// secret. Same surfaced-error handling as saveSession (#9). Two entry points:
-// a legacy `preset` (back-compat IPC) and a per-field `selection` (the Export
-// Workspace modal). Neither rebinds the current Save file — an export is a copy.
+// Proxy passwords were already stripped upstream, so no export carries a secret.
+// Same surfaced-error handling as saveSession. Two entry points: a legacy `preset`
+// (back-compat IPC) and a per-field `selection` (the Export Workspace modal).
+// Neither rebinds the current Save file — an export is a copy.
 async function writeWorkspaceExport(data: SessionFile): Promise<void> {
     if (!mainWindow) return;
     const dir = sessionsDir();
@@ -1740,7 +1740,7 @@ async function loadSession(): Promise<void> {
     if (!filePaths || filePaths.length === 0) return;
 
     // Guard the read + parse: a truncated/corrupt .json would otherwise throw an
-    // uncaught error and reject the SESSION_LOAD invoke with no user feedback (#2).
+    // uncaught error and reject the SESSION_LOAD invoke with no user feedback.
     let file: SessionFile;
     try {
         file = JSON.parse(await readFile(filePaths[0], 'utf-8')) as SessionFile;
@@ -1758,7 +1758,7 @@ async function loadSession(): Promise<void> {
 
 // ── Window ────────────────────────────────────────────────────────────────
 
-/** Show the in-app user guide — the renderer opens it as a Fluent dialog. */
+/** Show the in-app user guide — the renderer opens it as an overlay dialog. */
 function showHelp(): void {
     safeSend('show-help');
 }
@@ -1767,8 +1767,8 @@ let appMenu: Electron.Menu | null = null;
 let cellHoverInterval: ReturnType<typeof setInterval> | null = null;
 let lastCellHover: number | null = -1; // -1 = uninitialized, null = no cell, n = slot index
 
-// P2 — pause the 20 Hz hover poll while the window is blurred/minimised (it can't
-// be hovered then), and resume on focus/restore. Idempotent start; safe stop.
+// Pause the 20 Hz hover poll while the window is blurred/minimised (it can't be
+// hovered then), and resume on focus/restore. Idempotent start; safe stop.
 function stopCellHoverPolling(): void {
     if (cellHoverInterval) {
         clearInterval(cellHoverInterval);
@@ -1836,8 +1836,8 @@ function createWindow(): void {
     const winOpts: Electron.BrowserWindowConstructorOptions = {
         width: savedWindow.bounds?.width ?? 1400,
         height: savedWindow.bounds?.height ?? 900,
-        // Feedback #1 — a floor so the top chrome (menus · status · stats · the
-        // frameless min/max/close controls) can't be squeezed off the right edge.
+        // A floor so the top chrome (toolbar · status · stats · the frameless
+        // min/max/close controls) can't be squeezed off the right edge.
         minWidth: 820,
         minHeight: 520,
         title: 'Panoptly',
@@ -1879,11 +1879,11 @@ function createWindow(): void {
     if (process.env['ELECTRON_RENDERER_URL']) {
         mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
     } else {
-        // #44 — production only: send a restrictive CSP on the renderer's
-        // (default) session. Dev uses the Vite dev server, which needs a looser
-        // policy for HMR/eval, so we skip it there. The proxied browsers run on
-        // their own partitioned sessions and are unaffected. The inline-bootstrap
-        // script is allowed by a hash derived from the shipped index.html.
+        // Production only: send a restrictive CSP on the renderer's (default)
+        // session. Dev uses the Vite dev server, which needs a looser policy for
+        // HMR/eval, so we skip it there. The proxied browsers run on their own
+        // partitioned sessions and are unaffected. The inline-bootstrap script is
+        // allowed by a hash derived from the shipped index.html.
         const indexPath = join(__dirname, '../renderer/index.html');
         const csp = buildRendererCSP(readFileSync(indexPath, 'utf8'));
         mainWindow.webContents.session.webRequest.onHeadersReceived(
@@ -1940,11 +1940,11 @@ function createWindow(): void {
     mainWindow.on('close', () => {
         persistWindowBounds();
         flushWindowState();
-        persistLastSession(); // snapshot for next-launch auto-restore (M19)
+        persistLastSession(); // snapshot for next-launch auto-restore
     });
 
     startCellHoverPolling();
-    // P2 — suspend the hover poll when the window can't be hovered.
+    // Suspend the hover poll when the window can't be hovered.
     mainWindow.on('blur', stopCellHoverPolling);
     mainWindow.on('focus', startCellHoverPolling);
     mainWindow.on('minimize', stopCellHoverPolling);
@@ -1983,15 +1983,16 @@ function createWindow(): void {
     });
     startStatsPolling();
 
-    // Native menu bar with Help entry
+    // Native application menu (File / Cells / Layout / View / Help). Mirrors the
+    // renderer's own menus and owns the keyboard accelerators.
     const menu = Menu.buildFromTemplate([
         {
             label: 'File',
-            // N38 — driven from the shared menu-command source so the native menu
-            // can't drift from the renderer File menu again. Standard document
-            // commands (Save / Save As / Open) own the accelerators; the two
-            // modal exports (Export Workspace / Export Results) are renderer
-            // dialogs, so the native items just ask the renderer to open them.
+            // Driven from the shared menu-command source so the native menu can't
+            // drift from the renderer File menu again. Standard document commands
+            // (Save / Save As / Open) own the accelerators; the two modal exports
+            // (Export Workspace / Export Results) are renderer dialogs, so the
+            // native items just ask the renderer to open them.
             submenu: [
                 {
                     label: FILE_MENU.save,
@@ -2023,7 +2024,7 @@ function createWindow(): void {
                     click: () => safeSend(IPC.TRIGGER_EXPORT, COPY_IPS_TOKEN),
                 },
                 {type: 'separator'},
-                // N13 — Settings lives in File now (the Edit menu held only this).
+                // Settings lives in the File menu.
                 {
                     label: 'Settings…',
                     accelerator: 'CmdOrCtrl+,',
@@ -2032,13 +2033,13 @@ function createWindow(): void {
                     },
                 },
                 {type: 'separator'},
-                // P17 — Windows convention is "Exit"; keep the macOS "Quit AppName".
+                // Windows convention is "Exit"; keep the macOS "Quit AppName".
                 process.platform === 'darwin' ? {role: 'quit'} : {role: 'quit', label: 'Exit'},
             ],
         },
         {
-            // N11 — bulk cell actions live under "Cells" (was "Grid"); presets move
-            // to "Layout" below, so the menus match the renderer.
+            // Bulk cell actions live under "Cells"; the grid-size presets are under
+            // "Layout" below, so the menus match the renderer.
             label: 'Cells',
             submenu: [
                 {
@@ -2078,7 +2079,8 @@ function createWindow(): void {
         {
             label: 'Layout',
             submenu: [
-                // Grid size presets — accessible from menu bar for keyboard-driven workflows
+                // Grid-size presets — kept here so keyboard-driven workflows can
+                // pick a size from the native menu (with accelerators).
                 {
                     label: '1×1 Grid',
                     accelerator: 'CmdOrCtrl+1',
@@ -2331,8 +2333,8 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
  * speed. The block check is live (per request) so the toggle takes effect on the
  * next request without a relaunch.
  */
-// Sensitive permissions denied to untrusted cell content by default (#38). The
-// Location feature spoofs geolocation by JS injection (it overrides the
+// Sensitive permissions denied to untrusted cell content by default. The Location
+// feature spoofs geolocation by JS injection (it overrides the
 // navigator.geolocation functions, see buildGeoInjection), NOT the native
 // permission — so denying geolocation here does not affect that feature.
 const DENIED_CELL_PERMISSIONS = new Set<string>([
@@ -2367,7 +2369,7 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
             (details.resourceType === 'image' || details.resourceType === 'media');
         cb({cancel: block});
     });
-    // M8: send a locale-matched Accept-Language when a location override is set.
+    // Send a locale-matched Accept-Language when a location override is set.
     // Reads the live override at request time, so it tracks runtime changes for
     // every new request (already-loaded pages pick it up on their next reload).
     ses.webRequest.onBeforeSendHeaders((details, cb) => {
@@ -2379,7 +2381,7 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
         }
         cb({requestHeaders: headers});
     });
-    // #38: untrusted cell pages don't get to silently use Electron's permissive
+    // Untrusted cell pages don't get to silently use Electron's permissive
     // defaults — deny the sensitive permission set both on request and on check.
     ses.setPermissionRequestHandler((_wc: WebContents | null, permission: string, cb: (granted: boolean) => void) => {
         cb(!DENIED_CELL_PERMISSIONS.has(permission));
@@ -2408,13 +2410,13 @@ async function launchOneCell(
 
     // Inline of CELL_LAUNCH logic to avoid double IPC overhead
     const proxy = parseProxyLine(proxyLine);
-    // A0 — store a fresh secret in the keychain, or re-hydrate a redacted line's
-    // password from it, so the login handler always has the creds (#3/#20).
+    // Store a fresh secret in the keychain, or re-hydrate a redacted line's
+    // password from it, so the login handler always has the creds.
     resolveProxyCreds(proxy);
     const cellId = `cell-${slotIndex}`;
 
     // Tear the previous occupant down BEFORE choosing this launch's partition so a
-    // non-reuse launch can reclaim the freed `cell-<slot>` name (bounded, #M1).
+    // non-reuse launch can reclaim the freed `cell-<slot>` name (bounded).
     const existing = activeCells.get(slotIndex);
     if (existing) {
         mainWindow.contentView.removeChildView(existing.view);
@@ -2433,13 +2435,13 @@ async function launchOneCell(
     // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
     // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a storage+cache
     // clear in the hot launch path widens the window between delete and set in
-    // activeCells, so a concurrent relaunch-storm orphans renderers (#M1). The prior
+    // activeCells, so a concurrent relaunch-storm orphans renderers. The prior
     // occupant's teardown already wiped this name before it was handed back.
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
         rememberProxyCreds(partition, proxy);
     } else if ((proxyLine ?? '').trim()) {
-        // B1 — proxy specified but unparseable: fail closed, never the real IP.
+        // Proxy specified but unparseable: fail closed, never the real IP.
         await ses.setProxy(FAILCLOSED_PROXY);
     }
 
@@ -2448,7 +2450,7 @@ async function launchOneCell(
             session: ses,
             contextIsolation: true,
             nodeIntegration: false,
-            preload: CELL_AGENT_PRELOAD, // Phase M mirror agent
+            preload: CELL_AGENT_PRELOAD, // mirror agent
         },
     });
     const bounds = getCellViewBounds(slotIndex);
@@ -2488,7 +2490,7 @@ async function launchOneCell(
         if (cell.status === 'loading') pushStatus('live');
     });
     wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
-        // Only a main-frame failure means the cell's page failed (#21); a failing
+        // Only a main-frame failure means the cell's page failed; a failing
         // subframe must not false-flag the cell. -3 = benign ERR_ABORTED (redirects).
         if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
     });
@@ -2501,8 +2503,8 @@ async function launchOneCell(
     await maybeClearCookies(ses);
 
     pushStatus('loading');
-    // Design: an un-navigated cell shows the New Tab page, never about:blank —
-    // so an empty URL skips navigation rather than loading about:blank.
+    // An un-navigated cell shows a blank page, never an error — so an empty URL
+    // skips navigation rather than loading about:blank.
     const safeUrl = sanitizeWebUrl(url, '');
     if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
     verifyProxy(slotIndex, ses);
@@ -2522,7 +2524,7 @@ ipcMain.handle(
                 );
             }
         }
-        enforceMemGovernor(); // D6 — park the excess once the batch settles
+        enforceMemGovernor(); // park the excess once the batch settles
     },
 );
 
@@ -2646,7 +2648,7 @@ ipcMain.handle(IPC.CELLS_UNMUTE_ALL, (): void => {
 
 ipcMain.handle(
     IPC.EXPORT_RESULTS,
-    // P4 — return the saved path (not just a boolean) so the renderer can show it
+    // Return the saved path (not just a boolean) so the renderer can show it
     // + offer "Show in folder". null = the user cancelled the save dialog.
     async (_e, args: ExportResultsArgs): Promise<string | null> => {
         if (!mainWindow) return null;
@@ -2667,7 +2669,7 @@ ipcMain.handle(
     },
 );
 
-// P4 — reveal an exported file in the OS file manager (from the success toast).
+// Reveal an exported file in the OS file manager (from the success toast).
 ipcMain.handle(IPC.REVEAL_PATH, (_e, p: string): void => {
     if (p) shell.showItemInFolder(p);
 });
@@ -2708,7 +2710,7 @@ ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
 ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
 ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => {
     setSettings(patch);
-    enforceMemGovernor(); // D6 — apply a newly-lowered cap / just-enabled governor
+    enforceMemGovernor(); // apply a newly-lowered cap / just-enabled governor
     if (patch.cellDensity !== undefined) layoutAllCells(); // density changes the chrome/footer insets
 });
 ipcMain.handle(
@@ -2739,19 +2741,19 @@ ipcMain.handle(IPC.SESSION_SAVE_AS, async (): Promise<void> => {
 ipcMain.handle(IPC.SESSION_LOAD, async (): Promise<void> => {
     await loadSession();
 });
-// C4: forget the bound Save file when the user starts a new session, so the next
+// Forget the bound Save file when the user starts a new session, so the next
 // Save prompts (Save As) rather than silently overwriting the previous file.
 ipcMain.handle(IPC.SESSION_NEW, (): void => {
     currentWorkspacePath = null;
 });
 
-// M18: named workspaces — snapshot current state to data / restore from data.
+// Named workspaces — snapshot current state to data / restore from data.
 ipcMain.handle(IPC.WORKSPACE_SNAPSHOT, (): SessionFile => buildSessionFile());
 ipcMain.handle(
     IPC.WORKSPACE_RESTORE,
     (_e, a: WorkspaceRestoreArgs): boolean => restoreSessionFile(a.file),
 );
-// A: export the current workspace to a shareable file with a content preset
+// Export the current workspace to a shareable file with a content preset
 // (legacy/back-compat) or a per-field selection from the Export Workspace modal.
 ipcMain.handle(
     IPC.WORKSPACE_EXPORT,
@@ -2762,7 +2764,7 @@ ipcMain.handle(
     async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
         exportWorkspaceSelection(a.selection),
 );
-// A: main-owned named-workspace store (userData/workspaces.json).
+// Main-owned named-workspace store (userData/workspaces.json).
 ipcMain.handle(IPC.WORKSPACE_LIST, (): Workspace[] => listWorkspaces());
 ipcMain.handle(
     IPC.WORKSPACE_SAVE,
@@ -2772,13 +2774,13 @@ ipcMain.handle(
     IPC.WORKSPACE_DELETE,
     (_e, a: WorkspaceDeleteArgs): Workspace[] => removeWorkspace(a.id),
 );
-// A: main-owned proxy-pool store (userData/proxy-pools.json, keychain-redacted).
+// Main-owned proxy-pool store (userData/proxy-pools.json, keychain-redacted).
 ipcMain.handle(IPC.POOL_LIST, (): ProxyPool[] => listPools());
 ipcMain.handle(IPC.POOL_SAVE, (_e, a: PoolSaveArgs): ProxyPool[] => savePool(a.name, a.proxies));
 ipcMain.handle(IPC.POOL_RENAME, (_e, a: PoolRenameArgs): ProxyPool[] => renamePoolById(a.id, a.name));
 ipcMain.handle(IPC.POOL_DELETE, (_e, a: PoolDeleteArgs): ProxyPool[] => removePool(a.id));
 
-// A: which live/parked proxies still need a password (keychain miss) — e.g. after
+// Which live/parked proxies still need a password (keychain miss) — e.g. after
 // opening a SHARED workspace — so the renderer can prompt for them, plus a setter
 // that stores a re-entered password in the keychain and re-hydrates the cells.
 ipcMain.handle(IPC.PROXY_MISSING_CREDS, (): ProxyCredNeed[] => collectMissingCreds());
@@ -2788,10 +2790,10 @@ ipcMain.handle(IPC.PROXY_SET_CRED, (_e, a: ProxySetCredArgs): void => {
     for (const c of activeCells.values()) resolveProxyCreds(c.proxy);
     for (const p of parkedCells.values()) resolveProxyCreds(p.proxy);
 });
-// M19: the renderer pulls the auto-saved last session on mount to restore it (parked).
+// The renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
-// N23 — boot-time notices the renderer toasts once on first mount. getSettings()
+// Boot-time notices the renderer toasts once on first mount. getSettings()
 // ensures the (cached) settings load has run so the reset flag is populated.
 ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
     getSettings();
@@ -2824,7 +2826,7 @@ ipcMain.handle(
 );
 
 
-// ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
+// ── Mirror / Co-pilot mode ──────────────────────────────────────────────────
 ipcMain.handle(IPC.MIRROR_SET_MODE, (_e, a: MirrorSetModeArgs): void => {
     setMirrorMode(!!a.enabled);
 });
@@ -2977,11 +2979,11 @@ ipcMain.handle(
         if (!mainWindow) throw new Error('No main window');
         const {slotIndex, proxyLine, url, reuseSession = false} = args;
         const proxy = parseProxyLine(proxyLine);
-        resolveProxyCreds(proxy); // A0 — keychain store/hydrate (#3/#20)
+        resolveProxyCreds(proxy); // keychain store/hydrate
         const cellId = `cell-${slotIndex}`;
 
         // Tear the previous occupant down BEFORE choosing this launch's partition so
-        // a non-reuse launch can reclaim the freed `cell-<slot>` name (bounded, #M1).
+        // a non-reuse launch can reclaim the freed `cell-<slot>` name (bounded).
         const existing = activeCells.get(slotIndex);
         if (existing) {
             mainWindow.contentView.removeChildView(existing.view);
@@ -3000,13 +3002,13 @@ ipcMain.handle(
         // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
         // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a clear in
         // the hot launch path widens the activeCells delete→set window, so a
-        // concurrent relaunch-storm orphans renderers (#M1). The prior occupant's
+        // concurrent relaunch-storm orphans renderers. The prior occupant's
         // teardown already wiped this name before it was handed back.
         if (proxy.valid) {
             await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
             rememberProxyCreds(partition, proxy);
         } else if ((proxyLine ?? '').trim()) {
-            // B1 — proxy specified but unparseable: fail closed, never the real IP.
+            // Proxy specified but unparseable: fail closed, never the real IP.
             await ses.setProxy(FAILCLOSED_PROXY);
         }
 
@@ -3015,7 +3017,7 @@ ipcMain.handle(
                 session: ses,
                 contextIsolation: true,
                 nodeIntegration: false,
-                preload: CELL_AGENT_PRELOAD, // Phase M mirror agent
+                preload: CELL_AGENT_PRELOAD, // mirror agent
             },
         });
         const bounds = getCellViewBounds(slotIndex);
@@ -3056,7 +3058,7 @@ ipcMain.handle(
             if (cell.status === 'loading') pushStatus('live');
         });
         wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
-            // Main-frame only (#21) — a failing subframe must not flag the cell.
+            // Main-frame only — a failing subframe must not flag the cell.
             if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
         });
         wireLoadErrorCapture(wc, cell);
@@ -3071,9 +3073,8 @@ ipcMain.handle(
         await maybeClearCookies(ses);
 
         pushStatus('loading');
-        // No URL yet → blank page (an empty cell, not an error).
-        // Design: an un-navigated cell shows the New Tab page, never about:blank —
-    // so an empty URL skips navigation rather than loading about:blank.
+        // An un-navigated cell shows a blank page, never an error — so an empty
+    // URL skips navigation rather than loading about:blank.
     const safeUrl = sanitizeWebUrl(url, '');
     if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
         verifyProxy(slotIndex, ses);
@@ -3092,7 +3093,7 @@ ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_e, a: CellNavArgs): void => {
     if (history?.canGoForward()) history.goForward();
 });
 ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
-    // M8/S1 — every loadURL choke point only accepts http(s)/about:blank.
+    // Every loadURL choke point only accepts http(s)/about:blank.
     activeCells
         .get(a.slotIndex)
         ?.view.webContents.loadURL(sanitizeWebUrl(a.url))
@@ -3145,7 +3146,7 @@ app.whenReady().then(() => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
 });
-// N1 — make sure a coalesced credential write isn't lost on a fast exit.
+// Make sure a coalesced credential write isn't lost on a fast exit.
 app.on('before-quit', () => {
     flushCreds();
 });

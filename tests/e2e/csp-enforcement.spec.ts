@@ -1,5 +1,5 @@
 /**
- * CSP enforcement (#44) — runtime proof the packaged renderer's
+ * CSP enforcement — runtime proof the packaged renderer's
  * Content-Security-Policy is actually *served and applied*, not just present in
  * source.
  *

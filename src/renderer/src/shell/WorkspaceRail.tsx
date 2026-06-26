@@ -26,7 +26,7 @@ import s from './workspacerail.module.css'
 
 /** Slim affordance to re-open the rail after it's collapsed. */
 export function RailReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
-  // Collapsed = a 26px strip (interaction-map §5), not a fully-hidden rail.
+  // Collapsed rail = a 26px strip, not a fully-hidden rail.
   return (
     <div className={s['workspace-rail__collapsed-strip']}>
       <button className={s['workspace-rail__collapsed-expand']} onClick={onClick} aria-label="Open workspace rail">
@@ -136,7 +136,7 @@ export function WorkspaceRail({
     toast.success(`Saved workspace "${name}"`)
   }
 
-  // ── parked (ported from ParkedTray: slot-claiming restore + undo discard) ──
+  // ── parked: slot-claiming restore + undo discard ──
   const restoreMany = (toRestore: ParkedCellInfo[]): void => {
     const claimed = new Set(occupiedSlots)
     const firstFree = (): number | null => {

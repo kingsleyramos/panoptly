@@ -3,7 +3,7 @@
  */
 
 /**
- * Compact a raw session partition for display (#28). Partitions are minted as
+ * Compact a raw session partition for display. Partitions are minted as
  * `persist:cell-<n>` (reused session) or `cell-<n>-<epoch-ms>` (fresh) — the
  * `persist:` prefix and the long timestamp are noise in the tray. Collapse to
  * `cell-<n>` (reused) or `cell-<n>·<last4 of timestamp>` (fresh, kept short but

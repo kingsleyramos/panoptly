@@ -1,8 +1,8 @@
 /**
  * Pure named-workspace helpers, shared by the renderer hook and the main-process
- * userData store (A — persistence unification). A Workspace is a named, saved
- * arrangement; its `data` is a redacted SessionFile (A0 strips proxy passwords),
- * so the on-disk store carries no secrets.
+ * userData store. A Workspace is a named, saved arrangement; its `data` is a
+ * redacted SessionFile (proxy passwords are stripped), so the on-disk store
+ * carries no secrets.
  */
 
 import type { SessionFile } from './types'

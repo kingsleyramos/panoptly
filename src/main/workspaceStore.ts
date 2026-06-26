@@ -1,9 +1,9 @@
 /**
- * Main-owned named-workspace store (A). Persists the named-workspace list as a
+ * Main-owned named-workspace store. Persists the named-workspace list as a
  * plain `userData/workspaces.json` — replacing the renderer's localStorage so
  * the data is a first-class file (backed up, inspectable) and consistent with
- * the rest of main-owned state. Each workspace's `data` is a redacted SessionFile
- * (A0), so no proxy passwords are stored here.
+ * the rest of main-owned state. Each workspace's `data` is a redacted SessionFile,
+ * so no proxy passwords are stored here.
  */
 
 import { app } from 'electron'

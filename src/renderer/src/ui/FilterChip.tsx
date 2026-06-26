@@ -17,7 +17,7 @@ export interface FilterChipProps {
 /**
  * A small rounded chip — used for filter facets, search-example shortcuts, and
  * "searches across" field hints. Renders as a <button> when `onClick` is given,
- * otherwise as an inert <span>. (Design: FilterChip.)
+ * otherwise as an inert <span>.
  */
 export function FilterChip({ children, onClick, active, muted, title, className }: FilterChipProps): JSX.Element {
   const cls = cx(s['filter-chip'], active && s['filter-chip__active'], muted && s['filter-chip__muted'], className)

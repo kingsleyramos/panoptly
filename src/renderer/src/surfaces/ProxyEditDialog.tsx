@@ -14,8 +14,9 @@ export interface ProxyEditDialogProps {
 }
 
 /**
- * M5 — fix a failed cell's proxy without a trip to the Advanced table. Pre-filled
- * with the cell's current proxy; Save relaunches the cell through the new one.
+ * Fix a failed cell's proxy in place, without opening the full Table view.
+ * Pre-filled with the cell's current proxy; Save relaunches the cell through
+ * the new one.
  */
 export function ProxyEditDialog({ open, slotIndex, currentProxy, onApply, onClose }: ProxyEditDialogProps): JSX.Element {
   const [value, setValue] = useState(currentProxy)

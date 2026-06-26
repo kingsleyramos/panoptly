@@ -1,5 +1,5 @@
 /**
- * Saved proxy pools (M9 → A) — reusable named sets of proxy lines.
+ * Saved proxy pools — reusable named sets of proxy lines.
  *
  * The list is now owned by main (`userData/proxy-pools.json`, via
  * `window.panoptly.proxyPool.*`), which stores lines **redacted** (passwords go
@@ -32,7 +32,7 @@ export {
   poolToText,
 }
 
-/** Legacy localStorage key (pre-A); read once to migrate into the main store. */
+/** Legacy localStorage key (pre main-store); read once to migrate into the main store. */
 const KEY = 'panoptly.proxyPools'
 
 /** Read the legacy localStorage list (used only for the one-time migration). */

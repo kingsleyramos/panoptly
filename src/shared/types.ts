@@ -20,7 +20,7 @@ export interface AppSettings {
   launchDelayMs: number
   /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
   disableWebRtc: boolean
-  /** Feedback #9 — if a cell's proxy fails, fall back to a DIRECT connection.
+  /** If a cell's proxy fails, fall back to a DIRECT connection.
    *  OFF by default: the app stays strictly fail-closed (a failed proxy blocks,
    *  never egresses on the real IP). Opt-in for users who want a direct fallback. */
   proxyFallbackDirect: boolean
@@ -31,23 +31,23 @@ export interface AppSettings {
   clearCookiesOnLaunch: boolean
   /** Block image/media requests for speed (matters at 20–30 cells). */
   blockImages: boolean
-  /** Reopen the last session's arrangement (parked) on next launch (M19). */
+  /** Reopen the last session's arrangement (parked) on next launch. */
   restoreOnStartup: boolean
-  /** D8/N17 — auto-reload a crashed cell (ON by default), bounded by the retries. */
+  /** Auto-reload a crashed cell (ON by default), bounded by the retries. */
   crashAutoRecover: boolean
   /** Max auto-reload attempts before leaving a cell crashed (avoids a crash loop). */
   crashMaxRetries: number
   /** Base delay before the first auto-reload; doubles each subsequent attempt (backoff). */
   crashRetryDelayMs: number
-  /** D6 — memory governor (Phase 1): cap awake cells + warn on RAM. Off by default. */
+  /** Memory governor: cap awake cells + warn on RAM. Off by default. */
   memGovernorEnabled: boolean
   /** When the governor is on, auto-park the excess once live cells exceed this. */
   memMaxAwakeCells: number
   /** Warn (toast) when total app RAM crosses this many MB; 0 = off. */
   memRamWarnMb: number
-  /** D6 Phase 2 — soft total-app RAM budget (MB); auto-park to ease back under it. 0 = off. */
+  /** Soft total-app RAM budget (MB); auto-park to ease back under it. 0 = off. */
   memRamBudgetMb: number
-  /** D6 Phase 2 — auto-park when system memory use exceeds this percent. 0 = off. */
+  /** Auto-park when system memory use exceeds this percent. 0 = off. */
   memSystemPct: number
   /** App-global: whether the first-run starter has been shown. */
   onboardingSeen: boolean
@@ -62,7 +62,7 @@ export interface AppSettings {
 export type AppSettingsPatch = Partial<AppSettings>
 
 /**
- * N23 — boot-time conditions the renderer surfaces as a one-line toast on first
+ * Boot-time conditions the renderer surfaces as a one-line toast on first
  * mount. Both are otherwise silent: a corrupt settings file is reset to defaults
  * (the user may think they lost config), and a missing OS credential backend
  * means proxy passwords can't persist (the user may expect them to).
@@ -74,7 +74,7 @@ export interface StartupNotices {
   credStoreUnavailable: boolean
 }
 
-/** D4 — what the cell chrome emphasizes as its label in a dense grid. */
+/** What the cell chrome emphasizes as its label in a dense grid. */
 export type CellLabelMode = 'url' | 'exitip' | 'both'
 
 export type CellStatus = 'idle' | 'loading' | 'live' | 'dead' | 'error' | 'crashed'
@@ -124,10 +124,10 @@ export interface SessionFile {
   cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'>>
 }
 
-/** Restore a named workspace (M18) from a previously-snapshotted SessionFile. */
+/** Restore a named workspace from a previously-snapshotted SessionFile. */
 export interface WorkspaceRestoreArgs { file: SessionFile }
 export interface WorkspaceExportArgs { preset: import('./workspaceExport').ExportPreset }
-/** Export Workspace modal (C4): the per-field selection the user ticked. */
+/** Export Workspace modal: the per-field selection the user ticked. */
 export interface WorkspaceExportSelectionArgs { selection: import('./workspaceExport').WorkspaceExportSelection }
 export interface WorkspaceSaveArgs { name: string; data: SessionFile }
 export interface WorkspaceDeleteArgs { id: string }
@@ -176,8 +176,8 @@ export interface CellProxyVerifiedPayload {
   /** Round-trip ms of the verification fetch (proxy responsiveness). */
   latencyMs?: number
   dead: boolean
-  /** Feedback #7 — true when this cell has NO proxy, so `ip` is the user's REAL
-   *  (direct) IP, not a proxy exit IP. The UI marks it distinctly. */
+  /** True when this cell has NO proxy, so `ip` is the user's REAL (direct) IP,
+   *  not a proxy exit IP. The UI marks it distinctly. */
   direct?: boolean
   /** Categorised error type — only present when dead: true */
   errorType?:   ProxyErrorType
@@ -207,11 +207,11 @@ export interface CellInfo {
   persistent?: boolean
   /** Last page-load failure (Chromium errorCode + description), if any. */
   loadError?: { code: number; description: string }
-  /** D8 — auto-recovery attempts made so far on a crashed cell (0..crashMaxRetries).
+  /** Auto-recovery attempts made so far on a crashed cell (0..crashMaxRetries).
    *  Present only while `status === 'crashed'`; lets the overlay show "attempt N of
    *  M" vs "recovery failed" instead of a static message. */
   crashAttempt?: number
-  /** M14 — active per-cell emulation override (viewport width / page zoom / device),
+  /** Active per-cell emulation override (viewport width / page zoom / device),
    *  if the cell diverges from the global default. Absent = fully inherits global. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
@@ -284,12 +284,12 @@ export interface StatsPayload {
   ramMb: number
 }
 
-/** D6 — app RAM crossed the user's warning threshold (memRamWarnMb), or (Phase 2)
- *  the governor auto-parked a cell to ease memory pressure. */
+/** App RAM crossed the user's warning threshold (memRamWarnMb), or the governor
+ *  auto-parked a cell to ease memory pressure. */
 export interface MemWarningPayload {
   ramMb: number
   thresholdMb: number
-  /** Phase 2 — set when the governor just parked a cell (vs a passive warning). */
+  /** Set when the governor just parked a cell (vs a passive warning). */
   autoParked?: boolean
 }
 
@@ -308,15 +308,15 @@ export type EmulationMode = 'off' | 'mobile' | 'desktop'
 export interface SetEmulationModeArgs { mode: EmulationMode }
 export interface EmulationModeStatePayload { mode: EmulationMode }
 
-/** Viewport emulation (M12): render cells at a target width, scaled to fit. */
+/** Viewport emulation: render cells at a target width, scaled to fit. */
 export interface SetViewportWidthArgs { width: number } // 0 = auto (off)
 export interface ViewportStatePayload { width: number }
 
-/** Location override (M8): spoof browser geolocation + locale to a city. */
+/** Location override: spoof browser geolocation + locale to a city. */
 export interface SetLocationArgs { locationId: string | null } // null = off
 export interface LocationStatePayload { locationId: string | null }
 
-/** Pre-launch proxy health test (M13): probe a proxy before committing a cell. */
+/** Pre-launch proxy health test: probe a proxy before committing a cell. */
 export interface ProxyTestResult {
   line: string
   ok: boolean
@@ -331,7 +331,7 @@ export interface ProxyTestResult {
 export interface ProxiesTestArgs { lines: string[] }
 
 /**
- * Per-cell override patch (M14). Overrides the global emulation defaults for one
+ * Per-cell override patch. Overrides the global emulation defaults for one
  * cell. `viewportWidth`: null = inherit global, 0 = force auto, >0 = fixed width.
  * `zoomFactor`: page zoom (1 = reset). `device`: null = inherit global, otherwise
  * forces this cell's device class. Omitted keys are left unchanged.
@@ -343,7 +343,7 @@ export interface CellOverridePatch {
   device?: EmulationMode | null
 }
 
-// ── Mirror / Co-pilot mode (Phase M) ────────────────────────────────────────
+// ── Mirror / Co-pilot mode ──────────────────────────────────────────────────
 
 /** Mirror mode state, pushed to the renderer and to each cell agent. */
 export interface MirrorStatePayload {
@@ -355,7 +355,7 @@ export interface MirrorSetModeArgs { enabled: boolean }
 export interface MirrorSetLeaderArgs { slotIndex: number }
 
 /**
- * Per-cell role pushed to that cell's injected agent (M17.2). Main computes
+ * Per-cell role pushed to that cell's injected agent. Main computes
  * `isLeader` so the agent never needs to know its own slot index.
  */
 export interface MirrorAgentState {
@@ -370,7 +370,7 @@ export interface MirrorNavArgs {
 }
 
 /**
- * One cursor sample from the leader cell's agent (M17.2). Coordinates are
+ * One cursor sample from the leader cell's agent. Coordinates are
  * normalized (0..1) to the leader's own viewport so each follower can map them
  * onto its own size; `visible` false means the pointer left the page.
  */
@@ -381,7 +381,7 @@ export interface MirrorCursorSample {
 }
 
 /**
- * One scroll sample from the leader (M17.3). Sent as a fraction (0..1) of each
+ * One scroll sample from the leader. Sent as a fraction (0..1) of each
  * axis's scrollable range, so followers with different content height / viewport
  * land at the same *relative* position rather than the same pixel offset.
  */
@@ -393,7 +393,7 @@ export interface MirrorScrollSample {
 export type MirrorMouseButton = 'left' | 'right' | 'middle'
 
 /**
- * A click on the leader (M17.4), captured by element so each follower can
+ * A click on the leader, captured by element so each follower can
  * re-resolve it in its own layout: a CSS-path `locator` + where inside that
  * element's box the click landed (`relX`/`relY`, 0..1) + button & clickCount.
  */
@@ -420,7 +420,7 @@ export interface MirrorClickDeliver {
 export type MirrorKeyModifier = 'shift' | 'control' | 'alt' | 'meta'
 
 /**
- * A keystroke on the leader into an editable element (M17.5). The follower
+ * A keystroke on the leader into an editable element. The follower
  * focuses the same element (by locator) and replays the key as trusted input.
  * IME / composition is out of scope for v1.
  */

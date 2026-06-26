@@ -1,13 +1,13 @@
 /**
- * Content-Security-Policy for the packaged (file://) renderer (#44).
+ * Content-Security-Policy for the packaged (file://) renderer.
  *
  * Defense-in-depth on top of contextIsolation + sandbox. The renderer document
  * loads only the bundled app (no remote content; the proxied browsers are
  * separate WebContentsViews on their own sessions), so the policy can be tight:
  *   - script-src 'self' + a SHA-256 of the index.html inline bootstrap (no
  *     'unsafe-inline', no 'unsafe-eval', no remote script);
- *   - style-src 'unsafe-inline' is unavoidable — Griffel (Fluent's CSS-in-JS)
- *     injects <style> at runtime and components use inline style attributes;
+ *   - style-src 'unsafe-inline' is unavoidable — components apply inline style
+ *     attributes (e.g. computed grid/cell sizes) at runtime;
  *   - everything else locked to 'self' / 'none'.
  *
  * The inline-script hash is derived from the actual index.html at startup, so it

@@ -6,7 +6,7 @@ import s from './missingCredsDialog.module.css'
 export interface MissingCredsDialogProps {
   /** Proxies (host:port:user) whose password isn't on this machine. Empty = closed. */
   needs: ProxyCredNeed[]
-  /** N23 — no OS credential store: re-entered passwords won't persist; warn here. */
+  /** No OS credential store available: re-entered passwords won't persist, so warn here. */
   credStoreUnavailable?: boolean
   onClose: () => void
 }
@@ -14,7 +14,7 @@ export interface MissingCredsDialogProps {
 const keyOf = (n: ProxyCredNeed): string => `${n.host}:${n.port}:${n.username}`
 
 /**
- * Prompt to re-enter proxy passwords after opening a SHARED workspace (A). Shared
+ * Prompt to re-enter proxy passwords after opening a shared workspace. Shared
  * workspace files carry proxy endpoints but never the password (it lives in the
  * OS keychain), so on a new machine the secret is absent. Entering it here stores
  * it in this machine's keychain; skipping leaves the cells parked until you add it.

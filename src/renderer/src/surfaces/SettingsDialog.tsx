@@ -99,9 +99,9 @@ function SliderRow({
 }
 
 /**
- * App settings — a single scrollable column of labelled sections (settings.html).
- * The dialog owns an editable draft seeded from the persisted settings on open;
- * the container persists on Save.
+ * App settings — a single scrollable column of labelled sections. The dialog
+ * owns an editable draft seeded from the persisted settings on open; the
+ * container persists it on Save.
  */
 export function SettingsDialog({
   open,

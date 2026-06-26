@@ -1,5 +1,5 @@
 /**
- * #16 — the mirror LEADER/Lead indicator must NOT overlap the per-cell nav
+ * The mirror LEADER/Lead indicator must NOT overlap the per-cell nav
  * buttons. This is a real LAYOUT assertion (bounding-box intersection) in the
  * rendered app — the thing jsdom unit tests can't verify and that let the
  * earlier "pointer-events" half-fix slip through. The indicator now lives inside

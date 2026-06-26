@@ -2,7 +2,7 @@
  * Credential-safety pass. With an authenticated proxy line set, prove the
  * password never lands where it shouldn't. Deterministic, offline, measurement
  * only — NO app-code changes. A unique canary password makes every grep
- * unambiguous. Findings APPEND to qa/security-findings.md (CRED block).
+ * unambiguous. Findings APPEND a CRED block to the security-findings file.
  *
  * Run: npx playwright test credential-safety
  */

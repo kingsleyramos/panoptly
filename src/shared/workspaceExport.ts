@@ -1,16 +1,16 @@
 /**
- * Workspace export presets (A — persistence/sharing unification).
+ * Workspace export presets.
  *
  * A "Workspace" is the single saved-arrangement concept (it replaces the old
  * Save Session + named Workspaces, and a proxy-only workspace is the old Pool).
- * Exporting writes a `*.panoptly-workspace.json` file you can share; A0 already
- * stripped every proxy password upstream, so no export ever carries a secret —
+ * Exporting writes a `*.panoptly-workspace.json` file you can share; every proxy
+ * password is already stripped upstream, so no export ever carries a secret —
  * these presets only choose WHICH non-secret fields travel.
  */
 
 import type { SessionFile } from './types'
 
-/** File extension for shared workspaces (sign-off). */
+/** File extension for shared workspaces. */
 export const WORKSPACE_EXT = 'panoptly-workspace.json'
 
 export type ExportPreset = 'full' | 'share' | 'proxies'
@@ -22,8 +22,8 @@ export interface ExportPresetMeta {
 }
 
 /**
- * UI metadata for the Save Workspace presets (D11 — each subtitle spells out
- * what travels, especially that the share-safe preset excludes credentials).
+ * UI metadata for the Save Workspace presets — each subtitle spells out what
+ * travels, especially that the share-safe preset excludes credentials.
  * Passwords are never written to any file regardless of preset.
  */
 export const EXPORT_PRESETS: ExportPresetMeta[] = [

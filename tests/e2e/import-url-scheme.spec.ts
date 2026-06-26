@@ -1,5 +1,5 @@
 /**
- * Import hardening — URL scheme allow-listing on a shared/imported workspace (A).
+ * Import hardening — URL scheme allow-listing on a shared/imported workspace.
  *
  * Threat model: a malicious or careless *shared workspace file*. A cell's `url`
  * field is persisted verbatim and, when the parked cell is remounted, handed
@@ -14,10 +14,10 @@
  * off, webSecurity on — see electron-security.spec.ts), so this is defense-in-depth,
  * not RCE. But a privacy/proxy tool should only ever browse http(s) targets the
  * user chose; arbitrary-scheme navigation from an untrusted file is an input-
- * validation gap worth closing. Recommendation (qa/round2/security-findings.md):
- * sanitize `url` on import — allow only http/https (+ about:blank), drop the rest.
+ * validation gap worth closing. Recommendation: sanitize `url` on import — allow
+ * only http/https (+ about:blank), drop the rest.
  *
- * FIXED (M8/H1, Round-2 C2): restoreSessionFile now sanitizes each imported `url`
+ * FIXED: restoreSessionFile now sanitizes each imported `url`
  * (sanitizeWebUrl → http(s)/about:blank only) and every loadURL choke point
  * re-checks, so a non-web scheme is dropped before remount. Was a flag-on-fix
  * `test.fail()`; now a normal passing assertion.
@@ -69,7 +69,7 @@ test('imported workspace with a non-web url scheme is sanitized before remount',
   }
 })
 
-// N21/S3 — an imported (untrusted) file must not be able to force a disk-backed
+// An imported (untrusted) file must not be able to force a disk-backed
 // `persist:` session the user never opted into. A NON-persistent cell carrying a
 // persist: partition is reminted to a fresh in-memory name on import.
 test('imported non-persistent cell cannot force a persist: partition', async ({ mainWindow }) => {

@@ -1,6 +1,6 @@
 /**
- * URL scheme allow-listing (S1 / S4 hardening — H1 / H4). A privacy/proxy tool
- * should only ever load the http(s) targets the user chose. Anything that becomes
+ * URL scheme allow-listing. A privacy/proxy tool should only ever load the
+ * http(s) targets the user chose. Anything that becomes
  * a navigation target (an imported cell `url`, a `loadURL` argument) or a fetched
  * settings URL (`ipEchoUrl`/`defaultUrl`) is restricted here — `file://`,
  * `chrome://`, `data:`, `javascript:`, `blob:`, etc. from an untrusted shared file

@@ -86,7 +86,7 @@ export function setSplitRatio(v: number): void {
 /**
  * Resizable side panels (rail + inspector). The design fixes these at 212 / 304
  * px; the owner asked for drag-resize, so we clamp to a sane band around those
- * defaults and persist the chosen width. See docs/design-requests.md (DR-15).
+ * defaults and persist the chosen width.
  */
 export const RAIL_WIDTH_MIN = 168
 export const RAIL_WIDTH_MAX = 340
@@ -193,7 +193,7 @@ export function setTableColumns(p: TableColumnPrefs): void {
   write('panoptly.tableColumns', p)
 }
 
-/** Global viewport-emulation width (M12). 0 = auto. Persists across restarts. */
+/** Global viewport-emulation width. 0 = auto. Persists across restarts. */
 export function getViewportWidth(): number {
   const v = read<unknown>(KEY.viewportWidth, 0)
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
@@ -202,7 +202,7 @@ export function setViewportWidth(width: number): void {
   write(KEY.viewportWidth, width)
 }
 
-/** Global location-override id (M8). null = off. Persists across restarts. */
+/** Global location-override id. null = off. Persists across restarts. */
 export function getLocationId(): string | null {
   const v = read<unknown>(KEY.locationId, null)
   return typeof v === 'string' && v.length > 0 ? v : null

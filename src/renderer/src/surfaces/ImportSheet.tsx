@@ -132,10 +132,10 @@ function PasteColumn({
 }
 
 /**
- * "Launch from list" — the v2 Import sheet. Three line-numbered paste columns
+ * "Launch from list" — the Import sheet. Three line-numbered paste columns
  * (Labels · Proxies · URLs) pair into one isolated cell each; a single URL or
- * proxy broadcasts to every row. A grid toolbar (Auto-fit / R×C + grow-to-fit +
- * overflow policy), an optional per-proxy **Verify** probe (resolving geo + a
+ * proxy broadcasts to every row. A grid toolbar (keep-current or manual R×C
+ * per-screen window), an optional per-proxy Verify probe (resolving geo plus a
  * live/slow/unreachable status), and a preview table show exactly what launches.
  */
 export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, onApply }: ImportSheetProps): JSX.Element {

@@ -6,7 +6,7 @@
  * per WebContentsView) and cross-checked at the Electron session layer via
  * `electronApp.evaluate(session.fromPartition(p).cookies.get)`.
  *
- * Any cross-cell leak is a BLOCKER. Findings → qa/security-findings.md.
+ * Any cross-cell leak is a BLOCKER. Findings → the security-findings file.
  * Run: npx playwright test session-isolation
  */
 import { test, expect } from './fixtures'
@@ -158,7 +158,7 @@ test('relaunch in a slot leaves no cookie/storage/cache residue', async ({ elect
     const stateResidue = /isoCookie|residue/.test(sNew.cookie) || sNew.ls !== null || sNew.ss !== null ||
       jarNew.some((c) => c.name === 'isoCookie' || c.name === 'residue')
     const cacheResidue = cacheWorks && hitsAfter === hitsPrimed // no new server hit ⇒ served from old cache
-    // #M1: a non-reuse relaunch now REUSES the bounded `cell-<slot>` partition
+    // A non-reuse relaunch now REUSES the bounded `cell-<slot>` partition
     // (Electron never reclaims a Session object, so a unique name per launch leaked
     // unbounded RSS). The guarantee is therefore "the reused partition is wiped",
     // not "a new name appears" — the jar must carry none of the prior cell's cookies.
@@ -176,7 +176,7 @@ test('relaunch in a slot leaves no cookie/storage/cache residue', async ({ elect
 
     console.log(`[iso3] reuse=${partNew === partOld} wiped=${wipedPartition} stateResidue=${stateResidue} cacheWorks=${cacheWorks} cacheResidue=${cacheResidue} hits ${hitsPrimed}->${hitsAfter}`)
     expect(wipedPartition, 'reused partition carries no prior-cell cookies').toBe(true)
-    // #M1 leak guard (cheap, deterministic): the relaunched partition must be the
+    // Leak guard (cheap, deterministic): the relaunched partition must be the
     // bounded per-slot name, never a unique-per-launch `cell-0-<timestamp>` (which
     // accumulated one un-reclaimable Session object per launch → unbounded RSS).
     expect(partNew, 'fresh partition is bounded per-slot, not unique-per-launch (#M1)').toMatch(/^cell-0(-r\d+)?$/)

@@ -73,7 +73,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
   }
 }
 
-// M2 — the primary "Launch all" stays in its fixed launch slot in every state.
+// the primary "Launch all" stays in its fixed launch slot in every state.
 describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
   it('shows the Launch button whether the per-cell panel is closed or open', () => {
     const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
@@ -123,7 +123,7 @@ describe('AppShell — batch ops', () => {
   })
 })
 
-// M4 — a crashed renderer is headlined in the view-bar status legend.
+// a crashed renderer is headlined in the view-bar status legend.
 describe('AppShell — status legend (M4)', () => {
   it('headlines crashed cells', () => {
     render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, idle: 0, dead: 0, crashed: 3, proxyDead: 0, parked: 0 } })} />)
