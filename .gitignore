@@ -9,3 +9,6 @@ npm-debug.log*
 # Playwright E2E (transient run output)
 test-results/
 playwright-report/
+
+# Regenerated QA findings/accumulators from the (deferred) E2E collectors
+qa/

@@ -29,6 +29,12 @@ past stays easy to scroll to.
 - **Build-tooling deprecation warnings** — the `npm install` warnings (inflight, npmlog, glob,
   rimraf, tar, gauge…) are transitive deps of `electron-builder@25`; cosmetic (dev-only, not
   vulnerabilities). Bumping electron-builder to the latest major would clear most.
+- **Typecheck failures** — `npm run typecheck` reports ~121 errors, almost all in `src/main/**`
+  and `src/preload/**`: `electron` resolves with no declaration file (the stale local Electron
+  install — its `path.txt` is stale), which cascades into ~113 follow-on errors in
+  `src/main/index.ts`, plus a stray implicit-`any` param. The build (electron-vite) and the
+  unit suite pass regardless, so this isn't caught by CI today. Fix the electron-types
+  resolution (and the implicit-`any`) so `typecheck` is green and usable as a gate again.
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-round3`
 
@@ -39,9 +45,14 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### qa-round3 — current branch
-- **QA-docs cleanup** — deleted the stale `qa/` tree + `QA_PLAN.md`; started this log; full
-  comment readability pass across the source (stripped the old plan-code prefixes, rewrote
-  terse/stale comments).
+- **Test co-location** — moved the Vitest unit/component suite from `src/test/**` into
+  co-located `__tests__/` folders next to the code under test (the RTL/Jest convention);
+  `setup.ts` → `src/test-setup.ts`. Updated the vitest include/setup globs and the docs.
+  All 394 tests still green from the new layout.
+- **QA-docs cleanup** — deleted the stale `qa/` tree (now `.gitignore`d so the deferred E2E
+  collectors don't re-track regenerated artifacts) + `QA_PLAN.md`; started this log; full
+  comment readability pass across the source incl. the CSS modules (stripped every remaining
+  plan-code prefix, rewrote terse/stale comments, dropped dead Fluent-token references).
 - **Status bar / memory governor** — clearer, consistent copy: "running"/"parked" instead of
   "awake"; fixed the inverted WebRTC label; the governor panel no longer shows invented
   values when disabled; tooltips for Fail-closed and the WebRTC guard.

@@ -94,15 +94,15 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
   disableWebRtc: true,
-  proxyFallbackDirect: false, // #9 — fail-closed by default; no direct fallback
+  proxyFallbackDirect: false, // fail-closed by default; no direct fallback
   proxyEnforcementWarn: false, // off by default; loud red ⚠ DIRECT when on
   clearCookiesOnLaunch: false,
   blockImages: false,
   restoreOnStartup: true, // recover the last grid after an accidental close
-  crashAutoRecover: true, // D8 — auto-reload a crashed cell by default
+  crashAutoRecover: true, // auto-reload a crashed cell by default
   crashMaxRetries: 2, // up to 2 auto-reloads before leaving it crashed
   crashRetryDelayMs: 3000, // 3s, then 6s, then give up (backoff)
-  memGovernorEnabled: false, // D6 — opt-in
+  memGovernorEnabled: false, // opt-in
   memMaxAwakeCells: 12, // cap awake cells when the governor is on
   memRamWarnMb: 0, // 0 = no RAM warning
   memRamBudgetMb: 0, // Phase 2 — 0 = no RAM-budget auto-park

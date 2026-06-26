@@ -7,7 +7,7 @@
   font: 12px/1.5 var(--font-ui);
 }
 
-/* N23 — warn (not block) that there's no OS credential store on this machine. */
+/* Warn (not block) that there's no OS credential store on this machine. */
 .missing-creds__no-store {
   display: block;
   margin-bottom: 14px;

@@ -312,7 +312,7 @@
   word-break: break-word;
 }
 
-/* Per-cell override (M14): ◆ marker + a kv-value-styled dropdown trigger. */
+/* Per-cell override: ◆ marker + a kv-value-styled dropdown trigger. */
 .inspector__override-mark {
   display: inline-flex;
   align-items: center;

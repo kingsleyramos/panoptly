@@ -10,11 +10,9 @@ import {toast} from './toast/Toaster';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
-// C24 POC branch — render the DataGrid version (drop-in, same props). Swap back
-// to ./config/ProxyTable to compare against the keeper.
 import type {TableColumnPrefs} from './lib/uiState';
 
-// ExportFormat is defined once in the shared menu-command source (C4); import it
+// ExportFormat is defined once in the shared menu-command source; import it
 // for local use and re-export it for the existing call sites (App, AppShell).
 import type { ExportFormat } from '../../shared/menuCommands';
 export type { ExportFormat };
@@ -365,7 +363,7 @@ export default function ConfigPanel({
                 const hasProxy = rawProxy.trim().length > 0;
                 const label = labelValues[i] ?? '';
                 const parsedProxy = hasProxy ? parseProxyLine(rawProxy) : null;
-                // #15 — the proxy field has been edited away from what's actually
+                // The proxy field has been edited away from what's actually
                 // launched, so any existing verification is now stale (don't show
                 // "Verified · IP" for a value that was never launched/checked).
                 const edited =
@@ -456,7 +454,7 @@ export default function ConfigPanel({
                 extension: spec.format,
             });
             if (savedPath)
-                // P4 — confirm where it landed + offer to reveal it in the OS file manager.
+                // Confirm where it landed + offer to reveal it in the OS file manager.
                 toast.success(`Exported ${exportRows.length} rows → ${filename}`, {
                     action: {
                         label: 'Show in folder',
@@ -703,8 +701,8 @@ export default function ConfigPanel({
         );
     };
 
-    // Stage 8: ConfigPanel is now a side-effects-only component (the Fluent
-    // table UI was deleted); it stays mounted-hidden in App purely for the
+    // ConfigPanel is now a side-effects-only component (its table UI was removed
+    // in the redesign); it stays mounted-hidden in App purely for the
     // Export-results registration + the periodic proxy re-verify loop above.
     return null;
 }
