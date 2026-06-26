@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, UnmuteIcon, VerifyIcon, WindowMaximizeIcon, FullscreenIcon, ExitFullscreenIcon, type LucideIcon } from '../ui/icons'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, UnmuteIcon, VerifyIcon, WindowMaximizeIcon, FullscreenIcon, ExitFullscreenIcon, type LucideIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -1134,14 +1134,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <StatusLegend counts={statusCounts} />
 
-        {/* Design: a status-legend reference next to the help guide. */}
+        {/* The user guide now opens from the bottom of Settings (and F1 / the
+            app menu), so it's no longer a view-bar button. */}
         <StatusLegendDialog />
-
-        <Tooltip content="Help (F1)">
-          <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>
-            <HelpIcon size={16} />
-          </IconButton>
-        </Tooltip>
       </div>
     </div>
   )

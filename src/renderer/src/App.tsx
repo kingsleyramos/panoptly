@@ -2005,6 +2005,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                     credStoreUnavailable={credStoreUnavailable}
+                    onOpenUserGuide={() => void openHelp()}
                 />
 
                 {/* ── Export Workspace / Export Results modals (C4) ────────── */}

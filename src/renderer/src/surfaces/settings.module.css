@@ -58,6 +58,23 @@
 .settings__cred-status--warn {
   color: var(--status-loading);
 }
+/* Link to open the (separate) F1 user-guide modal, at the very bottom. */
+.settings__guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font: 12.5px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.settings__guide-link:hover {
+  text-decoration: underline;
+}
 .settings__info {
   display: inline-flex;
   color: var(--faint);
