@@ -188,6 +188,12 @@
   flex: 1;
 }
 
+/* Activate / Delete buttons for a parked cell. */
+.inspector__parked-actions {
+  display: flex;
+  gap: 6px;
+}
+
 /* Icon-only nav + action button row */
 .inspector__nav-row {
   display: flex;

@@ -1,6 +1,16 @@
 /**
- * Parked-tray display helpers.
+ * Parked-cell display helpers.
  */
+import type { ParkReason } from '../../../shared/types'
+
+/** Human copy for a parked cell's "why parked" line, by reason. Shared by the
+ *  in-grid parked card and the inspector's parked view. */
+export const PARK_REASON_TEXT: Record<ParkReason, string> = {
+  manual: 'Parked manually',
+  'governor-cap': 'Auto-parked · awake-cell cap',
+  'governor-pressure': 'Auto-parked · memory pressure',
+  restored: 'Restored from session',
+}
 
 /**
  * Compact a raw session partition for display. Partitions are minted as

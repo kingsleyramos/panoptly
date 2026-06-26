@@ -58,6 +58,20 @@ describe('CellTile error state (4b)', () => {
   })
 })
 
+describe('CellTile parked card', () => {
+  it('shows the parked card (name + why parked) and fires Activate / Delete', () => {
+    const onActivateParked = vi.fn()
+    const onDeleteParked = vi.fn()
+    renderTile({ isParked: true, parkReason: 'governor-cap', label: 'US-West', onActivateParked, onDeleteParked })
+    expect(screen.getByText('US-West')).toBeTruthy()
+    expect(screen.getByText(/awake-cell cap/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    expect(onActivateParked).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onDeleteParked).toHaveBeenCalled()
+  })
+})
+
 describe('CellTile empty slot', () => {
   // Cells are added only from the top-bar Launch button now; empty slots carry no
   // in-grid launch/add affordance.

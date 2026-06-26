@@ -714,12 +714,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             ),
         [gridState.cells],
     );
-    const occupiedSlots = new Set(
-        Array.from(cellMap.values())
-            .filter((c) => c.state === 'live')
-            .map((c) => c.slotIndex),
-    );
-
     // Searchable rows for the toolbar live-search dropdown (active cells only).
     const searchCells = useMemo(
         () => buildSearchRows(gridState.cells, navStates, proxyVerified),
@@ -1437,6 +1431,21 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   isLeader: false,
                   label: fInfo.label,
               }
+            : fInfo && fInfo.state === 'parked'
+            ? {
+                  slotIndex: focusedSlot,
+                  isLive: false,
+                  isParked: true,
+                  status: 'idle' as const,
+                  parkReason: fInfo.parkReason,
+                  partition: fInfo.partition,
+                  proxy: fInfo.proxy,
+                  hasProxy: !!fInfo.proxy?.raw,
+                  muted: false,
+                  soloed: false,
+                  isLeader: false,
+                  label: fInfo.label,
+              }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 
@@ -1724,9 +1733,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         }}
                     >
                         <WorkspaceRail
-                            parkedCells={parkedCells}
-                            totalSlots={gridState.rows * gridState.cols}
-                            occupiedSlots={occupiedSlots}
                             proxyText={proxyText}
                             onProxyText={setProxyText}
                             onWorkspaceName={setWorkspaceName}
@@ -1776,6 +1782,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onCollapse={() => setInspectorCollapsed(true)}
                             newCellLabelMode={appSettings.newCellLabelMode}
                             activeCellNameMode={appSettings.activeCellNameMode}
+                            onActivateParked={onActivateParked}
+                            onDeleteParked={onDeleteParked}
                         />
                     </div>
                 )}

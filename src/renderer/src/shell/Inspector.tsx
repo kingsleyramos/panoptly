@@ -18,6 +18,7 @@ import {
 import { ProxyEditDialog } from '../surfaces/ProxyEditDialog'
 import { normalizeUrl } from '../lib/launchPlan'
 import { cellName } from '../lib/cellName'
+import { PARK_REASON_TEXT } from '../lib/parked'
 import { CHROME_HEIGHT } from '../../../shared/constants'
 import { VIEWPORT_PRESETS } from '../../../shared/emulation'
 import type {
@@ -25,6 +26,7 @@ import type {
   CellProxyVerifiedPayload,
   CellStatus,
   EmulationMode,
+  ParkReason,
   ProxyConfig,
   ReloadMode,
 } from '../../../shared/types'
@@ -35,6 +37,12 @@ export interface InspectorCell {
   isLive: boolean
   /** Configured-but-not-launched placeholder (no browser yet). */
   isPlaceholder?: boolean
+  /** Parked (suspended) cell holding its slot. */
+  isParked?: boolean
+  /** Why the cell was parked (the parked view's "why" line). */
+  parkReason?: ParkReason
+  /** Parked cell's session partition (Activate/Delete target). */
+  partition?: string
   /** Label / persona (used for the placeholder header). */
   label?: string
   status?: CellStatus
@@ -66,6 +74,10 @@ export interface InspectorProps {
   newCellLabelMode?: 'number' | 'dash'
   /** Controls the live-cell header name: domain or page title. */
   activeCellNameMode?: 'hostname' | 'title'
+  /** Activate (remount) the inspected parked cell into its slot. */
+  onActivateParked?: (slotIndex: number, partition?: string) => void
+  /** Delete the inspected parked cell's saved session (with an Undo window). */
+  onDeleteParked?: (partition?: string) => void
 }
 
 /** Soft reference for the RAM meter fill (the exact MB value is authoritative). */
@@ -224,6 +236,8 @@ export function Inspector({
   onCollapse,
   newCellLabelMode,
   activeCellNameMode,
+  onActivateParked,
+  onDeleteParked,
 }: InspectorProps): JSX.Element {
   const [editProxyOpen, setEditProxyOpen] = useState(false)
   const c = window.panoptly.cell
@@ -264,6 +278,47 @@ export function Inspector({
             </div>
           </Section>
         )}
+      </div>
+    )
+  }
+
+  // Parked (suspended) cell: it holds its slot but has no browser. Show why it
+  // was parked + Activate (remount) / Delete (drop the session).
+  if (cell && cell.isParked) {
+    return (
+      <div className={s['inspector']} data-testid="inspector">
+        {header}
+        <div className={s['inspector__section']}>
+          <div className={s['inspector__section-head']}>
+            <span className={s['inspector__slot']}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+            <Pill variant="soft" color="var(--status-idle)">PARKED</Pill>
+          </div>
+          <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
+          <div className={s['inspector__empty']}>
+            {cell.parkReason ? PARK_REASON_TEXT[cell.parkReason] : 'Parked'}
+          </div>
+        </div>
+        {cell.hasProxy && cell.proxy && (
+          <Section label="Proxy">
+            <div className={s['inspector__proxy-line']}>
+              <Pill variant="soft">{(cell.proxy.scheme || 'http').toUpperCase()}</Pill>
+              <span className={s['inspector__proxy-host']}>
+                {cell.proxy.host}
+                {cell.proxy.port ? `:${cell.proxy.port}` : ''}
+              </span>
+            </div>
+          </Section>
+        )}
+        <Section label="Parked cell">
+          <div className={s['inspector__parked-actions']}>
+            <Button variant="primary" size="sm" onClick={() => onActivateParked?.(cell.slotIndex, cell.partition)}>
+              Activate
+            </Button>
+            <Button variant="subtle" size="sm" onClick={() => onDeleteParked?.(cell.partition)}>
+              Delete
+            </Button>
+          </div>
+        </Section>
       </div>
     )
   }

@@ -5,15 +5,8 @@ import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
+import { PARK_REASON_TEXT } from '../lib/parked'
 import cstyles from './celltile.module.css'
-
-/** Human copy for the parked card's "why parked" line, by reason. */
-const PARK_REASON_TEXT: Record<ParkReason, string> = {
-  manual: 'Parked manually',
-  'governor-cap': 'Auto-parked · awake-cell cap',
-  'governor-pressure': 'Auto-parked · memory pressure',
-  restored: 'Restored from session',
-}
 
 export interface CellTileProps {
   index: number
