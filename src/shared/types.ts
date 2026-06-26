@@ -214,6 +214,9 @@ export interface CellInfo {
   /** Active per-cell emulation override (viewport width / page zoom / device),
    *  if the cell diverges from the global default. Absent = fully inherits global. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
+  /** Set only when `state === 'parked'`: why the cell was parked, so the in-grid
+   *  parked card can explain manual vs governor (and which trigger). */
+  parkReason?: ParkReason
 }
 
 export interface CellSetMutedArgs {

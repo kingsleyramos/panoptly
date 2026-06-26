@@ -496,18 +496,27 @@ ipcMain.handle(
  *  drops out and the rest shift forward, so empties only ever sit at the end.
  *  C×R is just the per-screen window, so the count is independent of it. */
 function cellOrder(): number[] {
-    return [...activeCells.keys(), ...placeholderCells.keys()].sort((a, b) => a - b);
+    // Active, placeholder, AND parked cells each occupy a slot. A parked cell stays
+    // in place (its originalSlotIndex) instead of being packed away, so it's part of
+    // the display order. Dedup via a Set so a slot can never be emitted twice.
+    const slots = new Set<number>();
+    for (const i of activeCells.keys()) slots.add(i);
+    for (const i of placeholderCells.keys()) slots.add(i);
+    for (const pk of parkedCells.values()) slots.add(pk.originalSlotIndex);
+    return [...slots].sort((a, b) => a - b);
 }
-/** Number of cells that exist (the packed display count). */
+/** Number of cells that exist (the packed display count) — active + placeholder + parked. */
 function cellCount(): number {
-    return activeCells.size + placeholderCells.size;
+    return cellOrder().length;
 }
 /** Next slot index for an appended cell — one past the highest existing index,
- *  so new cells land at the END of the display order (never in a closed gap). */
+ *  so new cells land at the END of the display order (never in a closed gap, and
+ *  never on a slot a parked cell still holds). */
 function nextSlotIndex(): number {
     let max = -1;
     for (const i of activeCells.keys()) if (i > max) max = i;
     for (const i of placeholderCells.keys()) if (i > max) max = i;
+    for (const pk of parkedCells.values()) if (pk.originalSlotIndex > max) max = pk.originalSlotIndex;
     return max + 1;
 }
 
@@ -636,28 +645,42 @@ function layoutAllCells(): void {
 
 function buildGridState(): GridStatePayload {
     const cells: CellInfo[] = [];
+    // Parked cells hold their original slot (keep-in-place); index them by slot so
+    // the display-order loop can emit a 'parked' tile where a live one used to be.
+    const parkedBySlot = new Map<number, ParkedCell>();
+    for (const pk of parkedCells.values()) parkedBySlot.set(pk.originalSlotIndex, pk);
     // Emit only the cells that exist, packed in display order (no gap entries) —
     // the renderer lays them out contiguously and pads the tail with EMPTY pads.
     for (const i of cellOrder()) {
         const a = activeCells.get(i);
         const p = a ? undefined : placeholderCells.get(i);
+        const pk = a || p ? undefined : parkedBySlot.get(i);
         cells.push({
             slotIndex: i,
-            state: a ? 'live' : 'placeholder',
+            state: a ? 'live' : p ? 'placeholder' : pk ? 'parked' : 'empty',
             status: a?.status ?? 'idle',
-            // Inline rename wins over the proxy-derived label (active + placeholder).
-            label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : p ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label) : undefined,
+            // Inline rename wins over the proxy-derived label (active / placeholder / parked).
+            label: a
+                ? (labelBySlot.get(i) ?? a.proxy?.label)
+                : p
+                ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label)
+                : pk
+                ? (labelBySlot.get(i) ?? pk.proxy?.label)
+                : undefined,
             // The renderer never receives the password/cred-bearing raw; it gets
             // host:port (+ username/label) and round-trips that, while main keeps
             // the secret in the keychain.
-            proxy: redactProxy(a?.proxy ?? p?.proxy),
-            // A placeholder's configured URL (live cells report it via nav-state).
-            url: p?.url,
+            proxy: redactProxy(a?.proxy ?? p?.proxy ?? pk?.proxy),
+            // A placeholder's configured URL, or a parked cell's last-loaded URL
+            // (live cells report theirs via nav-state).
+            url: p?.url ?? pk?.lastUrl,
             muted: a?.muted ?? false,
-            persistent: a?.persistent ?? false,
+            persistent: a?.persistent ?? pk?.persistent ?? false,
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
             override: a ? cellOverrides.get(i) : undefined,
+            // Why a parked cell was set aside — drives the in-grid parked card.
+            parkReason: pk?.reason,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
