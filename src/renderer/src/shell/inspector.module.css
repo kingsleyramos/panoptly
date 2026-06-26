@@ -68,16 +68,16 @@
 }
 
 /* ── Collapsible accordion sections (design: CollapsibleSection) ──────────── */
-.inspector__acc {
+.inspector__accordion {
   border-top: 1px solid var(--borders);
 }
-.inspector__acc-head {
+.inspector__accordion-head {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 10px 12px;
 }
-.inspector__acc-toggle {
+.inspector__accordion-toggle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -98,7 +98,7 @@
 .inspector__chevron--closed {
   transform: rotate(-90deg);
 }
-.inspector__acc-action {
+.inspector__accordion-action {
   flex: none;
   padding: 0;
   border: none;
@@ -107,21 +107,21 @@
   font: 600 11px/1 var(--font-ui);
   cursor: pointer;
 }
-.inspector__acc-action:hover {
+.inspector__accordion-action:hover {
   filter: brightness(1.1);
 }
-.inspector__acc-body {
+.inspector__accordion-body {
   padding: 0 12px 13px;
 }
 
 /* ── Resource meters (SESSION & RESOURCES) ───────────────────────────────── */
-.inspector__res-row {
+.inspector__resource-row {
   margin-bottom: 9px;
 }
-.inspector__res-row:last-child {
+.inspector__resource-row:last-child {
   margin-bottom: 0;
 }
-.inspector__res-head {
+.inspector__resource-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -129,18 +129,18 @@
   font: 12.5px/1 var(--font-ui);
   color: var(--dim);
 }
-.inspector__res-val {
+.inspector__resource-val {
   color: var(--text);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.inspector__res-track {
+.inspector__resource-track {
   height: 3px;
   border-radius: 2px;
   background: var(--cellhead);
   overflow: hidden;
 }
-.inspector__res-fill {
+.inspector__resource-fill {
   height: 100%;
   border-radius: 2px;
 }
@@ -331,13 +331,13 @@
 }
 
 /* Per-cell override (M14): ◆ marker + a kv-value-styled dropdown trigger. */
-.inspector__ov-mark {
+.inspector__override-mark {
   margin-left: 4px;
   color: var(--accent);
   font-size: 8px;
   vertical-align: middle;
 }
-.inspector__kv-menu-btn {
+.inspector__key-value-menu-btn {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -350,7 +350,7 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.inspector__kv-menu-btn:hover {
+.inspector__key-value-menu-btn:hover {
   color: var(--accent);
 }
 

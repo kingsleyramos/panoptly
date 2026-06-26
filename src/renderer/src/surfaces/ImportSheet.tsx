@@ -280,7 +280,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
               variant="subtle"
               className={cx(verified && s['import-sheet__verified-button'])}
               disabled={verifying || proxyN === 0}
-              iconLeft={verifying ? <Loader2 size={14} className={s['import-sheet__spin']} /> : verified ? <Check size={14} /> : undefined}
+              iconLeft={verifying ? <Loader2 size={14} className={s['import-sheet__spinner']} /> : verified ? <Check size={14} /> : undefined}
               onClick={verify}
             >
               {verifying ? 'Verifying…' : verified ? 'Proxies verified' : 'Verify proxies'}
@@ -311,10 +311,10 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
               />
               {gridMode === 'manual' && (
                 <span className={s['import-sheet__manual-inputs']}>
-                  <Input mono type="number" min={1} max={20} className={s['import-sheet__num-input']} aria-label="Grid rows"
+                  <Input mono type="number" min={1} max={20} className={s['import-sheet__number-input']} aria-label="Grid rows"
                     value={manualRows} onChange={(e) => setManualRows(clampDim(e.target.value, 20))} />
                   <span className={s['import-sheet__dim-x']}>×</span>
-                  <Input mono type="number" min={1} max={30} className={s['import-sheet__num-input']} aria-label="Grid columns"
+                  <Input mono type="number" min={1} max={30} className={s['import-sheet__number-input']} aria-label="Grid columns"
                     value={manualCols} onChange={(e) => setManualCols(clampDim(e.target.value, 30))} />
                 </span>
               )}
@@ -333,7 +333,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
 
           {/* Drag handle between the paste area and the preview table. */}
           <div
-            className={s['import-sheet__v-divider']}
+            className={s['import-sheet__vertical-divider']}
             role="separator"
             aria-label="Resize: drag to adjust textarea / table split"
             onMouseDown={onDividerMouseDown}
@@ -341,12 +341,12 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
 
           {/* Preview table */}
           <div className={s['import-sheet__preview']}>
-            <div className={cx(s['import-sheet__pv-row'], s['import-sheet__pv-head'])}>
+            <div className={cx(s['import-sheet__preview-row'], s['import-sheet__preview-head'])}>
               {PV_COLS.map((col) => (
                 <button
                   key={col.key}
                   type="button"
-                  className={s['import-sheet__pv-sort']}
+                  className={s['import-sheet__preview-sort']}
                   aria-label={`Sort by ${col.label === '#' ? 'cell number' : col.label.toLowerCase()}`}
                   onClick={() => toggleSort(col.key)}
                 >
@@ -354,25 +354,25 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
                   {/* Hide the caret on the natural #-ascending order so the
                       default preview matches the mock; show it once sorted. */}
                   {sortKey === col.key && !(col.key === 'index' && sortDir === 'asc') && (
-                    <span className={s['import-sheet__pv-sort-arrow']}>
+                    <span className={s['import-sheet__preview-sort-arrow']}>
                       {sortDir === 'asc' ? <ArrowUp size={10} /> : <ArrowDown size={10} />}
                     </span>
                   )}
                 </button>
               ))}
             </div>
-            <div className={s['import-sheet__pv-body']}>
+            <div className={s['import-sheet__preview-body']}>
               {count === 0 ? (
-                <div className={s['import-sheet__pv-empty']}>Paste proxies and a URL to preview the cells that will launch.</div>
+                <div className={s['import-sheet__preview-empty']}>Paste proxies and a URL to preview the cells that will launch.</div>
               ) : (
                 sortedCells.map((c) => (
-                  <div className={s['import-sheet__pv-row']} key={c.index}>
-                    <span className={s['import-sheet__pv-num']}>{String(c.index).padStart(2, '0')}</span>
-                    <span className={cx(s['import-sheet__pv-label'], !c.label && s['import-sheet__muted'])}>{c.label || '—'}</span>
-                    <span className={cx(s['import-sheet__pv-proxy'], !c.host && s['import-sheet__muted'])}>{c.host || '—'}</span>
-                    <span className={cx(s['import-sheet__pv-url'], !c.display && s['import-sheet__muted'])}>{c.display || '—'}</span>
+                  <div className={s['import-sheet__preview-row']} key={c.index}>
+                    <span className={s['import-sheet__preview-num']}>{String(c.index).padStart(2, '0')}</span>
+                    <span className={cx(s['import-sheet__preview-label'], !c.label && s['import-sheet__muted'])}>{c.label || '—'}</span>
+                    <span className={cx(s['import-sheet__preview-proxy'], !c.host && s['import-sheet__muted'])}>{c.host || '—'}</span>
+                    <span className={cx(s['import-sheet__preview-url'], !c.display && s['import-sheet__muted'])}>{c.display || '—'}</span>
                     <span>{c.type ? <Pill variant="soft">{c.type}</Pill> : <span className={s['import-sheet__muted']}>—</span>}</span>
-                    <span className={cx(s['import-sheet__pv-geo'], !c.cc && s['import-sheet__muted'])}>{c.cc || '—'}</span>
+                    <span className={cx(s['import-sheet__preview-geo'], !c.cc && s['import-sheet__muted'])}>{c.cc || '—'}</span>
                     <span><span className={cx(s['import-sheet__stat'], s[`import-sheet__stat--${STATUS_TONE[c.status]}`])}>{statusLabel(c)}</span></span>
                   </div>
                 ))

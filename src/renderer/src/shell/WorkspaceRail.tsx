@@ -183,10 +183,10 @@ export function WorkspaceRail({
       <div className={s['workspace-rail__section']}>
         <Menu>
           <MenuTrigger asChild>
-            <button className={s['workspace-rail__ws-button']} aria-label="Workspace menu">
+            <button className={s['workspace-rail__workspace-button']} aria-label="Workspace menu">
               <div>
-                <div className={s['workspace-rail__ws-name']}>Workspace</div>
-                <div className={s['workspace-rail__ws-meta']}>{workspaces.length} saved</div>
+                <div className={s['workspace-rail__workspace-name']}>Workspace</div>
+                <div className={s['workspace-rail__workspace-meta']}>{workspaces.length} saved</div>
               </div>
               <ChevronDown size={15} />
             </button>

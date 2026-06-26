@@ -185,19 +185,19 @@ function Section({
 }): JSX.Element {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className={s['inspector__acc']}>
-      <div className={s['inspector__acc-head']}>
-        <button type="button" className={s['inspector__acc-toggle']} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <div className={s['inspector__accordion']}>
+      <div className={s['inspector__accordion-head']}>
+        <button type="button" className={s['inspector__accordion-toggle']} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <ChevronDown size={12} className={cx(s['inspector__chevron'], !open && s['inspector__chevron--closed'])} />
           <SectionLabel>{label}</SectionLabel>
         </button>
         {action && (
-          <button type="button" className={s['inspector__acc-action']} onClick={action.onClick}>
+          <button type="button" className={s['inspector__accordion-action']} onClick={action.onClick}>
             {action.label}
           </button>
         )}
       </div>
-      {open && <div className={s['inspector__acc-body']}>{children}</div>}
+      {open && <div className={s['inspector__accordion-body']}>{children}</div>}
     </div>
   )
 }
@@ -492,11 +492,11 @@ export function Inspector({
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
         <KeyValueRow
-          label={<>Device{deviceOverridden && <span className={s['inspector__ov-mark']} title="Overrides the global default">◆</span>}</>}
+          label={<>Device{deviceOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default">◆</span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s['inspector__kv-menu-btn']} aria-label="Set this cell's device class">
+              <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's device class">
                 {deviceLabel}
                 <ChevronDown size={12} />
               </button>
@@ -510,11 +510,11 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Viewport{vpOverridden && <span className={s['inspector__ov-mark']} title="Overrides the global default">◆</span>}</>}
+          label={<>Viewport{vpOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default">◆</span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s['inspector__kv-menu-btn']} aria-label="Set this cell's viewport">
+              <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's viewport">
                 {vpLabel}
                 <ChevronDown size={12} />
               </button>
@@ -532,11 +532,11 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Zoom{zoomOverridden && <span className={s['inspector__ov-mark']} title="Overrides the global default">◆</span>}</>}
+          label={<>Zoom{zoomOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default">◆</span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s['inspector__kv-menu-btn']} aria-label="Set this cell's zoom">
+              <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's zoom">
                 {zoomLabel}
                 <ChevronDown size={12} />
               </button>

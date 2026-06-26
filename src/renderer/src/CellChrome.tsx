@@ -62,7 +62,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   return (
     <div className={cx(s['cell-chrome'], leakLoud && s['cell-chrome__chrome-alert'])} onContextMenu={(e) => e.preventDefault()}>
       <span
-        className={cx(s['cell-chrome__dot'], dotPulsing && s['cell-chrome__dot-pulse'])}
+        className={cx(s['cell-chrome__dot'], dotPulsing && s['cell-chrome__dot--pulse'])}
         style={{ background: dotColor, boxShadow: dotGlow }}
         role="img"
         aria-label={`Browser status: ${statusKey}`}

@@ -22,7 +22,7 @@
   border-radius: 50%;
   flex: none;
 }
-.cell-chrome__dot-pulse {
+.cell-chrome__dot--pulse {
   animation: pan-pulse 1.6s ease-in-out infinite;
 }
 

@@ -38,7 +38,7 @@
   margin-bottom: 8px;
 }
 /* Workspace selector */
-.workspace-rail__ws-button {
+.workspace-rail__workspace-button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,13 +52,13 @@
   cursor: pointer;
   text-align: left;
 }
-.workspace-rail__ws-button:hover {
+.workspace-rail__workspace-button:hover {
   background: var(--btnh);
 }
-.workspace-rail__ws-name {
+.workspace-rail__workspace-name {
   font: 600 13px/1.2 var(--font-ui);
 }
-.workspace-rail__ws-meta {
+.workspace-rail__workspace-meta {
   color: var(--faint);
   font: 11px/1.2 var(--font-ui);
 }

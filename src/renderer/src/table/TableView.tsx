@@ -499,7 +499,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                     {visibleCols.map((col) => {
                       switch (col.id) {
                         case 'num': return (
-                          <td key="num" className={cx(s['table-view__td'], s['table-view__num'])}
+                          <td key="num" className={cx(s['table-view__td'], s['table-view__number'])}
                             style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}
                             onClick={props.selectMode ? (e) => e.stopPropagation() : undefined}
                           >
@@ -532,7 +532,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'proxy': return (
-                          <td key="proxy" className={cx(s['table-view__td'], s['table-view__td-mono'])} title={r.proxyText}>
+                          <td key="proxy" className={cx(s['table-view__td'], s['table-view__td--mono'])} title={r.proxyText}>
                             <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
                               ariaLabel={`Proxy for cell ${r.i + 1}`}
                               onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
@@ -540,28 +540,28 @@ export function TableView(props: TableViewProps): JSX.Element {
                             </EditableCell>
                           </td>
                         )
-                        case 'type': return <td key="type" className={cx(s['table-view__td'], s['table-view__td-mono'])}>{r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}</td>
+                        case 'type': return <td key="type" className={cx(s['table-view__td'], s['table-view__td--mono'])}>{r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}</td>
                         case 'ip': return (
-                          <td key="ip" className={cx(s['table-view__td'], s['table-view__td-mono'])}>
+                          <td key="ip" className={cx(s['table-view__td'], s['table-view__td--mono'])}>
                             {r.ip
                               ? <button className={s['table-view__ip-btn']} title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>{r.ip}</button>
                               : '—'}
                           </td>
                         )
-                        case 'geo': return <td key="geo" className={s['table-view__td']} title={r.geo}>{r.cc ? <span className={s['table-view__geo-cc']}>{r.cc}</span> : '—'}</td>
+                        case 'geo': return <td key="geo" className={s['table-view__td']} title={r.geo}>{r.cc ? <span className={s['table-view__geo-country-code']}>{r.cc}</span> : '—'}</td>
                         case 'city': return (
                           <td key="city" className={s['table-view__td']} title={r.geo}>
                             {r.city ? <span className={s['table-view__geo-city']}>{r.city}</span> : !r.cc && r.geo ? r.geo : '—'}
                           </td>
                         )
-                        case 'latency': return <td key="latency" className={cx(s['table-view__td'], s['table-view__td-mono'])}>{r.latencyMs != null ? `${r.latencyMs}ms` : '—'}</td>
+                        case 'latency': return <td key="latency" className={cx(s['table-view__td'], s['table-view__td--mono'])}>{r.latencyMs != null ? `${r.latencyMs}ms` : '—'}</td>
                         case 'pstatus': return (
                           <td key="pstatus" className={s['table-view__td']}>
                             <span className={s['table-view__pill']} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>{ps.label}</span>
                           </td>
                         )
                         case 'url': return (
-                          <td key="url" className={cx(s['table-view__td'], s['table-view__td-mono'])} title={r.url}>
+                          <td key="url" className={cx(s['table-view__td'], s['table-view__td--mono'])} title={r.url}>
                             <EditableCell editValue={r.url} placeholder="https://…"
                               ariaLabel={`URL for cell ${r.i + 1}`}
                               onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
@@ -570,12 +570,12 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'ram': return (
-                          <td key="ram" className={cx(s['table-view__td'], s['table-view__td-mono'])}>
+                          <td key="ram" className={cx(s['table-view__td'], s['table-view__td--mono'])}>
                             {r.ram != null ? <ProgressMeter value={(r.ram / 1024) * 100} display={`${r.ram.toFixed(0)}MB`} novisual /> : '—'}
                           </td>
                         )
                         case 'cpu': return (
-                          <td key="cpu" className={cx(s['table-view__td'], s['table-view__td-mono'])}>
+                          <td key="cpu" className={cx(s['table-view__td'], s['table-view__td--mono'])}>
                             {r.cpu != null ? <ProgressMeter value={r.cpu} display={`${r.cpu.toFixed(0)}%`} novisual /> : '—'}
                           </td>
                         )

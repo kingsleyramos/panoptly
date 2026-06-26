@@ -21,7 +21,7 @@
 }
 /* Inline-expanded governor row — a single dot-separated stat line that grows
    the status bar (design: expanded governor in the Workspace status bar). */
-.status-bar__gov-expand {
+.status-bar__governor-expand {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -33,15 +33,15 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.status-bar__gov-sep {
+.status-bar__governor-sep {
   color: var(--faint);
 }
-.status-bar__gov-val {
+.status-bar__governor-val {
   color: var(--dim);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.status-bar__gov--on {
+.status-bar__governor--on {
   color: var(--status-live);
   font-weight: 600;
 }
@@ -50,12 +50,12 @@
   align-items: center;
   gap: 6px;
 }
-.status-bar__gov-dot {
+.status-bar__governor-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
-.status-bar__gov-btn {
+.status-bar__governor-btn {
   border: none;
   background: transparent;
   padding: 0;
@@ -63,18 +63,18 @@
   font: inherit;
   cursor: pointer;
 }
-.status-bar__gov-btn:hover {
+.status-bar__governor-btn:hover {
   color: var(--text);
 }
-.status-bar__gov-chevron {
+.status-bar__governor-chevron {
   color: var(--faint);
   margin-left: 1px;
   transition: transform 0.15s ease;
 }
-.status-bar__gov-chevron--open {
+.status-bar__governor-chevron--open {
   transform: rotate(180deg);
 }
-.status-bar__num {
+.status-bar__number {
   color: var(--text);
   font-weight: 600;
   font-family: var(--font-mono);
@@ -94,7 +94,7 @@
 .status-bar__relaunch:hover {
   background: rgba(255, 90, 82, 0.2);
 }
-.status-bar__sec {
+.status-bar__security {
   color: var(--faint);
   font-size: 10px;
 }

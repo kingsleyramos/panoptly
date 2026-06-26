@@ -54,7 +54,7 @@
   align-items: center;
   gap: 5px;
 }
-.import-sheet__num-input {
+.import-sheet__number-input {
   width: 48px;
   text-align: center;
 }
@@ -93,7 +93,7 @@
   /* height controlled by colsH state (default 168px); min-height enforced there */
   min-height: 80px;
 }
-.import-sheet__v-divider {
+.import-sheet__vertical-divider {
   flex: none;
   height: 9px;
   cursor: row-resize;
@@ -102,7 +102,7 @@
   justify-content: center;
   user-select: none;
 }
-.import-sheet__v-divider::after {
+.import-sheet__vertical-divider::after {
   content: '';
   display: block;
   width: 48px;
@@ -111,7 +111,7 @@
   background: var(--border);
   transition: background 0.1s;
 }
-.import-sheet__v-divider:hover::after {
+.import-sheet__vertical-divider:hover::after {
   background: var(--accent);
 }
 .import-sheet__col {
@@ -239,7 +239,7 @@
   border-radius: 9px;
   overflow: hidden;
 }
-.import-sheet__pv-row {
+.import-sheet__preview-row {
   display: grid;
   grid-template-columns: 36px 130px 160px 1fr 52px 36px 110px;
   align-items: center;
@@ -247,7 +247,7 @@
   padding: 7px 13px;
   border-bottom: 1px solid var(--borders);
 }
-.import-sheet__pv-head {
+.import-sheet__preview-head {
   flex: none;
   background: var(--cellhead);
   border-bottom: 1px solid var(--border);
@@ -255,33 +255,33 @@
   letter-spacing: 0.4px;
   color: var(--faint);
 }
-.import-sheet__pv-body {
+.import-sheet__preview-body {
   flex: 1;
   overflow-y: auto;
 }
-.import-sheet__pv-body .import-sheet__pv-row:last-child {
+.import-sheet__preview-body .import-sheet__preview-row:last-child {
   border-bottom: none;
 }
-.import-sheet__pv-num {
+.import-sheet__preview-num {
   font: 11px/1 var(--font-mono);
   color: var(--faint);
 }
-.import-sheet__pv-label {
+.import-sheet__preview-label {
   font: 11px/1.2 var(--font-mono);
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.import-sheet__pv-proxy,
-.import-sheet__pv-url {
+.import-sheet__preview-proxy,
+.import-sheet__preview-url {
   font: 10.5px/1.2 var(--font-mono);
   color: var(--dim);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.import-sheet__pv-geo {
+.import-sheet__preview-geo {
   font: 10.5px/1 var(--font-mono);
   font-weight: 700;
   color: var(--text);
@@ -289,15 +289,15 @@
 .import-sheet__muted {
   color: var(--faint);
 }
-.import-sheet__pv-empty {
+.import-sheet__preview-empty {
   padding: 22px 14px;
   text-align: center;
   color: var(--faint);
   font: 12.5px/1.5 var(--font-ui);
 }
 
-/* Click-to-sort header cell (inherits the .import-sheet__pv-head caps style). */
-.import-sheet__pv-sort {
+/* Click-to-sort header cell (inherits the .import-sheet__preview-head caps style). */
+.import-sheet__preview-sort {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -311,10 +311,10 @@
   text-align: left;
   cursor: pointer;
 }
-.import-sheet__pv-sort:hover {
+.import-sheet__preview-sort:hover {
   color: var(--dim);
 }
-.import-sheet__pv-sort-arrow {
+.import-sheet__preview-sort-arrow {
   display: inline-flex;
   color: var(--accent);
 }
@@ -359,6 +359,6 @@
   border-color: var(--accent-border) !important;
   color: var(--status-live) !important;
 }
-.import-sheet__spin {
+.import-sheet__spinner {
   animation: pan-spin 0.85s linear infinite;
 }

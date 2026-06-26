@@ -33,7 +33,7 @@
   min-width: 0;
   max-width: 55%;
 }
-.cell-tile__geo-cc {
+.cell-tile__geo-country-code {
   flex: none;
   color: var(--text);
   font-weight: 700;
