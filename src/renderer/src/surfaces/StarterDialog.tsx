@@ -23,35 +23,35 @@ export function StarterDialog({ open, onSameUrl, onImportList, onSetupProxies, o
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onDismiss() }}>
       <DialogContent title="Welcome to Panoptly" width={680}>
-        <span className={s.sub}>A control room for isolated browsing at scale. How would you like to start?</span>
-        <div className={s.cards}>
-          <button className={cx(s.card, s.cardAccent)} onClick={onSameUrl}>
-            <span className={s.head}>
+        <span className={s['starter__sub']}>A control room for isolated browsing at scale. How would you like to start?</span>
+        <div className={s['starter__cards']}>
+          <button className={cx(s['starter__card'], s['starter__card--accent'])} onClick={onSameUrl}>
+            <span className={s['starter__head']}>
               <Rocket size={18} /> Same URL · all cells
             </span>
-            <span className={s.desc}>Enter one URL and launch it across every cell simultaneously — fastest way to start.</span>
+            <span className={s['starter__desc']}>Enter one URL and launch it across every cell simultaneously — fastest way to start.</span>
           </button>
 
-          <button className={s.card} onClick={onImportList}>
-            <span className={s.head}>
+          <button className={s['starter__card']} onClick={onImportList}>
+            <span className={s['starter__head']}>
               <List size={18} /> Import list
             </span>
-            <span className={s.desc}>Paste URLs, proxies, and labels — each line becomes its own isolated cell.</span>
+            <span className={s['starter__desc']}>Paste URLs, proxies, and labels — each line becomes its own isolated cell.</span>
           </button>
 
-          <button className={s.card} onClick={onSetupProxies}>
-            <span className={s.recommended}>RECOMMENDED</span>
-            <span className={s.head}>
+          <button className={s['starter__card']} onClick={onSetupProxies}>
+            <span className={s['starter__recommended']}>RECOMMENDED</span>
+            <span className={s['starter__head']}>
               <Shield size={18} /> Set up proxies first
             </span>
-            <span className={s.desc}>Create proxy pools in the left sidebar, then assign to cells. Ensures each cell gets its own isolated IP.</span>
+            <span className={s['starter__desc']}>Create proxy pools in the left sidebar, then assign to cells. Ensures each cell gets its own isolated IP.</span>
           </button>
 
-          <button className={s.card} onClick={onDismiss}>
-            <span className={s.head}>
+          <button className={s['starter__card']} onClick={onDismiss}>
+            <span className={s['starter__head']}>
               <LayoutGrid size={18} /> Start blank
             </span>
-            <span className={s.desc}>Explore the empty workspace and launch cells whenever you're ready.</span>
+            <span className={s['starter__desc']}>Explore the empty workspace and launch cells whenever you're ready.</span>
           </button>
         </div>
       </DialogContent>

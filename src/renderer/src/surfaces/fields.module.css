@@ -5,60 +5,60 @@
   flex-direction: column;
   gap: 6px;
 }
-.label {
+.field__label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--text);
   font: 600 12.5px/1.2 var(--font-ui);
 }
-.hint {
+.field__hint {
   color: var(--dim);
   font: 12px/1.45 var(--font-ui);
 }
-.error {
+.field__error {
   color: var(--status-dead);
   font: 12px/1.4 var(--font-ui);
 }
-.info {
+.field__info {
   display: inline-flex;
   color: var(--faint);
   cursor: help;
 }
-.info:hover {
+.field__info:hover {
   color: var(--accent);
 }
 
-.switchField {
+.switch-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.switchRow {
+.switch-field__row {
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
 }
-.switchLabel {
+.switch-field__label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--text);
   font: 12.5px/1.3 var(--font-ui);
 }
-.switchField .hint {
+.switch-field .field__hint {
   margin-left: 44px;
 }
 
-.row {
+.field__row {
   display: flex;
   gap: 14px;
 }
-.grow {
+.field__grow {
   flex: 1;
 }
-.sub {
+.field__sub {
   margin-left: 22px;
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 /* Settings modal: a single scrollable column of labelled sections (settings.html),
    replacing the former 4-tab layout. */
-.scroll {
+.settings__scroll {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -9,12 +9,12 @@
   padding: 2px 4px 2px 0;
 }
 
-.section {
+.settings__section {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.sectionHead {
+.settings__section-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -23,44 +23,44 @@
 }
 
 /* A label-left / control-right row (sliders, segmented, grid dims). */
-.row {
+.settings__row {
   display: flex;
   align-items: center;
   gap: 16px;
 }
-.rowText {
+.settings__row-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
-.rowLabel {
+.settings__row-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font: 13px/1.2 var(--font-ui);
   color: var(--text);
 }
-.rowHint {
+.settings__row-hint {
   font: 11.5px/1.45 var(--font-ui);
   color: var(--faint);
 }
-.info {
+.settings__info {
   display: inline-flex;
   color: var(--faint);
   cursor: help;
 }
 
 /* Slider + numeric readout on the right of a row. */
-.sliderControl {
+.settings__slider-control {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 240px;
   flex: none;
 }
-.sliderVal {
+.settings__slider-value {
   width: 60px;
   flex: none;
   text-align: right;
@@ -70,19 +70,19 @@
 }
 
 /* cols × rows pair. */
-.gridDims {
+.settings__grid-dims {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex: none;
 }
-.gridX {
+.settings__grid-x {
   color: var(--faint);
   font-family: var(--font-mono);
 }
 
 /* Indented sub-options under a parent toggle (kept functional extras). */
-.sub {
+.settings__sub {
   margin-left: 4px;
   padding-left: 14px;
   border-left: 1px solid var(--border);
@@ -91,7 +91,7 @@
   gap: 14px;
 }
 
-.resetLink {
+.settings__reset-link {
   align-self: flex-start;
   background: transparent;
   border: none;
@@ -100,6 +100,6 @@
   cursor: pointer;
   padding: 0;
 }
-.resetLink:hover {
+.settings__reset-link:hover {
   filter: brightness(1.1);
 }

@@ -9,18 +9,18 @@ export interface HelpDialogProps {
 
 function Section({ title, children }: { title: string; children: ReactNode }): JSX.Element {
   return (
-    <div className={s.section}>
-      <span className={s.sectionTitle}>{title}</span>
-      <div className={s.body}>{children}</div>
+    <div className={s['help__section']}>
+      <span className={s['help__section-title']}>{title}</span>
+      <div className={s['help__body']}>{children}</div>
     </div>
   )
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }): JSX.Element {
   return (
-    <div className={s.row}>
-      <span className={s.rowLabel}>{label}</span>
-      <span className={s.rowBody}>{children}</span>
+    <div className={s['help__row']}>
+      <span className={s['help__row-label']}>{label}</span>
+      <span className={s['help__row-body']}>{children}</span>
     </div>
   )
 }
@@ -35,9 +35,9 @@ function Row({ label, children }: { label: string; children: ReactNode }): JSX.E
  * separately (docs/design-requests.md DR-3); this change is the skin migration.
  */
 export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
-  const C = ({ children }: { children: ReactNode }): JSX.Element => <code className={s.code}>{children}</code>
-  const K = ({ children }: { children: ReactNode }): JSX.Element => <kbd className={s.kbd}>{children}</kbd>
-  const B = ({ children }: { children: ReactNode }): JSX.Element => <span className={s.strong}>{children}</span>
+  const C = ({ children }: { children: ReactNode }): JSX.Element => <code className={s['help__code']}>{children}</code>
+  const K = ({ children }: { children: ReactNode }): JSX.Element => <kbd className={s['help__kbd']}>{children}</kbd>
+  const B = ({ children }: { children: ReactNode }): JSX.Element => <span className={s['help__strong']}>{children}</span>
 
   return (
     <Dialog
@@ -57,8 +57,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
       >
         {/* M18 — the scroll region must be keyboard-focusable so a keyboard-only
             user can scroll the guide (WCAG 2.1.1). */}
-        <div className={s.scroll} tabIndex={0} role="region" aria-label="User guide content">
-          <p className={s.lede}>
+        <div className={s['help__scroll']} tabIndex={0} role="region" aria-label="User guide content">
+          <p className={s['help__lede']}>
             A multi-browser grid tool that opens many fully isolated browser
             sessions in one window. Each cell has its own proxy, cookies, and
             session, completely separate from every other cell. Use it to test
@@ -66,7 +66,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           </p>
 
           <Section title="Quick Start">
-            <ol className={s.list}>
+            <ol className={s['help__list']}>
               <li>
                 Set <B>Rows</B> and <B>Cols</B> in the toolbar to define your grid
                 size.
@@ -141,7 +141,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           <Section title="Config Panel">
             Open with the <B>Config</B> toggle. The table always lists every grid
             slot.
-            <ul className={s.list}>
+            <ul className={s['help__list']}>
               <li>
                 <B>Proxies ▾ / URLs ▾</B>: paste a list (one per line); line 1 →
                 cell 1, and so on. Apply fills the matching column.
@@ -166,14 +166,14 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 relaunch (proxy) or navigate (URL) that cell.
               </li>
               <li>
-                <B>Proxy Status</B>: <span className={s.ok}>Verified</span>,{' '}
-                <span className={s.bad}>Unreachable</span> (hover for detail), or{' '}
-                <span className={s.warn}>Checking…</span>
+                <B>Proxy Status</B>: <span className={s['help__ok']}>Verified</span>,{' '}
+                <span className={s['help__bad']}>Unreachable</span> (hover for detail), or{' '}
+                <span className={s['help__warn']}>Checking…</span>
               </li>
               <li>
-                <B>Browser</B>: <span className={s.ok}>live</span> /{' '}
-                <span className={s.warn}>loading</span> /{' '}
-                <span className={s.bad}>error</span> / empty.
+                <B>Browser</B>: <span className={s['help__ok']}>live</span> /{' '}
+                <span className={s['help__warn']}>loading</span> /{' '}
+                <span className={s['help__bad']}>error</span> / empty.
               </li>
             </ul>
             <B>Hover highlighting:</B> hover a table row to highlight the matching
@@ -182,7 +182,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Per-Cell Browser Chrome">
             Each live cell has a compact strip at the top:
-            <ul className={s.list}>
+            <ul className={s['help__list']}>
               <li>
                 <B>← →</B> back / forward · <B>⟳</B> reload: click the chevron (or
                 right-click) for hard reload, clear-cookies &amp; relaunch.
@@ -208,7 +208,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Rendering &amp; Viewport">
             Toolbar controls that apply to every live cell:
-            <ul className={s.list}>
+            <ul className={s['help__list']}>
               <li>
                 <B>📱 Mobile</B> / <B>🖥 Desktop</B>: force a mobile or desktop
                 user-agent (and, for mobile, device metrics).
@@ -236,7 +236,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           <Section title="Mirror / Co-pilot mode">
             Toggle the <B>cursor button</B> in the toolbar (needs at least two live
             cells) to drive one cell and have the rest follow.
-            <ul className={s.list}>
+            <ul className={s['help__list']}>
               <li>
                 <B>Leader &amp; followers</B>: the leader has a solid ring +{' '}
                 <B>LEADER</B> pill; followers a dashed ring. Click <B>Take lead</B>{' '}
@@ -274,7 +274,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Proxy Formats">
             Paste proxies one per line. Three forms are accepted:
-            <pre className={s.pre}>
+            <pre className={s['help__pre']}>
               {`user:pass@host:port      (@ separator)
 host:port:user:pass      (colon separated)
 host:port                (unauthenticated)
@@ -301,7 +301,7 @@ https://host:port               http/https/socks5/socks4)`}
             cells at their original slot.
           </Section>
 
-          <p className={s.footer}>
+          <p className={s['help__footer']}>
             Panoptly · Press <K>F1</K> to reopen this guide · Press <K>Esc</K> or
             click outside to close.
           </p>
