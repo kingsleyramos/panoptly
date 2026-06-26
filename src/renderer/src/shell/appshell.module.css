@@ -23,15 +23,17 @@
   padding: 0 8px;
 }
 
-/* Uniform control heights per row: the top toolbar is 30px, the denser view /
-   scope bar is 26px (the search field matches the toolbar at 30px on
-   .filterWrap). Excludes the window controls (.winBtn, full-height), the macOS
-   traffic lights (.light, 12px dots), and segmented items (data-state — sized
-   via the segmented control so the track totals 26px in the view bar). */
-.toolbar button:not(.winBtn):not(.light):not([data-state]) {
+/* Explicit, per-element control heights — applied via className to each control
+   in the bars (NOT a descendant/attribute selector, which silently skipped the
+   Tooltip-wrapped buttons because Radix puts data-state on every trigger). One
+   definition each = DRY; the BEM name pinpoints the element in DevTools.
+   The class is doubled so it outranks the primitive's own equal-specificity
+   height (.button / .button--sm / .pill) deterministically — no !important, no
+   descendant selector. Toolbar row = 30px, denser view/scope bar = 26px. */
+.toolbar__control.toolbar__control {
   height: 30px;
 }
-.viewbar button:not([data-state]) {
+.viewbar__control.viewbar__control {
   height: 26px;
 }
 
