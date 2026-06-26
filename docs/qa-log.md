@@ -12,21 +12,6 @@ past stays easy to scroll to.
 
 ## Up next / backlog
 
-Worked top-down in this priority order.
-
-- **Electron upgrade (security)** — the 10 high-severity `npm audit` findings are all in
-  Electron `^36.9.5`; the fix is `electron@42` (a 6-major-version jump). Needs a dedicated
-  branch: handle WebContentsView/session API changes, re-run the full suite, regenerate visual
-  baselines. The production runtime audit (`npm audit --omit=dev`) is otherwise clean.
-- **Build-tooling deprecation warnings** — the `npm install` warnings (inflight, npmlog, glob,
-  rimraf, tar, gauge…) are transitive deps of `electron-builder@25`; cosmetic (dev-only, not
-  vulnerabilities). Bumping electron-builder to the latest major would clear most.
-- **Typecheck failures** — `npm run typecheck` reports ~121 errors, almost all in `src/main/**`
-  and `src/preload/**`: `electron` resolves with no declaration file (the stale local Electron
-  install — its `path.txt` is stale), which cascades into ~113 follow-on errors in
-  `src/main/index.ts`, plus a stray implicit-`any` param. The build (electron-vite) and the
-  unit suite pass regardless, so this isn't caught by CI today. Fix the electron-types
-  resolution (and the implicit-`any`) so `typecheck` is green and usable as a gate again.
 - **Parking rework** — parked cells stay in the grid in a "Parked" state (never removed);
   add the Parked cell screen; drop the rail's Parked section; Launch-button dropdown becomes
   a menu (Activate parked / Delete parked / Reset, Reset kept as the red button). _Planned._
@@ -38,7 +23,7 @@ Worked top-down in this priority order.
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
-## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-round3`
+## ▶ YOU ARE HERE — 2026-06 · `qa/electron-42-upgrade` (off `design-refresh/10.0-qa-round3`)
 
 Everything below this line is done. Everything above is queued.
 
@@ -46,7 +31,21 @@ Everything below this line is done. Everything above is queued.
 
 ## Done (newest first)
 
-### qa-round3 — current branch
+### qa/electron-42-upgrade — current branch
+- **Electron upgrade (security)** — bumped `electron` 36.9.5 → 42.5.0 and `electron-builder`
+  25 → 26.15.3, clearing all 10 high-severity `npm audit` findings (the Electron advisories
+  and the `tar`/`cacache`/`node-gyp` chain under electron-builder); `npm audit` now reports 0
+  and the install deprecation warnings collapse to one. Compile-verified: typecheck green,
+  build succeeds, 394 unit tests pass. _Pending:_ runtime + E2E/visual verification of the
+  WebContentsView/session API surface under electron 42 — folds into E2E reconciliation +
+  visual-baseline regen (needs a display).
+- **Typecheck failures (fixed)** — the ~121 errors were the stale electron-36 install shipping
+  no `electron.d.ts`; the upgrade restores the types. Also fixed a real latent bug (App.tsx
+  redeclared a stale `MenuId` that diverged from `AppShell.MenuId` post-redesign — now imports
+  it) and excluded `__tests__`/`test-setup` from the production tsconfigs (co-location had
+  pulled them in). `npm run typecheck` is green again and usable as a gate.
+
+### qa-round3 — design-refresh/10.0-qa-round3
 - **Test co-location** — moved the Vitest unit/component suite from `src/test/**` into
   co-located `__tests__/` folders next to the code under test (the RTL/Jest convention);
   `setup.ts` → `src/test-setup.ts`. Updated the vitest include/setup globs and the docs.
