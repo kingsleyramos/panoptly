@@ -103,7 +103,7 @@ export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX
   return (
     <div className={s['inspector__collapsed-strip']}>
       <button className={s['inspector__collapsed-expand']} onClick={onClick} aria-label="Open inspector">
-        <ChevronRight size={16} style={{ transform: 'rotate(180deg)' }} />
+        <ChevronRight size={16} className={s['inspector__flip-icon']} />
       </button>
     </div>
   )
@@ -405,7 +405,7 @@ export function Inspector({
             size="sm"
             variant="primary"
             iconLeft={<Crown size={14} />}
-            style={{ marginTop: 8, width: '100%' }}
+            className={s['inspector__action--full']}
             onClick={() => {
               void window.panoptly.mirror.setMode(true)
               void window.panoptly.mirror.setLeader(slotIndex)
@@ -414,7 +414,7 @@ export function Inspector({
             Start mirror from this cell
           </Button>
         ) : isLeader ? (
-          <div className={s['inspector__mirror-strip']} style={{ marginTop: 8 }}>
+          <div className={s['inspector__mirror-strip']}>
             <span className={s['inspector__mirror-strip-label']}>
               <Crown size={12} /> Leading — live cells follow this one
             </span>
@@ -423,7 +423,7 @@ export function Inspector({
             </button>
           </div>
         ) : (
-          <Button size="sm" variant="primary" iconLeft={<Crown size={14} />} style={{ marginTop: 8, width: '100%' }} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
+          <Button size="sm" variant="primary" iconLeft={<Crown size={14} />} className={s['inspector__action--full']} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
             Promote to leader
           </Button>
         )}
@@ -458,7 +458,7 @@ export function Inspector({
             {pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
           </>
         )}
-        <div style={{ marginTop: 6 }}>
+        <div className={s['inspector__spacer-sm']}>
           {checks.map((ch) => (
             <div key={ch.label} className={s['inspector__check']}>
               <span className={ch.ok ? s['inspector__check--ok'] : s['inspector__check--off']}>{ch.ok ? <Check size={14} /> : <X size={13} />}</span>
@@ -483,7 +483,7 @@ export function Inspector({
             {proxy.label && <KeyValueRow label="Label" value={proxy.label} />}
           </>
         ) : (
-          <div className={s['inspector__empty']} style={{ padding: '4px 0', justifyContent: 'flex-start' }}>
+          <div className={cx(s['inspector__empty'], s['inspector__empty--inline'])}>
             No proxy on this cell.
           </div>
         )}
@@ -557,7 +557,7 @@ export function Inspector({
       {/* SESSION & RESOURCES */}
       <Section label="Session & resources">
         <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Ephemeral'} />
-        <div style={{ marginTop: 9, display: 'flex', flexDirection: 'column', gap: 9 }}>
+        <div className={s['inspector__identity']}>
           <ProgressMeter
             label="CPU"
             value={stats?.cpuPercent ?? 0}

@@ -44,6 +44,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-top: 8px;
   padding: 6px 8px;
   border-radius: var(--radius-control);
   background: var(--accent-soft);
@@ -423,4 +424,26 @@
 .inspector__collapsed-expand:hover {
   background: var(--btnh);
   color: var(--text);
+}
+
+/* Static spacers/sections extracted from inline styles (Stage 5). */
+.inspector__flip-icon {
+  transform: rotate(180deg);
+}
+.inspector__action--full {
+  margin-top: 8px;
+  width: 100%;
+}
+.inspector__spacer-sm {
+  margin-top: 6px;
+}
+.inspector__empty--inline {
+  padding: 4px 0;
+  justify-content: flex-start;
+}
+.inspector__identity {
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }

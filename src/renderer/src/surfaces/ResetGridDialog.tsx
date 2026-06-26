@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, Button } from '../ui'
+import s from './resetGridDialog.module.css'
 
 export interface ResetGridDialogProps {
   open: boolean
@@ -23,9 +24,9 @@ export function ResetGridDialog({ open, cellCount, onConfirm, onClose }: ResetGr
           </>
         }
       >
-        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: 'var(--dim)' }}>
+        <p className={s['reset-grid-dialog__text']}>
           This closes{' '}
-          <strong style={{ color: 'var(--text)' }}>
+          <strong className={s['reset-grid-dialog__emphasis']}>
             {cellCount === 0 ? 'every cell' : `all ${cellCount} cell${cellCount !== 1 ? 's' : ''}`}
           </strong>{' '}
           and empties the grid. This can&apos;t be undone. Nothing else changes — your workspace name,

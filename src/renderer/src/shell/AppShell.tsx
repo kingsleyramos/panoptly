@@ -332,7 +332,7 @@ function EmulationControl({
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && applyCustom()}
-              style={{ width: 92 }}
+              className={s['emulation__viewport-input']}
             />
             <Button size="sm" variant="subtle" disabled={!custom.trim()} onClick={applyCustom}>
               Set
@@ -530,7 +530,7 @@ function GridSizingControl({
       onOpenChange={(o) => { if (!o) setWarn(''); onOverlayOpenChange(o) }}
       trigger={
         <button className={cx(s['pill-button'], s['view-bar__control'], sizing.mode !== 'fit' && s['pill-button--active'])} style={noDrag} aria-label="Grid sizing and scroll">
-          <span aria-hidden style={{ fontSize: 13 }}>{active.icon}</span>
+          <span aria-hidden className={s['grid-sizing__mode-glyph']}>{active.icon}</span>
           {active.label}
           <ChevronDown size={14} />
         </button>

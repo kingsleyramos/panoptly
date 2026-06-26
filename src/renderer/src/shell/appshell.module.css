@@ -18,7 +18,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 52px;
+  /* Height is the single-source TOOLBAR_HEIGHT (shared/constants.ts), applied
+     inline so the main process + grid layout stay in lockstep — not set here. */
   flex-shrink: 0;
   padding: 0 8px;
 }
@@ -826,4 +827,12 @@
 .grid-sizing__dir-seg-button--on:hover {
   background: var(--accent);
   color: #fff;
+}
+
+/* Static inline styles extracted (Stage 5). */
+.emulation__viewport-input {
+  width: 92px;
+}
+.grid-sizing__mode-glyph {
+  font-size: 13px;
 }

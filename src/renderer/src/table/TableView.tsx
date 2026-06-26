@@ -421,7 +421,7 @@ export function TableView(props: TableViewProps): JSX.Element {
             Close
           </Button>
           {uncontrolledSelected && (
-            <button className={s['table-view__ip-btn']} style={{ color: 'var(--dim)' }} onClick={clearSelection}>
+            <button className={cx(s['table-view__ip-btn'], s['table-view__clear'])} onClick={clearSelection}>
               Clear
             </button>
           )}
@@ -580,7 +580,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'actions': return (
-                          <td key="actions" className={s['table-view__td']} style={{overflow: 'visible'}} onClick={(e) => e.stopPropagation()}>
+                          <td key="actions" className={cx(s['table-view__td'], s['table-view__td--actions'])} onClick={(e) => e.stopPropagation()}>
                             <span className={s['table-view__actions']}>
                               <button className={s['table-view__icon-btn']} title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></button>
                               <button className={s['table-view__icon-btn']} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></button>

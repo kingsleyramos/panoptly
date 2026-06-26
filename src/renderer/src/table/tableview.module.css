@@ -325,3 +325,11 @@
   text-align: left;
   transition: color 0.1s, background 0.1s;
 }
+
+/* Static inline styles extracted (Stage 5). */
+.table-view__td--actions {
+  overflow: visible;
+}
+.table-view__clear {
+  color: var(--dim);
+}
