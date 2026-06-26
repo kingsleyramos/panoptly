@@ -157,7 +157,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
         isHovered && cstyles.selected,
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
-        selecting ? isBulkSelected && cstyles.inspected : isLive && isFocused && cstyles.inspected,
+        selecting ? isBulkSelected && cstyles.inspected : (isLive || isPlaceholder) && isFocused && cstyles.inspected,
         mirroring && (isLeader ? cstyles.mirrorLeader : cstyles.mirrorFollower),
         leakAlert && cstyles.leakAlert,
       )}

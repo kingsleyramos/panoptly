@@ -75,10 +75,10 @@ export const TABLE_COL_DEFS: TableColDef[] = [
   { id: 'city', label: 'City', w: 110, resizable: true },
   { id: 'latency', label: 'Latency', w: 72, resizable: true },
   { id: 'pstatus', label: 'Proxy status', w: 92, resizable: true },
-  { id: 'url', label: 'URL' },
+  { id: 'url', label: 'URL', w: 220, resizable: true },
   { id: 'ram', label: 'RAM', w: 74, resizable: true, defaultHidden: true },
   { id: 'cpu', label: 'CPU', w: 74, resizable: true, defaultHidden: true },
-  { id: 'actions', label: 'Actions', w: 140, pinned: true },
+  { id: 'actions', label: 'Actions', w: 165, pinned: true },
 ]
 const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
 const COL_MIN_W = 40
@@ -399,10 +399,11 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   return (
     <div className={s.wrap} data-testid="table-view">
-      {/* Bulk-action bar — shown for filter-scoped ops (N filtered) or, in
-          uncontrolled mode, for explicit selection. In controlled (split) mode,
-          the lifted selectedSlots drives the bottom BulkActionBar instead. */}
-      {bulkTargets.length > 0 && (
+      {/* Bulk-action bar — only in uncontrolled (table-only) mode. In controlled
+          mode (the app always lifts selectedSlots) the single bottom
+          BulkActionBar is the unified bulk bar for both grid and table, so this
+          inline bar is suppressed to avoid a second, duplicate bar. */}
+      {!controlled && bulkTargets.length > 0 && (
         <div className={s.bulkBar} data-testid="bulk-bar">
           <span className={s.bulkCount}>
             {bulkTargets.length} {uncontrolledSelected ? 'selected' : 'filtered'}
@@ -431,7 +432,12 @@ export function TableView(props: TableViewProps): JSX.Element {
         <div className={s.empty}>
           <ListX size={26} />
           {rows.length === 0 ? (
-            <div>No active cells. Use the Launch button in the top bar to add cells.</div>
+            <>
+              <div>No active cells yet.</div>
+              {onAddCell && (
+                <button className={s.addCellEmpty} onClick={onAddCell}>+ Add cell</button>
+              )}
+            </>
           ) : (
             <>
               <div>No cells match “{filterText.trim()}”.</div>
@@ -466,7 +472,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                     case 'city': return <th key="city">City{resizer('city')}</th>
                     case 'latency': return <th key="latency" className={s.sortable} onClick={() => toggleSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
                     case 'pstatus': return <th key="pstatus">Proxy status{resizer('pstatus')}</th>
-                    case 'url': return <th key="url" className={s.sortable} onClick={() => toggleSort('url')}>URL<Arrow col="url" /></th>
+                    case 'url': return <th key="url" className={s.sortable} onClick={() => toggleSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
                     case 'ram': return <th key="ram">RAM{resizer('ram')}</th>
                     case 'cpu': return <th key="cpu">CPU{resizer('cpu')}</th>
                     case 'actions': return <th key="actions">Actions</th>
@@ -484,7 +490,11 @@ export function TableView(props: TableViewProps): JSX.Element {
                     className={cx(s.tr, selected.has(r.i) && s.trSelected, props.hoveredSlot === r.i && s.trHovered)}
                     onMouseEnter={() => props.onHoverSlot(r.i)}
                     onMouseLeave={() => props.onHoverSlot(null)}
-                    onClick={() => props.onSelectCell(r.i)}
+                    // In select mode a click anywhere on the row toggles its
+                    // selection (matching the grid, and keeping table↔grid in
+                    // sync via the lifted selectedSlots); otherwise it focuses
+                    // the cell for the inspector.
+                    onClick={() => props.selectMode ? toggleOne(r.i) : props.onSelectCell(r.i)}
                   >
                     {visibleCols.map((col) => {
                       switch (col.id) {

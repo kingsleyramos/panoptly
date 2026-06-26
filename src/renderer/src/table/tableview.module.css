@@ -5,7 +5,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--page);
+  background: var(--table-surface);
 }
 
 /* Selection / scope bar above the table */
@@ -101,7 +101,8 @@
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .trSelected {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  /* Design: selected row is accent @18% (hover is @8%). */
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* Cross-highlight when the matching grid cell is hovered (design: accent tint,
  * not a neutral grey). */
@@ -289,6 +290,25 @@
   font: 13px/1.5 var(--font-ui);
 }
 
+
+/* "+ Add cell" button inside the empty state */
+.addCellEmpty {
+  margin-top: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--btn);
+  color: var(--dim);
+  font: 12px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.1s, background 0.1s, border-color 0.1s;
+}
+.addCellEmpty:hover {
+  background: var(--btnh);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
 
 /* Ghost row at the bottom of the table — click to add a new empty cell. */
 .addRow {
