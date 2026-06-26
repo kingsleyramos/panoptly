@@ -296,3 +296,11 @@ get it for free; no per-surface wiring.
 Remaining E2E-spec reconciliation; visual-baseline regen; whether **no-URL**
 active cells should also list in the **Table view** (it currently filters them
 out); the pre-existing `App.tsx` vs `AppShell` `MenuId` mismatch (separate task).
+
+**E2E reconciliation TODO — add a "placeholder cell in Table view" visual state.**
+A placeholder (no-URL active) cell is pure DOM with no native view to hide, so in
+full Table view the (otherwise-collapsed) grid overlay used to leak its tile over
+the status bar. Fixed by gating the grid overlay on `!tableOpen` (App.tsx), but
+unit tests can't catch this class of CSS-overflow / absolute-position leak — only
+a visual baseline can. When regenerating baselines, include a Table-view state
+that has at least one placeholder cell present so a regression here is caught.
