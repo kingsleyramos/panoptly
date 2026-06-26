@@ -215,9 +215,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* 18px item + 4px track padding (2px top/bottom) + 2px track border = a 24px
-     overall control, matching the design's view/scope-bar control height. */
-  height: 18px;
+  /* 20px item + 4px track padding (2px top/bottom) + 2px track border = a 26px
+     overall control, matching the view/scope-bar control height. */
+  height: 20px;
   padding: 0 10px;
   border: none;
   border-radius: var(--radius-md);

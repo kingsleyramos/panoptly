@@ -23,16 +23,16 @@
   padding: 0 8px;
 }
 
-/* Control heights follow the design's two-row hierarchy: the top toolbar uses
-   28px buttons, the denser view/scope bar uses 24px controls (search inputs are
-   26px, styled on .filterWrap). Excludes the window controls (.winBtn,
-   full-height), the macOS traffic lights (.light, 12px dots), and segmented
-   items (data-state — sized via the segmented control to total 24px). */
+/* Uniform control heights per row: the top toolbar is 30px, the denser view /
+   scope bar is 26px (the search field matches the toolbar at 30px on
+   .filterWrap). Excludes the window controls (.winBtn, full-height), the macOS
+   traffic lights (.light, 12px dots), and segmented items (data-state — sized
+   via the segmented control so the track totals 26px in the view bar). */
 .toolbar button:not(.winBtn):not(.light):not([data-state]) {
-  height: 28px;
+  height: 30px;
 }
 .viewbar button:not([data-state]) {
-  height: 24px;
+  height: 26px;
 }
 
 /* Workspace-name trigger (top-left; also the app menu) */
@@ -66,7 +66,7 @@
   gap: 7px;
   flex: 1;
   min-width: 160px;
-  height: 26px;
+  height: 30px;
   padding: 0 10px;
   background: var(--page);
   border: 1px solid var(--border);
