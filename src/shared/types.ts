@@ -217,6 +217,9 @@ export interface CellInfo {
   /** Set only when `state === 'parked'`: why the cell was parked, so the in-grid
    *  parked card can explain manual vs governor (and which trigger). */
   parkReason?: ParkReason
+  /** Set only when `state === 'parked'`: the cell's session partition, so the
+   *  parked card's Activate/Delete can target it via the parked.* IPC. */
+  partition?: string
 }
 
 export interface CellSetMutedArgs {

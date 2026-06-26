@@ -681,6 +681,8 @@ function buildGridState(): GridStatePayload {
             override: a ? cellOverrides.get(i) : undefined,
             // Why a parked cell was set aside — drives the in-grid parked card.
             parkReason: pk?.reason,
+            // Parked cell's partition — the parked card's Activate/Delete target it.
+            partition: pk?.partition,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};

@@ -1,11 +1,19 @@
 import * as React from 'react'
-import { BlockedIcon, LiveIcon, WarningIcon } from '../ui/icons'
+import { BlockedIcon, LiveIcon, ParkIcon, WarningIcon } from '../ui/icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
-import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
 import cstyles from './celltile.module.css'
+
+/** Human copy for the parked card's "why parked" line, by reason. */
+const PARK_REASON_TEXT: Record<ParkReason, string> = {
+  manual: 'Parked manually',
+  'governor-cap': 'Auto-parked · awake-cell cap',
+  'governor-pressure': 'Auto-parked · memory pressure',
+  restored: 'Restored from session',
+}
 
 export interface CellTileProps {
   index: number
@@ -16,6 +24,14 @@ export interface CellTileProps {
   isPlaceholder?: boolean
   /** The placeholder's configured URL, if any (a placeholder normally has none). */
   placeholderUrl?: string
+  /** This slot holds a parked (suspended) cell — renders the in-grid parked card. */
+  isParked?: boolean
+  /** Why the cell was parked (the parked card's "why" line). */
+  parkReason?: ParkReason
+  /** Activate (remount) this parked cell back into its slot. */
+  onActivateParked?: () => void
+  /** Delete this parked cell's saved session (with an Undo window). */
+  onDeleteParked?: () => void
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
   /** This cell is expanded to fill the grid area. */
@@ -76,7 +92,7 @@ export interface CellTileProps {
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isParked, parkReason, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
     selecting, isBulkSelected, onToggleSelect,
@@ -144,7 +160,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       data-slot={index}
       data-live={isLive ? 'true' : 'false'}
       role="group"
-      aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : ', empty'}`}
+      aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : isParked ? ', parked' : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
       onClick={selecting ? onToggleSelect : onSelect}
@@ -153,7 +169,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       onMouseLeave={onHoverLeave}
       className={cx(
         cstyles['cell-tile'],
-        isLive ? cstyles['cell-tile__live'] : isPlaceholder ? cstyles['cell-tile__placeholder'] : cstyles['cell-tile__empty'],
+        isLive ? cstyles['cell-tile__live'] : isPlaceholder ? cstyles['cell-tile__placeholder'] : isParked ? cstyles['cell-tile__parked'] : cstyles['cell-tile__empty'],
         isHovered && cstyles['cell-tile__selected'],
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
@@ -289,6 +305,25 @@ export function CellTile(props: CellTileProps): JSX.Element {
             <div className={cstyles['cell-tile__no-url-hint']}>click URL to add one</div>
           </div>
         </>
+      ) : isParked ? (
+        // Parked (suspended) cell — holds its slot with a card explaining why it
+        // was parked and offering Activate (remount) / Delete (drop the session).
+        <div className={cstyles['cell-tile__parked-inner']}>
+          <span className={cstyles['cell-tile__parked-icon']}><ParkIcon size={20} /></span>
+          <div className={cstyles['cell-tile__parked-title']}>{label || `Slot ${index + 1}`}</div>
+          <div className={cstyles['cell-tile__parked-host']}>{hasProxy ? proxyRaw : 'No proxy'}</div>
+          <div className={cstyles['cell-tile__parked-reason']}>
+            {parkReason ? PARK_REASON_TEXT[parkReason] : 'Parked'}
+          </div>
+          <div className={cstyles['cell-tile__parked-actions']}>
+            <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
+              Activate
+            </Button>
+            <Button variant="subtle" size="sm" onClick={(e) => { e.stopPropagation(); onDeleteParked?.() }}>
+              Delete
+            </Button>
+          </div>
+        </div>
       ) : (
         <div className={cstyles['cell-tile__empty-inner']}>
           {showHint && (

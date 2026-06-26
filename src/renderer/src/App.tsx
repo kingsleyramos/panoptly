@@ -1448,6 +1448,34 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setResetConfirmOpen(false);
     }, []);
 
+    // ── Parked-cell actions (keep-in-place) ──────────────────────────────────
+    // Activate remounts a parked cell into its own slot; Delete drops its saved
+    // session after a short Undo window (the parked tile stays until the timer
+    // fires, so Undo just cancels the pending destroy).
+    const parkedDeleteTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+    const onActivateParked = useCallback((slotIndex: number, partition?: string): void => {
+        if (!partition) return;
+        void window.panoptly.parked.remount(partition, slotIndex);
+    }, []);
+    const onDeleteParked = useCallback((partition?: string): void => {
+        if (!partition || parkedDeleteTimers.current.has(partition)) return;
+        const id = setTimeout(() => {
+            parkedDeleteTimers.current.delete(partition);
+            void window.panoptly.parked.destroy(partition);
+        }, 6000);
+        parkedDeleteTimers.current.set(partition, id);
+        toast.warning('Parked cell deleted', {
+            duration: 6000,
+            action: {
+                label: 'Undo',
+                onClick: () => {
+                    const t = parkedDeleteTimers.current.get(partition);
+                    if (t) { clearTimeout(t); parkedDeleteTimers.current.delete(partition); }
+                },
+            },
+        });
+    }, []);
+
     // The lead empty pad's quick-add (+) creates one empty cell inline (default
     // name, no URL / proxy), then focuses it for editing in the inspector. The
     // Import sheet stays the path for pasting many cells at once.
@@ -1463,6 +1491,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 style={style}
                 isLive={info?.state === 'live'}
                 isPlaceholder={info?.state === 'placeholder'}
+                isParked={info?.state === 'parked'}
+                parkReason={info?.parkReason}
+                onActivateParked={() => onActivateParked(i, info?.partition)}
+                onDeleteParked={() => onDeleteParked(info?.partition)}
                 placeholderUrl={info?.url}
                 isHovered={hoveredSlot === i}
                 soloed={soloedSlot === i}
