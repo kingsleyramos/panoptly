@@ -28,7 +28,7 @@ past stays easy to scroll to.
   `paths` self-contained (they resolve relative to the tsconfig in modern TS), so the aliases
   keep working without the deprecated option; `"ignoreDeprecations": "6.0"` is only a stopgap.
 
-## ▶ YOU ARE HERE — 2026-06 · `qa/electron-42-upgrade` (off `design-refresh/10.0-qa-round3`)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-electron-42-upgrade` (off `design-refresh/10.0-qa-round3`)
 
 Everything below this line is done. Everything above is queued.
 
@@ -36,7 +36,7 @@ Everything below this line is done. Everything above is queued.
 
 ## Done (newest first)
 
-### qa/electron-42-upgrade — current branch
+### design-refresh/10.0-qa-electron-42-upgrade — current branch
 - **Electron upgrade (security)** — bumped `electron` 36.9.5 → 42.5.0 and `electron-builder`
   25 → 26.15.3, clearing all 10 high-severity `npm audit` findings (the Electron advisories
   and the `tar`/`cacache`/`node-gyp` chain under electron-builder); `npm audit` now reports 0
@@ -44,6 +44,13 @@ Everything below this line is done. Everything above is queued.
   build succeeds, 394 unit tests pass. _Pending:_ runtime + E2E/visual verification of the
   WebContentsView/session API surface under electron 42 — folds into E2E reconciliation +
   visual-baseline regen (needs a display).
+  - **Known issue — "Electron uninstall" on `npm run dev`/launch.** Bumping electron can leave
+    the binary un-downloaded: if the app is running during `npm install` the binary copy fails
+    `EBUSY` and a retry "succeeds" without re-running electron's postinstall, so there's no
+    `node_modules/electron/dist/electron.exe` or `path.txt`. The build still works (it only
+    bundles), but electron-vite's `getElectronPath` throws `Error: Electron uninstall` at launch.
+    **Fix:** close any running app, then `node node_modules/electron/install.js` (or reinstall
+    with the app closed) to fetch the binary. Verify with `electron --version` → `v42.5.0`.
 - **Typecheck failures (fixed)** — the ~121 errors were the stale electron-36 install shipping
   no `electron.d.ts`; the upgrade restores the types. Also fixed a real latent bug (App.tsx
   redeclared a stale `MenuId` that diverged from `AppShell.MenuId` post-redesign — now imports
