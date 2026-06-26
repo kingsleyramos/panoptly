@@ -60,10 +60,12 @@ export {
   Square as PagesModeIcon,
   ChevronsUpDown as ScrollModeIcon,
 
-  // ── Window controls / generic grid (same glyphs as two modes above, but a
+  // ── Window controls / generic grid (same glyphs as roles above, but a
   //    distinct role, so a distinct name — swap independently) ───────────────
   Square as WindowMaximizeIcon,
   LayoutGrid as LayoutGridIcon,
+  Maximize2 as FullscreenIcon,
+  Minimize2 as ExitFullscreenIcon,
 
   // ── Directional arrows + chevrons (multi-role → glyph names) ──────────────
   ArrowUp as ArrowUpIcon,

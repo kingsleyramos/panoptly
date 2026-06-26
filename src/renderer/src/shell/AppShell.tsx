@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, SoloIcon, UnmuteIcon, UnsoloIcon, VerifyIcon, WindowMaximizeIcon, type LucideIcon } from '../ui/icons'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, UnmuteIcon, VerifyIcon, WindowMaximizeIcon, FullscreenIcon, ExitFullscreenIcon, type LucideIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -210,7 +210,7 @@ function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; 
         aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
         onClick={() => w().toggleFullScreen()}
       >
-        {isFullScreen ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
+        {isFullScreen ? <ExitFullscreenIcon size={14} /> : <FullscreenIcon size={14} />}
       </button>
       <button className={s['window-controls__button']} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
         <MinusIcon size={16} />
