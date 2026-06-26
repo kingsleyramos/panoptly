@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { BlockedIcon, LiveIcon, ParkIcon, WarningIcon } from '../ui/icons'
+import { BlockedIcon, LiveIcon, WarningIcon } from '../ui/icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
@@ -88,7 +88,7 @@ export interface CellTileProps {
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isPlaceholder, isParked, parkReason, parkDetail, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
     selecting, isBulkSelected, onToggleSelect,
@@ -101,7 +101,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
   // on it gets the loud red treatment (ring here, red label in the chrome).
   const leakAlert = isLive && hasProxy && proxyVerified?.direct === true && !isProxyDead && !!proxyEnforce
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
-  const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
+  const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (isParked ? 'Parked' : hasProxy ? 'Verifying…' : 'No proxy')
+  // A parked cell's host line shows the URL host (its last-loaded page), not the
+  // proxy — its last URL arrives via the same prop as a placeholder's URL.
+  const parkedHost = ((): string => {
+    if (!placeholderUrl) return 'No URL'
+    try { return new URL(placeholderUrl).hostname || placeholderUrl } catch { return placeholderUrl }
+  })()
   // Design: footer leads with a bold 2-letter country code + dim city. Falls
   // back to the combined geo string when the echo gave no split (or pre-verify).
   const footerCC = isProxyDead ? '' : proxyVerified?.countryCode
@@ -302,25 +308,68 @@ export function CellTile(props: CellTileProps): JSX.Element {
           </div>
         </>
       ) : isParked ? (
-        // Parked (suspended) cell — holds its slot with a card explaining why it
-        // was parked and offering Activate (remount) / Delete (drop the session).
-        <div className={cstyles['cell-tile__parked-inner']}>
-          <span className={cstyles['cell-tile__parked-icon']}><ParkIcon size={20} /></span>
-          <div className={cstyles['cell-tile__parked-title']}>{label || `Slot ${index + 1}`}</div>
-          <div className={cstyles['cell-tile__parked-host']}>{hasProxy ? proxyRaw : 'No proxy'}</div>
-          <div className={cstyles['cell-tile__parked-reason']}>
-            {parkReason ? PARK_REASON_TEXT[parkReason] : 'Parked'}
+        // Parked (suspended) cell — keeps the normal cell header + footer (so the
+        // grid stays visually uniform), with a ⏸ pause glyph for status. The body
+        // explains why it was parked and offers Activate / Delete.
+        <>
+          {chromeVisible && (
+            <CellChrome
+              slotIndex={index}
+              parked
+              browserStatus="idle"
+              muted={false}
+              hasProxy={hasProxy}
+              label={label}
+              proxyVerified={proxyVerified}
+              newCellLabelMode={newCellLabelMode}
+            />
+          )}
+          <div
+            className={cstyles['cell-tile__parked-inner']}
+            style={chromeVisible ? { paddingBottom: dm.footerH + 8 } : undefined}
+          >
+            <div className={cstyles['cell-tile__parked-host']}>{parkedHost}</div>
+            <div className={cstyles['cell-tile__parked-reason']}>
+              {parkReason ? PARK_REASON_TEXT[parkReason] : 'Parked'}
+            </div>
+            {parkDetail && <div className={cstyles['cell-tile__parked-detail']}>{parkDetail}</div>}
+            <div className={cstyles['cell-tile__parked-actions']}>
+              <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
+                Activate
+              </Button>
+              <Button variant="subtle" size="sm" onClick={(e) => { e.stopPropagation(); onDeleteParked?.() }}>
+                Delete
+              </Button>
+            </div>
           </div>
-          {parkDetail && <div className={cstyles['cell-tile__parked-detail']}>{parkDetail}</div>}
-          <div className={cstyles['cell-tile__parked-actions']}>
-            <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
-              Activate
-            </Button>
-            <Button variant="subtle" size="sm" onClick={(e) => { e.stopPropagation(); onDeleteParked?.() }}>
-              Delete
-            </Button>
-          </div>
-        </div>
+          {chromeVisible && (
+            <div className={cstyles['cell-tile__footer']} style={{ left: 0, height: dm.footerH }}>
+              {hasGeoSplit ? (
+                <span className={cstyles['cell-tile__geo-wrap']} title={proxyVerified?.geo}>
+                  {footerCC && <span className={cstyles['cell-tile__geo-country-code']}>{footerCC}</span>}
+                  {footerCity && <span className={cstyles['cell-tile__geo-city']}>{footerCity}</span>}
+                </span>
+              ) : (
+                <span className={cstyles['cell-tile__geo']} title={proxyVerified?.geo}>
+                  {footerGeo}
+                </span>
+              )}
+              <span className={cstyles['cell-tile__spacer']} />
+              {footerIp && (
+                <button
+                  className={cx(cstyles['cell-tile__ip'], !hasProxy && cstyles['cell-tile__ip--real'])}
+                  title="Click to copy exit IP"
+                  onClick={(e) => { e.stopPropagation(); void navigator.clipboard.writeText(footerIp).catch(() => {}) }}
+                >
+                  {footerIp}
+                </button>
+              )}
+              <span className={cstyles['cell-tile__badge']} title={mobile ? 'Mobile emulation' : 'Desktop'}>
+                {mobile ? 'MOB' : 'DSK'}
+              </span>
+            </div>
+          )}
+        </>
       ) : (
         <div className={cstyles['cell-tile__empty-inner']}>
           {showHint && (

@@ -212,25 +212,7 @@
   gap: 5px;
   padding: 12px;
   text-align: center;
-}
-.cell-tile__parked-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1.5px solid var(--border);
-  color: var(--dim);
-  margin-bottom: 3px;
-}
-.cell-tile__parked-title {
-  font: 600 12px/1.2 var(--font-ui);
-  color: var(--text);
-  max-width: 92%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: var(--canvas);
 }
 .cell-tile__parked-host {
   font: 10px/1.2 var(--font-mono);

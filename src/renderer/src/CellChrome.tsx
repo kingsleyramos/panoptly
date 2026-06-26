@@ -24,6 +24,10 @@ export interface CellChromeProps {
   proxyEnforce?: boolean
   /** Controls the fallback name when the cell has no user-set label. */
   newCellLabelMode?: 'number' | 'dash'
+  /** This cell is parked (suspended): the status dot becomes a ⏸ pause icon, the
+   *  leak badges + the live action row are suppressed (the parked card carries
+   *  Activate / Delete). */
+  parked?: boolean
 }
 
 /**
@@ -35,7 +39,7 @@ export interface CellChromeProps {
  */
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce, newCellLabelMode } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce, newCellLabelMode, parked } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -53,21 +57,28 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   const direct = proxyVerified?.direct === true
   const realIp = proxyVerified?.ip
   const configuredLeak = hasProxy && direct && !isDead
-  const leakLoud = configuredLeak && !!proxyEnforce
-  const leakQuiet = (configuredLeak && !proxyEnforce) || (!hasProxy && direct)
+  // A parked cell has no live connection, so the real-IP leak badges don't apply.
+  const leakLoud = !parked && configuredLeak && !!proxyEnforce
+  const leakQuiet = !parked && ((configuredLeak && !proxyEnforce) || (!hasProxy && direct))
   const leakQuietTitle = configuredLeak
     ? 'Direct connection — real IP exposed. Enable proxy enforcement to flag it loudly.'
     : 'No proxy — connecting via your real IP'
 
   return (
     <div className={cx(s['cell-chrome'], leakLoud && s['cell-chrome__chrome-alert'])} onContextMenu={(e) => e.preventDefault()}>
-      <span
-        className={cx(s['cell-chrome__dot'], dotPulsing && s['cell-chrome__dot--pulse'])}
-        style={{ background: dotColor, boxShadow: dotGlow }}
-        role="img"
-        aria-label={`Browser status: ${statusKey}`}
-        data-status={statusKey}
-      />
+      {parked ? (
+        <span className={s['cell-chrome__park-glyph']} role="img" aria-label="Parked">
+          <ParkIcon size={12} />
+        </span>
+      ) : (
+        <span
+          className={cx(s['cell-chrome__dot'], dotPulsing && s['cell-chrome__dot--pulse'])}
+          style={{ background: dotColor, boxShadow: dotGlow }}
+          role="img"
+          aria-label={`Browser status: ${statusKey}`}
+          data-status={statusKey}
+        />
+      )}
       <span className={s['cell-chrome__name']} title={navState?.url}>
         {cellName(slotIndex, label, newCellLabelMode)}
       </span>
@@ -93,6 +104,9 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       )}
       <span className={s['cell-chrome__spacer']} />
 
+      {/* A parked cell has no live browser — its actions (Activate / Delete) live
+          on the parked card, so the live action row is suppressed here. */}
+      {!parked && (
       <span className={s['cell-chrome__actions']}>
         <Tooltip content={navState?.isLoading ? 'Stop' : 'Reload'}>
           <button className={s['cell-chrome__icon']} aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
@@ -120,6 +134,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
           </button>
         </Tooltip>
       </span>
+      )}
     </div>
   )
 }
