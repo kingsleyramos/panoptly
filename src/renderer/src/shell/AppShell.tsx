@@ -293,7 +293,7 @@ function EmulationControl({
     <Popover
       onOpenChange={onOverlayOpenChange}
       trigger={
-        <button className={cx(s.pillBtn, s.toolbar__control, active && s.pillActive)} style={noDrag} aria-label="Emulation (device, viewport, location)">
+        <button className={cx(s.pillBtn, active && s.pillActive)} style={noDrag} aria-label="Emulation (device, viewport, location)">
           <span className={s.pillLabel}>Emul</span>
           {label}
           <ChevronDown size={14} />
@@ -406,7 +406,7 @@ function ColumnsControl({
       <Button
         variant="default"
         size="sm"
-        className={cx(s.dimBtn, s.viewbar__control)}
+        className={s.dimBtn}
         iconRight={<ChevronDown size={13} />}
         aria-label="Columns"
         onClick={() => setOpenAndNotify(true)}
@@ -783,8 +783,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Tooltip content="Launch cells from a list of URLs + proxies">
             <Button
               variant="primary"
-              size="sm"
-              className={s.toolbar__control}
               onClick={onOpenImport}
               data-testid="launch-button"
               aria-label="Launch from list"
@@ -797,7 +795,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             className={s.resetPop}
             onOpenChange={onOverlayOpenChange}
             trigger={
-              <IconButton variant="primary" size="sm" className={s.toolbar__control} aria-label="More launch actions" data-testid="launch-menu">
+              <IconButton variant="primary" aria-label="More launch actions" data-testid="launch-menu">
                 <ChevronDown size={13} />
               </IconButton>
             }
@@ -820,12 +818,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Batch ops */}
         <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
           <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
-            <Button variant="default" size="sm" className={s.toolbar__control} onClick={() => window.panoptly.verifyAll()}>
+            <Button variant="default" onClick={() => window.panoptly.verifyAll()}>
               Verify all
             </Button>
           </Tooltip>
           <Tooltip content="Reload the current page in every live cell.">
-            <Button variant="default" size="sm" className={s.toolbar__control} onClick={() => window.panoptly.reloadAll('normal')}>
+            <Button variant="default" onClick={() => window.panoptly.reloadAll('normal')}>
               Reload all
             </Button>
           </Tooltip>
@@ -834,11 +832,10 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <span style={{ display: 'inline-flex' }}>
               <Button
                 variant="default"
-                size="sm"
                 disabled={liveCount === 0}
                 onClick={onToggleMuteAll}
                 aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-                className={cx(s.toolbar__control, anyMuted ? s.muteActive : s.dimBtn)}
+                className={cx(anyMuted ? s.muteActive : s.dimBtn)}
               >
                 {anyMuted ? 'Unmute all' : 'Mute all'}
               </Button>
@@ -995,7 +992,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             }
           >
             <button
-              className={cx(s.pillBtn, s.toolbar__control, mirrorEnabled && s.mirrorActive)}
+              className={cx(s.pillBtn, mirrorEnabled && s.mirrorActive)}
               disabled={!mirrorEnabled && liveCount < 2}
               onClick={onToggleMirror}
               aria-label="Mirror mode"
@@ -1006,10 +1003,10 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Tooltip>
           {mirrorEnabled && (
             <>
-              <IconButton size="sm" className={s.toolbar__control} aria-label="Mirror back to all cells" onClick={() => onMirrorNav('back')}>
+              <IconButton aria-label="Mirror back to all cells" onClick={() => onMirrorNav('back')}>
                 <ArrowLeft size={16} />
               </IconButton>
-              <IconButton size="sm" className={s.toolbar__control} aria-label="Mirror forward to all cells" onClick={() => onMirrorNav('forward')}>
+              <IconButton aria-label="Mirror forward to all cells" onClick={() => onMirrorNav('forward')}>
                 <ArrowRight size={16} />
               </IconButton>
             </>
@@ -1018,7 +1015,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         {/* Settings (theme lives inside Settings → Appearance) */}
         <Tooltip content="Settings (Ctrl+,)">
-          <IconButton aria-label="Settings" className={s.toolbar__control} onClick={openSettings} style={noDrag}>
+          <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
             <Settings size={17} />
           </IconButton>
         </Tooltip>
@@ -1045,7 +1042,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Button
             variant="default"
             size="sm"
-            className={cx(s.dimBtn, s.viewbar__control)}
+            className={s.dimBtn}
             iconLeft={<Download size={14} />}
             onClick={viewMode === 'table' ? onExportResults : onExportWorkspace}
           >
@@ -1118,7 +1115,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Button
             variant={selectMode ? 'primary' : 'subtle'}
             size="sm"
-            className={s.viewbar__control}
             iconLeft={<ListChecks size={14} />}
             onClick={onToggleSelectMode}
             aria-pressed={selectMode}
@@ -1137,7 +1133,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         <StatusLegendDialog />
 
         <Tooltip content="Help (F1)">
-          <IconButton aria-label="Help" size="sm" className={s.viewbar__control} onClick={() => window.panoptly.openHelp()}>
+          <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>
             <HelpCircle size={16} />
           </IconButton>
         </Tooltip>

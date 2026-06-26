@@ -23,16 +23,13 @@
   padding: 0 8px;
 }
 
-/* Explicit, per-element control heights — applied via className to each control
-   in the bars (NOT a descendant/attribute selector, which silently skipped the
-   Tooltip-wrapped buttons because Radix puts data-state on every trigger). One
-   definition each = DRY; the BEM name pinpoints the element in DevTools.
-   The class is doubled so it outranks the primitive's own equal-specificity
-   height (.button / .button--sm / .pill) deterministically — no !important, no
-   descendant selector. Toolbar row = 30px, denser view/scope bar = 26px. */
-.toolbar__control.toolbar__control {
-  height: 30px;
-}
+/* Bar control heights reuse the app-wide Button sizes (default = 30px toolbar,
+   size="sm" = 26px view bar), so the Button/IconButton instances just pass the
+   right `size` — no override class. This class is only for the few NON-Button
+   controls in the view bar (the grid-sizing pill, the segmented toggle) that
+   need to match the 26px view-bar height. Doubled so it outranks the pill's own
+   equal-specificity height deterministically — no !important, no descendant
+   selector; the BEM name pinpoints it in DevTools. */
 .viewbar__control.viewbar__control {
   height: 26px;
 }
