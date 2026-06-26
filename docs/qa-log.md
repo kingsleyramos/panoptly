@@ -12,14 +12,12 @@ past stays easy to scroll to.
 
 ## Up next / backlog
 
-- **Parking rework** — parked cells stay in the grid in a "Parked" state (never removed);
-  add the Parked cell screen; drop the rail's Parked section; Launch-button dropdown becomes
-  a menu (Activate parked / Delete parked / Reset, Reset kept as the red button). _Planned._
 - **E2E reconciliation** — the Playwright suite still reflects the pre-redesign UI; needs a
   pass to match the current app (selectors, flows, states).
 - **Visual-baseline regen** — accumulated within-tolerance drift plus the changes this round
   (import-sheet column swap, governor panel, select-mode placeholder fix, settings cred/guide
-  sections). Do one clean regen pass together.
+  sections) AND the new parking UI (the in-grid parked card + the Launch dropdown menu). Do one
+  clean regen pass together.
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 - **`baseUrl` deprecation (TS 7.0)** — `tsconfig.web.json:11` still uses `compilerOptions.baseUrl`,
@@ -28,7 +26,7 @@ past stays easy to scroll to.
   `paths` self-contained (they resolve relative to the tsconfig in modern TS), so the aliases
   keep working without the deprecated option; `"ignoreDeprecations": "6.0"` is only a stopgap.
 
-## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-electron-42-upgrade` (off `design-refresh/10.0-qa-round3`)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-parking-rework` (off main; the electron upgrade is merged)
 
 Everything below this line is done. Everything above is queued.
 
@@ -36,7 +34,25 @@ Everything below this line is done. Everything above is queued.
 
 ## Done (newest first)
 
-### design-refresh/10.0-qa-electron-42-upgrade — current branch
+### design-refresh/10.0-qa-parking-rework — current branch
+- **Parking rework** — parked cells now stay in the grid (keep-in-place) instead of vanishing
+  into the rail. Built and verified in phases:
+  - Park **reason** captured end-to-end (manual / governor cap / governor pressure / restored).
+  - **Keep-in-place** slot model — `cellOrder` / `cellCount` / `nextSlotIndex` / `buildGridState`
+    treat a parked cell as holding its slot; grid-state emits a `parked` tile with label, host,
+    last URL, reason, and partition.
+  - In-grid **parked card** — icon + name + host + "why parked" line + Activate / Delete.
+    Activate remounts the cell into its slot; Delete drops the session after an Undo window.
+  - The Launch split-button dropdown is now a **menu**: Activate parked (N) / Delete parked (N) /
+    Reset grid… (kept red, behind the confirm).
+  - **Inspector** parked view (SLOT + PARKED + reason + proxy + Activate / Delete).
+  - **Removed** the workspace rail's PARKED section and its restore/discard/undo machinery.
+  Verified: typecheck green, build clean, 394 unit tests pass (swapped the obsolete rail test for
+  a parked-card test), and runtime smokes confirm park holds the slot (`state:'parked'`) and
+  Activate remounts to live. _Pending:_ visual-baseline regen for the parked states + Launch menu
+  (needs a display) — folded into the Visual-baseline-regen backlog item.
+
+### design-refresh/10.0-qa-electron-42-upgrade — merged to main
 - **Electron upgrade (security)** — bumped `electron` 36.9.5 → 42.5.0 and `electron-builder`
   25 → 26.15.3, clearing all 10 high-severity `npm audit` findings (the Electron advisories
   and the `tar`/`cacache`/`node-gyp` chain under electron-builder); `npm audit` now reports 0
