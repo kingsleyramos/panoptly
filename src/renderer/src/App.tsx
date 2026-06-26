@@ -25,6 +25,7 @@ import {
     GOV_PANEL_HEIGHT,
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
+import {useGridKeyboardNav} from './hooks/useGridKeyboardNav';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -223,8 +224,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Global location override. null = off. Main is runtime source of truth.
     const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
-    // Roving grid focus: which cell the keyboard arrow-nav currently targets.
-    const [focusedSlot, setFocusedSlot] = useState(0);
+    // Roving grid focus + keyboard navigation (arrows / Home / End / Alt+1–9),
+    // extracted into a hook (it owns the focus state + its keydown effects).
+    const {focusedSlot, setFocusedSlot, handleCellKeyDown} = useGridKeyboardNav(
+        gridState.cells,
+        gridState.cols,
+    );
     // Mirror / Co-pilot mode — transient mode state mirrored from main.
     const [mirror, setMirror] = useState<MirrorStatePayload>({
         enabled: false,
@@ -476,54 +481,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [soloedSlot]);
-
-    // Arrow-key navigation between grid cells (roving tabindex). Cells
-    // are packed in display order, so nav moves through that order (by display
-    // POSITION, mapped back to the cell's slot index), skipping closed gaps.
-    const handleCellKeyDown = useCallback((e: React.KeyboardEvent): void => {
-        const order = gridState.cells.map((c) => c.slotIndex);
-        const M = order.length;
-        if (M === 0) return;
-        const cols = gridState.cols;
-        const moveP: Record<string, (p: number) => number> = {
-            ArrowRight: (p) => p + 1,
-            ArrowLeft: (p) => p - 1,
-            ArrowDown: (p) => p + cols,
-            ArrowUp: (p) => p - cols,
-            Home: () => 0,
-            End: () => M - 1,
-        };
-        const fn = moveP[e.key];
-        if (!fn) return;
-        e.preventDefault();
-        setFocusedSlot((s) => {
-            const cur = order.indexOf(s);
-            const np = fn(cur < 0 ? 0 : cur);
-            return np >= 0 && np < M ? order[np] : s;
-        });
-    }, [gridState.cells, gridState.cols]);
-
-    // Keep the roving focus on a cell that still exists (e.g. after a close).
-    useEffect(() => {
-        setFocusedSlot((s) => {
-            const order = gridState.cells.map((c) => c.slotIndex);
-            if (order.length === 0) return 0;
-            return order.includes(s) ? s : order[0];
-        });
-    }, [gridState.cells]);
-
-    // Alt+1–9 focuses the N-th cell in display order directly.
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent): void => {
-            if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
-                const n = parseInt(e.key, 10) - 1;
-                const order = gridState.cells.map((c) => c.slotIndex);
-                if (n < order.length) { setFocusedSlot(order[n]); e.preventDefault(); }
-            }
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [gridState.cells]);
 
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
