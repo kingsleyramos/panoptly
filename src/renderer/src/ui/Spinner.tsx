@@ -14,7 +14,7 @@ export function Spinner({ size, className, 'aria-label': label = 'Loading' }: Sp
     <span
       role="progressbar"
       aria-label={label}
-      className={cx(styles.spinner, className)}
+      className={cx(styles['spinner'], className)}
       style={withVars(undefined, { '--sp-sz': size ? `${size}px` : undefined })}
     />
   )

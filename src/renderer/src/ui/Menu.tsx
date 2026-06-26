@@ -26,7 +26,7 @@ export function MenuContent({
   return (
     <RMenu.Portal>
       <RMenu.Content
-        className={cx(styles.menuContent, className)}
+        className={cx(styles['menu__content'], className)}
         sideOffset={sideOffset}
         align={align}
         collisionPadding={8}
@@ -47,9 +47,9 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
   ref,
 ) {
   return (
-    <RMenu.Item ref={ref} className={cx(styles.menuItem, danger && styles.menuItemDanger, className)} {...rest}>
+    <RMenu.Item ref={ref} className={cx(styles['menu__item'], danger && styles['menu__item--danger'], className)} {...rest}>
       {children}
-      {shortcut && <span className={styles.menuRightSlot}>{shortcut}</span>}
+      {shortcut && <span className={styles['menu__right-slot']}>{shortcut}</span>}
     </RMenu.Item>
   )
 })
@@ -60,8 +60,8 @@ export function MenuCheckboxItem({
   ...rest
 }: ComponentPropsWithoutRef<typeof RMenu.CheckboxItem>): JSX.Element {
   return (
-    <RMenu.CheckboxItem className={cx(styles.menuItem, styles.menuCheckItem, className)} {...rest}>
-      <RMenu.ItemIndicator className={styles.menuItemIndicator}>
+    <RMenu.CheckboxItem className={cx(styles['menu__item'], styles['menu__check-item'], className)} {...rest}>
+      <RMenu.ItemIndicator className={styles['menu__item-indicator']}>
         <Check size={14} />
       </RMenu.ItemIndicator>
       {children}
@@ -75,8 +75,8 @@ export function MenuRadioItem({
   ...rest
 }: ComponentPropsWithoutRef<typeof RMenu.RadioItem>): JSX.Element {
   return (
-    <RMenu.RadioItem className={cx(styles.menuItem, styles.menuCheckItem, className)} {...rest}>
-      <RMenu.ItemIndicator className={styles.menuItemIndicator}>
+    <RMenu.RadioItem className={cx(styles['menu__item'], styles['menu__check-item'], className)} {...rest}>
+      <RMenu.ItemIndicator className={styles['menu__item-indicator']}>
         <Circle size={7} fill="currentColor" />
       </RMenu.ItemIndicator>
       {children}
@@ -85,9 +85,9 @@ export function MenuRadioItem({
 }
 
 export function MenuSeparator(): JSX.Element {
-  return <RMenu.Separator className={styles.menuSeparator} />
+  return <RMenu.Separator className={styles['menu__separator']} />
 }
 
 export function MenuLabel({ children }: { children: ReactNode }): JSX.Element {
-  return <RMenu.Label className={styles.menuLabel}>{children}</RMenu.Label>
+  return <RMenu.Label className={styles['menu__label']}>{children}</RMenu.Label>
 }

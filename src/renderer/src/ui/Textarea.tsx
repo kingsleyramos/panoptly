@@ -15,7 +15,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   return (
     <textarea
       ref={ref}
-      className={cx(styles.textarea, mono && styles.mono, invalid && styles.invalid, className)}
+      className={cx(styles['textarea'], mono && styles['form-control--mono'], invalid && styles['form-control--invalid'], className)}
       aria-invalid={invalid || undefined}
       {...rest}
     />

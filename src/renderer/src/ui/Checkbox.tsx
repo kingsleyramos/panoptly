@@ -27,9 +27,9 @@ export function Checkbox({
       onCheckedChange={(c) => onCheckedChange(c === true)}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={cx(styles.checkRoot, className)}
+      className={cx(styles['checkbox'], className)}
     >
-      <RCheckbox.Indicator className={styles.checkIndicator}>
+      <RCheckbox.Indicator className={styles['checkbox__indicator']}>
         {checked === 'indeterminate' ? <Minus size={12} strokeWidth={3} /> : <Check size={12} strokeWidth={3} />}
       </RCheckbox.Indicator>
     </RCheckbox.Root>

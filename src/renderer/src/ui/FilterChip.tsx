@@ -20,7 +20,7 @@ export interface FilterChipProps {
  * otherwise as an inert <span>. (Design: FilterChip.)
  */
 export function FilterChip({ children, onClick, active, muted, title, className }: FilterChipProps): JSX.Element {
-  const cls = cx(s.chip, active && s.active, muted && s.muted, className)
+  const cls = cx(s['filter-chip'], active && s['filter-chip__active'], muted && s['filter-chip__muted'], className)
   if (!onClick) {
     return (
       <span className={cls} title={title}>

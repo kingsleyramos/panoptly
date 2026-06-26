@@ -34,9 +34,9 @@ export function Tooltip({
       <RTooltip.Root>
         <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
         <RTooltip.Portal>
-          <RTooltip.Content className={cx(styles.tooltip, className)} side={side} align={align} sideOffset={6}>
+          <RTooltip.Content className={cx(styles['tooltip'], className)} side={side} align={align} sideOffset={6}>
             {content}
-            <RTooltip.Arrow className={styles.tooltipArrow} />
+            <RTooltip.Arrow className={styles['tooltip__arrow']} />
           </RTooltip.Content>
         </RTooltip.Portal>
       </RTooltip.Root>

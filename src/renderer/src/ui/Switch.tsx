@@ -26,9 +26,9 @@ export function Switch({
       onCheckedChange={onCheckedChange}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={cx(styles.switchRoot, className)}
+      className={cx(styles['switch'], className)}
     >
-      <RSwitch.Thumb className={styles.switchThumb} />
+      <RSwitch.Thumb className={styles['switch__thumb']} />
     </RSwitch.Root>
   )
 }

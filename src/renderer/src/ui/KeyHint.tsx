@@ -13,9 +13,9 @@ export interface KeyHintProps {
 /** A keyboard affordance: a <kbd> glyph + a short label (design: KeyHint). */
 export function KeyHint({ keys, children, className }: KeyHintProps): JSX.Element {
   return (
-    <span className={cx(s.hint, className)}>
-      <kbd className={s.kbd}>{keys}</kbd>
-      <span className={s.label}>{children}</span>
+    <span className={cx(s['key-hint'], className)}>
+      <kbd className={s['key-hint__kbd']}>{keys}</kbd>
+      <span className={s['key-hint__label']}>{children}</span>
     </span>
   )
 }

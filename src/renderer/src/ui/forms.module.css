@@ -46,15 +46,15 @@
   border-color: var(--accent);
 }
 
-.mono {
+.form-control--mono {
   font-family: var(--font-mono);
 }
-.invalid {
+.form-control--invalid {
   border-color: var(--status-dead);
 }
 
 /* ── Select ─────────────────────────────────────────────────────────────── */
-.selectTrigger {
+.select__trigger {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -69,15 +69,15 @@
   font: 13px/1 var(--font-ui);
   cursor: pointer;
 }
-.selectTrigger:focus-visible {
+.select__trigger:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.selectIcon {
+.select__icon {
   display: inline-flex;
   color: var(--dim);
 }
-.selectContent {
+.select__content {
   z-index: 60;
   min-width: var(--radix-select-trigger-width);
   padding: 4px;
@@ -87,7 +87,7 @@
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-.selectItem {
+.select__item {
   position: relative;
   display: flex;
   align-items: center;
@@ -100,10 +100,10 @@
   user-select: none;
   outline: none;
 }
-.selectItem[data-highlighted] {
+.select__item[data-highlighted] {
   background: var(--btn);
 }
-.selectItemIndicator {
+.select__item-indicator {
   position: absolute;
   left: 7px;
   display: inline-flex;
@@ -112,7 +112,7 @@
 }
 
 /* ── Switch ─────────────────────────────────────────────────────────────── */
-.switchRoot {
+.switch {
   position: relative;
   width: 44px;
   height: 24px;
@@ -123,15 +123,15 @@
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.switchRoot[data-state='checked'] {
+.switch[data-state='checked'] {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
 }
-.switchRoot:focus-visible {
+.switch:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.switchThumb {
+.switch__thumb {
   display: block;
   width: 20px;
   height: 20px;
@@ -140,12 +140,12 @@
   transform: translateX(2px);
   transition: transform 0.15s ease;
 }
-.switchThumb[data-state='checked'] {
+.switch__thumb[data-state='checked'] {
   transform: translateX(20px);
 }
 
 /* ── Slider ─────────────────────────────────────────────────────────────── */
-.sliderRoot {
+.slider {
   position: relative;
   display: flex;
   align-items: center;
@@ -154,20 +154,20 @@
   user-select: none;
   touch-action: none;
 }
-.sliderTrack {
+.slider__track {
   position: relative;
   flex-grow: 1;
   height: 4px;
   border-radius: 999px;
   background: var(--btn);
 }
-.sliderRange {
+.slider__range {
   position: absolute;
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
 }
-.sliderThumb {
+.slider__thumb {
   display: block;
   width: 14px;
   height: 14px;
@@ -176,13 +176,13 @@
   border: 1px solid var(--border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
-.sliderThumb:focus-visible {
+.slider__thumb:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 /* ── Checkbox ───────────────────────────────────────────────────────────── */
-.checkRoot {
+.checkbox {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -195,26 +195,26 @@
   color: #fff;
   cursor: pointer;
 }
-.checkRoot[data-state='checked'],
-.checkRoot[data-state='indeterminate'] {
+.checkbox[data-state='checked'],
+.checkbox[data-state='indeterminate'] {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
 }
-.checkRoot:focus-visible {
+.checkbox:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.checkIndicator {
+.checkbox__indicator {
   display: inline-flex;
 }
 
 /* ── RadioGroup ─────────────────────────────────────────────────────────── */
-.radioGroup {
+.radio-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.radioRow {
+.radio-group__row {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -222,7 +222,7 @@
   font: 13px/1 var(--font-ui);
   cursor: pointer;
 }
-.radioItem {
+.radio-group__item {
   position: relative;
   width: 16px;
   height: 16px;
@@ -231,21 +231,21 @@
   background: var(--page);
   cursor: pointer;
 }
-.radioItem[data-state='checked'] {
+.radio-group__item[data-state='checked'] {
   border-color: var(--accent);
 }
-.radioItem:focus-visible {
+.radio-group__item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.radioIndicator {
+.radio-group__indicator {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.radioIndicator::after {
+.radio-group__indicator::after {
   content: '';
   width: 8px;
   height: 8px;

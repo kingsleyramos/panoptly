@@ -26,7 +26,7 @@ export function RadioGroup<T extends string>({
 }: RadioGroupProps<T>): JSX.Element {
   return (
     <RRadio.Root
-      className={cx(styles.radioGroup, className)}
+      className={cx(styles['radio-group'], className)}
       value={value}
       onValueChange={(v) => onValueChange(v as T)}
       aria-label={ariaLabel}
@@ -34,9 +34,9 @@ export function RadioGroup<T extends string>({
       {options.map((o) => {
         const id = o.id ?? `radio-${o.value}`
         return (
-          <label key={o.value} className={styles.radioRow} htmlFor={id}>
-            <RRadio.Item className={styles.radioItem} value={o.value} id={id}>
-              <RRadio.Indicator className={styles.radioIndicator} />
+          <label key={o.value} className={styles['radio-group__row']} htmlFor={id}>
+            <RRadio.Item className={styles['radio-group__item']} value={o.value} id={id}>
+              <RRadio.Indicator className={styles['radio-group__indicator']} />
             </RRadio.Item>
             <span>{o.label}</span>
           </label>

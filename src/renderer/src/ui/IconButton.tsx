@@ -22,10 +22,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       ref={ref}
       type={type}
       className={cx(
-        styles.iconBtn,
-        size === 'sm' && styles.iconSm,
-        variant === 'primary' && styles.iconBtnPrimary,
-        active && styles.iconActive,
+        styles['icon-button'],
+        size === 'sm' && styles['icon-button--sm'],
+        variant === 'primary' && styles['icon-button--primary'],
+        active && styles['icon-button--active'],
         className,
       )}
       {...rest}

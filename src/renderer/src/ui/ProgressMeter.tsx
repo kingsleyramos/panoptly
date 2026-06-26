@@ -39,20 +39,20 @@ export function ProgressMeter({
   const pct = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0))
   const nv = novisual ? '' : undefined
   return (
-    <div className={cx(s.meter, className)}>
+    <div className={cx(s['meter'], className)}>
       {(label != null || display != null) && (
-        <div className={s.meterHead}>
-          {label != null && <span className={s.meterLabel}>{label}</span>}
+        <div className={s['meter__head']}>
+          {label != null && <span className={s['meter__label']}>{label}</span>}
           {display != null && (
-            <span className={s.meterVal} data-novisual={nv}>
+            <span className={s['meter__value']} data-novisual={nv}>
               {display}
             </span>
           )}
         </div>
       )}
-      <div className={s.meterTrack}>
+      <div className={s['meter__track']}>
         <div
-          className={s.meterFill}
+          className={s['meter__fill']}
           data-novisual={nv}
           style={{ width: `${pct}%`, background: color ?? meterColor(pct) }}
         />

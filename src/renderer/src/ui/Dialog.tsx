@@ -39,22 +39,22 @@ export function DialogContent({
 }: DialogContentProps): JSX.Element {
   return (
     <RDialog.Portal>
-      <RDialog.Overlay className={styles.dialogOverlay} />
+      <RDialog.Overlay className={styles['dialog__overlay']} />
       <RDialog.Content
-        className={cx(styles.dialogContent, className)}
+        className={cx(styles['dialog__content'], className)}
         style={withVars(undefined, { '--dlg-w': `${width}px` })}
       >
-        <div className={styles.dialogHead}>
-          <RDialog.Title className={styles.dialogTitle}>{title}</RDialog.Title>
+        <div className={styles['dialog__head']}>
+          <RDialog.Title className={styles['dialog__title']}>{title}</RDialog.Title>
           <RDialog.Close asChild>
             <IconButton aria-label="Close" size="sm">
               <X size={16} />
             </IconButton>
           </RDialog.Close>
         </div>
-        {description && <RDialog.Description className={styles.dialogDesc}>{description}</RDialog.Description>}
-        <div className={styles.dialogBody}>{children}</div>
-        {footer && <div className={styles.dialogFooter}>{footer}</div>}
+        {description && <RDialog.Description className={styles['dialog__desc']}>{description}</RDialog.Description>}
+        <div className={styles['dialog__body']}>{children}</div>
+        {footer && <div className={styles['dialog__footer']}>{footer}</div>}
       </RDialog.Content>
     </RDialog.Portal>
   )

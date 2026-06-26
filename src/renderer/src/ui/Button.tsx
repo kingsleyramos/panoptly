@@ -6,10 +6,10 @@ export type ButtonVariant = 'default' | 'primary' | 'subtle' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
 const variantClass: Record<ButtonVariant, string> = {
-  default: styles.vDefault,
-  primary: styles.vPrimary,
-  subtle: styles.vSubtle,
-  danger: styles.vDanger,
+  default: styles['button--default'],
+  primary: styles['button--primary'],
+  subtle: styles['button--subtle'],
+  danger: styles['button--danger'],
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -27,7 +27,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
-      className={cx(styles.btn, size === 'sm' && styles.sm, variantClass[variant], className)}
+      className={cx(styles['button'], size === 'sm' && styles['button--sm'], variantClass[variant], className)}
       {...rest}
     >
       {iconLeft}

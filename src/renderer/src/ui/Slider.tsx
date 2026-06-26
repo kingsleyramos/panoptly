@@ -26,7 +26,7 @@ export function Slider({
 }: SliderProps): JSX.Element {
   return (
     <RSlider.Root
-      className={cx(styles.sliderRoot, className)}
+      className={cx(styles['slider'], className)}
       value={[value]}
       onValueChange={(v) => onValueChange(v[0])}
       min={min}
@@ -34,10 +34,10 @@ export function Slider({
       step={step}
       disabled={disabled}
     >
-      <RSlider.Track className={styles.sliderTrack}>
-        <RSlider.Range className={styles.sliderRange} />
+      <RSlider.Track className={styles['slider__track']}>
+        <RSlider.Range className={styles['slider__range']} />
       </RSlider.Track>
-      <RSlider.Thumb className={styles.sliderThumb} aria-label={ariaLabel} />
+      <RSlider.Thumb className={styles['slider__thumb']} aria-label={ariaLabel} />
     </RSlider.Root>
   )
 }

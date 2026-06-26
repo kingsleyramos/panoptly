@@ -34,14 +34,14 @@ export function SegmentedControl<T extends string>({
       // Radix emits '' when the active item is re-clicked; ignore it so the
       // control always keeps a selection.
       onValueChange={(v) => v && onValueChange(v as T)}
-      className={cx(styles.segment, className)}
+      className={cx(styles['segmented'], className)}
       aria-label={ariaLabel}
     >
       {options.map((o) => (
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
-          className={styles.segmentItem}
+          className={styles['segmented__item']}
           aria-label={o['aria-label']}
           data-testid={o.testid}
         >

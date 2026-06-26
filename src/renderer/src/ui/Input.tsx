@@ -15,7 +15,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <input
       ref={ref}
-      className={cx(styles.input, mono && styles.mono, invalid && styles.invalid, className)}
+      className={cx(styles['input'], mono && styles['form-control--mono'], invalid && styles['form-control--invalid'], className)}
       aria-invalid={invalid || undefined}
       {...rest}
     />

@@ -13,5 +13,5 @@ export interface SectionLabelProps {
  * Just the label type token; the surrounding head/layout stays with the caller.
  */
 export function SectionLabel({ children, className }: SectionLabelProps): JSX.Element {
-  return <span className={cx(s.label, className)}>{children}</span>
+  return <span className={cx(s['section-label'], className)}>{children}</span>
 }
