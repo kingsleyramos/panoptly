@@ -1,7 +1,7 @@
 /* Pages-mode page-scrollbar (spec §7). Vertical = right rail; horizontal =
    bottom strip. Sits in flow in the pagerInset strip so it never covers a cell. */
 
-.pagerV {
+.grid-pager__pager-v {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11,7 +11,7 @@
   background: var(--chrome, #1b1e24);
   box-sizing: border-box;
 }
-.pagerH {
+.grid-pager__pager-h {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -23,7 +23,7 @@
 }
 
 /* Segment track — one segment per page; current = accent "thumb". */
-.trackV {
+.grid-pager__track-v {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -31,7 +31,7 @@
   width: 7px;
   min-height: 0;
 }
-.trackH {
+.grid-pager__track-h {
   flex: 1;
   display: flex;
   flex-direction: row;
@@ -39,7 +39,7 @@
   height: 7px;
   min-width: 0;
 }
-.seg {
+.grid-pager__seg {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -49,28 +49,28 @@
   background: rgba(120, 130, 145, 0.28);
   cursor: pointer;
 }
-.seg:hover {
+.grid-pager__seg:hover {
   background: rgba(120, 130, 145, 0.5);
 }
-.segOn,
-.segOn:hover {
+.grid-pager__seg--on,
+.grid-pager__seg--on:hover {
   background: var(--accent, #3b9bff);
 }
 
 /* Chevron + count cluster. */
-.clusterV {
+.grid-pager__cluster-v {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
 }
-.clusterH {
+.grid-pager__cluster-h {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 6px;
 }
-.chev {
+.grid-pager__chev {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -82,15 +82,15 @@
   line-height: 1;
   cursor: pointer;
 }
-.chev:hover {
+.grid-pager__chev:hover {
   color: var(--text, #e7ebf2);
 }
-.chevOff {
+.grid-pager__chev--off {
   color: var(--faint, #626b78);
   cursor: default;
 }
 
-.countV {
+.grid-pager__count-v {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -100,7 +100,7 @@
   font-weight: 600;
   color: var(--dim, #9aa3b1);
 }
-.countH {
+.grid-pager__count-h {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 10px;
   font-weight: 600;

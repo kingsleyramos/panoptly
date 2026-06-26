@@ -43,12 +43,12 @@ export function GridPager({
   const atEnd = page >= pageCount - 1
 
   const segs = (
-    <div className={vertical ? s.trackV : s.trackH}>
+    <div className={vertical ? s['grid-pager__track-v'] : s['grid-pager__track-h']}>
       {Array.from({ length: pageCount }, (_, i) => (
         <button
           key={i}
           type="button"
-          className={i === page ? `${s.seg} ${s.segOn}` : s.seg}
+          className={i === page ? `${s['grid-pager__seg']} ${s['grid-pager__seg--on']}` : s['grid-pager__seg']}
           aria-label={`Go to page ${i + 1}`}
           aria-current={i === page ? 'true' : undefined}
           onClick={() => onPage(i)}
@@ -60,7 +60,7 @@ export function GridPager({
   const prev = (
     <button
       type="button"
-      className={atStart ? `${s.chev} ${s.chevOff}` : s.chev}
+      className={atStart ? `${s['grid-pager__chev']} ${s['grid-pager__chev--off']}` : s['grid-pager__chev']}
       aria-label="Previous page"
       disabled={atStart}
       onClick={() => onPage(page - 1)}
@@ -71,7 +71,7 @@ export function GridPager({
   const next = (
     <button
       type="button"
-      className={atEnd ? `${s.chev} ${s.chevOff}` : s.chev}
+      className={atEnd ? `${s['grid-pager__chev']} ${s['grid-pager__chev--off']}` : s['grid-pager__chev']}
       aria-label="Next page"
       disabled={atEnd}
       onClick={() => onPage(page + 1)}
@@ -86,12 +86,12 @@ export function GridPager({
     : { position: 'absolute', left: outerPad, top: topOffset + areaH + gap, width: areaW, height: thickness }
 
   return (
-    <div className={vertical ? s.pagerV : s.pagerH} style={style} role="group" aria-label="Pages">
+    <div className={vertical ? s['grid-pager__pager-v'] : s['grid-pager__pager-h']} style={style} role="group" aria-label="Pages">
       {segs}
-      <div className={vertical ? s.clusterV : s.clusterH}>
+      <div className={vertical ? s['grid-pager__cluster-v'] : s['grid-pager__cluster-h']}>
         {prev}
         {next}
-        <span className={vertical ? s.countV : s.countH} aria-live="polite">
+        <span className={vertical ? s['grid-pager__count-v'] : s['grid-pager__count-h']} aria-live="polite">
           {vertical ? (
             <>
               <span>{page + 1}</span>

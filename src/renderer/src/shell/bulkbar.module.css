@@ -1,6 +1,6 @@
 /* Grid select-mode bulk-action bar (docks above the status bar). */
 
-.bar {
+.bulk-bar {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -11,13 +11,13 @@
   box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.34);
 }
 
-.countGroup {
+.bulk-bar__count-group {
   display: flex;
   align-items: center;
   gap: 9px;
   flex: none;
 }
-.count {
+.bulk-bar__count {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -29,23 +29,23 @@
   color: #fff;
   font: 700 12px/1 var(--font-mono);
 }
-.countLabel {
+.bulk-bar__count-label {
   color: var(--text);
   font: 600 12.5px/1 var(--font-ui);
   white-space: nowrap;
 }
 
-.picks {
+.bulk-bar__picks {
   display: flex;
   align-items: center;
   gap: 5px;
   flex: none;
 }
-.pickLabel {
+.bulk-bar__pick-label {
   color: var(--faint);
   font-size: 11px;
 }
-.pick {
+.bulk-bar__pick {
   padding: 3px 8px;
   border: none;
   border-radius: 5px;
@@ -54,26 +54,26 @@
   font: 600 11px/1 var(--font-ui);
   cursor: pointer;
 }
-.pick:hover {
+.bulk-bar__pick:hover {
   color: var(--text);
 }
-.pickActive,
-.pickActive:hover {
+.bulk-bar__pick--active,
+.bulk-bar__pick--active:hover {
   background: var(--accent-strong);
   color: #fff;
 }
 
-.spacer {
+.bulk-bar__spacer {
   flex: 1;
 }
 
-.actions {
+.bulk-bar__actions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: none;
 }
-.divider {
+.bulk-bar__divider {
   width: 1px;
   height: 22px;
   background: var(--border);

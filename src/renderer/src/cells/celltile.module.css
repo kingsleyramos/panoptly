@@ -1,7 +1,7 @@
 /* Per-cell footer (geo · exit IP · device · MUTE) + full-body error state.
    Token-styled; the native body view is inset by the main process to make room. */
 
-.footer {
+.cell-tile__footer {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -15,10 +15,10 @@
   font: var(--cell-footer-font, 11px)/1 var(--font-ui);
 }
 /* Proxy-enforcement leak: red footer tint on a configured-but-direct cell. */
-.footerAlert {
+.cell-tile__footer-alert {
   background: rgba(255, 90, 82, 0.13);
 }
-.geo {
+.cell-tile__geo {
   color: var(--dim);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -26,30 +26,30 @@
   max-width: 55%;
 }
 /* Split geo: bold 2-letter country code + dim, ellipsized city (design). */
-.geoWrap {
+.cell-tile__geo-wrap {
   display: flex;
   align-items: baseline;
   gap: 5px;
   min-width: 0;
   max-width: 55%;
 }
-.geoCC {
+.cell-tile__geo-cc {
   flex: none;
   color: var(--text);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-.geoCity {
+.cell-tile__geo-city {
   color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.spacer {
+.cell-tile__spacer {
   flex: 1;
   min-width: 4px;
 }
-.ip {
+.cell-tile__ip {
   border: none;
   background: transparent;
   padding: 0;
@@ -59,13 +59,13 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.ip:hover {
+.cell-tile__ip:hover {
   color: var(--accent);
 }
-.ipReal {
+.cell-tile__ip--real {
   color: var(--status-loading);
 }
-.badge {
+.cell-tile__badge {
   flex: none;
   border: 1px solid var(--borders);
   border-radius: 4px;
@@ -74,13 +74,13 @@
   font: 600 9.5px/1 var(--font-ui);
   letter-spacing: 0.04em;
 }
-.mute {
+.cell-tile__mute {
   color: var(--status-loading);
   border-color: color-mix(in srgb, var(--status-loading) 40%, transparent);
 }
 
 /* Full-body designed error state (shown when the native view is hidden) */
-.error {
+.cell-tile__error {
   position: absolute;
   z-index: 5;
   display: flex;
@@ -93,38 +93,38 @@
   overflow: hidden;
 }
 /* Crashed is its own status (purple), distinct from a red page-load failure. */
-.errorCrashed {
+.cell-tile__error--crashed {
   background: color-mix(in srgb, var(--status-crashed) 7%, var(--cell));
 }
-.errorIconDead {
+.cell-tile__error-icon-dead {
   color: var(--status-dead);
   margin-bottom: 2px;
 }
-.errorIconCrashed {
+.cell-tile__error-icon--crashed {
   color: var(--status-crashed);
   margin-bottom: 2px;
 }
-.errorTitle {
+.cell-tile__error-title {
   color: var(--text);
   font: 600 16px/1.2 var(--font-ui);
 }
-.errorMsg {
+.cell-tile__error-msg {
   color: var(--dim);
   font: 13px/1.4 var(--font-ui);
   max-width: 90%;
 }
-.errorCode {
+.cell-tile__error-code {
   color: var(--faint);
   font: 11px/1 var(--font-mono);
   letter-spacing: 0.05em;
 }
-.errorBtn {
+.cell-tile__error-btn {
   margin-top: 6px;
 }
 
 /* ── Tile + overlays (migrated off Fluent makeStyles) ───────────────────────── */
 
-.tile {
+.cell-tile {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -141,26 +141,26 @@
 }
 /* C12 — the roving-tabindex tile shows its focus ring ONLY on real keyboard
    focus (:focus-visible), never just because it's the default tab stop. */
-.tile:focus-visible {
+.cell-tile:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   z-index: 4;
 }
 
-.live {
+.cell-tile__live {
   background-color: var(--cell);
 }
-.empty {
+.cell-tile__empty {
   background-color: var(--cellhead);
 }
 /* Placeholder = a configured-but-not-launched cell (no browser). Dimmed like the
    design's no-URL tile, with the "NO URL SET" body below the chrome. */
-.placeholder {
+.cell-tile__placeholder {
   background-color: var(--cell);
   opacity: 0.78;
   cursor: pointer;
 }
-.noUrl {
+.cell-tile__no-url {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -171,7 +171,7 @@
   padding: 12px;
   background: var(--canvas);
 }
-.noUrlIcon {
+.cell-tile__no-url-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,23 +183,23 @@
   color: var(--faint);
   opacity: 0.55;
 }
-.noUrlLabel {
+.cell-tile__no-url-label {
   font: 700 9px/1 var(--font-mono);
   letter-spacing: 0.4px;
   color: var(--faint);
 }
-.noUrlHint {
+.cell-tile__no-url-hint {
   margin-top: -4px;
   font: 8.5px/1.3 var(--font-ui);
   color: var(--faint);
   opacity: 0.7;
 }
 
-.selected {
+.cell-tile__selected {
   /* #42/#53 — hover is a 1px ACCENT border (same hue as the selected ring, just
      thinner). Recoloring the edge border (not an inner outline) keeps it visible
      on a live cell, where an inner outline would be painted over by the native
-     WebContentsView. Selected (.inspected) is the thicker 2px accent ring. */
+     WebContentsView. Selected (.cell-tile__inspected) is the thicker 2px accent ring. */
   border-color: var(--accent);
   z-index: 2;
 }
@@ -208,7 +208,7 @@
    focused). 2px accent ring drawn OUTWARD (outline-offset: 0) so it sits in the
    inter-cell gap, never under the native view; mirror rings below take
    precedence while mirroring so the "who's driving" ring still wins (see #42). */
-.inspected {
+.cell-tile__inspected {
   outline: 2px solid var(--accent);
   outline-offset: 0;
   box-shadow: 0 2px 10px rgba(59, 155, 255, 0.25);
@@ -217,7 +217,7 @@
 
 /* Mirror mode (Phase M): leader gets a solid brand ring; followers a subtler
    dashed ring so the "who's driving" relationship reads at a glance. */
-.mirrorLeader {
+.cell-tile__mirror--leader {
   outline: 2px solid var(--accent);
   outline-offset: 0;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
@@ -225,13 +225,13 @@
 }
 /* Proxy-enforcement leak alert: a loud red ring on a configured-but-direct
    (real-IP-leaking) cell. Defined last so it wins over selection / mirror rings. */
-.leakAlert {
+.cell-tile__leak-alert {
   outline: 2px solid #ff5a52;
   outline-offset: 0;
   box-shadow: 0 0 0 3px rgba(255, 90, 82, 0.25);
   z-index: 4;
 }
-.mirrorFollower {
+.cell-tile__mirror--follower {
   /* N41 — the dashed follower ring was colorNeutralStroke1 (~2.53:1 on the dark
      cell bg). StrokeAccessible clears the 3:1 non-text floor; still dashed so it
      stays distinct from the solid brand leader ring. Outward offset (0) so the
@@ -243,7 +243,7 @@
 /* #43 — three overlays share the top edge; give each an explicit, non-
    overlapping zone (left ≤30% · center ≤40% · right ≤30%). The container is
    click-through so it never blocks the strip; only the Lead button opts back in. */
-.mirrorBadge {
+.cell-tile__mirror-badge {
   position: absolute;
   top: 6px;
   left: 6px;
@@ -257,7 +257,7 @@
      to the nav row. The interactive "Lead" button re-enables pointer events. */
   pointer-events: none;
 }
-.leaderPill {
+.cell-tile__leader-pill {
   font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -266,7 +266,7 @@
   padding: 1px 6px;
   border-radius: 9999px;
 }
-.leadButton {
+.cell-tile__lead-button {
   font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -278,11 +278,11 @@
   cursor: pointer;
   pointer-events: auto; /* re-enable clicks (parent badge is pointer-events:none) */
 }
-.leadButton:hover {
+.cell-tile__lead-button:hover {
   background-color: var(--btnh);
 }
 
-.emptyInner {
+.cell-tile__empty-inner {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -292,7 +292,7 @@
   user-select: none;
 }
 
-.hint {
+.cell-tile__hint {
   /* P8 — Foreground4 is watermark-tier (it read as disabled/decorative); the
      empty-cell hint is real guidance, so lift it to Foreground3. */
   color: var(--dim);
@@ -301,7 +301,7 @@
   line-height: 1.4;
 }
 
-.badges {
+.cell-tile__badges {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -316,11 +316,11 @@
 }
 /* N3 — drop brand from the muted icon (the speaker-mute shape already encodes
    it); brand blue was overloaded across too many signals. */
-.mutedIcon {
+.cell-tile__muted-icon {
   color: var(--dim);
   font-size: 12px;
 }
-.labelText {
+.cell-tile__label-text {
   font-size: 10px; /* #53 — on the Fluent ramp (10px), not 9px */
   font-style: italic;
   color: var(--dim);
@@ -332,7 +332,7 @@
 
 /* Load-failure chip — visible in the chrome strip even though the web view (which
    shows Chromium's own error page) covers the body. */
-.errorBadge {
+.cell-tile__error-badge {
   position: absolute;
   top: 6px;
   left: 50%;
@@ -351,11 +351,11 @@
   background-color: var(--status-dead);
   user-select: none;
 }
-.errorBadgeIcon {
+.cell-tile__error-badge-icon {
   font-size: 11px;
   flex-shrink: 0;
 }
-.errorText {
+.cell-tile__error-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

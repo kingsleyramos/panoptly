@@ -23,27 +23,27 @@ export function FilterControl({ filter, onChange, onOverlayOpenChange }: FilterC
       align="end"
       onOpenChange={onOverlayOpenChange}
       trigger={
-        <button className={cx(s.trigger, count > 0 && s.triggerActive)} aria-label="Filter cells">
+        <button className={cx(s['filter-control__trigger'], count > 0 && s['filter-control__trigger--active'])} aria-label="Filter cells">
           <Funnel size={13} />
           Filter
-          {count > 0 && <span className={s.badge}>{count}</span>}
+          {count > 0 && <span className={s['filter-control__badge']}>{count}</span>}
           <ChevronDown size={13} />
         </button>
       }
     >
-      <div className={s.pop}>
-        <div className={s.head}>
-          <span className={s.title}>Filter cells</span>
-          <button className={s.clear} disabled={count === 0} onClick={() => onChange(EMPTY_FILTER)}>
+      <div className={s['filter-control__pop']}>
+        <div className={s['filter-control__head']}>
+          <span className={s['filter-control__title']}>Filter cells</span>
+          <button className={s['filter-control__clear']} disabled={count === 0} onClick={() => onChange(EMPTY_FILTER)}>
             <X size={12} /> Clear all
           </button>
         </div>
 
-        <div className={s.facet}>
-          <span className={s.label}>Browser status</span>
-          <div className={s.chips}>
+        <div className={s['filter-control__facet']}>
+          <span className={s['filter-control__label']}>Browser status</span>
+          <div className={s['filter-control__chips']}>
             {STATUSES.map((st) => (
-              <button key={st} className={cx(s.chip, filter.status.includes(st) && s.chipOn)} onClick={() => toggleStatus(st)}>
+              <button key={st} className={cx(s['filter-control__chip'], filter.status.includes(st) && s['filter-control__chip--on'])} onClick={() => toggleStatus(st)}>
                 {st}
               </button>
             ))}
@@ -71,8 +71,8 @@ function Facet({
   placeholder: string
 }): JSX.Element {
   return (
-    <div className={s.facet}>
-      <span className={s.label}>{label}</span>
+    <div className={s['filter-control__facet']}>
+      <span className={s['filter-control__label']}>{label}</span>
       <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
     </div>
   )

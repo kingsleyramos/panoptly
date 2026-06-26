@@ -1,6 +1,6 @@
 /* App-wide bottom status bar (governor · security · CPU/RAM). */
 
-.root {
+.status-bar {
   position: absolute;
   left: 0;
   right: 0;
@@ -9,7 +9,7 @@
   flex-direction: column;
   z-index: 12;
 }
-.bar {
+.status-bar__bar {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -21,7 +21,7 @@
 }
 /* Inline-expanded governor row — a single dot-separated stat line that grows
    the status bar (design: expanded governor in the Workspace status bar). */
-.govExpand {
+.status-bar__gov-expand {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -33,29 +33,29 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.govSep {
+.status-bar__gov-sep {
   color: var(--faint);
 }
-.govVal {
+.status-bar__gov-val {
   color: var(--dim);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.govOn {
+.status-bar__gov--on {
   color: var(--status-live);
   font-weight: 600;
 }
-.item {
+.status-bar__item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.govDot {
+.status-bar__gov-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
-.govBtn {
+.status-bar__gov-btn {
   border: none;
   background: transparent;
   padding: 0;
@@ -63,23 +63,23 @@
   font: inherit;
   cursor: pointer;
 }
-.govBtn:hover {
+.status-bar__gov-btn:hover {
   color: var(--text);
 }
-.govChevron {
+.status-bar__gov-chevron {
   color: var(--faint);
   margin-left: 1px;
   transition: transform 0.15s ease;
 }
-.govChevronOpen {
+.status-bar__gov-chevron--open {
   transform: rotate(180deg);
 }
-.num {
+.status-bar__num {
   color: var(--text);
   font-weight: 600;
   font-family: var(--font-mono);
 }
-.relaunch {
+.status-bar__relaunch {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -91,29 +91,29 @@
   font: 600 10.5px/1 var(--font-ui);
   cursor: pointer;
 }
-.relaunch:hover {
+.status-bar__relaunch:hover {
   background: rgba(255, 90, 82, 0.2);
 }
-.sec {
+.status-bar__sec {
   color: var(--faint);
   font-size: 10px;
 }
-.spacer {
+.status-bar__spacer {
   flex: 1;
 }
-.divider {
+.status-bar__divider {
   width: 1px;
   height: 14px;
   background: var(--border);
 }
-.mono {
+.status-bar__mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.strong {
+.status-bar__strong {
   color: var(--text);
 }
-.ramBar {
+.status-bar__ram-bar {
   width: 52px;
   height: 5px;
   border-radius: 3px;
@@ -121,7 +121,7 @@
   overflow: hidden;
   display: inline-block;
 }
-.ramFill {
+.status-bar__ram-fill {
   display: block;
   height: 100%;
   background: var(--accent);

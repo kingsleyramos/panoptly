@@ -1,7 +1,7 @@
 /* Left WORKSPACE rail: workspace selector, proxy pools, parked tray,
    credential store. Token-styled; sits below the toolbar, full height. */
 
-.rail {
+.workspace-rail {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -12,7 +12,7 @@
   overflow-x: hidden;
 }
 
-.header {
+.workspace-rail__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -20,25 +20,25 @@
   padding: 0 8px 0 12px;
   flex-shrink: 0;
 }
-.headerTitle {
+.workspace-rail__header-title {
   color: var(--faint);
   font: 600 11px/1 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.section {
+.workspace-rail__section {
   padding: 8px 12px 12px;
   border-top: 1px solid var(--borders);
 }
-.sectionHead {
+.workspace-rail__section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
 }
 /* Workspace selector */
-.wsButton {
+.workspace-rail__ws-button {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,19 +52,19 @@
   cursor: pointer;
   text-align: left;
 }
-.wsButton:hover {
+.workspace-rail__ws-button:hover {
   background: var(--btnh);
 }
-.wsName {
+.workspace-rail__ws-name {
   font: 600 13px/1.2 var(--font-ui);
 }
-.wsMeta {
+.workspace-rail__ws-meta {
   color: var(--faint);
   font: 11px/1.2 var(--font-ui);
 }
 
 /* Rows (pools + parked) */
-.row {
+.workspace-rail__row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -73,10 +73,10 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.row:hover {
+.workspace-rail__row:hover {
   background: var(--btn);
 }
-.rowName {
+.workspace-rail__row-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -85,20 +85,20 @@
   color: var(--text);
   font: 13px/1 var(--font-ui);
 }
-.rowCount {
+.workspace-rail__row-count {
   color: var(--faint);
   font: 12px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.rowActions {
+.workspace-rail__row-actions {
   display: none;
   align-items: center;
   gap: 2px;
 }
-.row:hover .rowActions {
+.workspace-rail__row:hover .workspace-rail__row-actions {
   display: inline-flex;
 }
-.addRow {
+.workspace-rail__add-row {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -111,13 +111,13 @@
   cursor: pointer;
   border-radius: 6px;
 }
-.addRow:hover {
+.workspace-rail__add-row:hover {
   background: var(--btn);
   color: var(--text);
 }
 
 /* Parked */
-.parkedRow {
+.workspace-rail__parked-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -126,31 +126,31 @@
   border-radius: 7px;
   margin-bottom: 6px;
 }
-.parkedInfo {
+.workspace-rail__parked-info {
   flex: 1;
   min-width: 0;
 }
-.parkedName {
+.workspace-rail__parked-name {
   color: var(--text);
   font: 600 12.5px/1.3 var(--font-mono);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.parkedMeta {
+.workspace-rail__parked-meta {
   color: var(--faint);
   font: 11px/1.3 var(--font-ui);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bulkRow {
+.workspace-rail__bulk-row {
   display: inline-flex;
   gap: 4px;
 }
 
 /* Credential store */
-.credBox {
+.workspace-rail__cred-box {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -158,33 +158,33 @@
   border-radius: 8px;
   font: 12px/1.4 var(--font-ui);
 }
-.credOk {
+.workspace-rail__cred--ok {
   background: color-mix(in srgb, var(--status-live) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--status-live) 35%, transparent);
   color: var(--text);
 }
-.credWarn {
+.workspace-rail__cred--warn {
   background: color-mix(in srgb, var(--status-loading) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--status-loading) 35%, transparent);
   color: var(--text);
 }
-.credIconOk {
+.workspace-rail__cred-icon--ok {
   color: var(--status-live);
   flex-shrink: 0;
 }
-.credIconWarn {
+.workspace-rail__cred-icon--warn {
   color: var(--status-loading);
   flex-shrink: 0;
 }
 
 /* Inline name-to-save flow (pools + workspaces) */
-.saveRow {
+.workspace-rail__save-row {
   display: flex;
   gap: 6px;
   margin-top: 6px;
 }
 
-.empty {
+.workspace-rail__empty {
   color: var(--faint);
   font: 12px/1.4 var(--font-ui);
   padding: 2px 6px;
@@ -192,7 +192,7 @@
 
 /* Collapsed re-open affordance */
 /* Collapsed rail = a 26px strip (design §5) carrying the expand chevron. */
-.collapsedStrip {
+.workspace-rail__collapsed-strip {
   width: 100%;
   height: 100%;
   display: flex;
@@ -201,7 +201,7 @@
 }
 /* The whole strip is the expand control — a full-height button with the chevron
    centered (vertically + horizontally). */
-.collapsedExpand {
+.workspace-rail__collapsed-expand {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -213,7 +213,7 @@
   color: var(--dim);
   cursor: pointer;
 }
-.collapsedExpand:hover {
+.workspace-rail__collapsed-expand:hover {
   background: var(--btnh);
   color: var(--text);
 }

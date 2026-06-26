@@ -101,8 +101,8 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
 export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
   // Collapsed = a 26px strip (interaction-map §8) carrying the expand chevron.
   return (
-    <div className={s.collapsedStrip}>
-      <button className={s.collapsedExpand} onClick={onClick} aria-label="Open inspector">
+    <div className={s['inspector__collapsed-strip']}>
+      <button className={s['inspector__collapsed-expand']} onClick={onClick} aria-label="Open inspector">
         <ChevronRight size={16} style={{ transform: 'rotate(180deg)' }} />
       </button>
     </div>
@@ -135,9 +135,9 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
   }
   return (
     <>
-      <div className={s.livePageRow}>
+      <div className={s['inspector__live-page-row']}>
         <input
-          className={s.livePageUrl}
+          className={s['inspector__live-page-url']}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -156,7 +156,7 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
         <Tooltip content="Load URL (Enter)">
           <button
             type="button"
-            className={cx(s.livePageGo, dirty && s.livePageGoActive)}
+            className={cx(s['inspector__live-page-go'], dirty && s['inspector__live-page-go--active'])}
             aria-label="Load URL"
             disabled={!dirty}
             onClick={submit}
@@ -165,7 +165,7 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
           </button>
         </Tooltip>
       </div>
-      {title && title !== url && <div className={s.livePageTitle}>{title}</div>}
+      {title && title !== url && <div className={s['inspector__live-page-title']}>{title}</div>}
     </>
   )
 }
@@ -185,19 +185,19 @@ function Section({
 }): JSX.Element {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className={s.acc}>
-      <div className={s.accHead}>
-        <button type="button" className={s.accToggle} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <ChevronDown size={12} className={cx(s.chevron, !open && s.chevronClosed)} />
+    <div className={s['inspector__acc']}>
+      <div className={s['inspector__acc-head']}>
+        <button type="button" className={s['inspector__acc-toggle']} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <ChevronDown size={12} className={cx(s['inspector__chevron'], !open && s['inspector__chevron--closed'])} />
           <SectionLabel>{label}</SectionLabel>
         </button>
         {action && (
-          <button type="button" className={s.accAction} onClick={action.onClick}>
+          <button type="button" className={s['inspector__acc-action']} onClick={action.onClick}>
             {action.label}
           </button>
         )}
       </div>
-      {open && <div className={s.accBody}>{children}</div>}
+      {open && <div className={s['inspector__acc-body']}>{children}</div>}
     </div>
   )
 }
@@ -213,7 +213,7 @@ function EditableName({ slotIndex, label, mode }: { slotIndex: number; label?: s
   }
   return (
     <input
-      className={s.nameInput}
+      className={s['inspector__name-input']}
       value={draft}
       placeholder={display}
       onChange={(e) => setDraft(e.target.value)}
@@ -244,8 +244,8 @@ export function Inspector({
   const c = window.panoptly.cell
 
   const header = (
-    <div className={s.header}>
-      <span className={s.headerTitle}>Inspector</span>
+    <div className={s['inspector__header']}>
+      <span className={s['inspector__header-title']}>Inspector</span>
       <IconButton size="sm" aria-label="Collapse inspector" onClick={onCollapse}>
         <ChevronRight size={16} />
       </IconButton>
@@ -256,11 +256,11 @@ export function Inspector({
   // Page (assign a URL → launches it) + the Proxy summary apply.
   if (cell && cell.isPlaceholder) {
     return (
-      <div className={s.panel} data-testid="inspector">
+      <div className={s['inspector']} data-testid="inspector">
         {header}
-        <div className={s.section}>
-          <div className={s.sectionHead}>
-            <span className={s.slot}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+        <div className={s['inspector__section']}>
+          <div className={s['inspector__section-head']}>
+            <span className={s['inspector__slot']}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
             <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
           </div>
           <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
@@ -270,9 +270,9 @@ export function Inspector({
         </Section>
         {cell.hasProxy && cell.proxy && (
           <Section label="Proxy">
-            <div className={s.proxyLine}>
+            <div className={s['inspector__proxy-line']}>
               <Pill variant="soft">{(cell.proxy.scheme || 'http').toUpperCase()}</Pill>
-              <span className={s.proxyHost}>
+              <span className={s['inspector__proxy-host']}>
                 {cell.proxy.host}
                 {cell.proxy.port ? `:${cell.proxy.port}` : ''}
               </span>
@@ -285,9 +285,9 @@ export function Inspector({
 
   if (!cell || !cell.isLive) {
     return (
-      <div className={s.panel} data-testid="inspector">
+      <div className={s['inspector']} data-testid="inspector">
         {header}
-        <div className={s.empty}>Click a live cell to inspect its page, proxy, and identity.</div>
+        <div className={s['inspector__empty']}>Click a live cell to inspect its page, proxy, and identity.</div>
       </div>
     )
   }
@@ -324,13 +324,13 @@ export function Inspector({
   const verifyState = !hasProxy ? 'pending' : isDead ? 'bad' : verified ? 'ok' : 'pending'
 
   return (
-    <div className={s.panel} data-testid="inspector">
+    <div className={s['inspector']} data-testid="inspector">
       {header}
 
       {/* Identity + nav */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
-          <span className={s.slot}>SLOT {String(slotIndex + 1).padStart(2, '0')}</span>
+      <div className={s['inspector__section']}>
+        <div className={s['inspector__section-head']}>
+          <span className={s['inspector__slot']}>SLOT {String(slotIndex + 1).padStart(2, '0')}</span>
           <Pill variant="solid" color={st.color}>
             {st.label}
           </Pill>
@@ -340,31 +340,31 @@ export function Inspector({
             </Pill>
           )}
         </div>
-        <div className={s.name}>{cell.url
+        <div className={s['inspector__name']}>{cell.url
           ? (activeCellNameMode === 'title' && cell.navState?.pageTitle ? cell.navState.pageTitle : safeHost(cell.url))
           : cellName(slotIndex, cell.label, newCellLabelMode)
         }</div>
         {/* Nav + cell actions — icon-only with tooltips. Order: ← → ↻▾ | solo mute park close */}
-        <div className={s.navRow}>
+        <div className={s['inspector__nav-row']}>
           <Tooltip content="Go back">
-            <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} className={s.navBtn}>
+            <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} className={s['inspector__nav-btn']}>
               <ArrowLeft size={14} />
             </IconButton>
           </Tooltip>
           <Tooltip content="Go forward">
-            <IconButton size="sm" aria-label="Go forward" disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)} className={s.navBtn}>
+            <IconButton size="sm" aria-label="Go forward" disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)} className={s['inspector__nav-btn']}>
               <ArrowRight size={14} />
             </IconButton>
           </Tooltip>
-          <div className={s.reloadGroup}>
+          <div className={s['inspector__reload-group']}>
             <Tooltip content="Reload">
-              <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} className={s.navBtn}>
+              <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} className={s['inspector__nav-btn']}>
                 <RotateCw size={14} />
               </IconButton>
             </Tooltip>
             <Menu onOpenChange={(o) => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())}>
               <MenuTrigger asChild>
-                <IconButton size="sm" aria-label="Reload options" className={s.navBtn}>
+                <IconButton size="sm" aria-label="Reload options" className={s['inspector__nav-btn']}>
                   <ChevronDown size={13} />
                 </IconButton>
               </MenuTrigger>
@@ -378,24 +378,24 @@ export function Inspector({
               </MenuContent>
             </Menu>
           </div>
-          <div className={s.navSep} />
+          <div className={s['inspector__nav-sep']} />
           <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
-            <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} className={s.navBtn}>
+            <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} className={s['inspector__nav-btn']}>
               {soloed ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </IconButton>
           </Tooltip>
           <Tooltip content={muted ? 'Unmute' : 'Mute'}>
-            <IconButton size="sm" aria-label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => void c.setMuted(slotIndex, !muted)} className={s.navBtn}>
+            <IconButton size="sm" aria-label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => void c.setMuted(slotIndex, !muted)} className={s['inspector__nav-btn']}>
               {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </IconButton>
           </Tooltip>
           <Tooltip content="Park">
-            <IconButton size="sm" aria-label="Park" onClick={() => void c.park(slotIndex)} className={s.navBtn}>
+            <IconButton size="sm" aria-label="Park" onClick={() => void c.park(slotIndex)} className={s['inspector__nav-btn']}>
               <Pause size={14} />
             </IconButton>
           </Tooltip>
           <Tooltip content="Close cell">
-            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} className={cx(s.navBtn, s.navBtnDanger)}>
+            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} className={cx(s['inspector__nav-btn'], s['inspector__nav-btn--danger'])}>
               <X size={14} />
             </IconButton>
           </Tooltip>
@@ -414,11 +414,11 @@ export function Inspector({
             Start mirror from this cell
           </Button>
         ) : isLeader ? (
-          <div className={s.mirrorStrip} style={{ marginTop: 8 }}>
-            <span className={s.mirrorStripLabel}>
+          <div className={s['inspector__mirror-strip']} style={{ marginTop: 8 }}>
+            <span className={s['inspector__mirror-strip-label']}>
               <Crown size={12} /> Leading — live cells follow this one
             </span>
-            <button className={s.mirrorStripStop} onClick={() => void window.panoptly.mirror.setMode(false)}>
+            <button className={s['inspector__mirror-strip-stop']} onClick={() => void window.panoptly.mirror.setMode(false)}>
               Stop
             </button>
           </div>
@@ -439,18 +439,18 @@ export function Inspector({
         label="Proxy verification"
         action={hasProxy ? { label: 'Re-test', onClick: () => void c.verify(slotIndex) } : undefined}
       >
-        <div className={cx(s.verifyBox, verifyState === 'ok' ? s.verifyOk : verifyState === 'bad' ? s.verifyBad : s.verifyPending)}>
+        <div className={cx(s['inspector__verify-box'], verifyState === 'ok' ? s['inspector__verify--ok'] : verifyState === 'bad' ? s['inspector__verify--bad'] : s['inspector__verify--pending'])}>
           <div>
-            <div className={s.verifyTitle} style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
+            <div className={s['inspector__verify-title']} style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
               {!hasProxy ? 'NO PROXY' : isDead ? 'DOWN' : verified ? 'WORKING' : 'VERIFYING…'}
             </div>
-            {pv && !isDead && <div className={s.verifyMeta}>{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
+            {pv && !isDead && <div className={s['inspector__verify-meta']}>{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>
         </div>
         {verified && (
           <>
             <KeyValueRow label="Exit IP">
-              <button className={s.copyBtn} title="Copy" onClick={() => copy(pv?.ip)}>
+              <button className={s['inspector__copy-btn']} title="Copy" onClick={() => copy(pv?.ip)}>
                 {pv?.ip || '—'}
               </button>
             </KeyValueRow>
@@ -460,8 +460,8 @@ export function Inspector({
         )}
         <div style={{ marginTop: 6 }}>
           {checks.map((ch) => (
-            <div key={ch.label} className={s.check}>
-              <span className={ch.ok ? s.checkOk : s.checkOff}>{ch.ok ? <Check size={14} /> : <X size={13} />}</span>
+            <div key={ch.label} className={s['inspector__check']}>
+              <span className={ch.ok ? s['inspector__check--ok'] : s['inspector__check--off']}>{ch.ok ? <Check size={14} /> : <X size={13} />}</span>
               {ch.label}
             </div>
           ))}
@@ -472,9 +472,9 @@ export function Inspector({
       <Section label="Proxy" action={hasProxy ? { label: 'Edit', onClick: () => setEditProxyOpen(true) } : undefined}>
         {hasProxy && proxy ? (
           <>
-            <div className={s.proxyLine}>
+            <div className={s['inspector__proxy-line']}>
               <Pill variant="soft">{(proxy.scheme || 'http').toUpperCase()}</Pill>
-              <span className={s.proxyHost}>
+              <span className={s['inspector__proxy-host']}>
                 {proxy.host}
                 {proxy.port ? `:${proxy.port}` : ''}
               </span>
@@ -483,7 +483,7 @@ export function Inspector({
             {proxy.label && <KeyValueRow label="Label" value={proxy.label} />}
           </>
         ) : (
-          <div className={s.empty} style={{ padding: '4px 0', justifyContent: 'flex-start' }}>
+          <div className={s['inspector__empty']} style={{ padding: '4px 0', justifyContent: 'flex-start' }}>
             No proxy on this cell.
           </div>
         )}
@@ -492,11 +492,11 @@ export function Inspector({
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
         <KeyValueRow
-          label={<>Device{deviceOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+          label={<>Device{deviceOverridden && <span className={s['inspector__ov-mark']} title="Overrides the global default">◆</span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s.kvMenuBtn} aria-label="Set this cell's device class">
+              <button className={s['inspector__kv-menu-btn']} aria-label="Set this cell's device class">
                 {deviceLabel}
                 <ChevronDown size={12} />
               </button>
@@ -510,11 +510,11 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Viewport{vpOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+          label={<>Viewport{vpOverridden && <span className={s['inspector__ov-mark']} title="Overrides the global default">◆</span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s.kvMenuBtn} aria-label="Set this cell's viewport">
+              <button className={s['inspector__kv-menu-btn']} aria-label="Set this cell's viewport">
                 {vpLabel}
                 <ChevronDown size={12} />
               </button>
@@ -532,11 +532,11 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Zoom{zoomOverridden && <span className={s.ovMark} title="Overrides the global default">◆</span>}</>}
+          label={<>Zoom{zoomOverridden && <span className={s['inspector__ov-mark']} title="Overrides the global default">◆</span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s.kvMenuBtn} aria-label="Set this cell's zoom">
+              <button className={s['inspector__kv-menu-btn']} aria-label="Set this cell's zoom">
                 {zoomLabel}
                 <ChevronDown size={12} />
               </button>
