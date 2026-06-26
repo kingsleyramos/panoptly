@@ -5,7 +5,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--rail);
+  /* Chrome surface (#1b1e24 dark) — matches the toolbar, not the lighter --rail. */
+  background: var(--chrome);
   border-right: 1px solid var(--border);
   overflow-y: auto;
   overflow-x: hidden;
@@ -195,7 +196,7 @@
   width: 100%;
   height: 100%;
   display: flex;
-  background: var(--rail);
+  background: var(--chrome);
   border-right: 1px solid var(--border);
 }
 /* The whole strip is the expand control — a full-height button with the chevron
