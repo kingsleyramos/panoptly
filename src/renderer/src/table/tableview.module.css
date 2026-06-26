@@ -127,7 +127,35 @@
 .table-view__number {
   color: var(--faint);
   font-family: var(--font-mono);
-  border-left: 3px solid transparent;
+  /* The left status line + the sticky-edge divider are drawn as inset box-shadows
+     inline (see TableView 'num' cell): a real border-left detaches from this
+     sticky cell under border-collapse and scrolls away. */
+}
+
+/* Sticky-left anchor columns (Select checkbox + the # number). They stay put
+   while the rest of the table scrolls horizontally. */
+.table-view__sticky {
+  position: sticky;
+  z-index: 2;
+  background: var(--table-surface);
+}
+.table-view__thead th.table-view__sticky {
+  /* Header corner sits above both the sticky body cells and the other headers. */
+  z-index: 3;
+  background: var(--chrome2);
+}
+/* Right divider on the last sticky column, separating it from scrolled content. */
+.table-view__sticky--edge {
+  box-shadow: inset -1px 0 0 0 var(--border);
+}
+/* Sticky cells can't show the row's translucent hover/selected tint (they have
+   their own opaque background), so paint an equivalent opaque blend to match. */
+.table-view__tr:hover .table-view__sticky,
+.table-view__tr--hovered .table-view__sticky {
+  background: color-mix(in srgb, var(--accent) 8%, var(--table-surface));
+}
+.table-view__tr--selected .table-view__sticky {
+  background: color-mix(in srgb, var(--accent) 18%, var(--table-surface));
 }
 
 /* Inline-editable cell (Label / Proxy / URL): a borderless button that reads as
@@ -247,6 +275,13 @@
   height: 15px;
   accent-color: var(--accent);
   cursor: pointer;
+  vertical-align: middle;
+}
+/* Select-checkbox column: center the box in its narrow sticky column (the 3px
+   status line lives at the cell's left edge, so nudge content off it). */
+.table-view__select-col {
+  text-align: center;
+  padding: 0 6px 0 9px;
 }
 
 .table-view__empty {
@@ -263,23 +298,33 @@
 }
 
 
-/* "+ Add cell" button inside the empty state */
-.table-view__add-cell-empty {
-  margin-top: 4px;
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--btn);
-  color: var(--dim);
-  font: 12px/1 var(--font-ui);
+/* Full-area "+ Add cell" shown when the table has no cells at all (replaces the
+   old empty-state copy — the affordance is the whole point). */
+.table-view__add-cell-blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  font: 13px/1 var(--font-ui);
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: color 0.1s, background 0.1s, border-color 0.1s;
+  transition: color 0.1s, background 0.1s;
 }
-.table-view__add-cell-empty:hover {
-  background: var(--btnh);
+.table-view__add-cell-blank:hover:not(:disabled) {
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.table-view__add-cell-blank:disabled {
+  cursor: default;
+}
+
+/* Non-editable cell text (parked rows — no live browser to edit). */
+.table-view__static-cell {
+  color: var(--dim);
 }
 
 /* Ghost row at the bottom of the table — click to add a new empty cell. */

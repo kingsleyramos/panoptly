@@ -41,6 +41,8 @@ export interface InspectorCell {
   isParked?: boolean
   /** Why the cell was parked (the parked view's "why" line). */
   parkReason?: ParkReason
+  /** The specific governor condition behind an auto-park (cap / breached threshold). */
+  parkDetail?: string
   /** Parked cell's session partition (Activate/Delete target). */
   partition?: string
   /** Label / persona (used for the placeholder header). */
@@ -295,7 +297,10 @@ export function Inspector({
           </div>
           <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
           <div className={s['inspector__empty']}>
-            {cell.parkReason ? PARK_REASON_TEXT[cell.parkReason] : 'Parked'}
+            <div className={s['inspector__park-why']}>
+              <span>{cell.parkReason ? PARK_REASON_TEXT[cell.parkReason] : 'Parked'}</span>
+              {cell.parkDetail && <span className={s['inspector__park-detail']}>{cell.parkDetail}</span>}
+            </div>
           </div>
         </div>
         {cell.hasProxy && cell.proxy && (

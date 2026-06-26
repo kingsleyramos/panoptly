@@ -341,24 +341,25 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
     expect(setGridSize).toHaveBeenCalledWith(2, 3) // (rows, cols+1)
   })
 
-  it('blocks shrinking below the active-cell count in Fit mode, with a warning', () => {
+  it('shrinks below the active-cell count without blocking (grid is a window, not a capacity)', () => {
+    // C×R is the per-screen window now (grid-sizing-redesign §3) — a smaller grid
+    // re-pages the cells, it never orphans them. So there is no active-cell floor
+    // and no warning, even when the shrink takes C×R below the live count.
     const setGridSize = vi.fn()
-    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 4, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 15, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
-    // 2×2 = 4 holds the 4 active cells; dropping a column → 1×2 = 2 < 4 → blocked.
+    // 2×2 = 4 already holds 15 cells across pages; dropping a column still applies.
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
-    expect(setGridSize).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(setGridSize).toHaveBeenCalledWith(2, 1) // (rows, cols-1)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('blocks shrinking below the active-cell count in Pages / Snap-scroll too', () => {
-    // The grid can never be smaller than the cells it holds — in any mode — or
-    // cells would be lost. The clamp now applies to Pages / Snap-scroll as well.
+  it('shrinks below the active-cell count in Pages / Snap-scroll too', () => {
     const setGridSize = vi.fn()
-    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 4, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
+    render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 15, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
-    expect(setGridSize).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(setGridSize).toHaveBeenCalledWith(2, 1)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

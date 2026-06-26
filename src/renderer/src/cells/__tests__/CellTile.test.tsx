@@ -70,6 +70,22 @@ describe('CellTile parked card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDeleteParked).toHaveBeenCalled()
   })
+
+  it('shows the specific governor condition under the reason', () => {
+    renderTile({
+      isParked: true,
+      parkReason: 'governor-cap',
+      parkDetail: 'Awake-cell cap of 8 reached (12 running)',
+    })
+    expect(screen.getByText(/Memory governor/i)).toBeTruthy()
+    expect(screen.getByText('Awake-cell cap of 8 reached (12 running)')).toBeTruthy()
+  })
+
+  it('omits the condition line for a manual park', () => {
+    renderTile({ isParked: true, parkReason: 'manual' })
+    expect(screen.getByText('Parked manually')).toBeTruthy()
+    expect(screen.queryByText(/cap of|RAM budget|system memory/i)).toBeNull()
+  })
 })
 
 describe('CellTile empty slot', () => {

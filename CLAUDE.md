@@ -95,15 +95,20 @@ not arbitrary waits. The running QA history + backlog lives in [docs/qa-log.md](
 Generated CSS-module class names are fragile (the app is now Fluent-free — Stage 8 — and styled
 with CSS Modules over design-token CSS vars) — select by `data-testid`, added only where E2E needs
 stable hooks:
-- `toolbar` — the top app chrome ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)).
-- `launch-button` — the primary Launch button (same file); it is a **split button** whose chevron is
-  `launch-menu` (a dropdown → **Reset grid…** confirms then closes all cells, see grid-sizing §15.5).
+- `toolbar` — the top app chrome wrapper ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)). AppShell is a thin
+  composer of two rows: [Toolbar.tsx](src/renderer/src/shell/Toolbar.tsx) (top bar) over [ViewBar.tsx](src/renderer/src/shell/ViewBar.tsx) (view bar);
+  the individual controls live in their own files (`SearchBox`, `EmulationControl`,
+  `GridSizingControl`, `ColumnsControl`, `WindowControls`, `StatusLegend`), with shared
+  `drag`/`noDrag`/`isMac`/`w` in [chromeUtils.ts](src/renderer/src/shell/chromeUtils.ts) and the prop contract in [AppShell.types.ts](src/renderer/src/shell/AppShell.types.ts).
+- `launch-button` — the primary Launch button ([Toolbar.tsx](src/renderer/src/shell/Toolbar.tsx)); it is a **split button** whose
+  chevron is `launch-menu` (a dropdown → **Reset grid…** confirms then closes all cells, see grid-sizing §15.5).
 - `cell-tile` — each **active** grid cell ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
   `data-slot={slotIndex}` and `data-live={'true'|'false'}`. Cells are packed in display order (a closed
   middle cell shifts the rest forward); empty positions are not cell-tiles (see `empty-pad`).
 - `empty-pad` — each trailing **empty** pad ([App.tsx](src/renderer/src/App.tsx)); only ever at the end,
   never between active cells. The lead pad (first after the last active cell) has `data-lead="true"` and
-  carries the **+ Add cell** quick-add. (Cell model: empty pad vs active / no-URL vs URL — grid-sizing §15.1.)
+  carries the **+ Add cell** quick-add. (Cell model: empty pad vs **active**; active is no-URL /
+  has-URL / **parked**. Parked is still active, so Close / bulk-Close / Reset-grid include it — grid-sizing §15.1.)
 - `table-view` — the Table view container ([TableView.tsx](src/renderer/src/table/TableView.tsx));
   the view-bar 3-way `grid-toggle` / `split-toggle` / `advanced-toggle` segmented control switches
   views. **Split** view ([App.tsx](src/renderer/src/App.tsx)) shows the table pane over the live grid,

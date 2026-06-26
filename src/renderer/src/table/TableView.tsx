@@ -42,6 +42,10 @@ export interface TableViewProps {
   onColumnWidth?: (id: string, width: number) => void
   /** Add a new empty placeholder cell (mirrors the grid's lead-pad + affordance). */
   onAddCell?: () => void
+  /** Activate (remount) a parked cell from its table row. */
+  onActivateParked?: (slot: number, partition?: string) => void
+  /** Delete a parked cell's saved session from its table row. */
+  onDeleteParked?: (partition?: string) => void
   /** Columns to hide (by id). Defaults to defaultHidden cols. */
   hiddenCols?: string[]
   /** Custom column order (by id). Applies within the reorderable group between num and actions. */
@@ -49,8 +53,11 @@ export interface TableViewProps {
 }
 
 /** Ordered table columns: stable id + default width (px). `url` is the flexible
- *  column (no width) that absorbs slack; num/url/actions aren't resizable. The
- *  leading `num` column shows the row number, or a checkbox in Select mode. */
+ *  column (no width) that absorbs slack. `pinned` marks the `#` anchor: it always
+ *  leads, is sticky-left, and is NOT reorderable or hideable (kept out of the
+ *  Columns modal). Every other column — Actions included — is reorderable and
+ *  hideable. The Select-checkbox column is a separate, mode-driven sticky column
+ *  (added only in Select mode), not listed here. */
 export interface TableColDef { id: string; label: string; w?: number; resizable?: boolean; pinned?: boolean; defaultHidden?: boolean }
 export const TABLE_COL_DEFS: TableColDef[] = [
   { id: 'num', label: '#', w: 44, pinned: true },
@@ -67,14 +74,23 @@ export const TABLE_COL_DEFS: TableColDef[] = [
   { id: 'url', label: 'URL', w: 220, resizable: true },
   { id: 'ram', label: 'RAM', w: 74, resizable: true, defaultHidden: true },
   { id: 'cpu', label: 'CPU', w: 74, resizable: true, defaultHidden: true },
-  { id: 'actions', label: 'Actions', w: 165, pinned: true },
+  { id: 'actions', label: 'Actions', w: 165 },
 ]
 const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
 const COL_MIN_W = 40
+/** The Select-checkbox column (Select mode only): a sticky-left anchor, not a
+ *  member of TABLE_COL_DEFS (never reorderable / hideable). */
+const SELECT_COL: TableColDef = { id: 'select', label: '', w: 40, pinned: true }
+const SELECT_W = 40
 
 interface Row {
   i: number
   live: boolean
+  /** Parked (suspended) cell — holds its slot, shown with a "parked" status and
+   *  its last-known info (no live browser to edit / act on). */
+  parked: boolean
+  /** Parked cell's session partition — the row's Activate / Delete target. */
+  partition?: string
   status: CellInfoT['status']
   statusLabel: string
   /** Main-frame HTTP status of the live page, or null (loading / not live). */
@@ -90,7 +106,7 @@ interface Row {
   cc: string
   city: string
   latencyMs: number | null
-  pstatus: 'verified' | 'down' | 'checking' | 'none'
+  pstatus: 'verified' | 'down' | 'checking' | 'none' | 'unknown'
   label: string
   ram: number | null
   cpu: number | null
@@ -101,6 +117,8 @@ const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
   down: { label: 'DOWN', color: 'var(--status-dead)' },
   checking: { label: 'CHECKING', color: 'var(--status-loading)' },
   none: { label: 'DIRECT', color: 'var(--faint)' },
+  // A parked proxied cell we never verified — last status is simply unknown.
+  unknown: { label: '—', color: 'var(--faint)' },
 }
 
 /** Request-result badge colour: 2xx reads as healthy (green), everything else
@@ -194,19 +212,21 @@ function EditableCell({
 
 export function TableView(props: TableViewProps): JSX.Element {
   const { cells, navStates, proxyVerified, cellStats, filterText, filter, onClearFilter, columnWidths, onColumnWidth, onAddCell, hiddenCols, colOrder } = props
-  // Build the effective ordered+visible column list.
+  // Build the effective ordered+visible column list. The pinned `#` anchor always
+  // leads (sticky-left, never reordered/hidden); in Select mode a sticky Select
+  // column precedes it. Everything else is reorderable (colOrder, missing ids
+  // appended in def order) and hideable.
   const visibleCols = useMemo(() => {
     const hidden = new Set(hiddenCols ?? TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id))
-    const pinned = TABLE_COL_DEFS.filter((c) => c.pinned)
     const reorderable = TABLE_COL_DEFS.filter((c) => !c.pinned)
-    const ordered = colOrder
+    const ordered = colOrder && colOrder.length
       ? [...colOrder.map((id) => reorderable.find((c) => c.id === id)).filter(Boolean) as TableColDef[],
          ...reorderable.filter((c) => !colOrder.includes(c.id))]
       : reorderable
-    const front = pinned.slice(0, 1)
-    const back = pinned.slice(1)
-    return [...front, ...ordered, ...back].filter((c) => !hidden.has(c.id))
-  }, [hiddenCols, colOrder])
+    const num = TABLE_COL_DEFS.find((c) => c.id === 'num')!
+    const lead = props.selectMode ? [SELECT_COL, num] : [num]
+    return [...lead, ...ordered.filter((c) => !hidden.has(c.id))]
+  }, [hiddenCols, colOrder, props.selectMode])
   const [sortCol, setSortCol] = useState<SortCol>('num')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   // Selection is controlled externally when selectedSlots/onToggleSlot props are
@@ -272,13 +292,19 @@ export function TableView(props: TableViewProps): JSX.Element {
     for (const cell of cells) {
       const i = cell.slotIndex
       const nav = navStates.get(i)
-      const url = nav?.url ?? ''
+      // Live cells report their URL via nav-state; a parked/placeholder cell keeps
+      // its last/configured URL on the grid-state cell itself.
+      const url = nav?.url ?? cell.url ?? ''
       const proxy = cell.proxy
       const hasProxy = !!proxy?.raw
       const status = cell.status
       const live = cell.state === 'live'
+      const parked = cell.state === 'parked'
+      // Parked cells always list (with their last-known info); other states list
+      // once they carry a browser / proxy / URL (an empty pad never lists).
       const active =
         live ||
+        parked ||
         cell.state === 'placeholder' ||
         (status != null && status !== 'idle') ||
         hasProxy ||
@@ -291,13 +317,17 @@ export function TableView(props: TableViewProps): JSX.Element {
           ? 'down'
           : pv
             ? 'verified'
-            : 'checking'
+            : parked
+              ? 'unknown'
+              : 'checking'
       const stat = cellStats.get(i)
       out.push({
         i,
         live,
+        parked,
+        partition: cell.partition,
         status,
-        statusLabel: status ?? 'idle',
+        statusLabel: parked ? 'parked' : (status ?? 'idle'),
         httpStatus: live ? (nav?.httpStatus ?? null) : null,
         url,
         host: url ? host(url) : '',
@@ -311,7 +341,10 @@ export function TableView(props: TableViewProps): JSX.Element {
         city: pv && !pv.dead ? (pv.city ?? '') : '',
         latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
         pstatus,
-        label: proxy?.label ?? '',
+        // Prefer the grid-state display label (folds in inline renames via
+        // labelBySlot) over the raw proxy label, so a renamed / parked cell shows
+        // its actual name.
+        label: cell.label ?? proxy?.label ?? '',
         ram: stat ? stat.ramMb : null,
         cpu: stat ? stat.cpuPercent : null,
       })
@@ -418,24 +451,26 @@ export function TableView(props: TableViewProps): JSX.Element {
       )}
 
       {filtered.length === 0 ? (
-        <div className={s['table-view__empty']}>
-          <ClearFilterIcon size={26} />
-          {rows.length === 0 ? (
-            <>
-              <div>No active cells yet.</div>
-              {onAddCell && (
-                <button className={s['table-view__add-cell-empty']} onClick={onAddCell}>+ Add cell</button>
-              )}
-            </>
-          ) : (
-            <>
-              <div>No cells match “{filterText.trim()}”.</div>
-              <Button size="sm" variant="subtle" onClick={onClearFilter}>
-                Clear filter
-              </Button>
-            </>
-          )}
-        </div>
+        rows.length === 0 && !filterText.trim() ? (
+          // No cells at all → keep it simple: a single full-area "+ Add cell" that
+          // creates the first row. (No icon/empty-copy; the affordance is the point.)
+          <button
+            type="button"
+            className={s['table-view__add-cell-blank']}
+            onClick={onAddCell}
+            disabled={!onAddCell}
+          >
+            + Add cell
+          </button>
+        ) : (
+          <div className={s['table-view__empty']}>
+            <ClearFilterIcon size={26} />
+            <div>No cells match “{filterText.trim()}”.</div>
+            <Button size="sm" variant="subtle" onClick={onClearFilter}>
+              Clear filter
+            </Button>
+          </div>
+        )
       ) : (
         <div className={s['table-view__scroll']}>
           <table className={s['table-view__table']}>
@@ -448,9 +483,14 @@ export function TableView(props: TableViewProps): JSX.Element {
               <tr>
                 {visibleCols.map((col) => {
                   switch (col.id) {
-                    case 'num': return props.selectMode
-                      ? <th key="num"><input className={s['table-view__check']} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" /></th>
-                      : <th key="num" className={s['table-view__sortable']} onClick={() => toggleSort('num')}>#<Arrow col="num" /></th>
+                    case 'select': return (
+                      <th key="select" className={cx(s['table-view__sticky'], s['table-view__select-col'])} style={{ left: 0 }}>
+                        <input className={s['table-view__check']} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
+                      </th>
+                    )
+                    case 'num': return (
+                      <th key="num" className={cx(s['table-view__sortable'], s['table-view__sticky'], s['table-view__sticky--edge'])} style={{ left: props.selectMode ? SELECT_W : 0 }} onClick={() => toggleSort('num')}>#<Arrow col="num" /></th>
+                    )
                     case 'status': return <th key="status" className={s['table-view__sortable']} onClick={() => toggleSort('browser')}>Status<Arrow col="browser" />{resizer('status')}</th>
                     case 'result': return <th key="result">Result{resizer('result')}</th>
                     case 'label': return <th key="label">Label{resizer('label')}</th>
@@ -473,6 +513,13 @@ export function TableView(props: TableViewProps): JSX.Element {
             <tbody>
               {filtered.map((r) => {
                 const ps = PSTATUS[r.pstatus]
+                // The status line is a 3px inset shadow on the row's LEFTMOST sticky
+                // cell (the Select checkbox in select mode, else the # cell), so it
+                // always sits flush at the row's left edge — never sandwiched
+                // between the checkbox and the number.
+                const statusColor = r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent'
+                const statusLine = `inset 3px 0 0 0 ${statusColor}`
+                const edgeDivider = 'inset -1px 0 0 0 var(--border)'
                 return (
                   <tr
                     key={r.i}
@@ -487,20 +534,33 @@ export function TableView(props: TableViewProps): JSX.Element {
                   >
                     {visibleCols.map((col) => {
                       switch (col.id) {
+                        case 'select': return (
+                          // Leftmost sticky cell in select mode → it carries the status line.
+                          <td key="select" className={cx(s['table-view__td'], s['table-view__sticky'], s['table-view__select-col'])} style={{ left: 0, boxShadow: statusLine }} onClick={(e) => e.stopPropagation()}>
+                            <input className={s['table-view__check']} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
+                          </td>
+                        )
                         case 'num': return (
-                          <td key="num" className={cx(s['table-view__td'], s['table-view__number'])}
-                            style={{ borderLeftColor: r.live ? STATUS_VAR[r.status ?? 'idle'] : 'transparent' }}
-                            onClick={props.selectMode ? (e) => e.stopPropagation() : undefined}
+                          <td key="num" className={cx(s['table-view__td'], s['table-view__number'], s['table-view__sticky'])}
+                            // Status line + edge divider are inset SHADOWS, not borders: a
+                            // border-left detaches from a sticky cell under border-collapse
+                            // (it scrolls away with the table grid). The status line only sits
+                            // here when # is the leftmost cell (no Select column); the right
+                            // edge divider is always present (# is the rightmost sticky col).
+                            style={{
+                              left: props.selectMode ? SELECT_W : 0,
+                              boxShadow: props.selectMode ? edgeDivider : `${statusLine}, ${edgeDivider}`,
+                            }}
                           >
-                            {props.selectMode
-                              ? <input className={s['table-view__check']} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.i + 1}`} />
-                              : r.i + 1}
+                            {r.i + 1}
                           </td>
                         )
                         case 'status': return (
                           <td key="status" className={s['table-view__td']}>
                             <span className={s['table-view__status-cell']}>
-                              <span className={s['table-view__dot']} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />
+                              {r.parked
+                                ? <ParkIcon size={12} aria-hidden />
+                                : <span className={s['table-view__dot']} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />}
                               {r.statusLabel}
                             </span>
                           </td>
@@ -514,19 +574,23 @@ export function TableView(props: TableViewProps): JSX.Element {
                         )
                         case 'label': return (
                           <td key="label" className={s['table-view__td']} title={r.label || r.host}>
-                            <EditableCell editValue={r.label} placeholder={String(r.i + 1).padStart(2, '0')}
-                              ariaLabel={`Label for cell ${r.i + 1}`} onCommit={(v) => void c.setLabel(r.i, v)}>
-                              {r.label || String(r.i + 1).padStart(2, '0')}
-                            </EditableCell>
+                            {r.parked
+                              ? <span className={s['table-view__static-cell']}>{r.label || String(r.i + 1).padStart(2, '0')}</span>
+                              : <EditableCell editValue={r.label} placeholder={String(r.i + 1).padStart(2, '0')}
+                                  ariaLabel={`Label for cell ${r.i + 1}`} onCommit={(v) => void c.setLabel(r.i, v)}>
+                                  {r.label || String(r.i + 1).padStart(2, '0')}
+                                </EditableCell>}
                           </td>
                         )
                         case 'proxy': return (
                           <td key="proxy" className={cx(s['table-view__td'], s['table-view__td--mono'])} title={r.proxyText}>
-                            <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
-                              ariaLabel={`Proxy for cell ${r.i + 1}`}
-                              onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
-                              {r.proxyText || '—'}
-                            </EditableCell>
+                            {r.parked
+                              ? <span className={s['table-view__static-cell']}>{r.proxyText || '—'}</span>
+                              : <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
+                                  ariaLabel={`Proxy for cell ${r.i + 1}`}
+                                  onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
+                                  {r.proxyText || '—'}
+                                </EditableCell>}
                           </td>
                         )
                         case 'type': return <td key="type" className={cx(s['table-view__td'], s['table-view__td--mono'])}>{r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}</td>
@@ -551,11 +615,13 @@ export function TableView(props: TableViewProps): JSX.Element {
                         )
                         case 'url': return (
                           <td key="url" className={cx(s['table-view__td'], s['table-view__td--mono'])} title={r.url}>
-                            <EditableCell editValue={r.url} placeholder="https://…"
-                              ariaLabel={`URL for cell ${r.i + 1}`}
-                              onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
-                              {r.host || '—'}
-                            </EditableCell>
+                            {r.parked
+                              ? <span className={s['table-view__static-cell']}>{r.host || '—'}</span>
+                              : <EditableCell editValue={r.url} placeholder="https://…"
+                                  ariaLabel={`URL for cell ${r.i + 1}`}
+                                  onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
+                                  {r.host || '—'}
+                                </EditableCell>}
                           </td>
                         )
                         case 'ram': return (
@@ -571,11 +637,22 @@ export function TableView(props: TableViewProps): JSX.Element {
                         case 'actions': return (
                           <td key="actions" className={cx(s['table-view__td'], s['table-view__td--actions'])} onClick={(e) => e.stopPropagation()}>
                             <span className={s['table-view__actions']}>
-                              <IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><ReloadIcon size={14} /></IconButton>
-                              <IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><SoloIcon size={14} /></IconButton>
-                              <IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}</IconButton>
-                              <IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><ParkIcon size={14} /></IconButton>
-                              <IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><CloseIcon size={14} /></IconButton>
+                              {r.parked ? (
+                                // A parked cell has no live browser — offer the same two
+                                // actions as its in-grid card: Activate (remount) / Delete.
+                                <>
+                                  <Button size="sm" variant="subtle" onClick={() => props.onActivateParked?.(r.i, r.partition)}>Activate</Button>
+                                  <Button size="sm" variant="subtle" onClick={() => props.onDeleteParked?.(r.partition)}>Delete</Button>
+                                </>
+                              ) : (
+                                <>
+                                  <IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><ReloadIcon size={14} /></IconButton>
+                                  <IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><SoloIcon size={14} /></IconButton>
+                                  <IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}</IconButton>
+                                  <IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><ParkIcon size={14} /></IconButton>
+                                  <IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><CloseIcon size={14} /></IconButton>
+                                </>
+                              )}
                             </span>
                           </td>
                         )

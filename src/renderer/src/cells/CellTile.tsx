@@ -21,6 +21,9 @@ export interface CellTileProps {
   isParked?: boolean
   /** Why the cell was parked (the parked card's "why" line). */
   parkReason?: ParkReason
+  /** The specific governor condition that triggered an auto-park (cap value /
+   *  breached threshold), shown under the reason. Absent for a manual park. */
+  parkDetail?: string
   /** Activate (remount) this parked cell back into its slot. */
   onActivateParked?: () => void
   /** Delete this parked cell's saved session (with an Undo window). */
@@ -85,7 +88,7 @@ export interface CellTileProps {
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isPlaceholder, isParked, parkReason, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isParked, parkReason, parkDetail, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
     selecting, isBulkSelected, onToggleSelect,
@@ -308,6 +311,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
           <div className={cstyles['cell-tile__parked-reason']}>
             {parkReason ? PARK_REASON_TEXT[parkReason] : 'Parked'}
           </div>
+          {parkDetail && <div className={cstyles['cell-tile__parked-detail']}>{parkDetail}</div>}
           <div className={cstyles['cell-tile__parked-actions']}>
             <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
               Activate

@@ -178,8 +178,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const t = setTimeout(() => persistTableColumns(tableColumns), 200);
         return () => clearTimeout(t);
     }, [tableColumns]);
-    // Column toggles for the Columns modal — derived from the new TABLE_COL_DEFS.
-    // Pinned columns (num, actions) are excluded from the modal.
+    // Column toggles for the Columns modal — derived from TABLE_COL_DEFS. Every
+    // column is listed/hideable/reorderable EXCEPT the pinned `#` anchor (sticky,
+    // always-leftmost, kept out of the modal). Actions is included.
     const [hiddenTableCols, setHiddenTableCols] = useState<string[]>(
         () => TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id)
     );
@@ -188,12 +189,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
     const columnToggles = useMemo(
         () =>
-            TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => ({
+            (tableColOrder
+                .map((id) => TABLE_COL_DEFS.find((c) => c.id === id))
+                .filter(Boolean) as typeof TABLE_COL_DEFS).map((c) => ({
                 id: c.id,
                 label: c.label,
                 visible: !hiddenTableCols.includes(c.id),
             })),
-        [hiddenTableCols],
+        [hiddenTableCols, tableColOrder],
     );
     const toggleTableColumn = useCallback((id: string): void => {
         setHiddenTableCols((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
@@ -761,12 +764,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Auto-restore: pull the auto-saved last session (main returns
-    // null when the setting is off) and bring its cells back **parked / dormant**
-    // — nothing auto-navigates or spends proxy bandwidth on startup. This matches
-    // manual Load Session and the documented promise; the user remounts the cells
-    // they want from the parked tray. Routed through restoreSessionFile in main
-    // (session.restore), which sets the grid + parks every cell.
+    // Auto-restore: pull the auto-saved last session (main returns null when the
+    // setting is off) and bring the arrangement back. Cells that were live reopen
+    // **live** (relaunched immediately) — closing/reopening the app never parks;
+    // only cells the user had manually parked (or the governor parked) come back
+    // parked. Routed through restoreSessionFile in main (session.restore), which
+    // sets the grid and relaunches the live cells.
     // Guarded by sessionStorage so a dev HMR reload doesn't re-restore.
     useEffect(() => {
         if (sessionStorage.getItem('panoptly.autorestored')) return;
@@ -1438,6 +1441,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   isParked: true,
                   status: 'idle' as const,
                   parkReason: fInfo.parkReason,
+                  parkDetail: fInfo.parkDetail,
                   partition: fInfo.partition,
                   proxy: fInfo.proxy,
                   hasProxy: !!fInfo.proxy?.raw,
@@ -1502,6 +1506,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 isPlaceholder={info?.state === 'placeholder'}
                 isParked={info?.state === 'parked'}
                 parkReason={info?.parkReason}
+                parkDetail={info?.parkDetail}
                 onActivateParked={() => onActivateParked(i, info?.partition)}
                 onDeleteParked={() => onDeleteParked(info?.partition)}
                 placeholderUrl={info?.url}
@@ -1826,6 +1831,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
                             }
                             onAddCell={addCell}
+                            onActivateParked={onActivateParked}
+                            onDeleteParked={onDeleteParked}
                             hiddenCols={hiddenTableCols}
                             colOrder={tableColOrder}
                         />

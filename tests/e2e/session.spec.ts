@@ -1,10 +1,11 @@
 import { test, expect } from './fixtures'
-import { setGridSize, launchBatch, liveCount, snapshot, restore, parkedCells } from './helpers'
+import { setGridSize, launchBatch, liveCount, snapshot, restore } from './helpers'
 
 /**
  * Track A — save → load round-trips the layout and each slot's proxy + URL.
  * Uses the in-app workspace snapshot/restore IPC (the WorkspacesMenu path),
- * which avoids the native file dialog. Restored cells come back parked.
+ * which avoids the native file dialog. Cells that were live reopen LIVE
+ * (closing/reopening never parks).
  */
 
 interface SnapFile {
@@ -52,9 +53,11 @@ test.describe('save / load round-trip', () => {
 
     // Layout round-trips back to 1×2…
     await expect.poll(() => gridDims(mainWindow)).toEqual({ rows: 1, cols: 2 })
-    // …and the per-slot proxy + URL come back (parked).
-    const parked = await parkedCells(mainWindow)
-    expect(parked).toHaveLength(2)
+    // …the cells reopen LIVE (closing/reopening never parks)…
+    await expect.poll(() => liveCount(mainWindow)).toBe(2)
+    await cells.waitForCell('?s0')
+    await cells.waitForCell('?s1')
+    // …and the per-slot proxy + URL come back.
     const after = (await snapshot(mainWindow)) as SnapFile
     const r0 = after.cells.find((c) => c.slotIndex === 0)!
     const r1 = after.cells.find((c) => c.slotIndex === 1)!

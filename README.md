@@ -57,9 +57,10 @@ auto-parking — a smaller grid just spreads cells across more pages / a longer 
   (the *Cells* sheet), which **pre-fills from the current grid** so you can mass-edit labels / proxies /
   URLs in place (extra lines append; a blank line in the middle is an active, no-URL cell with a
   default name; blank lines never close a cell). **Clear all** empties the sheet, not the grid.
-- **Close** — the cell's ✕; the rest **pack forward** to fill the gap.
-- **Reset** — the Launch button's chevron → **Reset grid…** closes **every cell** (after a confirm).
-  Nothing else is touched (workspace name, settings, parked cells, and saved sessions are untouched).
+- **Close** — the cell's ✕; the rest **pack forward** to fill the gap. A **parked** cell is an
+  active cell too, so closing it (or a bulk **Close**) drops its session, same as the card's Delete.
+- **Reset** — the Launch button's chevron → **Reset grid…** closes **every** active cell, parked
+  cells included (after a confirm). The workspace name, settings, and saved-session files are untouched.
 
 ### Grid presets (scope-bar size picker)
 
@@ -302,17 +303,27 @@ copy-to-clipboard, since a full table can be large.
 
 ## Cell lifecycle
 
+Every grid slot is **empty** (a dashed pad) or **active**. An **active** cell is one
+of three sub-states: **parked**, **with a URL** (navigated/live), or **with no URL**
+(launched but blank). Anything that acts on "all cells" — **Close**, bulk **Close**,
+**Reset grid** — acts on every active cell, **parked ones included**.
+
 ```
-empty ──launch──▶ live ──shrink grid──▶ parked
-  ▲                 │                      │
-  └──close──────────┘◀──grow / restore─────┘
+empty ──launch──▶ live ◀──activate──▶ parked
+  ▲                 │                    │
+  └──close──────────┴────────close───────┘
 ```
 
-- **Close (✕)** — destroys the cell and session completely
+- **Close (✕)** — destroys the cell and session completely (on a parked cell, drops its saved session)
 - **Relaunch → Fresh** — clean in-memory session (no cookies, no cache)
 - **Relaunch → Reuse** — recreates the browser on the existing `persist:` session
-- **Park (auto on shrink)** — session preserved; cell suspended and listed in the parked tray
-- **Restore** — brought back from the parked tray into an empty slot
+- **Park** — session preserved, browser suspended (~0 memory); the cell **keeps its
+  slot** and shows an in-grid parked card. **A cell is only ever parked for one of two
+  reasons:** you parked it manually, or the **memory governor** parked it under a
+  specific condition (awake-cell cap reached, or a RAM / system-memory threshold
+  breached). **Closing and reopening the app never parks** — live cells reopen live.
+- **Activate** — remount the parked cell back into its slot (loads its last URL)
+- **Delete** — drop the parked cell's saved session immediately
 
 If a cell's browser process **crashes**, Panoptly auto-recovers it: it reloads the
 renderer automatically with a growing delay between tries (default up to 2 retries,
@@ -323,18 +334,21 @@ Auto-recover crashed cells**.
 
 ---
 
-## Parked cells tray
+## Parked cells (keep-in-place)
 
-When the grid shrinks, excess cells are parked (session preserved). Click **Manage**
-to open the tray, which lists them:
+A parked cell **stays in the grid** — it holds its slot and renders an in-grid card
+with its name, host, **why it was parked**, and **Activate** / **Delete** buttons. A
+parked card spells out the exact reason:
 
-- **↩ Restore** — bring back into the original slot (or first available empty slot)
-- **🗑 Discard** — permanently delete the saved session (red, set apart from Restore).
-  Deferred behind a short **Undo** window (toast) so an accidental click is recoverable
-- **Bulk actions** — tick the row checkboxes (or **select-all**) and use **Restore (N)** /
-  **Discard (N)** in the tray header; with nothing selected they read **Restore all** /
-  **Discard all**. A bulk Discard shares one Undo toast for the whole batch
-- Growing the grid back auto-restores parked cells at their original slots
+- **Parked manually** — you used the per-cell or bulk Park control.
+- **Memory governor · awake-cell cap reached** — names the cap and how many cells were
+  running (e.g. *"Awake-cell cap of 8 reached (12 running)"*).
+- **Memory governor · memory pressure** — names the breached threshold (e.g. *"RAM
+  budget 4096 MB exceeded (4503 MB)"* or *"system memory over 85% (88%)"*).
+
+**Activate** remounts the cell into its slot (loading its last URL); **Delete** drops
+the saved session immediately. Both are also available in bulk from the Launch
+split-button's dropdown menu (**Activate parked (N)** / **Delete parked (N)**).
 
 ---
 
@@ -366,22 +380,24 @@ open the Advanced table or the View menu.
 ### Memory governor (optional)
 
 **Settings → Performance → Memory governor** is an opt-in safety valve for large
-grids (off by default). Turn it on and set **Max awake cells**: once a launch
-would push past that cap, the extra cells are **automatically parked** (suspended,
-~0 memory — restore them from the parked tray anytime). It only ever parks, never
-silently re-launches, so it can't thrash. Separately, **RAM-usage warning** shows
-a toast when total app memory crosses a megabyte threshold you set (0 = off) —
-app memory is an approximate sum across processes, so treat it as "keep memory
-*around* this," not a hard ceiling.
+grids (off by default). The governor is the **only** thing besides your own manual
+Park control that ever parks a cell. Turn it on and set **Max awake cells**: once a
+launch would push past that cap, the extra cells are **automatically parked**
+(suspended, ~0 memory — Activate them from their in-grid card anytime). It only ever
+parks, never silently re-launches, so it can't thrash. Separately, **RAM-usage
+warning** shows a toast when total app memory crosses a megabyte threshold you set
+(0 = off) — app memory is an approximate sum across processes, so treat it as "keep
+memory *around* this," not a hard ceiling.
 
 It also has two **pressure triggers** (both 0 = off): **Keep memory around (MB)**
 parks one cell at a time when total app RAM stays over the budget, and **Park above
 system memory %** does the same when the whole machine passes a threshold. Both are
 deliberately conservative — they act only after a sustained (~10 s) breach, park a
 single oldest cell, then wait out a cooldown before considering another, and they
-**never auto-restore** (you bring cells back from the tray when ready), so they
-can't flap. When the governor parks a cell you get a toast, and the parked tray has
-a ⚙ shortcut straight to these settings.
+**never auto-restore** (you Activate cells from their parked card when ready), so they
+can't flap. Whenever the governor parks a cell, the cell's parked card **names the
+exact condition that triggered it** (the cap value, or the breached RAM / system-%
+threshold) — never just "the governor parked it."
 
 ---
 
@@ -449,7 +465,7 @@ standard document commands, reopen it, or export a tailored copy to share.
 |---------|----------|--------|
 | **Save** | `Ctrl+S` | Write the whole workspace to the current file — prompts the first time, then re-saves silently (like any editor) |
 | **Save As…** | `Ctrl+Shift+S` | Write the whole workspace to a new file |
-| **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells come back **parked / dormant** in the tray; never auto-navigated |
+| **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells that were **live** reopen **live** (relaunched immediately); only cells you had **parked** come back parked |
 
 A saved workspace `.json` contains the grid layout (rows, cols, gap); per-slot
 proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, and session
@@ -490,9 +506,10 @@ bad file never wipes your working session.
 **File → Workspaces** saves the current arrangement under a name and reopens it in
 one click — no file dialog. It captures the same data as a saved Workspace (grid,
 per-cell proxy endpoints/URLs, layout) in a main-owned store
-(`%APPDATA%\Panoptly\workspaces.json`); restored cells come back **parked**, just
-like Open Workspace. Re-using a name overwrites that workspace. (Named workspaces
-from an older build are migrated into this store on first run.)
+(`%APPDATA%\Panoptly\workspaces.json`); cells that were live reopen **live**, just
+like Open Workspace (only cells you had parked come back parked). Re-using a name
+overwrites that workspace. (Named workspaces from an older build are migrated into
+this store on first run.)
 
 ### Restore last session on startup
 
@@ -500,10 +517,11 @@ from an older build are migrated into this store on first run.)
 arrangement back automatically the next time Panoptly launches. On every exit the
 app snapshots the current grid (the same data as a saved workspace) to
 `%APPDATA%\Panoptly\last-session.json`; with the setting on, that snapshot is
-restored at startup. As with Open Workspace, cells come back **parked / dormant** —
-nothing auto-navigates or spends proxy bandwidth until you relaunch them. **On by
-default** so an accidental close is recoverable; turn it off in Settings. The
-launch bar's current URL + proxies are also remembered and restored.
+restored at startup. **Closing and reopening the app never parks a cell:** cells
+that were live reopen **live** (relaunched immediately), and only cells you had
+manually parked (or the memory governor parked) come back parked. **On by default**
+so an accidental close is recoverable; turn it off in Settings. The launch bar's
+current URL + proxies are also remembered and restored.
 
 ---
 

@@ -1,5 +1,23 @@
 import { describe, it, expect } from 'vitest'
-import { shortPartition } from '../parked'
+import { shortPartition, PARK_REASON_TEXT } from '../parked'
+
+// A cell is only ever parked manually or by the memory governor — closing/reopening
+// the app never parks, so the old 'restored' reason is gone.
+describe('PARK_REASON_TEXT', () => {
+  it('covers exactly manual + the two governor triggers (no "restored")', () => {
+    expect(Object.keys(PARK_REASON_TEXT).sort()).toEqual([
+      'governor-cap',
+      'governor-pressure',
+      'manual',
+    ])
+    expect(PARK_REASON_TEXT).not.toHaveProperty('restored')
+  })
+
+  it('names the memory governor on both auto-park reasons', () => {
+    expect(PARK_REASON_TEXT['governor-cap']).toMatch(/memory governor/i)
+    expect(PARK_REASON_TEXT['governor-pressure']).toMatch(/memory governor/i)
+  })
+})
 
 // The parked tray showed raw partition ids (persist: prefix + epoch-ms).
 describe('shortPartition', () => {
