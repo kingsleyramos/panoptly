@@ -201,17 +201,9 @@ function SearchResultRow({
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
 // ── Window controls ─────────────────────────────────────────────────────────
-function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; isFullScreen: boolean }): JSX.Element {
+function WindowsControls({ isMaximized }: { isMaximized: boolean }): JSX.Element {
   return (
     <div className={s['window-controls']} style={noDrag}>
-      <button
-        className={s['window-controls__button']}
-        title={isFullScreen ? 'Exit full screen' : 'Full screen'}
-        aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
-        onClick={() => w().toggleFullScreen()}
-      >
-        {isFullScreen ? <ExitFullscreenIcon size={14} /> : <FullscreenIcon size={14} />}
-      </button>
       <button className={s['window-controls__button']} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
         <MinusIcon size={16} />
       </button>
@@ -998,6 +990,21 @@ export function AppShell(props: AppShellProps): JSX.Element {
           )}
         </div>
 
+        {/* Full screen — an app action styled like the other toolbar buttons, not
+            part of the window-control cluster. On macOS the green traffic light
+            already toggles full screen, so this is non-Mac only. */}
+        {!isMac && (
+          <Tooltip content={isFullScreen ? 'Exit full screen' : 'Full screen'}>
+            <IconButton
+              aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
+              onClick={() => w().toggleFullScreen()}
+              style={noDrag}
+            >
+              {isFullScreen ? <ExitFullscreenIcon size={16} /> : <FullscreenIcon size={16} />}
+            </IconButton>
+          </Tooltip>
+        )}
+
         {/* Settings (theme lives inside Settings → Appearance) */}
         <Tooltip content="Settings (Ctrl+,)">
           <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
@@ -1005,7 +1012,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </IconButton>
         </Tooltip>
 
-        {!isMac && <WindowsControls isMaximized={isMaximized} isFullScreen={isFullScreen} />}
+        {!isMac && <WindowsControls isMaximized={isMaximized} />}
       </div>
 
       {/* ── View bar (row 2) ── */}
