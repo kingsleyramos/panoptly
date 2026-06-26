@@ -101,6 +101,7 @@ export const IPC = {
   // Batch operations across all live cells (renderer → main, invoke)
   CELLS_VERIFY_ALL: 'cells:verify-all',
   CELLS_RELOAD_ALL: 'cells:reload-all',
+  CELLS_STOP_ALL:   'cells:stop-all',
   CELLS_CLOSE_ALL:  'cells:close-all',
 
   PANEL_HEIGHT_CHANGE: 'panel:height-change',

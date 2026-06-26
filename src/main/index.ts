@@ -2272,6 +2272,16 @@ ipcMain.handle(
     },
 );
 
+// Stop loading on every cell that is still in-flight (the Reload-all button turns
+// into a cancel/X while any cell is loading). webContents.stop() ends the load,
+// which settles the cell out of the 'loading' status.
+ipcMain.handle(IPC.CELLS_STOP_ALL, (): void => {
+    for (const cell of activeCells.values()) {
+        const wc = cell.view.webContents;
+        if (wc.isLoading()) wc.stop();
+    }
+});
+
 ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     if (!mainWindow) return;
     // Snapshot keys first — modifying the map while iterating is unsafe

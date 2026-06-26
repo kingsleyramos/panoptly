@@ -68,6 +68,7 @@ const api = {
   // Batch operations across all live cells
   verifyAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_VERIFY_ALL),
   reloadAll: (mode: ReloadMode): Promise<void> => ipcRenderer.invoke(IPC.CELLS_RELOAD_ALL, { mode } as ReloadAllArgs),
+  stopAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_STOP_ALL),
   closeAll:  (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_CLOSE_ALL),
 
   cell: {

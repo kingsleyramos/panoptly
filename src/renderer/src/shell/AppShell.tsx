@@ -801,9 +801,22 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <VerifyIcon size={16} />
           </IconButton>
         </Tooltip>
-        <Tooltip content="Reload all cells — reload the current page in every live cell.">
-          <IconButton aria-label="Reload all cells" style={noDrag} onClick={() => window.panoptly.reloadAll('normal')}>
-            <ReloadIcon size={16} />
+        {/* Reload all ⇄ cancel: while any cell is still loading (incl. a stalled
+            one) it becomes an X that stops the remaining loads; the tooltip reports
+            how many finished vs are still loading. */}
+        <Tooltip
+          content={
+            statusCounts.loading > 0
+              ? `Loading ${statusCounts.loading} cell${statusCounts.loading !== 1 ? 's' : ''} — ${statusCounts.live} done. Click to cancel the rest.`
+              : 'Reload all cells — reload the current page in every live cell.'
+          }
+        >
+          <IconButton
+            aria-label={statusCounts.loading > 0 ? 'Cancel loading cells' : 'Reload all cells'}
+            style={noDrag}
+            onClick={() => (statusCounts.loading > 0 ? window.panoptly.stopAll() : window.panoptly.reloadAll('normal'))}
+          >
+            {statusCounts.loading > 0 ? <CloseIcon size={16} /> : <ReloadIcon size={16} />}
           </IconButton>
         </Tooltip>
         {/* Span trigger so the tooltip still shows when the button is disabled. */}
@@ -990,6 +1003,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
           )}
         </div>
 
+        {/* Settings (theme lives inside Settings → Appearance) */}
+        <Tooltip content="Settings (Ctrl+,)">
+          <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
+            <SettingsIcon size={17} />
+          </IconButton>
+        </Tooltip>
+
         {/* Full screen — an app action styled like the other toolbar buttons, not
             part of the window-control cluster. On macOS the green traffic light
             already toggles full screen, so this is non-Mac only. */}
@@ -1004,13 +1024,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
             </IconButton>
           </Tooltip>
         )}
-
-        {/* Settings (theme lives inside Settings → Appearance) */}
-        <Tooltip content="Settings (Ctrl+,)">
-          <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
-            <SettingsIcon size={17} />
-          </IconButton>
-        </Tooltip>
 
         {!isMac && <WindowsControls isMaximized={isMaximized} />}
       </div>
