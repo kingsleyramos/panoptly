@@ -111,8 +111,8 @@ describe('AppShell — batch ops', () => {
 
   it('verify all + reload all drive IPC', () => {
     render(<AppShell {...makeProps()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Verify all' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Reload all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Verify all cells' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reload all cells' }))
     expect(window.panoptly.verifyAll).toHaveBeenCalled()
     expect(window.panoptly.reloadAll).toHaveBeenCalledWith('normal')
   })

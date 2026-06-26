@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, SettingsIcon, SoloIcon, UnsoloIcon, WindowMaximizeIcon, type LucideIcon } from '../ui/icons'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, SoloIcon, UnmuteIcon, UnsoloIcon, VerifyIcon, WindowMaximizeIcon, type LucideIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -801,30 +801,30 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Popover>
         </div>
 
-        {/* Batch ops — direct toolbar children so they share the toolbar's 6px
-            gap; each opts out of the window drag region with noDrag. */}
-        <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
-          <Button variant="default" style={noDrag} onClick={() => window.panoptly.verifyAll()}>
-            Verify all
-          </Button>
+        {/* Batch ops — icon-only direct toolbar children sharing the toolbar's 6px
+            gap; each opts out of the window drag region with noDrag. Tooltips spell
+            out that each one acts on every cell. */}
+        <Tooltip content="Verify all cells — re-test every cell's proxy (exit IP, geo, latency, leak checks).">
+          <IconButton aria-label="Verify all cells" style={noDrag} onClick={() => window.panoptly.verifyAll()}>
+            <VerifyIcon size={16} />
+          </IconButton>
         </Tooltip>
-        <Tooltip content="Reload the current page in every live cell.">
-          <Button variant="default" style={noDrag} onClick={() => window.panoptly.reloadAll('normal')}>
-            Reload all
-          </Button>
+        <Tooltip content="Reload all cells — reload the current page in every live cell.">
+          <IconButton aria-label="Reload all cells" style={noDrag} onClick={() => window.panoptly.reloadAll('normal')}>
+            <ReloadIcon size={16} />
+          </IconButton>
         </Tooltip>
         {/* Span trigger so the tooltip still shows when the button is disabled. */}
-        <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
+        <Tooltip content={liveCount === 0 ? 'No live cells to mute' : anyMuted ? 'Unmute all cells — restore audio in every live cell.' : 'Mute all cells — silence audio in every live cell.'}>
           <span style={noDrag} className={s['toolbar__mute-wrap']}>
-            <Button
-              variant="default"
+            <IconButton
+              active={anyMuted}
               disabled={liveCount === 0}
               onClick={onToggleMuteAll}
               aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-              className={cx(anyMuted ? s['toolbar__mute--active'] : s['bar-button--dim'])}
             >
-              {anyMuted ? 'Unmute all' : 'Mute all'}
-            </Button>
+              {anyMuted ? <MuteIcon size={16} /> : <UnmuteIcon size={16} />}
+            </IconButton>
           </span>
         </Tooltip>
 
