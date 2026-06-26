@@ -41,9 +41,10 @@ Everything below this line is done. Everything above is queued.
   25 → 26.15.3, clearing all 10 high-severity `npm audit` findings (the Electron advisories
   and the `tar`/`cacache`/`node-gyp` chain under electron-builder); `npm audit` now reports 0
   and the install deprecation warnings collapse to one. Compile-verified: typecheck green,
-  build succeeds, 394 unit tests pass. _Pending:_ runtime + E2E/visual verification of the
-  WebContentsView/session API surface under electron 42 — folds into E2E reconciliation +
-  visual-baseline regen (needs a display).
+  build succeeds, 394 unit tests pass. **Runtime smoke-test passed** — the built app boots
+  under electron 42 and the renderer window loads (CDP shows the page target, no crash, clean
+  stderr). _Still pending:_ full cell-lifecycle exercise (launching proxied WebContentsView
+  cells) + visual-baseline regen — folds into E2E reconciliation (needs a display).
   - **Known issue — "Electron uninstall" on `npm run dev`/launch.** Bumping electron can leave
     the binary un-downloaded: if the app is running during `npm install` the binary copy fails
     `EBUSY` and a retry "succeeds" without re-running electron's postinstall, so there's no
