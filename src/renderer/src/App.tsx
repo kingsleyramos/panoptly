@@ -210,6 +210,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
     const [isMaximized, setIsMaximized] = useState(false);
+    const [isFullScreen, setIsFullScreen] = useState(false);
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     // D4 — what each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
     // like Proxy Labels; 'both' is the zero-config default.
@@ -385,7 +386,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     useEffect(() => {
         window.panoptly.window.isMaximized().then(setIsMaximized);
-        return window.panoptly.on.windowMaximizedChange(setIsMaximized);
+        const unsubMax = window.panoptly.on.windowMaximizedChange(setIsMaximized);
+        const unsubFs = window.panoptly.on.windowFullScreenChange(setIsFullScreen);
+        return () => { unsubMax(); unsubFs(); };
     }, []);
 
     useEffect(
@@ -1602,6 +1605,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onToggleMirror={onToggleMirror}
                     onMirrorNav={(action) => void window.panoptly.mirror.nav({action})}
                     isMaximized={isMaximized}
+                    isFullScreen={isFullScreen}
                     statusCounts={statusCounts}
                     openMenu={openMenu}
                     onMenuOpenChange={onMenuOpenChange}

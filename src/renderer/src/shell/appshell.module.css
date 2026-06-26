@@ -442,6 +442,7 @@
   align-self: stretch;
   flex-shrink: 0;
   margin-left: 2px;
+  margin-right: -8px;
 }
 .winBtn {
   display: inline-flex;

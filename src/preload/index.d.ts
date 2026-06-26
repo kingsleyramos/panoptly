@@ -145,6 +145,7 @@ export interface PanoptlyAPI {
     toggleProxyLabels: (cb: () => void) => () => void
     cellHover: (cb: (d: { slotIndex: number | null }) => void) => () => void
     windowMaximizedChange: (cb: (maximized: boolean) => void) => () => void
+    windowFullScreenChange: (cb: (fullscreen: boolean) => void) => () => void
     chromeVisibleChange: (cb: (d: { visible: boolean }) => void) => () => void
     triggerExport: (cb: (format: string) => void) => () => void
   }

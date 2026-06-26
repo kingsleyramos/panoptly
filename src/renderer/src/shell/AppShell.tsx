@@ -7,6 +7,7 @@ import {
   Copy,
   X,
   Maximize2,
+  Minimize2,
   HelpCircle,
   MousePointer2,
   ArrowLeft,
@@ -116,6 +117,7 @@ export interface AppShellProps {
   locationId: string | null
   onSetLocation: (locationId: string | null) => void
   isMaximized: boolean
+  isFullScreen: boolean
   statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; parked: number }
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
@@ -185,7 +187,12 @@ function SearchResultRow({
   field: SearchMatchField
   onPick: () => void
 }): JSX.Element {
-  const secondary = [row.statusLabel, row.geo, row.ip].filter(Boolean).join(' · ')
+  const fieldExtra =
+    field === 'proxy' ? row.proxyHost :
+    field === 'url' ? row.url :
+    field === 'title' ? row.pageTitle :
+    null
+  const secondary = [row.statusLabel, row.geo, row.ip, fieldExtra].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
@@ -215,11 +222,16 @@ function SearchResultRow({
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
 // ── Window controls ─────────────────────────────────────────────────────────
-function WindowsControls({ isMaximized }: { isMaximized: boolean }): JSX.Element {
+function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; isFullScreen: boolean }): JSX.Element {
   return (
     <div className={s.winControls} style={noDrag}>
-      <button className={s.winBtn} title="Full screen" aria-label="Full screen" onClick={() => w().toggleFullScreen()}>
-        <Maximize2 size={14} />
+      <button
+        className={s.winBtn}
+        title={isFullScreen ? 'Exit full screen' : 'Full screen'}
+        aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
+        onClick={() => w().toggleFullScreen()}
+      >
+        {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
       </button>
       <button className={s.winBtn} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
         <Minus size={16} />
@@ -659,6 +671,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
     locationId,
     onSetLocation,
     isMaximized,
+    isFullScreen,
     statusCounts,
     onOverlayOpenChange,
     onExportWorkspace,
@@ -1018,7 +1031,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           />
         </div>
 
-        {!isMac && <WindowsControls isMaximized={isMaximized} />}
+        {!isMac && <WindowsControls isMaximized={isMaximized} isFullScreen={isFullScreen} />}
       </div>
 
       {/* ── View bar (row 2) ── */}

@@ -1906,6 +1906,8 @@ function createWindow(): void {
         safeSend(IPC.WINDOW_MAXIMIZED_CHANGE, false);
         persistWindowBounds();
     });
+    mainWindow.on('enter-full-screen', () => { safeSend(IPC.WINDOW_FULLSCREEN_CHANGE, true); });
+    mainWindow.on('leave-full-screen', () => { safeSend(IPC.WINDOW_FULLSCREEN_CHANGE, false); });
 
     // Synchronous final write so the last geometry survives quit.
     mainWindow.on('close', () => {
