@@ -1,6 +1,6 @@
 import * as RSwitch from '@radix-ui/react-switch'
 import { cx } from './cx'
-import styles from './forms.module.css'
+import './forms.css'
 
 export interface SwitchProps {
   checked: boolean
@@ -26,9 +26,9 @@ export function Switch({
       onCheckedChange={onCheckedChange}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={cx(styles['switch'], className)}
+      className={cx('switch', className)}
     >
-      <RSwitch.Thumb className={styles['switch__thumb']} />
+      <RSwitch.Thumb className="switch__thumb" />
     </RSwitch.Root>
   )
 }

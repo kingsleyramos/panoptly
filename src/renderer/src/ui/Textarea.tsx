@@ -1,6 +1,6 @@
 import { forwardRef, type TextareaHTMLAttributes } from 'react'
 import { cx } from './cx'
-import styles from './forms.module.css'
+import './forms.css'
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   /** Use the monospace data typeface (proxy / URL lists). */
@@ -15,7 +15,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   return (
     <textarea
       ref={ref}
-      className={cx(styles['textarea'], mono && styles['form-control--mono'], invalid && styles['form-control--invalid'], className)}
+      className={cx('textarea', mono && 'form-control--mono', invalid && 'form-control--invalid', className)}
       aria-invalid={invalid || undefined}
       {...rest}
     />

@@ -6,7 +6,7 @@ import {
   DEFAULT_EXPORT_SELECTION,
   type WorkspaceExportSelection,
 } from '../../../shared/workspaceExport'
-import s from './exportDialog.module.css'
+import './exportDialog.css'
 
 export interface ExportWorkspaceDialogProps {
   open: boolean
@@ -50,21 +50,21 @@ export function ExportWorkspaceDialog({ open, onClose }: ExportWorkspaceDialogPr
           </>
         }
       >
-        <span className={s['export-dialog__summary']}>
+        <span className="export-dialog__summary">
           Exports {included.join(', ')} to a workspace file you can reopen or share.
         </span>
-        <div className={s['export-dialog__fields']}>
+        <div className="export-dialog__fields">
           {EXPORT_FIELDS.map((f) => (
-            <label key={f.key} className={s['export-dialog__field-row']}>
+            <label key={f.key} className="export-dialog__field-row">
               <Checkbox
                 aria-label={f.label}
                 checked={sel[f.key]}
                 onCheckedChange={(c) => setSel((p) => ({ ...p, [f.key]: c }))}
               />
-              <span className={s['export-dialog__label']}>
+              <span className="export-dialog__label">
                 {f.label}
                 <Tooltip content={f.tooltip}>
-                  <span className={s['export-dialog__info-icon']} tabIndex={0} role="img" aria-label="More info">
+                  <span className="export-dialog__info-icon" tabIndex={0} role="img" aria-label="More info">
                     <InfoIcon size={13} />
                   </span>
                 </Tooltip>
@@ -72,7 +72,7 @@ export function ExportWorkspaceDialog({ open, onClose }: ExportWorkspaceDialogPr
             </label>
           ))}
         </div>
-        <span className={s['export-dialog__note']}>
+        <span className="export-dialog__note">
           The grid layout and cells are always included. Proxy passwords are never written to any file.
         </span>
       </DialogContent>

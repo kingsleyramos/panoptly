@@ -1,5 +1,5 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
-import styles from './app.module.css';
+import './app.css';
 import {toast, PanoptlyToaster} from './toast/Toaster';
 import {SettingsDialog} from './surfaces/SettingsDialog';
 import {HelpDialog} from './surfaces/HelpDialog';
@@ -1552,13 +1552,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             key={key}
             data-testid="empty-pad"
             data-lead={lead ? 'true' : 'false'}
-            className={lead ? `${styles['grid__empty-pad']} ${styles['grid__empty-pad--lead']}` : styles['grid__empty-pad']}
+            className={lead ? `${'grid__empty-pad'} ${'grid__empty-pad--lead'}` : 'grid__empty-pad'}
             style={style}
         >
             {lead ? (
-                <button type="button" className={styles['grid__quick-launch']} onClick={onQuickLaunch} aria-label="Add cell" title="Add a cell (Ctrl+Enter)">
-                    <span className={styles['grid__quick-launch-plus']} aria-hidden>+</span>
-                    <span className={styles['grid__quick-launch-text']}>Add cell</span>
+                <button type="button" className="grid__quick-launch" onClick={onQuickLaunch} aria-label="Add cell" title="Add a cell (Ctrl+Enter)">
+                    <span className="grid__quick-launch-plus" aria-hidden>+</span>
+                    <span className="grid__quick-launch-text">Add cell</span>
                 </button>
             ) : (
                 <span aria-hidden>EMPTY</span>
@@ -1590,7 +1590,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     };
 
     return (
-        <div className={styles['app']} style={densityVars(appSettings.cellDensity)}>
+        <div className="app" style={densityVars(appSettings.cellDensity)}>
                 {/* ── App shell — title bar + command bar ─────────────────── */}
                 <AppShell
                     rows={gridState.rows}
@@ -1761,7 +1761,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* ── Side-panel resize handles (drag the inner edge) ───────── */}
                 {!railCollapsed && (
                     <div
-                        className={styles['side-resizer']}
+                        className="side-resizer"
                         style={{top: CHROME_HEIGHT, left: railSize - 7, bottom: bottomInset}}
                         role="separator"
                         aria-orientation="vertical"
@@ -1774,12 +1774,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         onMouseDown={startRailDrag}
                         onKeyDown={nudgeRail}
                     >
-                        <span className={styles['side-resizer__grip']} />
+                        <span className="side-resizer__grip" />
                     </div>
                 )}
                 {!inspectorCollapsed && (
                     <div
-                        className={styles['side-resizer']}
+                        className="side-resizer"
                         style={{top: CHROME_HEIGHT, right: inspectorSize - 7, bottom: bottomInset}}
                         role="separator"
                         aria-orientation="vertical"
@@ -1792,14 +1792,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         onMouseDown={startInspectorDrag}
                         onKeyDown={nudgeInspector}
                     >
-                        <span className={styles['side-resizer__grip']} />
+                        <span className="side-resizer__grip" />
                     </div>
                 )}
 
                 {/* ── Table pane (Table + Split views) ────────────────────── */}
                 {panelVisible && (
                     <div
-                        className={styles['table-panel']}
+                        className="table-panel"
                         style={{
                             top: CHROME_HEIGHT,
                             left: railWidth,
@@ -1867,7 +1867,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 {/* ── Split divider — drag (or arrow keys) to resize the panes ─ */}
                 {splitOpen && (
                     <div
-                        className={styles['split-divider']}
+                        className="split-divider"
                         style={{
                             top: CHROME_HEIGHT + currentPanelHeight,
                             left: railWidth,
@@ -1885,7 +1885,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         onMouseDown={startSplitDrag}
                         onKeyDown={nudgeSplit}
                     >
-                        <span className={styles['split-divider__grip']} />
+                        <span className="split-divider__grip" />
                     </div>
                 )}
 
@@ -1941,7 +1941,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     when the table is full-screen. */}
                 {!tableOpen && (
                 <div
-                    className={styles['grid']}
+                    className="grid"
                     style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: bottomInset}}
                     role="group"
                     aria-label="Cell grid, use arrow keys to move between cells"
@@ -2014,9 +2014,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     {/* Snap-scroll position indicator — a custom thumb (native cell
                         views can't host a real scrollbar). Lives in the outer pad. */}
                     {soloedSlot === null && gridScrollable && !horiz && (
-                        <div className={styles['grid__scrollbar--vertical']} style={{top: gridTopOffset, height: gridAreaH}} aria-hidden>
+                        <div className="grid__scrollbar--vertical" style={{top: gridTopOffset, height: gridAreaH}} aria-hidden>
                             <span
-                                className={styles['grid__scrollbar-thumb']}
+                                className="grid__scrollbar-thumb"
                                 style={{
                                     top: `${(curScroll / gridLayoutResult.contentH) * 100}%`,
                                     height: `${(gridAreaH / gridLayoutResult.contentH) * 100}%`,
@@ -2025,9 +2025,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         </div>
                     )}
                     {soloedSlot === null && gridScrollable && horiz && (
-                        <div className={styles['grid__scrollbar--horizontal']} style={{left: GRID_OUTER_PAD, width: gridAreaW}} aria-hidden>
+                        <div className="grid__scrollbar--horizontal" style={{left: GRID_OUTER_PAD, width: gridAreaW}} aria-hidden>
                             <span
-                                className={styles['grid__scrollbar-thumb']}
+                                className="grid__scrollbar-thumb"
                                 style={{
                                     left: `${(curScroll / gridLayoutResult.contentW) * 100}%`,
                                     width: `${(gridAreaW / gridLayoutResult.contentW) * 100}%`,

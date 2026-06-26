@@ -15,7 +15,7 @@ import {
 import { SwitchField } from './fields'
 import type { AppSettings, SessionMode } from '../../../shared/types'
 import type { ThemeMode } from '../theme/tokens'
-import s from './settings.module.css'
+import './settings.css'
 
 /** Deep-link target: 'performance' scrolls to the Launch / Memory area. */
 export type SettingsSection = 'general' | 'performance'
@@ -51,7 +51,7 @@ const INFINITE_RETRIES = 999
 function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
-      <span className={s['settings__info']} tabIndex={0} role="img" aria-label="More info">
+      <span className="settings__info" tabIndex={0} role="img" aria-label="More info">
         <InfoIcon size={13} />
       </span>
     </Tooltip>
@@ -82,17 +82,17 @@ function SliderRow({
   disabled?: boolean
 }): JSX.Element {
   return (
-    <div className={s['settings__row']}>
-      <div className={s['settings__row-text']}>
-        <span className={s['settings__row-label']}>
+    <div className="settings__row">
+      <div className="settings__row-text">
+        <span className="settings__row-label">
           {label}
           {info && <InfoTip text={info} />}
         </span>
-        {hint && <span className={s['settings__row-hint']}>{hint}</span>}
+        {hint && <span className="settings__row-hint">{hint}</span>}
       </div>
-      <div className={s['settings__slider-control']}>
+      <div className="settings__slider-control">
         <Slider aria-label={label} value={value} min={min} max={max} step={step} onValueChange={onChange} disabled={disabled} />
-        <span className={s['settings__slider-value']}>{format(value)}</span>
+        <span className="settings__slider-value">{format(value)}</span>
       </div>
     </div>
   )
@@ -154,14 +154,14 @@ export function SettingsDialog({
           </>
         }
       >
-        <div className={s['settings__scroll']}>
+        <div className="settings__scroll">
           {/* ── APPEARANCE ── */}
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Appearance</SectionLabel></div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>Theme</span>
-                <span className={s['settings__row-hint']}>Applies immediately — no need to save.</span>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Appearance</SectionLabel></div>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">Theme</span>
+                <span className="settings__row-hint">Applies immediately — no need to save.</span>
               </div>
               <SegmentedControl
                 aria-label="Theme"
@@ -176,19 +176,19 @@ export function SettingsDialog({
           </section>
 
           {/* ── DEFAULTS ── */}
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Defaults</SectionLabel></div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>Default URL</span>
-                <span className={s['settings__row-hint']}>Pre-fills the launch bar for a new grid; leave blank to start empty.</span>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Defaults</SectionLabel></div>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">Default URL</span>
+                <span className="settings__row-hint">Pre-fills the launch bar for a new grid; leave blank to start empty.</span>
               </div>
               <Input mono value={draft.defaultUrl} onChange={(e) => set('defaultUrl', e.target.value)} style={{ width: 320, flex: 'none' }} />
             </div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>Grid & Table density</span>
-                <span className={s['settings__row-hint']}>Scales the cell chrome and the Table view.</span>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">Grid & Table density</span>
+                <span className="settings__row-hint">Scales the cell chrome and the Table view.</span>
               </div>
               <SegmentedControl
                 aria-label="Grid & Table density"
@@ -201,9 +201,9 @@ export function SettingsDialog({
                 ]}
               />
             </div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">
                   Default session
                   <InfoTip text="Persistent keeps cookies and logins between launches. Ephemeral starts every launch from a clean, cookie-free store that is wiped when the cell closes." />
                 </span>
@@ -218,25 +218,25 @@ export function SettingsDialog({
                 ]}
               />
             </div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>Default grid size</span>
-                <span className={s['settings__row-hint']}>Columns × rows a new grid opens with.</span>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">Default grid size</span>
+                <span className="settings__row-hint">Columns × rows a new grid opens with.</span>
               </div>
-              <span className={s['settings__grid-dims']}>
+              <span className="settings__grid-dims">
                 <Input mono type="number" min={1} max={30} value={String(draft.defaultCols)} aria-label="Default columns"
                   onChange={(e) => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) set('defaultCols', Math.max(1, Math.min(30, v))) }}
                   style={{ width: 64 }} />
-                <span className={s['settings__grid-x']}>×</span>
+                <span className="settings__grid-x">×</span>
                 <Input mono type="number" min={1} max={20} value={String(draft.defaultRows)} aria-label="Default rows"
                   onChange={(e) => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) set('defaultRows', Math.max(1, Math.min(20, v))) }}
                   style={{ width: 64 }} />
               </span>
             </div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>New cell label</span>
-                <span className={s['settings__row-hint']}>What an unlabelled cell shows for its name.</span>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">New cell label</span>
+                <span className="settings__row-hint">What an unlabelled cell shows for its name.</span>
               </div>
               <SegmentedControl
                 aria-label="New cell label"
@@ -248,10 +248,10 @@ export function SettingsDialog({
                 ]}
               />
             </div>
-            <div className={s['settings__row']}>
-              <div className={s['settings__row-text']}>
-                <span className={s['settings__row-label']}>Active cell name</span>
-                <span className={s['settings__row-hint']}>What the inspector shows as the primary name for a live cell.</span>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">Active cell name</span>
+                <span className="settings__row-hint">What the inspector shows as the primary name for a live cell.</span>
               </div>
               <SegmentedControl
                 aria-label="Active cell name"
@@ -269,8 +269,8 @@ export function SettingsDialog({
           </section>
 
           {/* ── LAUNCH ── */}
-          <section className={s['settings__section']} ref={perfRef}>
-            <div className={s['settings__section-head']}><SectionLabel>Launch</SectionLabel></div>
+          <section className="settings__section" ref={perfRef}>
+            <div className="settings__section-head"><SectionLabel>Launch</SectionLabel></div>
             <SliderRow label="Concurrency" info="How many cells begin loading at the same time."
               value={Math.min(16, draft.launchConcurrency)} min={1} max={16} format={(v) => String(v)}
               onChange={(v) => set('launchConcurrency', v)} />
@@ -280,8 +280,8 @@ export function SettingsDialog({
           </section>
 
           {/* ── PRIVACY ── */}
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Privacy</SectionLabel></div>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Privacy</SectionLabel></div>
             <SwitchField checked={draft.disableWebRtc} onChange={(v) => set('disableWebRtc', v)}
               label="WebRTC leak guard"
               info="WebRTC can reveal your real IP even through a proxy. On blocks that leak so cells only expose the proxy's IP." />
@@ -304,16 +304,16 @@ export function SettingsDialog({
           </section>
 
           {/* ── CRASH RECOVERY ── */}
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Crash recovery</SectionLabel></div>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Crash recovery</SectionLabel></div>
             <SwitchField checked={draft.crashAutoRecover} onChange={(v) => set('crashAutoRecover', v)}
               label="Auto-recovery"
               info="When a cell's browser process crashes, reload it automatically (with a growing delay) instead of leaving it crashed." />
             {draft.crashAutoRecover && (
-              <div className={s['settings__sub']}>
-                <div className={s['settings__row']}>
-                  <div className={s['settings__row-text']}>
-                    <span className={s['settings__row-label']}>
+              <div className="settings__sub">
+                <div className="settings__row">
+                  <div className="settings__row-text">
+                    <span className="settings__row-label">
                       Max retries
                       <InfoTip text="How many times to auto-reload a crashed cell before giving up." />
                     </span>
@@ -333,13 +333,13 @@ export function SettingsDialog({
           </section>
 
           {/* ── MEMORY GOVERNOR ── */}
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Memory governor</SectionLabel></div>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Memory governor</SectionLabel></div>
             <SwitchField checked={draft.memGovernorEnabled} onChange={(v) => set('memGovernorEnabled', v)}
               label="Auto-park over a cap"
               info="On large grids, once more than the cap are live the extra cells are auto-parked (suspended, ~0 memory). Restore them from the parked tray anytime." />
             {draft.memGovernorEnabled && (
-              <div className={s['settings__sub']}>
+              <div className="settings__sub">
                 <SliderRow label="Max awake cells" info="The most cells kept live at once; launches past this park the oldest-launched cells down to the cap."
                   value={Math.min(64, draft.memMaxAwakeCells)} min={1} max={64} format={(v) => String(v)}
                   onChange={(v) => set('memMaxAwakeCells', v)} />
@@ -360,25 +360,25 @@ export function SettingsDialog({
           </section>
 
           {/* ── VERIFICATION ENDPOINT ── */}
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Verification endpoint</SectionLabel></div>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Verification endpoint</SectionLabel></div>
             <Input mono value={draft.ipEchoUrl} onChange={(e) => set('ipEchoUrl', e.target.value)} aria-label="Verification endpoint" />
-            <span className={s['settings__row-hint']}>The IP-echo service fetched through each cell's proxy to verify its exit IP and location. Must return JSON containing an &quot;ip&quot; field (e.g. ipapi.co/json).</span>
-            <button type="button" className={s['settings__reset-link']} onClick={() => set('ipEchoUrl', defaultIpEchoUrl)}>Reset to default</button>
+            <span className="settings__row-hint">The IP-echo service fetched through each cell's proxy to verify its exit IP and location. Must return JSON containing an &quot;ip&quot; field (e.g. ipapi.co/json).</span>
+            <button type="button" className="settings__reset-link" onClick={() => set('ipEchoUrl', defaultIpEchoUrl)}>Reset to default</button>
           </section>
 
-          <section className={s['settings__section']}>
-            <div className={s['settings__section-head']}><SectionLabel>Credential store</SectionLabel></div>
-            <div className={cx(s['settings__cred-status'], credStoreUnavailable && s['settings__cred-status--warn'])}>
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Credential store</SectionLabel></div>
+            <div className={cx('settings__cred-status', credStoreUnavailable && 'settings__cred-status--warn')}>
               {credStoreUnavailable ? <ProxyAlertIcon size={15} /> : <ProxyOkIcon size={15} />}
               <span>{credStoreUnavailable ? "Unavailable — proxy passwords won't persist on this system" : 'Available — proxy passwords are stored encrypted'}</span>
             </div>
-            <span className={s['settings__row-hint']}>
+            <span className="settings__row-hint">
               Proxy passwords are encrypted by your OS keychain (Windows DPAPI / macOS Keychain / Linux libsecret) and re-attached automatically when a cell launches. They are never written to workspace files or exports, which keep only the proxy endpoint. If no OS keychain is available, passwords are held in memory for the session and not saved. See the F1 user guide for details.
             </span>
           </section>
 
-          <button type="button" className={s['settings__guide-link']} onClick={onOpenUserGuide}>
+          <button type="button" className="settings__guide-link" onClick={onOpenUserGuide}>
             <HelpIcon size={14} /> Open the user guide
           </button>
         </div>

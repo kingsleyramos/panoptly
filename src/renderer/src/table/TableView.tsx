@@ -9,7 +9,7 @@ import type {
   CellNavStatePayload,
   CellProxyVerifiedPayload,
 } from '../../../shared/types'
-import s from './tableview.module.css'
+import './tableview.css'
 
 type CellInfoT = GridStatePayload['cells'][number]
 type SortCol = 'num' | 'browser' | 'url' | 'proxy' | 'latency'
@@ -180,7 +180,7 @@ function EditableCell({
     return (
       <input
         ref={inputRef}
-        className={s['table-view__edit-input']}
+        className="table-view__edit-input"
         value={draft}
         placeholder={placeholder}
         aria-label={ariaLabel}
@@ -202,7 +202,7 @@ function EditableCell({
   return (
     <button
       type="button"
-      className={s['table-view__edit-cell']}
+      className="table-view__edit-cell"
       title={title}
       aria-label={ariaLabel}
       onClick={(e) => {
@@ -285,7 +285,7 @@ export function TableView(props: TableViewProps): JSX.Element {
     if (!onColumnWidth || !col?.resizable) return null
     return (
       <span
-        className={s['table-view__col-resize']}
+        className="table-view__col-resize"
         aria-hidden
         onMouseDown={(e) => startColResize(col, e)}
         onClick={(e) => e.stopPropagation()}
@@ -425,18 +425,18 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   const Arrow = ({ col }: { col: SortCol }): JSX.Element | null =>
     col === sortCol ? (
-      <span className={s['table-view__sort-arrow']}>{sortDir === 'asc' ? <ArrowUpIcon size={11} /> : <ArrowDownIcon size={11} />}</span>
+      <span className="table-view__sort-arrow">{sortDir === 'asc' ? <ArrowUpIcon size={11} /> : <ArrowDownIcon size={11} />}</span>
     ) : null
 
   return (
-    <div className={s['table-view']} data-testid="table-view">
+    <div className="table-view" data-testid="table-view">
       {/* Bulk-action bar — only in uncontrolled (table-only) mode. In controlled
           mode (the app always lifts selectedSlots) the single bottom
           BulkActionBar is the unified bulk bar for both grid and table, so this
           inline bar is suppressed to avoid a second, duplicate bar. */}
       {!controlled && bulkTargets.length > 0 && (
-        <div className={s['table-view__bulk-bar']} data-testid="bulk-bar">
-          <span className={s['table-view__bulk-count']}>
+        <div className="table-view__bulk-bar" data-testid="bulk-bar">
+          <span className="table-view__bulk-count">
             {bulkTargets.length} {uncontrolledSelected ? 'selected' : 'filtered'}
           </span>
           <Button size="sm" variant="subtle" iconLeft={<VerifyIcon size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
@@ -452,7 +452,7 @@ export function TableView(props: TableViewProps): JSX.Element {
             Close
           </Button>
           {uncontrolledSelected && (
-            <button className={cx(s['table-view__ip-btn'], s['table-view__clear'])} onClick={clearSelection}>
+            <button className={cx('table-view__ip-btn', 'table-view__clear')} onClick={clearSelection}>
               Clear
             </button>
           )}
@@ -465,14 +465,14 @@ export function TableView(props: TableViewProps): JSX.Element {
           // creates the first row. (No icon/empty-copy; the affordance is the point.)
           <button
             type="button"
-            className={s['table-view__add-cell-blank']}
+            className="table-view__add-cell-blank"
             onClick={onAddCell}
             disabled={!onAddCell}
           >
             + Add cell
           </button>
         ) : (
-          <div className={s['table-view__empty']}>
+          <div className="table-view__empty">
             <ClearFilterIcon size={26} />
             <div>No cells match “{filterText.trim()}”.</div>
             <Button size="sm" variant="subtle" onClick={onClearFilter}>
@@ -481,36 +481,36 @@ export function TableView(props: TableViewProps): JSX.Element {
           </div>
         )
       ) : (
-        <div className={s['table-view__scroll']}>
-          <table className={s['table-view__table']}>
+        <div className="table-view__scroll">
+          <table className="table-view__table">
             <colgroup>
               {visibleCols.map((col) => (
                 <col key={col.id} style={{ width: colWidth(col) }} />
               ))}
             </colgroup>
-            <thead className={s['table-view__thead']}>
+            <thead className="table-view__thead">
               <tr>
                 {visibleCols.map((col) => {
                   switch (col.id) {
                     case 'select': return (
-                      <th key="select" className={cx(s['table-view__sticky'], s['table-view__select-col'])} style={{ left: 0 }}>
-                        <input className={s['table-view__check']} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
+                      <th key="select" className={cx('table-view__sticky', 'table-view__select-col')} style={{ left: 0 }}>
+                        <input className="table-view__check" type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />
                       </th>
                     )
                     case 'num': return (
-                      <th key="num" className={cx(s['table-view__sortable'], s['table-view__sticky'], s['table-view__sticky--edge'])} style={{ left: props.selectMode ? SELECT_W : 0 }} onClick={() => toggleSort('num')}>#<Arrow col="num" /></th>
+                      <th key="num" className={cx('table-view__sortable', 'table-view__sticky', 'table-view__sticky--edge')} style={{ left: props.selectMode ? SELECT_W : 0 }} onClick={() => toggleSort('num')}>#<Arrow col="num" /></th>
                     )
-                    case 'status': return <th key="status" className={s['table-view__sortable']} onClick={() => toggleSort('browser')}>Status<Arrow col="browser" />{resizer('status')}</th>
+                    case 'status': return <th key="status" className="table-view__sortable" onClick={() => toggleSort('browser')}>Status<Arrow col="browser" />{resizer('status')}</th>
                     case 'result': return <th key="result">Result{resizer('result')}</th>
                     case 'label': return <th key="label">Label{resizer('label')}</th>
-                    case 'proxy': return <th key="proxy" className={s['table-view__sortable']} onClick={() => toggleSort('proxy')}>Proxy<Arrow col="proxy" />{resizer('proxy')}</th>
+                    case 'proxy': return <th key="proxy" className="table-view__sortable" onClick={() => toggleSort('proxy')}>Proxy<Arrow col="proxy" />{resizer('proxy')}</th>
                     case 'type': return <th key="type">Type{resizer('type')}</th>
                     case 'ip': return <th key="ip">Exit IP{resizer('ip')}</th>
                     case 'geo': return <th key="geo">Geo{resizer('geo')}</th>
                     case 'city': return <th key="city">City{resizer('city')}</th>
-                    case 'latency': return <th key="latency" className={s['table-view__sortable']} onClick={() => toggleSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
+                    case 'latency': return <th key="latency" className="table-view__sortable" onClick={() => toggleSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
                     case 'pstatus': return <th key="pstatus">Proxy status{resizer('pstatus')}</th>
-                    case 'url': return <th key="url" className={s['table-view__sortable']} onClick={() => toggleSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
+                    case 'url': return <th key="url" className="table-view__sortable" onClick={() => toggleSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
                     case 'ram': return <th key="ram">RAM{resizer('ram')}</th>
                     case 'cpu': return <th key="cpu">CPU{resizer('cpu')}</th>
                     case 'actions': return <th key="actions">Actions</th>
@@ -532,7 +532,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                 return (
                   <tr
                     key={r.i}
-                    className={cx(s['table-view__tr'], selected.has(r.i) && s['table-view__tr--selected'], props.hoveredSlot === r.i && s['table-view__tr--hovered'])}
+                    className={cx('table-view__tr', selected.has(r.i) && 'table-view__tr--selected', props.hoveredSlot === r.i && 'table-view__tr--hovered')}
                     onMouseEnter={() => props.onHoverSlot(r.i)}
                     onMouseLeave={() => props.onHoverSlot(null)}
                     // In select mode a click anywhere on the row toggles its
@@ -545,12 +545,12 @@ export function TableView(props: TableViewProps): JSX.Element {
                       switch (col.id) {
                         case 'select': return (
                           // Leftmost sticky cell in select mode → it carries the status line.
-                          <td key="select" className={cx(s['table-view__td'], s['table-view__sticky'], s['table-view__select-col'])} style={{ left: 0, boxShadow: statusLine }} onClick={(e) => e.stopPropagation()}>
-                            <input className={s['table-view__check']} type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.pos}`} />
+                          <td key="select" className={cx('table-view__td', 'table-view__sticky', 'table-view__select-col')} style={{ left: 0, boxShadow: statusLine }} onClick={(e) => e.stopPropagation()}>
+                            <input className="table-view__check" type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.pos}`} />
                           </td>
                         )
                         case 'num': return (
-                          <td key="num" className={cx(s['table-view__td'], s['table-view__number'], s['table-view__sticky'])}
+                          <td key="num" className={cx('table-view__td', 'table-view__number', 'table-view__sticky')}
                             // Status line + edge divider are inset SHADOWS, not borders: a
                             // border-left detaches from a sticky cell under border-collapse
                             // (it scrolls away with the table grid). The status line only sits
@@ -565,26 +565,26 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'status': return (
-                          <td key="status" className={s['table-view__td']}>
-                            <span className={s['table-view__status-cell']}>
+                          <td key="status" className="table-view__td">
+                            <span className="table-view__status-cell">
                               {r.parked
                                 ? <ParkIcon size={12} aria-hidden />
-                                : <span className={s['table-view__dot']} style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />}
+                                : <span className="table-view__dot" style={{ background: STATUS_VAR[r.status ?? 'idle'] }} />}
                               {r.statusLabel}
                             </span>
                           </td>
                         )
                         case 'result': return (
-                          <td key="result" className={s['table-view__td']}>
+                          <td key="result" className="table-view__td">
                             {r.httpStatus != null
-                              ? <span className={s['table-view__result-badge']} style={{ color: resultColor(r.httpStatus) }}>{r.httpStatus}</span>
+                              ? <span className="table-view__result-badge" style={{ color: resultColor(r.httpStatus) }}>{r.httpStatus}</span>
                               : '—'}
                           </td>
                         )
                         case 'label': return (
-                          <td key="label" className={s['table-view__td']} title={r.label || r.host}>
+                          <td key="label" className="table-view__td" title={r.label || r.host}>
                             {r.parked
-                              ? <span className={s['table-view__static-cell']}>{r.label || String(r.pos).padStart(2, '0')}</span>
+                              ? <span className="table-view__static-cell">{r.label || String(r.pos).padStart(2, '0')}</span>
                               : <EditableCell editValue={r.label} placeholder={String(r.pos).padStart(2, '0')}
                                   ariaLabel={`Label for cell ${r.pos}`} onCommit={(v) => void c.setLabel(r.i, v)}>
                                   {r.label || String(r.pos).padStart(2, '0')}
@@ -592,9 +592,9 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'proxy': return (
-                          <td key="proxy" className={cx(s['table-view__td'], s['table-view__td--mono'])} title={r.proxyText}>
+                          <td key="proxy" className={cx('table-view__td', 'table-view__td--mono')} title={r.proxyText}>
                             {r.parked
-                              ? <span className={s['table-view__static-cell']}>{r.proxyText || '—'}</span>
+                              ? <span className="table-view__static-cell">{r.proxyText || '—'}</span>
                               : <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
                                   ariaLabel={`Proxy for cell ${r.pos}`}
                                   onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
@@ -602,30 +602,30 @@ export function TableView(props: TableViewProps): JSX.Element {
                                 </EditableCell>}
                           </td>
                         )
-                        case 'type': return <td key="type" className={cx(s['table-view__td'], s['table-view__td--mono'])}>{r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}</td>
+                        case 'type': return <td key="type" className={cx('table-view__td', 'table-view__td--mono')}>{r.proxyType === '—' ? '—' : r.proxyType.toUpperCase()}</td>
                         case 'ip': return (
-                          <td key="ip" className={cx(s['table-view__td'], s['table-view__td--mono'])}>
+                          <td key="ip" className={cx('table-view__td', 'table-view__td--mono')}>
                             {r.ip
-                              ? <button className={s['table-view__ip-btn']} title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>{r.ip}</button>
+                              ? <button className="table-view__ip-btn" title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>{r.ip}</button>
                               : '—'}
                           </td>
                         )
-                        case 'geo': return <td key="geo" className={s['table-view__td']} title={r.geo}>{r.cc ? <span className={s['table-view__geo-country-code']}>{r.cc}</span> : '—'}</td>
+                        case 'geo': return <td key="geo" className="table-view__td" title={r.geo}>{r.cc ? <span className="table-view__geo-country-code">{r.cc}</span> : '—'}</td>
                         case 'city': return (
-                          <td key="city" className={s['table-view__td']} title={r.geo}>
-                            {r.city ? <span className={s['table-view__geo-city']}>{r.city}</span> : !r.cc && r.geo ? r.geo : '—'}
+                          <td key="city" className="table-view__td" title={r.geo}>
+                            {r.city ? <span className="table-view__geo-city">{r.city}</span> : !r.cc && r.geo ? r.geo : '—'}
                           </td>
                         )
-                        case 'latency': return <td key="latency" className={cx(s['table-view__td'], s['table-view__td--mono'])}>{r.latencyMs != null ? `${r.latencyMs}ms` : '—'}</td>
+                        case 'latency': return <td key="latency" className={cx('table-view__td', 'table-view__td--mono')}>{r.latencyMs != null ? `${r.latencyMs}ms` : '—'}</td>
                         case 'pstatus': return (
-                          <td key="pstatus" className={s['table-view__td']}>
-                            <span className={s['table-view__pill']} style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>{ps.label}</span>
+                          <td key="pstatus" className="table-view__td">
+                            <span className="table-view__pill" style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>{ps.label}</span>
                           </td>
                         )
                         case 'url': return (
-                          <td key="url" className={cx(s['table-view__td'], s['table-view__td--mono'])} title={r.url}>
+                          <td key="url" className={cx('table-view__td', 'table-view__td--mono')} title={r.url}>
                             {r.parked
-                              ? <span className={s['table-view__static-cell']}>{r.host || '—'}</span>
+                              ? <span className="table-view__static-cell">{r.host || '—'}</span>
                               : <EditableCell editValue={r.url} placeholder="https://…"
                                   ariaLabel={`URL for cell ${r.pos}`}
                                   onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
@@ -634,18 +634,18 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'ram': return (
-                          <td key="ram" className={cx(s['table-view__td'], s['table-view__td--mono'])}>
+                          <td key="ram" className={cx('table-view__td', 'table-view__td--mono')}>
                             {r.ram != null ? <ProgressMeter value={(r.ram / 1024) * 100} display={`${r.ram.toFixed(0)}MB`} novisual /> : '—'}
                           </td>
                         )
                         case 'cpu': return (
-                          <td key="cpu" className={cx(s['table-view__td'], s['table-view__td--mono'])}>
+                          <td key="cpu" className={cx('table-view__td', 'table-view__td--mono')}>
                             {r.cpu != null ? <ProgressMeter value={r.cpu} display={`${r.cpu.toFixed(0)}%`} novisual /> : '—'}
                           </td>
                         )
                         case 'actions': return (
-                          <td key="actions" className={cx(s['table-view__td'], s['table-view__td--actions'])} onClick={(e) => e.stopPropagation()}>
-                            <span className={s['table-view__actions']}>
+                          <td key="actions" className={cx('table-view__td', 'table-view__td--actions')} onClick={(e) => e.stopPropagation()}>
+                            <span className="table-view__actions">
                               {r.parked ? (
                                 // A parked cell has no live browser — offer the same two
                                 // actions as its in-grid card: Activate (remount) / Delete.
@@ -672,8 +672,8 @@ export function TableView(props: TableViewProps): JSX.Element {
                 )
               })}
               {onAddCell && !filterText.trim() && (
-                <tr className={s['table-view__add-row']} onClick={onAddCell}>
-                  <td className={cx(s['table-view__td'], s['table-view__add-cell'])} colSpan={visibleCols.length}>
+                <tr className="table-view__add-row" onClick={onAddCell}>
+                  <td className={cx('table-view__td', 'table-view__add-cell')} colSpan={visibleCols.length}>
                     + Add cell
                   </td>
                 </tr>

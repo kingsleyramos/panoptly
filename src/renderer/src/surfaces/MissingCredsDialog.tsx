@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog, DialogContent, Button, Input } from '../ui'
 import type { ProxyCredNeed } from '../../../shared/types'
-import s from './missingCredsDialog.module.css'
+import './missingCredsDialog.css'
 
 export interface MissingCredsDialogProps {
   /** Proxies (host:port:user) whose password isn't on this machine. Empty = closed. */
@@ -48,22 +48,22 @@ export function MissingCredsDialog({ needs, credStoreUnavailable = false, onClos
           </>
         }
       >
-        <span className={s['missing-creds__lede']}>
+        <span className="missing-creds__lede">
           This workspace uses {needs.length} authenticated prox
           {needs.length === 1 ? 'y' : 'ies'} whose password isn&apos;t stored on
           this machine. Enter {needs.length === 1 ? 'it' : 'them'} to use these
           cells — or skip and add later (the cells stay parked until then).
         </span>
         {credStoreUnavailable && (
-          <span className={s['missing-creds__no-store']}>
+          <span className="missing-creds__no-store">
             No system credential store is available on this device, so any
             password you enter here is kept only for this session — it won&apos;t
             persist after you quit.
           </span>
         )}
         {needs.map((n) => (
-          <div key={keyOf(n)} className={s['missing-creds__row']}>
-            <span className={s['missing-creds__endpoint']} title={`${n.username}@${n.host}:${n.port}`}>
+          <div key={keyOf(n)} className="missing-creds__row">
+            <span className="missing-creds__endpoint" title={`${n.username}@${n.host}:${n.port}`}>
               {n.username}@{n.host}:{n.port}
             </span>
             <Input

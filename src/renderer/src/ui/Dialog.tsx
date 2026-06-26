@@ -5,7 +5,7 @@ import { cx } from './cx'
 import { withVars } from './style'
 import { IconButton } from './IconButton'
 import { useOverlayChrome, useHideCellsWhileOpen } from '../hooks/useCellOverlay'
-import styles from './overlays.module.css'
+import './overlays.css'
 
 /** Modal root. Hides the native cell views (which composite above the DOM)
     while it's open so the modal is never occluded — controlled dialogs via the
@@ -39,22 +39,22 @@ export function DialogContent({
 }: DialogContentProps): JSX.Element {
   return (
     <RDialog.Portal>
-      <RDialog.Overlay className={styles['dialog__overlay']} />
+      <RDialog.Overlay className="dialog__overlay" />
       <RDialog.Content
-        className={cx(styles['dialog__content'], className)}
+        className={cx('dialog__content', className)}
         style={withVars(undefined, { '--dlg-w': `${width}px` })}
       >
-        <div className={styles['dialog__head']}>
-          <RDialog.Title className={styles['dialog__title']}>{title}</RDialog.Title>
+        <div className="dialog__head">
+          <RDialog.Title className="dialog__title">{title}</RDialog.Title>
           <RDialog.Close asChild>
             <IconButton aria-label="Close" size="sm">
               <CloseIcon size={16} />
             </IconButton>
           </RDialog.Close>
         </div>
-        {description && <RDialog.Description className={styles['dialog__desc']}>{description}</RDialog.Description>}
-        <div className={styles['dialog__body']}>{children}</div>
-        {footer && <div className={styles['dialog__footer']}>{footer}</div>}
+        {description && <RDialog.Description className="dialog__desc">{description}</RDialog.Description>}
+        <div className="dialog__body">{children}</div>
+        {footer && <div className="dialog__footer">{footer}</div>}
       </RDialog.Content>
     </RDialog.Portal>
   )

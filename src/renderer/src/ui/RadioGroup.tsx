@@ -1,7 +1,7 @@
 import * as RRadio from '@radix-ui/react-radio-group'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
-import styles from './forms.module.css'
+import './forms.css'
 
 export interface RadioOption<T extends string> {
   value: T
@@ -26,7 +26,7 @@ export function RadioGroup<T extends string>({
 }: RadioGroupProps<T>): JSX.Element {
   return (
     <RRadio.Root
-      className={cx(styles['radio-group'], className)}
+      className={cx('radio-group', className)}
       value={value}
       onValueChange={(v) => onValueChange(v as T)}
       aria-label={ariaLabel}
@@ -34,9 +34,9 @@ export function RadioGroup<T extends string>({
       {options.map((o) => {
         const id = o.id ?? `radio-${o.value}`
         return (
-          <label key={o.value} className={styles['radio-group__row']} htmlFor={id}>
-            <RRadio.Item className={styles['radio-group__item']} value={o.value} id={id}>
-              <RRadio.Indicator className={styles['radio-group__indicator']} />
+          <label key={o.value} className="radio-group__row" htmlFor={id}>
+            <RRadio.Item className="radio-group__item" value={o.value} id={id}>
+              <RRadio.Indicator className="radio-group__indicator" />
             </RRadio.Item>
             <span>{o.label}</span>
           </label>

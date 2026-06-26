@@ -67,7 +67,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   return (
     <div className={cx('cell-chrome', leakLoud && 'cell-chrome__chrome-alert')} onContextMenu={(e) => e.preventDefault()}>
       {parked ? (
-        <span className={'cell-chrome__park-glyph'} role="img" aria-label="Parked">
+        <span className="cell-chrome__park-glyph" role="img" aria-label="Parked">
           <ParkIcon size={12} />
         </span>
       ) : (
@@ -79,7 +79,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
           data-status={statusKey}
         />
       )}
-      <span className={'cell-chrome__name'} title={navState?.url}>
+      <span className="cell-chrome__name" title={navState?.url}>
         {cellName(slotIndex, label, newCellLabelMode)}
       </span>
 
@@ -93,28 +93,28 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       )}
 
       {leakLoud && (
-        <span className={'cell-chrome__leak--loud'} title="Proxy not in use — leaking your real IP">
+        <span className="cell-chrome__leak--loud" title="Proxy not in use — leaking your real IP">
           <WarningIcon size={9} /> {realIp}
         </span>
       )}
       {leakQuiet && (
-        <span className={'cell-chrome__leak--quiet'} title={leakQuietTitle}>
+        <span className="cell-chrome__leak--quiet" title={leakQuietTitle}>
           {realIp}
         </span>
       )}
-      <span className={'cell-chrome__spacer'} />
+      <span className="cell-chrome__spacer" />
 
       {/* A parked cell has no live browser — its actions (Activate / Delete) live
           on the parked card, so the live action row is suppressed here. */}
       {!parked && (
-      <span className={'cell-chrome__actions'}>
+      <span className="cell-chrome__actions">
         <Tooltip content={navState?.isLoading ? 'Stop' : 'Reload'}>
-          <button className={'cell-chrome__icon'} aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
+          <button className="cell-chrome__icon" aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
             <ReloadIcon size={14} />
           </button>
         </Tooltip>
         <Tooltip content={soloed ? 'Exit solo' : 'Solo view'}>
-          <button className={'cell-chrome__icon'} aria-label={soloed ? 'Exit solo' : 'Solo cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
+          <button className="cell-chrome__icon" aria-label={soloed ? 'Exit solo' : 'Solo cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
             {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
           </button>
         </Tooltip>

@@ -1,14 +1,14 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cx } from './cx'
 import { withVars } from './style'
-import styles from './controls.module.css'
+import './controls.css'
 
 export type PillVariant = 'solid' | 'outline' | 'soft'
 
 const variantClass: Record<PillVariant, string> = {
-  solid: styles['pill--solid'],
-  outline: styles['pill--outline'],
-  soft: styles['pill--soft'],
+  solid: 'pill--solid',
+  outline: 'pill--outline',
+  soft: 'pill--soft',
 }
 
 export interface PillProps extends HTMLAttributes<HTMLSpanElement> {
@@ -26,7 +26,7 @@ export const Pill = forwardRef<HTMLSpanElement, PillProps>(function Pill(
   return (
     <span
       ref={ref}
-      className={cx(styles['pill'], variantClass[variant], className)}
+      className={cx('pill', variantClass[variant], className)}
       style={color ? withVars(style, { '--pill-c': color }) : style}
       {...rest}
     >

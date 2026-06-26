@@ -1,7 +1,7 @@
 import { InfoIcon } from '../ui/icons'
 import { Dialog, DialogTrigger, DialogContent, IconButton, Dot } from '../ui'
 import { useCellOverlay } from '../hooks/useCellOverlay'
-import s from './statusLegendDialog.module.css'
+import './statusLegendDialog.css'
 
 /** The seven cell statuses plus the two session sub-states. */
 const STATES: Array<{ color: string; label: string; desc: string }> = [
@@ -30,23 +30,23 @@ export function StatusLegendDialog(): JSX.Element {
         </IconButton>
       </DialogTrigger>
       <DialogContent title="Status legend" description="What each cell status means." width={480}>
-        <div className={s['status-legend-dialog__list']}>
-          <div className={s['status-legend-dialog__group-label']}>Browser status</div>
+        <div className="status-legend-dialog__list">
+          <div className="status-legend-dialog__group-label">Browser status</div>
           {STATES.map((st) => (
-            <div key={st.label} className={s['status-legend-dialog__row']}>
-              <span className={s['status-legend-dialog__dot-col']}>
+            <div key={st.label} className="status-legend-dialog__row">
+              <span className="status-legend-dialog__dot-col">
                 <Dot color={st.color} />
               </span>
-              <span className={s['status-legend-dialog__label']}>{st.label}</span>
-              <span className={s['status-legend-dialog__desc']}>{st.desc}</span>
+              <span className="status-legend-dialog__label">{st.label}</span>
+              <span className="status-legend-dialog__desc">{st.desc}</span>
             </div>
           ))}
-          <div className={s['status-legend-dialog__group-label']}>Session</div>
+          <div className="status-legend-dialog__group-label">Session</div>
           {SESSIONS.map((se) => (
-            <div key={se.label} className={s['status-legend-dialog__row']}>
-              <span className={s['status-legend-dialog__dot-col']} />
-              <span className={s['status-legend-dialog__label']}>{se.label}</span>
-              <span className={s['status-legend-dialog__desc']}>{se.desc}</span>
+            <div key={se.label} className="status-legend-dialog__row">
+              <span className="status-legend-dialog__dot-col" />
+              <span className="status-legend-dialog__label">{se.label}</span>
+              <span className="status-legend-dialog__desc">{se.desc}</span>
             </div>
           ))}
         </div>

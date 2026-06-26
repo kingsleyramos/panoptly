@@ -1,7 +1,7 @@
 import * as RTooltip from '@radix-ui/react-tooltip'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
-import styles from './overlays.module.css'
+import './overlays.css'
 
 /** Mount once near the app root so all tooltips share timing. */
 export function TooltipProvider({ children }: { children: ReactNode }): JSX.Element {
@@ -34,9 +34,9 @@ export function Tooltip({
       <RTooltip.Root>
         <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
         <RTooltip.Portal>
-          <RTooltip.Content className={cx(styles['tooltip'], className)} side={side} align={align} sideOffset={6}>
+          <RTooltip.Content className={cx('tooltip', className)} side={side} align={align} sideOffset={6}>
             {content}
-            <RTooltip.Arrow className={styles['tooltip__arrow']} />
+            <RTooltip.Arrow className="tooltip__arrow" />
           </RTooltip.Content>
         </RTooltip.Portal>
       </RTooltip.Root>

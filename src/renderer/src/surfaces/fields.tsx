@@ -1,12 +1,12 @@
 import { type ReactNode } from 'react'
 import { InfoIcon } from '../ui/icons'
 import { Switch, Tooltip, Input } from '../ui'
-import s from './fields.module.css'
+import './fields.css'
 
 function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
-      <span className={s['field__info']} tabIndex={0} role="img" aria-label="More info">
+      <span className="field__info" tabIndex={0} role="img" aria-label="More info">
         <InfoIcon size={13} />
       </span>
     </Tooltip>
@@ -27,16 +27,16 @@ export function Field({
   children: ReactNode
 }): JSX.Element {
   return (
-    <div className={s['field']}>
+    <div className="field">
       {label && (
-        <span className={s['field__label']}>
+        <span className="field__label">
           {label}
           {info && <InfoTip text={info} />}
         </span>
       )}
       {children}
-      {error && <span className={s['field__error']}>{error}</span>}
-      {hint && <span className={s['field__hint']}>{hint}</span>}
+      {error && <span className="field__error">{error}</span>}
+      {hint && <span className="field__hint">{hint}</span>}
     </div>
   )
 }
@@ -57,15 +57,15 @@ export function SwitchField({
   hint?: ReactNode
 }): JSX.Element {
   return (
-    <div className={s['switch-field']}>
-      <label className={s['switch-field__row']}>
+    <div className="switch-field">
+      <label className="switch-field__row">
         <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} aria-label={typeof label === 'string' ? label : undefined} />
-        <span className={s['switch-field__label']}>
+        <span className="switch-field__label">
           {label}
           {info && <InfoTip text={info} />}
         </span>
       </label>
-      {hint && <span className={s['field__hint']}>{hint}</span>}
+      {hint && <span className="field__hint">{hint}</span>}
     </div>
   )
 }

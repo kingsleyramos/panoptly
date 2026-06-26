@@ -2,7 +2,7 @@ import { Button, Pill } from '../../ui'
 import { PARK_REASON_TEXT } from '../../lib/parked'
 import { InspectorFrame, Section, EditableName } from './InspectorParts'
 import type { InspectorCell } from './Inspector.types'
-import s from './inspector.module.css'
+import './inspector.css'
 
 /** Parked (suspended) cell: it holds its slot but has no browser. Show why it was
  *  parked + Activate (remount) / Delete (drop the session). */
@@ -21,24 +21,24 @@ export function ParkedView({
 }): JSX.Element {
   return (
     <InspectorFrame onCollapse={onCollapse}>
-      <div className={s['inspector__section']}>
-        <div className={s['inspector__section-head']}>
-          <span className={s['inspector__slot']}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+      <div className="inspector__section">
+        <div className="inspector__section-head">
+          <span className="inspector__slot">SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
           <Pill variant="soft" color="var(--status-idle)">PARKED</Pill>
         </div>
         <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
-        <div className={s['inspector__empty']}>
-          <div className={s['inspector__park-why']}>
+        <div className="inspector__empty">
+          <div className="inspector__park-why">
             <span>{cell.parkReason ? PARK_REASON_TEXT[cell.parkReason] : 'Parked'}</span>
-            {cell.parkDetail && <span className={s['inspector__park-detail']}>{cell.parkDetail}</span>}
+            {cell.parkDetail && <span className="inspector__park-detail">{cell.parkDetail}</span>}
           </div>
         </div>
       </div>
       {cell.hasProxy && cell.proxy && (
         <Section label="Proxy">
-          <div className={s['inspector__proxy-line']}>
+          <div className="inspector__proxy-line">
             <Pill variant="soft">{(cell.proxy.scheme || 'http').toUpperCase()}</Pill>
-            <span className={s['inspector__proxy-host']}>
+            <span className="inspector__proxy-host">
               {cell.proxy.host}
               {cell.proxy.port ? `:${cell.proxy.port}` : ''}
             </span>
@@ -46,7 +46,7 @@ export function ParkedView({
         </Section>
       )}
       <Section label="Parked cell">
-        <div className={s['inspector__parked-actions']}>
+        <div className="inspector__parked-actions">
           <Button variant="primary" size="sm" onClick={() => onActivateParked?.(cell.slotIndex, cell.partition)}>
             Activate
           </Button>

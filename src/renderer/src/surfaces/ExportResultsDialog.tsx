@@ -9,7 +9,7 @@ import {
   type ResultFormat,
   type ResultsExportSpec,
 } from '../lib/exportData'
-import s from './exportDialog.module.css'
+import './exportDialog.css'
 
 export interface ExportResultsDialogProps {
   open: boolean
@@ -22,7 +22,7 @@ export interface ExportResultsDialogProps {
 function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
-      <span className={s['export-dialog__info-icon']} tabIndex={0} role="img" aria-label="More info">
+      <span className="export-dialog__info-icon" tabIndex={0} role="img" aria-label="More info">
         <InfoIcon size={13} />
       </span>
     </Tooltip>
@@ -73,22 +73,22 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
           </>
         }
       >
-        <span className={s['export-dialog__summary']}>
+        <span className="export-dialog__summary">
           Exports a table of each cell&apos;s exit IP, location and status: the
           {' '}{selectedColumns.length} ticked column{selectedColumns.length === 1 ? '' : 's'}
           {' '}as a {format.toUpperCase()} file.
         </span>
 
-        <span className={s['export-dialog__section-label']}>Columns</span>
-        <div className={s['export-dialog__cols']}>
+        <span className="export-dialog__section-label">Columns</span>
+        <div className="export-dialog__cols">
           {RESULT_COLUMNS.map((c) => (
-            <label key={c.key} className={s['export-dialog__check-row']}>
+            <label key={c.key} className="export-dialog__check-row">
               <Checkbox
                 checked={cols_[c.key]}
                 aria-label={c.label}
                 onCheckedChange={(checked) => setCols((p) => ({ ...p, [c.key]: checked }))}
               />
-              <span className={s['export-dialog__label']}>
+              <span className="export-dialog__label">
                 {c.label}
                 {c.tooltip && <InfoTip text={c.tooltip} />}
               </span>
@@ -96,22 +96,22 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
           ))}
         </div>
 
-        <div className={s['export-dialog__section']}>
-          <label className={s['export-dialog__check-row']}>
+        <div className="export-dialog__section">
+          <label className="export-dialog__check-row">
             <Checkbox
               checked={liveOnly}
               aria-label="Only live cells"
               onCheckedChange={setLiveOnly}
             />
-            <span className={s['export-dialog__label']}>
+            <span className="export-dialog__label">
               Only live cells
               <InfoTip text="Skip empty slots: only export cells that have launched." />
             </span>
           </label>
         </div>
 
-        <div className={s['export-dialog__section']}>
-          <span className={s['export-dialog__section-label']} id="export-results-format">Format</span>
+        <div className="export-dialog__section">
+          <span className="export-dialog__section-label" id="export-results-format">Format</span>
           <RadioGroup
             aria-label="Format"
             value={format}

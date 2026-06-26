@@ -2,7 +2,7 @@ import { ChevronUpIcon, ReloadIcon } from '../../ui/icons'
 import { cx, Tooltip } from '../../ui'
 import { STATUS_BAR_HEIGHT, GOV_PANEL_HEIGHT } from '../../../../shared/constants'
 import type { StatsPayload } from '../../../../shared/types'
-import s from './bottomstatusbar.module.css'
+import './bottomstatusbar.css'
 
 export interface BottomStatusBarProps {
   stats: StatsPayload
@@ -39,52 +39,52 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
   const parked = Math.max(0, p.total - p.live)
 
   return (
-    <div className={s['status-bar']} data-testid="status-bar">
-      <div className={s['status-bar__bar']} style={{ height: STATUS_BAR_HEIGHT }}>
+    <div className="status-bar" data-testid="status-bar">
+      <div className="status-bar__bar" style={{ height: STATUS_BAR_HEIGHT }}>
         <button
-          className={cx(s['status-bar__item'], s['status-bar__governor-btn'])}
+          className={cx('status-bar__item', 'status-bar__governor-btn')}
           onClick={p.onToggle}
           aria-expanded={p.expanded}
           title="Memory: how many cells are running. Click for the memory-governor details."
         >
           <span
-            className={s['status-bar__governor-dot']}
+            className="status-bar__governor-dot"
             style={{ background: p.governorEnabled ? 'var(--status-loading)' : 'var(--faint)' }}
           />
           Memory{' '}
-          <span className={s['status-bar__number']}>
+          <span className="status-bar__number">
             {p.live}
             {p.governorEnabled ? `/${p.maxAwakeCells}` : ''}
           </span>{' '}
           running
-          <ChevronUpIcon size={11} className={cx(s['status-bar__governor-chevron'], p.expanded && s['status-bar__governor-chevron--open'])} />
+          <ChevronUpIcon size={11} className={cx('status-bar__governor-chevron', p.expanded && 'status-bar__governor-chevron--open')} />
         </button>
 
         {p.failed > 0 && (
-          <button className={s['status-bar__relaunch']} onClick={p.onRelaunchFailed}>
+          <button className="status-bar__relaunch" onClick={p.onRelaunchFailed}>
             <ReloadIcon size={11} /> Relaunch {p.failed} failed
           </button>
         )}
 
         <Tooltip content={FAIL_CLOSED_HELP}>
-          <span className={s['status-bar__security']} tabIndex={0}>{p.failClosed ? 'Fail-closed' : 'Fail-open'}</span>
+          <span className="status-bar__security" tabIndex={0}>{p.failClosed ? 'Fail-closed' : 'Fail-open'}</span>
         </Tooltip>
         <Tooltip content={WEBRTC_HELP}>
-          <span className={s['status-bar__security']} tabIndex={0}>WebRTC guard {p.webrtcGuard ? 'on' : 'off'}</span>
+          <span className="status-bar__security" tabIndex={0}>WebRTC guard {p.webrtcGuard ? 'on' : 'off'}</span>
         </Tooltip>
 
-        <span className={s['status-bar__spacer']} />
-        <span className={s['status-bar__divider']} />
+        <span className="status-bar__spacer" />
+        <span className="status-bar__divider" />
 
         {/* CPU / RAM — live + non-deterministic; data-novisual hides them in the
             visual spec (the global hideStats() rule), matching the toolbar stat. */}
-        <span className={cx(s['status-bar__item'], s['status-bar__mono'])} data-novisual>
-          CPU <span className={s['status-bar__strong']}>{p.stats.cpuPercent.toFixed(1)}%</span>
+        <span className={cx('status-bar__item', 'status-bar__mono')} data-novisual>
+          CPU <span className="status-bar__strong">{p.stats.cpuPercent.toFixed(1)}%</span>
         </span>
-        <span className={cx(s['status-bar__item'], s['status-bar__mono'])} data-novisual>
-          RAM <span className={s['status-bar__strong']}>{p.stats.ramMb.toFixed(0)}MB</span>
-          <span className={s['status-bar__ram-bar']}>
-            <span className={s['status-bar__ram-fill']} style={{ width: `${ramPct}%` }} />
+        <span className={cx('status-bar__item', 'status-bar__mono')} data-novisual>
+          RAM <span className="status-bar__strong">{p.stats.ramMb.toFixed(0)}MB</span>
+          <span className="status-bar__ram-bar">
+            <span className="status-bar__ram-fill" style={{ width: `${ramPct}%` }} />
           </span>
         </span>
       </div>
@@ -92,35 +92,35 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
       {/* Memory-governor detail — a dot-separated row that grows the bar. Shows
           real, configured values; nothing is invented when the governor is off. */}
       {p.expanded && (
-        <div className={s['status-bar__governor-expand']} style={{ height: GOV_PANEL_HEIGHT }}>
+        <div className="status-bar__governor-expand" style={{ height: GOV_PANEL_HEIGHT }}>
           {p.governorEnabled ? (
             <>
-              <span>Memory governor <b className={s['status-bar__governor--on']}>on</b></span>
-              <span className={s['status-bar__governor-sep']}>·</span>
-              <span>Max running: <b className={s['status-bar__governor-val']}>{p.maxAwakeCells}</b></span>
+              <span>Memory governor <b className="status-bar__governor--on">on</b></span>
+              <span className="status-bar__governor-sep">·</span>
+              <span>Max running: <b className="status-bar__governor-val">{p.maxAwakeCells}</b></span>
               {p.ramBudgetMb > 0 && (
                 <>
-                  <span className={s['status-bar__governor-sep']}>·</span>
-                  <span>RAM budget: <b className={s['status-bar__governor-val']}>{(p.ramBudgetMb / 1024).toFixed(1)} GB</b></span>
+                  <span className="status-bar__governor-sep">·</span>
+                  <span>RAM budget: <b className="status-bar__governor-val">{(p.ramBudgetMb / 1024).toFixed(1)} GB</b></span>
                 </>
               )}
               {parked > 0 && (
                 <>
-                  <span className={s['status-bar__governor-sep']}>·</span>
-                  <span><b className={s['status-bar__governor-val']}>{parked}</b> parked</span>
+                  <span className="status-bar__governor-sep">·</span>
+                  <span><b className="status-bar__governor-val">{parked}</b> parked</span>
                 </>
               )}
             </>
           ) : (
             <>
-              <span>Memory governor <b className={s['status-bar__governor-val']}>off</b></span>
+              <span>Memory governor <b className="status-bar__governor-val">off</b></span>
               {parked > 0 && (
                 <>
-                  <span className={s['status-bar__governor-sep']}>·</span>
-                  <span><b className={s['status-bar__governor-val']}>{parked}</b> parked</span>
+                  <span className="status-bar__governor-sep">·</span>
+                  <span><b className="status-bar__governor-val">{parked}</b> parked</span>
                 </>
               )}
-              <span className={s['status-bar__governor-sep']}>·</span>
+              <span className="status-bar__governor-sep">·</span>
               <span>Turn it on in Settings to cap running cells and auto-park the oldest when memory runs high.</span>
             </>
           )}

@@ -4,7 +4,7 @@ import { IconButton, Dot, Input, Button, SectionLabel } from '../../ui'
 import { useProxyPools } from '../../lib/proxyPools'
 import { poolToText } from '../../../../shared/proxyPools'
 import { toast } from '../../toast/Toaster'
-import s from './workspacerail.module.css'
+import './workspacerail.css'
 
 const POOL_COLORS = [
   'var(--status-live)',
@@ -45,24 +45,24 @@ export function ProxyPoolsSection({
   }
 
   return (
-    <div className={s['workspace-rail__section']}>
-      <div className={s['workspace-rail__section-head']}>
+    <div className="workspace-rail__section">
+      <div className="workspace-rail__section-head">
         <SectionLabel>Proxy pools</SectionLabel>
       </div>
-      {pools.length === 0 && <div className={s['workspace-rail__empty']}>No saved pools yet.</div>}
+      {pools.length === 0 && <div className="workspace-rail__empty">No saved pools yet.</div>}
       {pools.map((p, i) => (
         <div
           key={p.id}
-          className={s['workspace-rail__row']}
+          className="workspace-rail__row"
           role="button"
           tabIndex={0}
           onClick={() => loadPool(p.proxies)}
           onKeyDown={(e) => e.key === 'Enter' && loadPool(p.proxies)}
         >
           <Dot color={POOL_COLORS[i % POOL_COLORS.length]} />
-          <span className={s['workspace-rail__row-name']}>{p.name}</span>
-          <span className={s['workspace-rail__row-count']}>{p.proxies.length}</span>
-          <span className={s['workspace-rail__row-actions']}>
+          <span className="workspace-rail__row-name">{p.name}</span>
+          <span className="workspace-rail__row-count">{p.proxies.length}</span>
+          <span className="workspace-rail__row-actions">
             <IconButton
               size="sm"
               aria-label={`Delete pool ${p.name}`}
@@ -77,7 +77,7 @@ export function ProxyPoolsSection({
         </div>
       ))}
       {poolNameOpen ? (
-        <div className={s['workspace-rail__save-row']}>
+        <div className="workspace-rail__save-row">
           <Input
             autoFocus
             value={poolName}
@@ -90,7 +90,7 @@ export function ProxyPoolsSection({
           </Button>
         </div>
       ) : (
-        <button className={s['workspace-rail__add-row']} onClick={() => setPoolNameOpen(true)}>
+        <button className="workspace-rail__add-row" onClick={() => setPoolNameOpen(true)}>
           <PlusIcon size={14} /> New pool…
         </button>
       )}

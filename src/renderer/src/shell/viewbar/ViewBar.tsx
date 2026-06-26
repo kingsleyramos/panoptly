@@ -9,7 +9,7 @@ import { ColumnsControl } from './ColumnsControl'
 import { StatusLegend } from './StatusLegend'
 import type { ViewMode } from '../../lib/uiState'
 import type { AppShellProps, SearchData } from '../AppShell.types'
-import s from '../appshell.module.css'
+import '../appshell.css'
 
 /** The second app-chrome row: the Grid/Split/Table switch, Export, grid sizing,
  *  the table filter + committed-search scope chip, the Columns modal trigger,
@@ -42,7 +42,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
   const { query, matchCount, totalCells } = search
 
   return (
-    <div className={s['view-bar']} style={{ ...noDrag, height: VIEWBAR_HEIGHT }}>
+    <div className="view-bar" style={{ ...noDrag, height: VIEWBAR_HEIGHT }}>
       <SegmentedControl
         aria-label="View"
         value={viewMode}
@@ -60,7 +60,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
         <Button
           variant="default"
           size="sm"
-          className={s['bar-button--dim']}
+          className="bar-button--dim"
           iconLeft={<DownloadIcon size={14} />}
           onClick={viewMode === 'table' ? onExportResults : onExportWorkspace}
         >
@@ -72,7 +72,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
           hidden in Table view. */}
       {viewMode !== 'table' && (
         <>
-          <div className={s['view-bar__divider']} />
+          <div className="view-bar__divider" />
           <GridSizingControl
             sizing={gridSizing}
             onChange={onSetGridSizing}
@@ -84,7 +84,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
         </>
       )}
 
-      <div className={s['view-bar__divider']} />
+      <div className="view-bar__divider" />
       <FilterControl
         filter={tableFilter}
         onChange={onTableFilterChange}
@@ -94,14 +94,14 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
       {/* Committed live-search filter (Enter): a `⌕ N of M` scope chip the
           user can dismiss to clear the grid filter. */}
       {searchCommitted && query !== '' && (
-        <span className={s['scope-chip']} title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
+        <span className="scope-chip" title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
           <SearchIcon size={12} />
-          <span className={s['scope-chip__count']}>
+          <span className="scope-chip__count">
             {matchCount} of {totalCells}
           </span>
           <button
             type="button"
-            className={s['scope-chip__clear']}
+            className="scope-chip__clear"
             aria-label="Clear search filter"
             onClick={onClearSearch}
           >
@@ -113,7 +113,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
       {/* Column visibility applies wherever the table pane shows (Split + Table). */}
       {viewMode !== 'grid' && (
         <>
-          <div className={s['view-bar__divider']} />
+          <div className="view-bar__divider" />
           <ColumnsControl
             columns={columnToggles}
             onToggle={onToggleColumn}
@@ -127,7 +127,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
       {/* Select mode is available in every view: it toggles checkbox overlays
           on grid tiles and adds a separate sticky checkbox column to the table
           (the # column stays put). */}
-      <div className={s['view-bar__divider']} />
+      <div className="view-bar__divider" />
       <Tooltip content="Select cells for bulk actions">
         <Button
           variant={selectMode ? 'primary' : 'subtle'}
@@ -140,7 +140,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
         </Button>
       </Tooltip>
 
-      <div className={s['view-bar__spacer']} />
+      <div className="view-bar__spacer" />
 
       {/* CPU/RAM live only in the footer status bar, not the top bar. */}
 

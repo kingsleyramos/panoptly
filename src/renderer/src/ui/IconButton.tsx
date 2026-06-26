@@ -1,6 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { cx } from './cx'
-import styles from './controls.module.css'
+import './controls.css'
 
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Required — icon-only buttons must carry an accessible label. */
@@ -25,12 +25,12 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       ref={ref}
       type={type}
       className={cx(
-        styles['icon-button'],
-        size === 'sm' && styles['icon-button--sm'],
-        variant === 'primary' && styles['icon-button--primary'],
-        variant === 'bordered' && styles['icon-button--bordered'],
-        active && styles['icon-button--active'],
-        danger && styles['icon-button--danger'],
+        'icon-button',
+        size === 'sm' && 'icon-button--sm',
+        variant === 'primary' && 'icon-button--primary',
+        variant === 'bordered' && 'icon-button--bordered',
+        active && 'icon-button--active',
+        danger && 'icon-button--danger',
         className,
       )}
       {...rest}

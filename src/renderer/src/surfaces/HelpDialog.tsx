@@ -13,7 +13,7 @@ import {
   OverrideMarkIcon,
   type LucideIcon,
 } from '../ui/icons'
-import s from './help.module.css'
+import './help.css'
 
 export interface HelpDialogProps {
   open: boolean
@@ -22,18 +22,18 @@ export interface HelpDialogProps {
 
 function Section({ title, children }: { title: string; children: ReactNode }): JSX.Element {
   return (
-    <div className={s['help__section']}>
-      <span className={s['help__section-title']}>{title}</span>
-      <div className={s['help__body']}>{children}</div>
+    <div className="help__section">
+      <span className="help__section-title">{title}</span>
+      <div className="help__body">{children}</div>
     </div>
   )
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }): JSX.Element {
   return (
-    <div className={s['help__row']}>
-      <span className={s['help__row-label']}>{label}</span>
-      <span className={s['help__row-body']}>{children}</span>
+    <div className="help__row">
+      <span className="help__row-label">{label}</span>
+      <span className="help__row-body">{children}</span>
     </div>
   )
 }
@@ -45,11 +45,11 @@ function Row({ label, children }: { label: string; children: ReactNode }): JSX.E
  * drawn from the central registry (../ui/icons) so they match the real chrome.
  */
 export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
-  const C = ({ children }: { children: ReactNode }): JSX.Element => <code className={s['help__code']}>{children}</code>
-  const K = ({ children }: { children: ReactNode }): JSX.Element => <kbd className={s['help__kbd']}>{children}</kbd>
-  const B = ({ children }: { children: ReactNode }): JSX.Element => <span className={s['help__strong']}>{children}</span>
+  const C = ({ children }: { children: ReactNode }): JSX.Element => <code className="help__code">{children}</code>
+  const K = ({ children }: { children: ReactNode }): JSX.Element => <kbd className="help__kbd">{children}</kbd>
+  const B = ({ children }: { children: ReactNode }): JSX.Element => <span className="help__strong">{children}</span>
   // Inline icon matching a real button in the chrome.
-  const I = ({ icon: Icon }: { icon: LucideIcon }): JSX.Element => <Icon size={13} className={s['help__icon']} aria-hidden />
+  const I = ({ icon: Icon }: { icon: LucideIcon }): JSX.Element => <Icon size={13} className="help__icon" aria-hidden />
 
   return (
     <Dialog
@@ -69,8 +69,8 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
       >
         {/* The scroll region must be keyboard-focusable so a keyboard-only user
             can scroll the guide (WCAG 2.1.1 keyboard accessibility). */}
-        <div className={s['help__scroll']} tabIndex={0} role="region" aria-label="User guide content">
-          <p className={s['help__lede']}>
+        <div className="help__scroll" tabIndex={0} role="region" aria-label="User guide content">
+          <p className="help__lede">
             A multi-browser grid tool that opens many fully isolated browser
             sessions in one window. Each cell has its own proxy, cookies, and
             session, completely separate from every other cell. Use it to test
@@ -78,7 +78,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           </p>
 
           <Section title="Quick Start">
-            <ol className={s['help__list']}>
+            <ol className="help__list">
               <li>
                 Click <B>Launch</B> in the toolbar to open the <B>Launch from list</B>{' '}
                 sheet. Paste your URLs and (optionally) proxies — one per line, line 1 →
@@ -101,7 +101,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             The flat toolbar across the top carries the workspace name and every
             app-wide action (there is no in-window menu bar; the keyboard shortcuts
             below still work anywhere):
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Launch</B>: opens the <B>Launch from list</B> sheet. Its chevron
                 (<I icon={ChevronDownIcon} />) holds <B>Reset grid…</B>, which closes
@@ -135,7 +135,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Workspaces &amp; the Left Rail">
             The collapsible left rail is your <B>WORKSPACE</B> home.
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Workspace</B>: the one saved-arrangement concept. <B>Save</B>{' '}
                 (<K>Ctrl+S</K>) writes the whole workspace; <B>Save As…</B>{' '}
@@ -164,7 +164,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Views: Grid, Split &amp; Table">
             The view bar switches the main area between three views:
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Grid</B>: the live browser cells. They pack in order, so closing a
                 middle cell shifts the rest forward; trailing empty pads carry the{' '}
@@ -197,7 +197,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="The Inspector">
             The collapsible right panel shows everything about the selected cell:
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Nav &amp; actions</B>: back / forward, reload (the chevron offers hard
                 reload, clear-cookies, and relaunch), solo, mute, park, and close.
@@ -223,7 +223,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           <Section title="Per-Cell Browser Chrome">
             Each live cell has a compact strip at the top — back / forward, the URL
             bar, and proxy verification live in the <B>inspector</B>, not here:
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Status dot</B> + <B>name</B>: a colour-coded status light and the
                 cell&apos;s label; hover the name to see its current URL.
@@ -243,7 +243,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Rendering &amp; Viewport">
             Toolbar emulation controls that apply to every live cell:
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Mobile</B> / <B>Desktop</B>: force a mobile or desktop user-agent
                 (and, for mobile, device metrics).
@@ -269,7 +269,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           <Section title="Mirror / Co-pilot mode">
             Toggle <B>Mirror</B> (<I icon={PointerIcon} />) in the toolbar (needs at least
             two live cells) to drive one cell and have the rest follow.
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Leader &amp; followers</B>: the leader has a solid ring + <B>LEADER</B>{' '}
                 pill; followers a dashed ring. Click <B>Take lead</B> on a follower (or
@@ -306,7 +306,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
 
           <Section title="Proxy Formats">
             Paste proxies one per line. Several forms are accepted:
-            <pre className={s['help__pre']}>
+            <pre className="help__pre">
               {`user:pass@host:port      (@ separator)
 host:port:user:pass      (colon separated)
 host:port                (unauthenticated)
@@ -332,7 +332,7 @@ https://host:port               http/https/socks5/socks4)`}
             pulled out of the line and kept in your <B>OS credential store</B> — Windows{' '}
             <B>DPAPI</B>, macOS <B>Keychain</B>, or Linux <B>libsecret</B> — encrypted at
             rest and never exposed to the page or the renderer.
-            <ul className={s['help__list']}>
+            <ul className="help__list">
               <li>
                 <B>Saved files stay safe to share</B>: workspaces, proxy pools, and exports
                 record only the proxy <B>endpoint</B> (<C>host:port:user</C>), never the
@@ -383,7 +383,7 @@ https://host:port               http/https/socks5/socks4)`}
             </Row>
           </Section>
 
-          <p className={s['help__footer']}>
+          <p className="help__footer">
             Panoptly · Press <K>F1</K> to reopen this guide · Press <K>Esc</K> or
             click outside to close.
           </p>

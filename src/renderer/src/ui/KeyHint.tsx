@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cx } from './cx'
-import s from './keyhint.module.css'
+import './keyhint.css'
 
 export interface KeyHintProps {
   /** The key glyph(s), e.g. "↵" or "esc". */
@@ -13,9 +13,9 @@ export interface KeyHintProps {
 /** A keyboard affordance: a <kbd> glyph followed by a short label describing what the key does. */
 export function KeyHint({ keys, children, className }: KeyHintProps): JSX.Element {
   return (
-    <span className={cx(s['key-hint'], className)}>
-      <kbd className={s['key-hint__kbd']}>{keys}</kbd>
-      <span className={s['key-hint__label']}>{children}</span>
+    <span className={cx('key-hint', className)}>
+      <kbd className="key-hint__kbd">{keys}</kbd>
+      <span className="key-hint__label">{children}</span>
     </span>
   )
 }

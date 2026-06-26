@@ -1,7 +1,7 @@
 import { Pill } from '../../ui'
 import { InspectorFrame, Section, LivePage, EditableName } from './InspectorParts'
 import type { InspectorCell } from './Inspector.types'
-import s from './inspector.module.css'
+import './inspector.css'
 
 /** No-URL placeholder: a configured cell with no browser yet. Only the Live Page
  *  (assign a URL → launches it) + the Proxy summary apply. */
@@ -16,9 +16,9 @@ export function PlaceholderView({
 }): JSX.Element {
   return (
     <InspectorFrame onCollapse={onCollapse}>
-      <div className={s['inspector__section']}>
-        <div className={s['inspector__section-head']}>
-          <span className={s['inspector__slot']}>SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+      <div className="inspector__section">
+        <div className="inspector__section-head">
+          <span className="inspector__slot">SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
           <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
         </div>
         <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
@@ -28,9 +28,9 @@ export function PlaceholderView({
       </Section>
       {cell.hasProxy && cell.proxy && (
         <Section label="Proxy">
-          <div className={s['inspector__proxy-line']}>
+          <div className="inspector__proxy-line">
             <Pill variant="soft">{(cell.proxy.scheme || 'http').toUpperCase()}</Pill>
-            <span className={s['inspector__proxy-host']}>
+            <span className="inspector__proxy-host">
               {cell.proxy.host}
               {cell.proxy.port ? `:${cell.proxy.port}` : ''}
             </span>
