@@ -82,7 +82,7 @@ import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
-import {Inspector, InspectorReopenButton} from './shell/Inspector';
+import {Inspector, InspectorReopenButton} from './shell/inspector';
 import {BottomStatusBar} from './shell/BottomStatusBar';
 import {BulkActionBar, type SelectPick} from './shell/BulkActionBar';
 import {TableView} from './table/TableView';
