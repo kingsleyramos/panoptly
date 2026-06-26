@@ -1,0 +1,13 @@
+{"kind":"measure","scenario":"Exports","check":"CSV export free of password","observed":"redacted (no canary; proxy shown as host:port)","verdict":"PASS"}
+{"kind":"measure","scenario":"Exports","check":"TSV export free of password","observed":"redacted (no canary; proxy shown as host:port)","verdict":"PASS"}
+{"kind":"measure","scenario":"Exports","check":"JSON export free of password","observed":"redacted (no canary; proxy shown as host:port)","verdict":"PASS"}
+{"kind":"measure","scenario":"Saved session","check":"Save Session .json free of password","observed":"clean","verdict":"PASS"}
+{"kind":"measure","scenario":"Workspace storage","check":"workspace snapshot free of password","observed":"clean","verdict":"PASS"}
+{"kind":"note","text":"The workspace snapshot is JSON.stringify(buildSessionFile()) — exactly what WorkspacesMenu writes to localStorage(\"panoptly.workspaces\") (src/renderer/src/lib/workspaces.ts:73). buildSessionFile() ships the full ProxyConfig per cell (proxy.username, proxy.password, proxy.raw) at src/main/index.ts:1011,1054."}
+{"kind":"measure","scenario":"Renderer IPC","check":"getGridState() payload free of password","observed":"clean","verdict":"PASS"}
+{"kind":"measure","scenario":"Renderer IPC","check":"contextBridge surface (window.panoptly)","observed":"getGridState/session.snapshot + on.gridStateUpdate deliver cells[].proxy (keys: host,port,username,raw,valid); bridge roots: 29","verdict":"INFO"}
+{"kind":"measure","scenario":"proxyRules","check":"proxyRules string carries no credentials","observed":"applied rules: [127.0.0.1:59830]","verdict":"PASS"}
+{"kind":"measure","scenario":"app.on(login)","check":"creds delivered via login (Proxy-Authorization on navigation)","observed":"proxy received Basic auth via app.on('login') = true; creds only inside the (base64) auth header, never as a query/plain field = true","verdict":"PASS"}
+{"kind":"note","text":"Observed: app.on('login') fires for cell NAVIGATIONS (creds delivered as a Basic Proxy-Authorization header, never in the URL/rules) but NOT for the ses.fetch proxy-verification path, which returns the raw 407 — so an authenticated proxy that works for browsing can still read as \"auth failed\" in verification. Tangential to credential safety (no leak), noted for awareness."}
+{"kind":"measure","scenario":"Logs/console","check":"no canary password in main stdout/stderr or renderer console","observed":"clean (18 bytes captured; renderer-console capture verified=true)","verdict":"PASS"}
+{"kind":"note","text":"Log check: renderer-console capture verified=true; src/main has zero console.* calls (static grep), so neither the main process nor the renderer emits the credential."}

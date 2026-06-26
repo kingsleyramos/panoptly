@@ -6,24 +6,6 @@ dist/
 npm-debug.log*
 *.tsbuildinfo
 
-# Playwright E2E
+# Playwright E2E (transient run output)
 test-results/
 playwright-report/
-
-# perf + resilience pass transient run artifacts (qa/perf-findings.md IS committed)
-qa/_perf-acc.jsonl
-qa/_perf-run.log
-qa/_resil-acc.jsonl
-qa/_store-acc.jsonl
-qa/_isol-acc.jsonl
-qa/_cred-acc.jsonl
-qa/_priv-acc.jsonl
-qa/_audit-acc.jsonl
-qa/_electronegativity.csv
-qa/_a11y-acc.jsonl
-
-# Round-1 UX/UI review scratch — `ux-screens.spec.ts` regenerates screenshots +
-# a manifest here, but the Round-1 capture was archived to qa/round1-archive/ and
-# the committed walkthrough now lives in qa/round2/ux-screens/. Nothing here is
-# tracked anymore, so ignore the whole scratch dir (manifest.json/md included).
-qa/ux-screens/

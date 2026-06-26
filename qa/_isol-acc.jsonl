@@ -1,0 +1,11 @@
+{"kind":"measure","scenario":"Cookie/storage isolation","check":"cell 0 set isoCookie + httpC + localStorage (sanity)","observed":"cell0 cookie='isoCookie=C0; httpC=H0', ls='ls-C0'; partitions cell-0 ≠ cell-1 = true","verdict":"PASS"}
+{"kind":"measure","scenario":"Cookie/storage isolation","check":"cell 1 cannot see cell 0 cookies (page + session jar)","observed":"cell1 document.cookie=''; cell1 jar=[]","verdict":"PASS"}
+{"kind":"measure","scenario":"Cookie/storage isolation","check":"cell 1 cannot see cell 0 localStorage/sessionStorage","observed":"cell1 ls=null, ss=null","verdict":"PASS"}
+{"kind":"measure","scenario":"Same-proxy isolation","check":"both cells use one proxy line; partitions still differ","observed":"proxy=127.0.0.1:61133; part0=cell-0 part1=cell-1 differ=true","verdict":"PASS"}
+{"kind":"measure","scenario":"Same-proxy isolation","check":"cell 1 cannot see cell 0 jar despite shared proxy","observed":"cell1 cookie='', jar=[]","verdict":"PASS"}
+{"kind":"note","text":"Partitions are keyed by slot (`cell-<slot>`, bounded/reused per #M1), never by the proxy — so two cells sharing a proxy still get distinct partitions (`cell-0` vs `cell-1`) and independent jars."}
+{"kind":"measure","scenario":"Relaunch residue","check":"relaunched slot reuses a bounded partition, wiped clean","observed":"old=cell-0 new=cell-0 reuse=true wiped=true; oldJar=[isoCookie,residue] newJar=[]","verdict":"PASS"}
+{"kind":"measure","scenario":"Relaunch residue","check":"no cookie/storage residue in relaunched cell","observed":"new cookie='', ls=null, ss=null, jar=[]","verdict":"PASS"}
+{"kind":"measure","scenario":"Relaunch residue","check":"no HTTP cache residue (new server hit on relaunch)","observed":"cacheWorks=true; hits 1→2; oldBody=hit-1 newBody=hit-2","verdict":"PASS"}
+{"kind":"measure","scenario":"Cache isolation","check":"cell 0's repeat fetch is a cache hit (mechanism sanity)","observed":"hits after cell0 ×2 = 1; body0=hit-1","verdict":"PASS"}
+{"kind":"measure","scenario":"Cache isolation","check":"cell 1 is NOT served from cell 0 cache","observed":"cell1 body=hit-2; hits 1→2","verdict":"PASS"}

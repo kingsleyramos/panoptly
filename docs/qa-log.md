@@ -22,6 +22,13 @@ past stays easy to scroll to.
   sections). Do one clean regen pass together.
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
+- **Electron upgrade (security)** — the 10 high-severity `npm audit` findings are all in
+  Electron `^36.9.5`; the fix is `electron@42` (a 6-major-version jump). Needs a dedicated
+  branch: handle WebContentsView/session API changes, re-run the full suite, regenerate visual
+  baselines. The production runtime audit (`npm audit --omit=dev`) is otherwise clean.
+- **Build-tooling deprecation warnings** — the `npm install` warnings (inflight, npmlog, glob,
+  rimraf, tar, gauge…) are transitive deps of `electron-builder@25`; cosmetic (dev-only, not
+  vulnerabilities). Bumping electron-builder to the latest major would clear most.
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-round3`
 

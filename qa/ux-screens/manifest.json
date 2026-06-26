@@ -1,0 +1,289 @@
+[
+  {
+    "state": "Default state on first launch (empty grid, no auto-modal)",
+    "file": "onboarding-02-default-collapsed.png",
+    "group": "onboarding",
+    "clickPath": "Launch app (genuine first run)",
+    "clicks": 0,
+    "reachedBy": "Fresh userData lands on the empty grid (the redesign does NOT auto-open a starter modal). The first empty slot hints to use the Launch button.",
+    "note": "The per-cell launch flow lives behind the toolbar Launch button (Import sheet) and the left WorkspaceRail."
+  },
+  {
+    "state": "StarterDialog (Welcome to Panoptly)",
+    "file": "onboarding-01-starter-dialog.png",
+    "group": "onboarding",
+    "clickPath": "Workspace menu ▸ New session",
+    "clicks": 2,
+    "reachedBy": "Summoned from the workspace brand menu (\"New session\"). Four on-ramp cards: Same URL · all cells / Import list / Set up proxies first / Start blank.",
+    "note": "No longer auto-opens on first launch; it is an explicit on-ramp."
+  },
+  {
+    "state": "StarterDialog — on-ramp cards (close-up)",
+    "file": "onboarding-01b-starter-cards-closeup.png",
+    "group": "close-up",
+    "clickPath": "Workspace menu ▸ New session",
+    "clicks": 2,
+    "reachedBy": "The four on-ramp cards."
+  },
+  {
+    "state": "Empty grid (default view)",
+    "file": "happy-02-empty-grid.png",
+    "group": "happy-path",
+    "clickPath": "Launch app (seeded)",
+    "clicks": 0,
+    "reachedBy": "Default view for a returning user. The first empty slot shows an onboarding hint pointing at the toolbar Launch button."
+  },
+  {
+    "state": "Empty cell tile — onboarding hint (close-up)",
+    "file": "happy-02b-empty-cell-closeup.png",
+    "group": "close-up",
+    "clickPath": "Launch app (seeded)",
+    "clicks": 0,
+    "reachedBy": "First empty slot."
+  },
+  {
+    "state": "Table view — per-cell roster (replaces the old config table)",
+    "file": "happy-01-config-panel-open.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → view bar ▸ Table",
+    "clicks": 1,
+    "reachedBy": "The 3-way view segmented control (Grid / Split / Table). Table is the dense per-cell roster with click-to-edit Label / Proxy / URL cells."
+  },
+  {
+    "state": "Toolbar + view bar (close-up)",
+    "file": "happy-01b-config-toolbar-closeup.png",
+    "group": "close-up",
+    "clickPath": "Launch app (seeded)",
+    "clicks": 0,
+    "reachedBy": "The flat toolbar (row 1: workspace menu · Launch · Verify/Reload/Mute-all · search · emulation · mirror · settings · theme) over the view bar (row 2)."
+  },
+  {
+    "state": "Launch from list (Import sheet)",
+    "file": "happy-03-proxies-popover.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click \"Launch\" in the toolbar",
+    "clicks": 1,
+    "reachedBy": "Primary \"Launch\" button. Three line-numbered paste columns (Labels · Proxies · URLs) + grid policy + a preview/verify table. Replaces the old launch-bar Proxies popover."
+  },
+  {
+    "state": "Grid layout & presets popover",
+    "file": "happy-04-grid-popover.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → view bar ▸ \"Custom…\" (Grid presets)",
+    "clicks": 1,
+    "reachedBy": "The view-bar grid presets (1×1 / 2×2 / 3×3 / 6×4) + a \"Custom…\" popover with rows/cols spinners."
+  },
+  {
+    "state": "Settings dialog",
+    "file": "happy-05-settings-general.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click the gear (Settings) in the toolbar",
+    "clicks": 1,
+    "reachedBy": "Toolbar gear button (also Ctrl+,). A single scrollable column of sections: Defaults / Launch / Privacy / Crash recovery / Memory governor / Verification endpoint.",
+    "note": "Settings is no longer tabbed — it is one scrolling dialog."
+  },
+  {
+    "state": "Workspace menu open",
+    "file": "happy-07-file-menu.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → click the workspace name (brand menu)",
+    "clicks": 1,
+    "reachedBy": "The workspace brand menu (replaces the old File/View/Edit menu bar). Holds New session / Save / Save As… / Open Workspace… / Export Workspace… / Export Results… / Copy exit IPs + the Cell-address-bars / Proxy-labels view toggles + Help / Quit."
+  },
+  {
+    "state": "Grid at 1×1 (single full-window cell)",
+    "file": "happy-16-grid-1x1.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → set grid 1×1 (view-bar preset) → Launch a URL + proxy",
+    "clicks": 2,
+    "reachedBy": "Grid preset (1×1) or the Custom popover spinners. One cell fills the entire grid area with its chrome strip + verified IP badge.",
+    "note": "Cell body blank (native view not captured) — see manifest header."
+  },
+  {
+    "state": "Live 3×4 grid (12 cells, verified proxies)",
+    "file": "happy-09-live-grid-3x4.png",
+    "group": "happy-path",
+    "clickPath": "Launch app → set grid 3×4 → Launch URLs + proxies",
+    "clicks": 3,
+    "reachedBy": "Each cell shows its chrome strip + verified IP badge (203.0.113.7 · San Francisco).",
+    "note": "Cell BODIES are blank: native WebContentsView content is not captured by a renderer screenshot. Chrome strips, status dots and IP badges are renderer DOM and render faithfully."
+  },
+  {
+    "state": "Per-cell chrome strip — verified proxy (close-up)",
+    "file": "happy-09b-cell-chrome-verified-closeup.png",
+    "group": "close-up",
+    "clickPath": "Live 3×4 grid",
+    "clicks": 3,
+    "reachedBy": "Top strip of a live cell (status dot · nick · reload · solo · mute · park · close)."
+  },
+  {
+    "state": "Inspector — focused cell (re-verify / proxy / emulation moved here)",
+    "file": "happy-10-cell-reload-menu.png",
+    "group": "happy-path",
+    "clickPath": "Live grid → click a cell to focus it",
+    "clicks": 1,
+    "reachedBy": "The right Inspector reflects the focused cell. The per-cell re-verify (\"Re-test\"), proxy edit, per-cell device/viewport/zoom and session/resources controls that used to live in the cell chrome overflow menu now live here."
+  },
+  {
+    "state": "Inspector panel (close-up)",
+    "file": "happy-11-cell-overflow-menu.png",
+    "group": "close-up",
+    "clickPath": "Live grid → click a cell",
+    "clicks": 1,
+    "reachedBy": "The Inspector (Live page / Proxy verification / Proxy / Identity & emulation / Session & resources)."
+  },
+  {
+    "state": "Mirror / Co-pilot mode — leader + followers",
+    "file": "happy-12-mirror-mode.png",
+    "group": "happy-path",
+    "clickPath": "Live grid (≥2 cells) → click the Mirror toggle in the toolbar; click \"Lead\" on a follower to switch leader",
+    "clicks": 1,
+    "reachedBy": "Toolbar Mirror pill (cursor icon), disabled below 2 live cells. Leader = solid brand ring + \"LEADER\"; followers = \"SYNC\" / \"Lead\". Back/Forward broadcast buttons appear beside the pill."
+  },
+  {
+    "state": "Mirror leader + follower rings/badges (close-up)",
+    "file": "happy-12b-mirror-rings-closeup.png",
+    "group": "close-up",
+    "clickPath": "Mirror mode on",
+    "clicks": 1,
+    "reachedBy": "Toolbar mirror toggle."
+  },
+  {
+    "state": "Failure — auth-failed (cell 1) & timed-out (cell 2) proxy status in the grid",
+    "file": "fail-01-proxy-status-grid.png",
+    "group": "failure-edge",
+    "clickPath": "Live grid → a proxy fails verification (here: deterministic auth=407 on cell 1, timeout on cell 2)",
+    "clicks": 0,
+    "reachedBy": "No affordance — status is pushed by the verifier. Failed cells get a red status dot + \"Proxy down\" in the footer; the IP/geo text is replaced by the error label.",
+    "note": "Auth/timeout verifications are injected via the production cell:proxy-verified IPC for determinism (no 12s timeout wait / no non-loopback dependency)."
+  },
+  {
+    "state": "Auth-failed cell chrome (close-up)",
+    "file": "fail-01b-auth-chrome-closeup.png",
+    "group": "close-up",
+    "clickPath": "Failed proxy on cell 1",
+    "clicks": 0,
+    "reachedBy": "Verifier push."
+  },
+  {
+    "state": "Timed-out cell chrome (close-up)",
+    "file": "fail-01c-timeout-chrome-closeup.png",
+    "group": "close-up",
+    "clickPath": "Failed proxy on cell 2",
+    "clicks": 0,
+    "reachedBy": "Verifier push."
+  },
+  {
+    "state": "Failure — proxy status column in the Table view",
+    "file": "fail-03-proxy-status-table.png",
+    "group": "failure-edge",
+    "clickPath": "View bar ▸ Table → the Proxy-status column reflects the same auth/timeout failures",
+    "clicks": 1,
+    "reachedBy": "The Table \"Proxy status\" column shows DOWN (red) for the failed cells; hover gives the detail. Mirrors the grid chrome exactly."
+  },
+  {
+    "state": "Table select-mode bulk bar (replaces \"Close All\")",
+    "file": "fail-04-close-all-confirm.png",
+    "group": "failure-edge",
+    "clickPath": "View bar ▸ Table → Select → check \"Select all\"",
+    "clicks": 3,
+    "reachedBy": "Select mode + \"Select all\" reveals the bulk-action bar (Verify / Reload / Mute / Close) — the new home of the old \"Close All\"."
+  },
+  {
+    "state": "Bulk-action bar (close-up)",
+    "file": "fail-04b-close-all-confirm-closeup.png",
+    "group": "close-up",
+    "clickPath": "Table ▸ Select ▸ Select all",
+    "clicks": 3,
+    "reachedBy": "The table bulk bar."
+  },
+  {
+    "state": "Empty / no-results — filtered Table with zero matches",
+    "file": "edge-05-table-no-results.png",
+    "group": "failure-edge",
+    "clickPath": "Table view → type a query in the toolbar search that matches no cell → Enter",
+    "clicks": 1,
+    "reachedBy": "The toolbar live-search filters the Table; a no-match query shows the empty state with a \"Clear filter\" affordance."
+  },
+  {
+    "state": "Hover — table row → cell highlight sync (glow)",
+    "file": "hover-06-row-to-cell-glow.png",
+    "group": "hover-focus",
+    "clickPath": "View bar ▸ Split → hover a table row",
+    "clicks": 1,
+    "reachedBy": "Hover-only. The hovered row gets a brand background; the matching grid cell simultaneously gets a brand ring + shadow (IPC hover sync). Split shows the table over the live grid."
+  },
+  {
+    "state": "Malformed proxy lines flagged in the Import sheet preview",
+    "file": "fail-07-import-malformed-test.png",
+    "group": "failure-edge",
+    "clickPath": "Launch → paste malformed proxy lines",
+    "clicks": 1,
+    "reachedBy": "The Import sheet preview table flags each malformed line as \"invalid\" in its STATUS column; the footer tallies them. \"Verify proxies\" probes the valid ones."
+  },
+  {
+    "state": "Parked tray in the WorkspaceRail (cells parked by shrinking the grid)",
+    "file": "happy-13-parked-dock.png",
+    "group": "happy-path",
+    "clickPath": "Live grid → shrink the grid so live cells exceed the slots",
+    "clicks": 1,
+    "reachedBy": "Parked cells (sessions preserved/dormant) collect in the left WorkspaceRail \"Parked\" section, each with Restore + Discard. Replaces the old bottom MessageBar dock."
+  },
+  {
+    "state": "WorkspaceRail — parked section (close-up)",
+    "file": "happy-14-parked-drawer.png",
+    "group": "close-up",
+    "clickPath": "Parked cells in the rail",
+    "clicks": 1,
+    "reachedBy": "The left WorkspaceRail (Workspace / Proxy pools / Parked / Credential store)."
+  },
+  {
+    "state": "Slot table at 5×6 (30 slots, bulk)",
+    "file": "happy-15-slot-table-5x6.png",
+    "group": "happy-path",
+    "clickPath": "Set grid to 5×6 (view-bar Custom) → view bar ▸ Table",
+    "clicks": 2,
+    "reachedBy": "Grid preset + Table view. Sticky header, sortable columns, click-to-edit Label / Proxy / URL cells."
+  },
+  {
+    "state": "Slot table — header + rows (close-up)",
+    "file": "happy-15b-slot-table-closeup.png",
+    "group": "close-up",
+    "clickPath": "Slot table at 5×6",
+    "clicks": 2,
+    "reachedBy": "Table view."
+  },
+  {
+    "state": "Table view — light theme",
+    "file": "theme-01-config-panel-light.png",
+    "group": "theme",
+    "clickPath": "Launch app → toolbar theme ▸ Light → view bar ▸ Table",
+    "clicks": 2,
+    "reachedBy": "Toolbar theme toggle (persisted in localStorage; default theme is dark)."
+  },
+  {
+    "state": "Empty grid — light theme",
+    "file": "theme-02-empty-grid-light.png",
+    "group": "theme",
+    "clickPath": "Light theme → view bar ▸ Grid",
+    "clicks": 2,
+    "reachedBy": "Theme toggle + view bar."
+  },
+  {
+    "state": "Live grid — light theme",
+    "file": "theme-03-live-grid-light.png",
+    "group": "theme",
+    "clickPath": "Light theme → set 2×3 → Launch",
+    "clicks": 3,
+    "reachedBy": "launchBatch.",
+    "note": "Cell bodies blank (native views not captured) — see manifest header."
+  },
+  {
+    "state": "Settings dialog — light theme",
+    "file": "theme-04-settings-light.png",
+    "group": "theme",
+    "clickPath": "Light theme → toolbar gear (Settings)",
+    "clicks": 3,
+    "reachedBy": "Toolbar gear button."
+  }
+]
