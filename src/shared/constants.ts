@@ -54,6 +54,16 @@ export const GOV_PANEL_HEIGHT = 100;
 /** Default spacing between grid cells (px). */
 export const DEFAULT_GRID_GAP = 4;
 
+/** Thickness (px) of the Pages-mode pager strip (right rail / bottom strip).
+ *  Reserved as a grid inset so the native cell views never sit under it. */
+export const GRID_PAGER_THICKNESS = 34;
+
+/** Thickness (px) of the Snap-scroll position indicator strip. */
+export const GRID_SCROLLBAR_THICKNESS = 8;
+
+/** Spacing (px) between the cells and the pager / snap-scroll indicator. */
+export const GRID_SCROLL_GAP = 10;
+
 /** Horizontal padding on left + right edges of the grid area (px). */
 export const GRID_OUTER_PAD = 4;
 

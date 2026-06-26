@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
-import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Switch, Tooltip, cx } from '../ui'
+import { Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
+import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
   applyProbeResults,
-  gridForCount,
+  alignEditLines,
   type ImportCell,
-  type ImportRow,
+  type ImportEditLine,
   type ImportOptions,
   type ImportStatus,
 } from '../lib/launchPlan'
@@ -73,7 +73,10 @@ export interface ImportSheetProps {
   onClose: () => void
   gridRows: number
   gridCols: number
-  onImport: (rows: ImportRow[], opts: ImportOptions) => void
+  /** Current cells (display order) — pre-fill the columns so the sheet edits the
+   *  live grid in place; extra lines append. */
+  existingCells: ImportEditLine[]
+  onApply: (lines: ImportEditLine[], opts: ImportOptions) => void
 }
 
 /** A line-numbered mono paste column (Labels · Proxies · URLs) with a synced gutter. */
@@ -137,15 +140,13 @@ function PasteColumn({
  * overflow policy), an optional per-proxy **Verify** probe (resolving geo + a
  * live/slow/unreachable status), and a preview table show exactly what launches.
  */
-export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: ImportSheetProps): JSX.Element {
+export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, onApply }: ImportSheetProps): JSX.Element {
   const [labels, setLabels] = useState('')
   const [proxies, setProxies] = useState('')
   const [urls, setUrls] = useState('')
   const [gridMode, setGridMode] = useState<'auto' | 'manual'>('auto')
   const [manualRows, setManualRows] = useState(gridRows)
   const [manualCols, setManualCols] = useState(gridCols)
-  const [growToFit, setGrowToFit] = useState(true)
-  const [overflow, setOverflow] = useState<'park' | 'expand'>('park')
   const [results, setResults] = useState<ProxyTestResult[] | null>(null)
   const [verifying, setVerifying] = useState(false)
   const [sortKey, setSortKey] = useState<PvSortKey>('index')
@@ -158,13 +159,25 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
     }
   }
 
+  // Pre-fill the columns from the CURRENT cells each time the sheet opens, so it
+  // mirrors the live grid: line i edits cell i in place, extra lines at the
+  // bottom append. Re-pulls on open (not while editing) so it reflects the grid.
   useEffect(() => {
     if (!open) return
-    setLabels(''); setProxies(''); setUrls('')
-    setGridMode('auto'); setManualRows(gridRows); setManualCols(gridCols)
-    setGrowToFit(true); setOverflow('park'); setResults(null); setVerifying(false)
+    setLabels(existingCells.map((c) => c.label).join('\n'))
+    setProxies(existingCells.map((c) => c.proxyLine).join('\n'))
+    setUrls(existingCells.map((c) => c.url).join('\n'))
+    setManualRows(gridRows); setManualCols(gridCols)
+    setResults(null); setVerifying(false)
     setSortKey('index'); setSortDir('asc')
-  }, [open, gridRows, gridCols])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  const clearAll = (): void => {
+    setLabels(''); setProxies(''); setUrls('')
+    setResults(null); setVerifying(false)
+    setSortKey('index'); setSortDir('asc')
+  }
 
   // Editing the inputs invalidates any prior probe — drop the results so the
   // STATUS column reverts to parse-time states until the user re-verifies.
@@ -186,12 +199,11 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
   // become placeholders ("NO URL SET"). No-URL no longer blocks launching.
   const count = cells.length
 
-  const base = gridMode === 'manual'
+  // The per-screen window: manual sets it; auto keeps the current grid. C×R is
+  // not a capacity, so every parsed cell launches regardless of the window.
+  const grid = gridMode === 'manual'
     ? { rows: manualRows, cols: manualCols }
-    : growToFit ? gridForCount(count || 1) : { rows: gridRows, cols: gridCols }
-  const baseCap = base.rows * base.cols
-  const grid = count > baseCap && overflow === 'expand' ? gridForCount(count) : base
-  const over = Math.max(0, count - grid.rows * grid.cols)
+    : { rows: gridRows, cols: gridCols }
 
   const clampDim = (v: string, max: number): number => {
     const n = Math.round(Number(v))
@@ -210,17 +222,11 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
     }
   }
 
-  const launch = (): void => {
-    if (count === 0) return
-    const rows: ImportRow[] = cells.map((c) => ({
-      url: c.url, // '' for a no-URL placeholder — never defaulted to about:blank
-      display: c.display,
-      proxyLine: c.proxyLine,
-      type: c.type,
-      host: c.host,
-      label: c.label,
-    }))
-    onImport(rows, { mode: gridMode, rows: manualRows, cols: manualCols, growToFit, overflow })
+  const apply = (): void => {
+    // Line-aligned (not buildImportCells, which drops blanks) so line i maps to
+    // grid cell i for edit-in-place; extra lines append.
+    const lines = alignEditLines(labels, proxies, urls)
+    onApply(lines, { mode: gridMode, rows: manualRows, cols: manualCols })
     onClose()
   }
 
@@ -245,8 +251,8 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
-        title="Launch from list"
-        description="Paste proxies and URLs — Panoptly pairs each row into its own isolated cell. Passwords go straight to the OS keychain."
+        title="Cells"
+        description="Each line is one isolated cell (label · proxy · URL). The columns are pre-filled with your current cells — edit a line to change that cell, add lines at the bottom to launch more. Passwords go straight to the OS keychain."
         width={1240}
         className={s.sheet}
         footer={
@@ -261,15 +267,18 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
             >
               {verifying ? 'Verifying…' : verified ? 'Proxies verified' : 'Verify proxies'}
             </Button>
+            <Button variant="subtle" disabled={urlN === 0 && proxyN === 0 && labelN === 0} onClick={clearAll}>Clear all</Button>
             <Button variant="subtle" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" disabled={count === 0} onClick={launch}>
-              {count > 0 ? `Launch ${count} cell${count !== 1 ? 's' : ''}` : 'Launch cells'}
+            <Button variant="primary" disabled={count === 0} onClick={apply}>
+              Apply
             </Button>
           </>
         }
       >
         <div className={s.body}>
-          {/* Toolbar: grid mode · grow-to-fit · overflow policy */}
+          {/* Toolbar: the per-screen grid window (C×R is no longer a capacity, so
+              there is no grow-to-fit or over-capacity policy — every cell launches
+              and they page / scroll). */}
           <div className={s.toolbar}>
             <div className={s.toolGroup}>
               <span className={s.toolLabel}>GRID</span>
@@ -278,7 +287,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
                 value={gridMode}
                 onValueChange={setGridMode}
                 options={[
-                  { value: 'auto', label: 'Auto fit' },
+                  { value: 'auto', label: 'Keep current' },
                   { value: 'manual', label: 'R × C' },
                 ]}
               />
@@ -291,21 +300,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
                     value={manualCols} onChange={(e) => setManualCols(clampDim(e.target.value, 30))} />
                 </span>
               )}
-              <span className={s.gridChip}>→ {grid.rows}×{grid.cols}</span>
-            </div>
-            <span className={s.toolDivider} />
-            <div className={s.toolGroup}>
-              <span className={s.toolLabel}>GROW TO FIT</span>
-              <Switch checked={growToFit} onCheckedChange={setGrowToFit} aria-label="Grow grid to fit all cells" disabled={gridMode === 'manual'} />
-            </div>
-            <div className={cx(s.toolGroup, s.toolRight)}>
-              <span className={s.toolLabel}>IF OVER CAPACITY</span>
-              <div className={s.chips} role="group" aria-label="Overflow policy">
-                <button type="button" className={cx(s.chip, overflow === 'park' && s.chipActive)}
-                  aria-pressed={overflow === 'park'} onClick={() => setOverflow('park')}>Park overflow</button>
-                <button type="button" className={cx(s.chip, overflow === 'expand' && s.chipActive)}
-                  aria-pressed={overflow === 'expand'} onClick={() => setOverflow('expand')}>Expand grid</button>
-              </div>
+              <span className={s.gridChip}>{grid.rows}×{grid.cols} per screen</span>
             </div>
           </div>
 
@@ -317,15 +312,6 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, onImport }: Imp
             <span className={s.colResize} aria-hidden><span /></span>
             <PasteColumn title="URLs" help={URL_HELP} value={urls} onChange={setUrls} />
           </div>
-
-          {/* Warnings */}
-          {over > 0 && (
-            <div className={s.banner} role="status">
-              <AlertTriangle size={14} className={s.warnIcon} />
-              {over} cell{over !== 1 ? 's' : ''} over the {grid.rows}×{grid.cols} grid.{' '}
-              {overflow === 'park' ? 'The extras will not launch — choose Expand grid to launch all.' : 'The grid will grow to fit them all.'}
-            </div>
-          )}
 
           {/* Preview table */}
           <div className={s.preview}>

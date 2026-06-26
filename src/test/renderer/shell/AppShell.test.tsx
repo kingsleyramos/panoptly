@@ -15,8 +15,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     rows: 2,
     cols: 3,
     setGridSize: vi.fn(),
-    onResetGridLayout: vi.fn(),
-    gridSizing: { mode: 'fit', cellW: 360, cellH: 260 },
+    gridSizing: { mode: 'fit', dir: 'vertical' },
     onSetGridSizing: vi.fn(),
     workspaceName: 'Untitled',
     filterText: '',
@@ -29,6 +28,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     tableFilter: EMPTY_FILTER,
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
+    onResetGrid: vi.fn(),
     selectMode: false,
     onToggleSelectMode: vi.fn(),
     viewMode: 'grid',
@@ -296,9 +296,9 @@ describe('AppShell — view switch (Grid / Split / Table)', () => {
   })
 })
 
-// Grid sizing & scroll (⛶): Fit / Horizontal / Vertical / Free + cell steppers.
-describe('AppShell — grid sizing menu (⛶)', () => {
-  it('shows the ⛶ control in Grid + Split, not Table', () => {
+// Grid sizing & scroll (▦): Fit / Pages / Snap-scroll + Direction toggle.
+describe('AppShell — grid sizing menu (▦)', () => {
+  it('shows the sizing control in Grid + Split, not Table', () => {
     const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
     expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
@@ -311,16 +311,22 @@ describe('AppShell — grid sizing menu (⛶)', () => {
     const onSetGridSizing = vi.fn()
     render(<AppShell {...makeProps({ onSetGridSizing })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
-    fireEvent.click(screen.getByText('Horizontal'))
-    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'horizontal', cellW: 360, cellH: 260 })
+    fireEvent.click(screen.getByText('Pages'))
+    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'pages', dir: 'vertical' })
   })
 
-  it('exposes cell-size steppers in a fixed mode', () => {
-    const onSetGridSizing = vi.fn()
-    render(<AppShell {...makeProps({ gridSizing: { mode: 'free', cellW: 360, cellH: 260 }, onSetGridSizing })} />)
+  it('hides the Direction toggle in Fit', () => {
+    render(<AppShell {...makeProps({ gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Increase Cell width' }))
-    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'free', cellW: 380, cellH: 260 })
+    expect(screen.queryByText('→ Horizontal')).toBeNull()
+  })
+
+  it('shows the Direction toggle for Pages / Snap-scroll and updates the direction', () => {
+    const onSetGridSizing = vi.fn()
+    render(<AppShell {...makeProps({ gridSizing: { mode: 'pages', dir: 'vertical' }, onSetGridSizing })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByText('→ Horizontal'))
+    expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'pages', dir: 'horizontal' })
   })
 })
 

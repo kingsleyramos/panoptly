@@ -19,11 +19,13 @@ not the dev server.
 
 ## Visual regression ([tests/e2e/visual.spec.ts](tests/e2e/visual.spec.ts))
 
-`toHaveScreenshot` baselines of the key states (onboarding, empty grid, config panel, Import sheet,
-Settings dialog, Help overlay, live grid, cell chrome, parked tray, Select mode, 5×6 table, Split view)
+`toHaveScreenshot` baselines of the key states (onboarding, empty grid, Cells sheet, Settings dialog,
+Help overlay, live grid, cell chrome, parked tray, Select mode, 5×6 table, Split view, plus the grid
+sizing modes — Pages with its pager + Snap-scroll + trailing empty pads, and the Reset-grid confirm)
 in **both
 themes**, at a
-fixed 1600×1000 viewport with offline mock data. Baselines live in
+fixed 1600×1000 viewport with offline mock data. NOTE: these baselines predate the grid-sizing
+redesign (grid-sizing-redesign.md, incl. §15) and need a regen pass — see that doc's §15.9. Baselines live in
 [tests/e2e/visual.spec.ts-snapshots/](tests/e2e/visual.spec.ts-snapshots/) (one PNG per state×theme,
 platform-suffixed e.g. `-win32`) and **are committed** — they are the regression reference.
 
@@ -94,9 +96,14 @@ Generated CSS-module class names are fragile (the app is now Fluent-free — Sta
 with CSS Modules over design-token CSS vars) — select by `data-testid`, added only where E2E needs
 stable hooks:
 - `toolbar` — the top app chrome ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)).
-- `launch-button` — the primary Launch button (same file).
-- `cell-tile` — each grid slot ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
-  `data-slot={index}` and `data-live={'true'|'false'}`.
+- `launch-button` — the primary Launch button (same file); it is a **split button** whose chevron is
+  `launch-menu` (a dropdown → **Reset grid…** confirms then closes all cells, see grid-sizing §15.5).
+- `cell-tile` — each **active** grid cell ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx)), with
+  `data-slot={slotIndex}` and `data-live={'true'|'false'}`. Cells are packed in display order (a closed
+  middle cell shifts the rest forward); empty positions are not cell-tiles (see `empty-pad`).
+- `empty-pad` — each trailing **empty** pad ([App.tsx](src/renderer/src/App.tsx)); only ever at the end,
+  never between active cells. The lead pad (first after the last active cell) has `data-lead="true"` and
+  carries the **+ Add cell** quick-add. (Cell model: empty pad vs active / no-URL vs URL — grid-sizing §15.1.)
 - `table-view` — the Table view container ([TableView.tsx](src/renderer/src/table/TableView.tsx));
   the view-bar 3-way `grid-toggle` / `split-toggle` / `advanced-toggle` segmented control switches
   views. **Split** view ([App.tsx](src/renderer/src/App.tsx)) shows the table pane over the live grid,

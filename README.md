@@ -29,13 +29,41 @@ Output: `dist/Panoptly-<version>-portable.exe` — standalone, no installer, no 
 
 ## The grid
 
-The window is divided into a **toolbar**, an optional **config panel**, and a **cell grid**.
+The window is divided into a **toolbar / scope bar**, an optional **table view**, and a **cell grid**.
 
-- Default layout is **2 rows × 3 columns** (6 cells). Change via the Rows / Cols inputs or the preset picker.
 - Each cell is a real Chromium browser with its own proxy, cookies, cache, and session — completely isolated.
-- Resizing the window reflows all cells instantly with no reload.
+- A grid position is **empty** (a dashed pad) or **active** (a real cell). An active cell is either
+  **no URL yet** (a default-labelled cell, not navigated) or **navigated** (live). Empty pads only ever
+  sit at the **end** — active cells pack forward, so there is never a gap between two active cells.
+- **Grid size (cols × rows) is the per-screen window, not a cap.** You can have any number of cells;
+  how they lay out depends on the sizing mode. Resizing the window or grid never orphans a cell.
 
-### Grid presets (toolbar ▾ button)
+### Sizing & scroll (the `▦ Fit ▾` scope-bar menu)
+
+| Mode | What it does |
+|------|--------------|
+| **Fit** (default) | Every cell on one screen; cells shrink to fit (rows auto-grow). No scrolling. |
+| **Pages** | One whole **C×R** screen at a time, flipped with a pager (`←/→`, `PageUp/Down`, or click). Never a clipped cell. |
+| **Snap-scroll** | Cells fill the section; scrolling snaps to whole rows / columns. |
+
+Pages & Snap-scroll add a **Direction** toggle (`↓ Vertical` / `→ Horizontal`). There is no
+auto-parking — a smaller grid just spreads cells across more pages / a longer scroll.
+
+### Managing cells
+
+- **Add** — the **+ Add cell** on the lead empty pad, `Ctrl+Enter` (one cell) / `Ctrl+Shift+Enter`
+  (a row), or **Launch** to paste many at once. New cells always **append** at the end.
+- **Edit** — click a cell to focus it and edit its URL / proxy in the **inspector**; or open **Launch**
+  (the *Cells* sheet), which **pre-fills from the current grid** so you can mass-edit labels / proxies /
+  URLs in place (extra lines append; a blank line in the middle is an active, no-URL cell with a
+  default name; blank lines never close a cell). **Clear all** empties the sheet, not the grid.
+- **Close** — the cell's ✕; the rest **pack forward** to fill the gap.
+- **Reset** — the Launch button's chevron → **Reset grid…** closes **every cell** (after a confirm).
+  Nothing else is touched (workspace name, settings, parked cells, and saved sessions are untouched).
+
+### Grid presets (scope-bar size picker)
+
+The presets / `Custom…` set the **per-screen window** (cols × rows):
 
 | Preset | Size | Use case |
 |--------|------|----------|
@@ -210,8 +238,11 @@ filter shows nothing.
 ### Keyboard: moving around the grid
 
 The grid is keyboard-navigable. **Tab** into it once, then use the **arrow keys**
-(and **Home** / **End**) to move the focus ring between cells; **Alt + 1–9** jumps
-straight to that cell. The focused cell is the one your cell-level shortcuts act on.
+(and **Home** / **End**) to move the focus ring between cells (in display order);
+**Alt + 1–9** jumps straight to that cell. The focused cell is the one your
+cell-level shortcuts act on. **Ctrl + Enter** adds a cell; **Ctrl + Shift + Enter**
+adds a row. In **Pages** mode the arrow / **PageUp/Down** keys flip pages; in
+**Snap-scroll** they step one whole row / column.
 
 ---
 
@@ -480,6 +511,8 @@ launch bar's current URL + proxies are also remembered and restored.
 
 | Shortcut | Action |
 |----------|--------|
+| `Ctrl+Enter` | Add a cell (default name, no URL/proxy) |
+| `Ctrl+Shift+Enter` | Add a row of cells |
 | `Ctrl+S` | Save workspace (current file) |
 | `Ctrl+Shift+S` | Save workspace as… |
 | `Ctrl+O` | Open workspace |

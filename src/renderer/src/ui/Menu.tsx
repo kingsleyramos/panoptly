@@ -2,11 +2,15 @@ import * as RMenu from '@radix-ui/react-dropdown-menu'
 import { Check, Circle } from 'lucide-react'
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { cx } from './cx'
+import { useOverlayChrome } from '../hooks/useCellOverlay'
 import styles from './overlays.module.css'
 
 /** Dropdown menu primitives. Compose: <Menu><MenuTrigger asChild>…</MenuTrigger>
-    <MenuContent><MenuItem/>…</MenuContent></Menu>. */
-export const Menu = RMenu.Root
+    <MenuContent><MenuItem/>…</MenuContent></Menu>. Opening hides the native cell
+    views (which composite above the DOM) so the menu is never occluded. */
+export function Menu({ onOpenChange, ...rest }: ComponentPropsWithoutRef<typeof RMenu.Root>): JSX.Element {
+  return <RMenu.Root onOpenChange={useOverlayChrome(onOpenChange)} {...rest} />
+}
 export const MenuTrigger = RMenu.Trigger
 export const MenuRadioGroup = RMenu.RadioGroup
 export const MenuSub = RMenu.Sub

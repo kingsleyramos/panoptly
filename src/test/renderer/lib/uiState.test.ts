@@ -15,9 +15,39 @@ import {
   SPLIT_RATIO_MAX,
   getTableColumns,
   setTableColumns,
+  getGridSizing,
+  setGridSizing,
 } from '../../../renderer/src/lib/uiState'
 
 beforeEach(() => localStorage.clear())
+
+describe('grid sizing (mode + direction)', () => {
+  it('defaults to fit / vertical', () => {
+    expect(getGridSizing()).toEqual({ mode: 'fit', dir: 'vertical' })
+  })
+
+  it('round-trips a saved mode + direction', () => {
+    setGridSizing({ mode: 'pages', dir: 'horizontal' })
+    expect(getGridSizing()).toEqual({ mode: 'pages', dir: 'horizontal' })
+    setGridSizing({ mode: 'scroll', dir: 'vertical' })
+    expect(getGridSizing()).toEqual({ mode: 'scroll', dir: 'vertical' })
+  })
+
+  it('migrates the old {mode: horizontal|vertical|free, cellW, cellH} shape to fit', () => {
+    localStorage.setItem('panoptly.gridSizing', JSON.stringify({ mode: 'horizontal', cellW: 360, cellH: 260 }))
+    expect(getGridSizing()).toEqual({ mode: 'fit', dir: 'vertical' })
+    localStorage.setItem('panoptly.gridSizing', JSON.stringify({ mode: 'free', cellW: 400, cellH: 300 }))
+    expect(getGridSizing()).toEqual({ mode: 'fit', dir: 'vertical' })
+  })
+
+  it('falls back safely on an unknown mode / direction', () => {
+    localStorage.setItem('panoptly.gridSizing', JSON.stringify({ mode: 'bogus', dir: 'sideways' }))
+    expect(getGridSizing()).toEqual({ mode: 'fit', dir: 'vertical' })
+    // A valid mode with a bad direction keeps the mode, defaults the direction.
+    localStorage.setItem('panoptly.gridSizing', JSON.stringify({ mode: 'pages', dir: 'sideways' }))
+    expect(getGridSizing()).toEqual({ mode: 'pages', dir: 'vertical' })
+  })
+})
 
 describe('pushRecentUrl', () => {
   it('inserts most-recent-first and dedups', () => {

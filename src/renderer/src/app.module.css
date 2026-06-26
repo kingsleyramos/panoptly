@@ -136,3 +136,53 @@
   height: 100%;
   min-width: 18px;
 }
+
+/* EMPTY pad — non-interactive trailing slot that keeps the grid rectangular so
+   cell positions stay stable (spec §5). Distinct from an active browser cell. */
+.emptyPad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  background: var(--page, #0e1014);
+  opacity: 0.5;
+  box-sizing: border-box;
+}
+.emptyPad > span {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.6px;
+  color: var(--faint);
+}
+/* The lead pad (first after the last active cell) hosts the quick-launch (+). */
+.emptyPadLead {
+  opacity: 1;
+  border-color: var(--accent-line, var(--border));
+}
+.quickLaunch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--btn);
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.quickLaunch:hover {
+  background: var(--btnh);
+  color: var(--text);
+  border-color: var(--accent-line, var(--border));
+}
+.quickLaunchPlus {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--accent);
+}
+.quickLaunchText {
+  white-space: nowrap;
+}

@@ -1,0 +1,273 @@
+<!-- @dsCard group="Workspace" viewport="1280x940" subtitle="Grid sizing & scroll dropdown — Fit / Pages / Snap-scroll, direction toggle, pager + empty tiles" name="Grid sizing & scroll" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: #0f1217; padding: 28px; color: #e7ebf2; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,.3); border-radius: 6px; }
+.mono { font-family: 'IBM Plex Mono', monospace; }
+.h1 { font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
+.sub { font-size: 12px; color: #9aa3b1; margin-top: 4px; line-height: 1.55; max-width: 880px; }
+.caps { font-size: 9.5px; font-weight: 700; letter-spacing: .6px; color: #626b78; }
+.stateName { font-size: 10px; font-weight: 700; letter-spacing: .5px; color: #3b9bff; margin-bottom: 11px; }
+.note { font-size: 11px; color: #9aa3b1; line-height: 1.55; margin-top: 13px; max-width: 270px; }
+.note b { color: #e7ebf2; font-weight: 600; }
+
+/* toolbar trigger (as it appears in the scope bar) */
+.trigger { display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:1px solid #2a2f37;border-radius:6px;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:600;cursor:default;white-space:nowrap; }
+.trigger .ic { font-size:13px; }
+.trigger .cv { font-size:8px;margin-left:1px; }
+
+/* dropdown */
+.drop { width:266px;background:#181b20;border:1px solid #2a2f37;border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.5);overflow:hidden;margin-top:8px; }
+.dropHead { padding:10px 13px 5px;font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#626b78; }
+.modeRow { display:flex;align-items:flex-start;gap:10px;padding:9px 13px;cursor:default;border-left:2px solid transparent; }
+.modeRow.on { background:rgba(59,155,255,.12);border-left-color:#3b9bff; }
+.modeRow .ic { font-size:14px;color:#9aa3b1;width:16px;text-align:center;flex:none;line-height:1.4; }
+.modeRow.on .ic { color:#3b9bff; }
+.modeRow .nm { font-size:12.5px;font-weight:600;color:#e7ebf2; }
+.modeRow .ds { font-size:10.5px;color:#9aa3b1;margin-top:2px;line-height:1.4; }
+.modeRow .dot { color:#3b9bff;font-size:11px;flex:none;margin-top:2px; }
+.sect { border-top:1px solid #2a2f37; }
+.dirRow { padding:11px 13px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px; }
+.dirRow .lbl { font-size:11px;font-weight:600;color:#9aa3b1; }
+.seg { display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden; }
+.seg span { padding:5px 9px;font-size:11px;font-weight:600;color:#9aa3b1;cursor:default; }
+.seg span.on { background:#3b9bff;color:#fff; }
+.seg span + span { border-left:1px solid #2a2f37; }
+.pagesInfo { padding:9px 13px 12px;font-size:10.5px;color:#626b78;line-height:1.5; }
+.sizeBlock { border-top:1px solid #2a2f37;padding:12px 13px;display:flex;flex-direction:column;gap:10px; }
+.sizeRow { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+.sizeRow .lbl { font-size:11px;font-weight:600;color:#9aa3b1; }
+.stepper { display:flex;align-items:center;gap:6px; }
+.stepBtn { width:22px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid #2a2f37;border-radius:6px;background:#2a2f38;color:#9aa3b1;font-size:13px; }
+.stepVal { width:56px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid #2a2f37;border-radius:6px;background:#101318;color:#3b9bff;font-size:11.5px;font-weight:700; }
+.miniHint { font-size:10px;color:#626b78;line-height:1.45; }
+
+/* result diagrams */
+.frame { background:#11151b;border:1px solid #23272f;border-radius:10px;padding:12px;position:relative; }
+.tile { background:#1d2128;border:1.5px solid #2f3a44;border-radius:5px; }
+.tile.live { border-color:#33c46b; }
+.tile.load { border-color:#f3a52a; }
+.tile.dead { border-color:#ff5a52; }
+.tile.empty { background:#0e1014;border:1px dashed #2a2f37;display:flex;align-items:center;justify-content:center;opacity:.55; }
+.tile.empty span { font-size:7px;letter-spacing:.5px;color:#626b78; }
+.pager { display:inline-flex;align-items:center;gap:2px;padding:4px;background:#1b1e24;border:1px solid #2a2f37;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.4); }
+.pager .pb { width:26px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:7px;color:#e7ebf2;font-size:15px; }
+.pager .pb.off { color:#626b78; }
+.pager .pl { padding:0 9px;font-size:11px;font-weight:600;color:#e7ebf2; }
+.label { font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;margin-bottom:8px; }
+.col { display:flex;flex-direction:column; }
+.card { background:#14181e;border:1px solid #23272f;border-radius:12px;padding:18px; }
+</style>
+</head>
+<body>
+
+<div class="h1">Grid sizing &amp; scroll</div>
+<div class="sub">Opened from the <span class="mono" style="color:#9aa3b1;">▦ Fit ▾</span> button in the scope bar (Grid &amp; Split views). Sets <b style="color:#e7ebf2">how cells are shown on screen</b>. The rule across every mode: <b style="color:#e7ebf2">a cell is shown whole or not at all</b> — there is no partial / clipped cell. Three modes, and for Pages &amp; Snap-scroll a <b style="color:#e7ebf2">Direction</b> toggle that also sets reading order. Grid dimensions (cols × rows) come from the scope-bar size presets / <span class="mono" style="color:#9aa3b1;">Custom…</span> picker and mean <b style="color:#e7ebf2">the per-screen tile layout</b>.</div>
+
+<!-- ============ THE THREE DROPDOWN STATES ============ -->
+<div style="display:flex;gap:30px;flex-wrap:wrap;margin-top:26px;">
+
+  <!-- FIT -->
+  <div class="col">
+    <div class="stateName">1 · FIT — selected</div>
+    <div class="trigger"><span class="ic">▦</span>Fit<span class="cv">▾</span></div>
+    <div class="drop">
+      <div class="dropHead">GRID SIZING &amp; SCROLL</div>
+      <div class="modeRow on"><span class="ic">▦</span><div style="flex:1;"><div class="nm">Fit</div><div class="ds">Everything on one screen — cells shrink to fit. No scrolling.</div></div><span class="dot">●</span></div>
+      <div class="modeRow"><span class="ic">▭</span><div style="flex:1;"><div class="nm">Pages</div><div class="ds">Whole cells only — flip a full screen at a time.</div></div></div>
+      <div class="modeRow"><span class="ic">↕</span><div style="flex:1;"><div class="nm">Snap-scroll</div><div class="ds">Whole cells only — scroll, snapping to complete rows or columns.</div></div></div>
+    </div>
+    <div class="note"><b>Fit</b> shows every cell at once and shrinks them to fit. No extra controls — it uses your column count and auto-grows rows to fit all cells on one screen. No direction, no scroll, no pager.</div>
+  </div>
+
+  <!-- PAGES -->
+  <div class="col">
+    <div class="stateName">2 · PAGES — selected</div>
+    <div class="trigger"><span class="ic">▭</span>Pages<span class="cv">▾</span></div>
+    <div class="drop">
+      <div class="dropHead">GRID SIZING &amp; SCROLL</div>
+      <div class="modeRow"><span class="ic">▦</span><div style="flex:1;"><div class="nm">Fit</div><div class="ds">Everything on one screen — cells shrink to fit. No scrolling.</div></div></div>
+      <div class="modeRow on"><span class="ic">▭</span><div style="flex:1;"><div class="nm">Pages</div><div class="ds">Whole cells only — flip a full screen at a time.</div></div><span class="dot">●</span></div>
+      <div class="modeRow"><span class="ic">↕</span><div style="flex:1;"><div class="nm">Snap-scroll</div><div class="ds">Whole cells only — scroll, snapping to complete rows or columns.</div></div></div>
+      <div class="sect dirRow"><span class="lbl">Direction</span><div class="seg"><span class="on">↓ Vertical</span><span>→ Horizontal</span></div></div>
+    </div>
+    <div class="note"><b>Pages</b> keeps cells at a readable size and shows exactly one C×R screen at a time; the <b>page-scrollbar</b> flips through <span class="mono" style="color:#e7ebf2">ceil(N / C·R)</span> pages (click a segment, the chevrons, ←/→ or PageUp/Down). The hardest guarantee — there is no scrolling, so a partial cell is impossible.</div>
+  </div>
+
+  <!-- SNAP-SCROLL -->
+  <div class="col">
+    <div class="stateName">3 · SNAP-SCROLL — selected</div>
+    <div class="trigger"><span class="ic">↕</span>Snap-scroll<span class="cv">▾</span></div>
+    <div class="drop">
+      <div class="dropHead">GRID SIZING &amp; SCROLL</div>
+      <div class="modeRow"><span class="ic">▦</span><div style="flex:1;"><div class="nm">Fit</div><div class="ds">Everything on one screen — cells shrink to fit. No scrolling.</div></div></div>
+      <div class="modeRow"><span class="ic">▭</span><div style="flex:1;"><div class="nm">Pages</div><div class="ds">Whole cells only — flip a full screen at a time.</div></div></div>
+      <div class="modeRow on"><span class="ic">↕</span><div style="flex:1;"><div class="nm">Snap-scroll</div><div class="ds">Whole cells only — scroll, snapping to complete rows or columns.</div></div><span class="dot">●</span></div>
+      <div class="sect dirRow"><span class="lbl">Direction</span><div class="seg"><span class="on">↓ Vertical</span><span>→ Horizontal</span></div></div>
+    </div>
+    <div class="note"><b>Snap-scroll</b> — no size control; cells fill the section. The viewport shows exactly R rows (vertical) / C columns (horizontal); the wheel and arrow keys jump one whole line <b>instantly</b>, and dragging the native scrollbar snaps to whole lines on release. The cross-axis flexes to fill, so there's never a side gutter.</div>
+  </div>
+
+</div>
+
+<!-- ============ WHAT EACH MODE PRODUCES ============ -->
+<div class="caps" style="margin-top:36px;">WHAT EACH MODE PRODUCES · 16 cells, 3×3 grid</div>
+<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;">
+
+  <!-- Fit result -->
+  <div class="card" style="width:248px;">
+    <div class="label">FIT</div>
+    <div class="frame" style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:5px;height:168px;">
+      <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div><div class="tile load"></div>
+      <div class="tile live"></div><div class="tile dead"></div><div class="tile live"></div><div class="tile live"></div>
+      <div class="tile live"></div><div class="tile live"></div><div class="tile load"></div><div class="tile live"></div>
+      <div class="tile live"></div><div class="tile dead"></div><div class="tile live"></div><div class="tile live"></div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">All 16 on one screen (4 cols, rows auto-grow), shrunk to fit. No scroll.</div>
+  </div>
+
+  <!-- Pages result -->
+  <div class="card" style="width:248px;">
+    <div class="label">PAGES · horizontal (bottom)</div>
+    <div class="frame" style="height:168px;display:flex;flex-direction:column;">
+      <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;">
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+        <div class="tile load"></div><div class="tile live"></div><div class="tile dead"></div>
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+      </div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:8px;padding:5px 9px;background:#1b1e24;border:1px solid #2a2f37;border-radius:8px;"><div style="flex:1;display:flex;gap:3px;height:6px;"><div style="flex:1;border-radius:3px;background:#3b9bff;"></div><div style="flex:1;border-radius:3px;background:rgba(120,130,145,.28);"></div></div><span style="color:#9aa3b1;font-size:13px;letter-spacing:1px;">‹ ›</span><span class="mono" style="color:#9aa3b1;font-size:10px;">1 / 2</span></div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">Exactly 9 whole cells; the page-scrollbar sits below (vertical direction puts it on the right rail). Stable positions.</div>
+  </div>
+
+  <!-- Pages last page result -->
+  <div class="card" style="width:248px;">
+    <div class="label">PAGES · last page</div>
+    <div class="frame" style="height:168px;display:flex;flex-direction:column;">
+      <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;">
+        <div class="tile dead"></div><div class="tile load"></div><div class="tile live"></div>
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+        <div class="tile live"></div><div class="tile empty"><span>EMPTY</span></div><div class="tile empty"><span>EMPTY</span></div>
+      </div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:8px;padding:5px 9px;background:#1b1e24;border:1px solid #2a2f37;border-radius:8px;"><div style="flex:1;display:flex;gap:3px;height:6px;"><div style="flex:1;border-radius:3px;background:rgba(120,130,145,.28);"></div><div style="flex:1;border-radius:3px;background:#3b9bff;"></div></div><span style="color:#9aa3b1;font-size:13px;letter-spacing:1px;">‹ ›</span><span class="mono" style="color:#9aa3b1;font-size:10px;">2 / 2</span></div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">7 cells + 2 trailing <b style="color:#9aa3b1;">EMPTY</b> tiles (16 doesn't fill 9·2). Gaps are always at the end.</div>
+  </div>
+
+  <!-- Snap-scroll result -->
+  <div class="card" style="width:248px;">
+    <div class="label">SNAP-SCROLL · vertical</div>
+    <div class="frame" style="height:168px;overflow:hidden;position:relative;">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:74px;gap:6px;">
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+        <div class="tile load"></div><div class="tile live"></div><div class="tile dead"></div>
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+      </div>
+      <div style="position:absolute;right:3px;top:6px;bottom:6px;width:5px;border-radius:3px;background:rgba(128,128,128,.18);"><div style="width:5px;height:42%;border-radius:3px;background:rgba(128,128,128,.5);"></div></div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">Row height is derived so exactly the visible rows fill the section — no peeking row. Wheel/keys jump one row instantly; the scrollbar snaps on release.</div>
+  </div>
+
+</div>
+
+<!-- ============ READING ORDER ============ -->
+<div class="caps" style="margin-top:34px;">DIRECTION = READING ORDER</div>
+<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;">
+  <div class="card" style="width:340px;">
+    <div class="label">↓ VERTICAL · row-major</div>
+    <div class="frame" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#3b9bff;font-weight:700;">1</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">2</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">3</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">4</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">5</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">6</span></div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">Fills left → right, then wraps down. Pages/scrolls <b style="color:#9aa3b1;">downward</b>. Matches slot numbering. <b style="color:#9aa3b1;">Default.</b></div>
+  </div>
+  <div class="card" style="width:340px;">
+    <div class="label">→ HORIZONTAL · column-major</div>
+    <div class="frame" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#3b9bff;font-weight:700;">1</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">3</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">5</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">2</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">4</span></div>
+      <div class="tile" style="height:42px;display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:13px;color:#9aa3b1;font-weight:700;">6</span></div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">Fills top → bottom, then wraps right. Pages/scrolls <b style="color:#9aa3b1;">sideways</b>. One toggle drives both axis and order — they can never contradict.</div>
+  </div>
+</div>
+
+<!-- ============ PAGE-SCROLLBAR ORIENTATION ============ -->
+<div class="caps" style="margin-top:34px;">PAGE-SCROLLBAR · FOLLOWS THE SCROLL AXIS (Pages only)</div>
+<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;">
+
+  <!-- vertical → right rail -->
+  <div class="card" style="width:360px;">
+    <div class="label">↓ VERTICAL → RIGHT RAIL</div>
+    <div style="display:flex;height:184px;background:#11151b;border:1px solid #23272f;border-radius:10px;overflow:hidden;">
+      <div style="flex:1;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;">
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+        <div class="tile load"></div><div class="tile live"></div><div class="tile dead"></div>
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+      </div>
+      <div style="flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 8px;border-left:1px solid #2a2f37;background:#1b1e24;">
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px;width:7px;">
+          <div style="flex:1;border-radius:4px;background:#3b9bff;"></div>
+          <div style="flex:1;border-radius:4px;background:rgba(120,130,145,.28);"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+          <span style="color:#9aa3b1;font-size:12px;line-height:1;">▴</span>
+          <span style="color:#626b78;font-size:12px;line-height:1;">▾</span>
+          <div class="mono" style="display:flex;flex-direction:column;align-items:center;line-height:1.12;color:#9aa3b1;font-size:10px;font-weight:600;"><span>1</span><span>/</span><span>2</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">Scroll axis is vertical, so the bar is a <b style="color:#9aa3b1;">right rail</b>: segments stacked top→bottom, then the up/down chevrons and the count <b style="color:#9aa3b1;">typed vertically &amp; upright</b> (1 over / over 2) to save width.</div>
+  </div>
+
+  <!-- horizontal → bottom strip -->
+  <div class="card" style="width:360px;">
+    <div class="label">→ HORIZONTAL → BOTTOM STRIP</div>
+    <div style="display:flex;flex-direction:column;height:184px;background:#11151b;border:1px solid #23272f;border-radius:10px;overflow:hidden;">
+      <div style="flex:1;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;">
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+        <div class="tile load"></div><div class="tile live"></div><div class="tile dead"></div>
+        <div class="tile live"></div><div class="tile live"></div><div class="tile live"></div>
+      </div>
+      <div style="flex:none;display:flex;align-items:center;gap:11px;padding:8px 12px;border-top:1px solid #2a2f37;background:#1b1e24;">
+        <div style="flex:1;display:flex;gap:3px;height:7px;">
+          <div style="flex:1;border-radius:4px;background:#3b9bff;"></div>
+          <div style="flex:1;border-radius:4px;background:rgba(120,130,145,.28);"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#9aa3b1;font-size:13px;">‹</span>
+          <span style="color:#626b78;font-size:13px;">›</span>
+          <span class="mono" style="color:#9aa3b1;font-size:10px;font-weight:600;">1 / 2</span>
+        </div>
+      </div>
+    </div>
+    <div class="miniHint" style="margin-top:11px;">Scroll axis is horizontal, so the bar is a <b style="color:#9aa3b1;">bottom strip</b>: segments left→right, then the chevrons grouped next to the count.</div>
+  </div>
+
+</div>
+
+<div class="note" style="max-width:880px;margin-top:18px;">
+<b style="color:#e7ebf2;">How it behaves.</b> The filled segment is the current page (a scrollbar “thumb”) — <b>click any segment</b> to jump to that page; the chevrons step ±1; <span class="mono" style="color:#9aa3b1;">←/→</span> or <span class="mono" style="color:#9aa3b1;">PageUp/Down</span> also flip pages. The bar sits <b>in flow</b> (the grid shrinks to make room) so it never covers a cell. <b>Snap-scroll has no bar</b> — just the native scrollbar, which snaps to whole rows/columns (wheel &amp; arrows jump one line instantly).
+</div>
+
+<div class="note" style="max-width:880px;margin-top:26px;">
+<b style="color:#e7ebf2;">No more auto-parking.</b> Because grid size is the per-screen window (not total capacity), choosing a smaller grid never parks cells — they simply spread across more pages / a longer scroll. The old grid-shrink confirm dialog and the import sheet's <span class="mono" style="color:#9aa3b1;">Grow to fit</span> / <span class="mono" style="color:#9aa3b1;">If over capacity</span> controls are removed. Manual ⏸ Park still works.
+</div>
+
+</body>
+</html>

@@ -1,6 +1,7 @@
 import * as RPopover from '@radix-ui/react-popover'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
+import { useOverlayChrome } from '../hooks/useCellOverlay'
 import styles from './overlays.module.css'
 
 export interface PopoverProps {
@@ -23,8 +24,10 @@ export function Popover({
   align = 'start',
   className,
 }: PopoverProps): JSX.Element {
+  // Hide the native cell views while open (they'd occlude the popover).
+  const handleOpenChange = useOverlayChrome(onOpenChange)
   return (
-    <RPopover.Root open={open} onOpenChange={onOpenChange}>
+    <RPopover.Root open={open} onOpenChange={handleOpenChange}>
       <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
       <RPopover.Portal>
         <RPopover.Content

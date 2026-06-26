@@ -5,7 +5,7 @@
  */
 
 import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
-import { CELL_SIZE_MIN, CELL_SIZE_MAX, type GridSizingMode } from '../../../shared/layout'
+import { type LayoutMode, type GridDir } from '../../../shared/layout'
 
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
@@ -113,34 +113,26 @@ export function setInspectorWidth(v: number): void {
   write(KEY.inspectorWidth, clampInspectorWidth(v))
 }
 
-/** Grid sizing mode + locked cell size (the ⛶ menu). Scroll offset is transient
- *  (not persisted; reset whenever the mode or grid changes). */
+/** Grid sizing mode + reading/scroll direction (the ▦ Fit ▾ menu). Page and
+ *  scroll offset are transient (not persisted; reset whenever mode/grid change). */
 export interface GridSizingPref {
-  mode: GridSizingMode
-  cellW: number
-  cellH: number
+  mode: LayoutMode
+  dir: GridDir
 }
-const GRID_SIZING_DEFAULT: GridSizingPref = { mode: 'fit', cellW: 360, cellH: 260 }
-function clampCell(n: number, fb: number): number {
-  return Number.isFinite(n) ? Math.min(CELL_SIZE_MAX, Math.max(CELL_SIZE_MIN, Math.round(n))) : fb
-}
+const GRID_SIZING_DEFAULT: GridSizingPref = { mode: 'fit', dir: 'vertical' }
 export function getGridSizing(): GridSizingPref {
   const v = read<unknown>(KEY.gridSizing, null)
   if (v && typeof v === 'object') {
     const o = v as Record<string, unknown>
-    const mode = o.mode
-    if (mode === 'fit' || mode === 'horizontal' || mode === 'vertical' || mode === 'free') {
-      return {
-        mode,
-        cellW: clampCell(o.cellW as number, GRID_SIZING_DEFAULT.cellW),
-        cellH: clampCell(o.cellH as number, GRID_SIZING_DEFAULT.cellH),
-      }
-    }
+    // Forward shape: { mode: fit|pages|scroll, dir: vertical|horizontal }.
+    const mode = o.mode === 'fit' || o.mode === 'pages' || o.mode === 'scroll' ? o.mode : 'fit'
+    const dir = o.dir === 'horizontal' ? 'horizontal' : 'vertical'
+    return { mode, dir }
   }
   return { ...GRID_SIZING_DEFAULT }
 }
 export function setGridSizing(v: GridSizingPref): void {
-  write(KEY.gridSizing, { mode: v.mode, cellW: clampCell(v.cellW, GRID_SIZING_DEFAULT.cellW), cellH: clampCell(v.cellH, GRID_SIZING_DEFAULT.cellH) })
+  write(KEY.gridSizing, { mode: v.mode, dir: v.dir })
 }
 
 export function getPanelHeight(): number | null {
