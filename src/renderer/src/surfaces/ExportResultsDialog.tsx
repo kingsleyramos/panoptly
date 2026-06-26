@@ -1,5 +1,5 @@
-import { useState, useEffect, type CSSProperties } from 'react'
-import { Info } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { InfoIcon } from '../ui/icons'
 import { Dialog, DialogContent, Button, Checkbox, RadioGroup, Tooltip } from '../ui'
 import {
   RESULT_COLUMNS,
@@ -9,6 +9,7 @@ import {
   type ResultFormat,
   type ResultsExportSpec,
 } from '../lib/exportData'
+import s from './exportDialog.module.css'
 
 export interface ExportResultsDialogProps {
   open: boolean
@@ -17,20 +18,12 @@ export interface ExportResultsDialogProps {
   onExport: (spec: ResultsExportSpec) => void
 }
 
-const summary: CSSProperties = { color: 'var(--dim)', display: 'block', marginBottom: 14, font: '12px/1.45 var(--font-ui)' }
-const section: CSSProperties = { marginTop: 14 }
-const sectionLabel: CSSProperties = { display: 'block', marginBottom: 6, color: 'var(--text)', font: '600 12.5px/1.2 var(--font-ui)' }
-const cols: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 14, rowGap: 8 }
-const checkRow: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', font: '12.5px/1.3 var(--font-ui)', color: 'var(--text)' }
-const labelText: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5 }
-const infoIcon: CSSProperties = { display: 'inline-flex', color: 'var(--faint)', cursor: 'help' }
-
 /** Small info affordance matching the shared form fields (Tooltip + info glyph). */
 function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
-      <span style={infoIcon} tabIndex={0} role="img" aria-label="More info">
-        <Info size={13} />
+      <span className={s['export-dialog__info-icon']} tabIndex={0} role="img" aria-label="More info">
+        <InfoIcon size={13} />
       </span>
     </Tooltip>
   )
@@ -80,22 +73,22 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
           </>
         }
       >
-        <span style={summary}>
+        <span className={s['export-dialog__summary']}>
           Exports a table of each cell&apos;s exit IP, location and status: the
           {' '}{selectedColumns.length} ticked column{selectedColumns.length === 1 ? '' : 's'}
           {' '}as a {format.toUpperCase()} file.
         </span>
 
-        <span style={sectionLabel}>Columns</span>
-        <div style={cols}>
+        <span className={s['export-dialog__section-label']}>Columns</span>
+        <div className={s['export-dialog__cols']}>
           {RESULT_COLUMNS.map((c) => (
-            <label key={c.key} style={checkRow}>
+            <label key={c.key} className={s['export-dialog__check-row']}>
               <Checkbox
                 checked={cols_[c.key]}
                 aria-label={c.label}
                 onCheckedChange={(checked) => setCols((p) => ({ ...p, [c.key]: checked }))}
               />
-              <span style={labelText}>
+              <span className={s['export-dialog__label']}>
                 {c.label}
                 {c.tooltip && <InfoTip text={c.tooltip} />}
               </span>
@@ -103,22 +96,22 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
           ))}
         </div>
 
-        <div style={section}>
-          <label style={checkRow}>
+        <div className={s['export-dialog__section']}>
+          <label className={s['export-dialog__check-row']}>
             <Checkbox
               checked={liveOnly}
               aria-label="Only live cells"
               onCheckedChange={setLiveOnly}
             />
-            <span style={labelText}>
+            <span className={s['export-dialog__label']}>
               Only live cells
               <InfoTip text="Skip empty slots: only export cells that have launched." />
             </span>
           </label>
         </div>
 
-        <div style={section}>
-          <span style={sectionLabel} id="export-results-format">Format</span>
+        <div className={s['export-dialog__section']}>
+          <span className={s['export-dialog__section-label']} id="export-results-format">Format</span>
           <RadioGroup
             aria-label="Format"
             value={format}

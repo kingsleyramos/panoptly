@@ -31,7 +31,7 @@ export function Popover({
       <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
       <RPopover.Portal>
         <RPopover.Content
-          className={cx(styles.popover, className)}
+          className={cx(styles['popover'], className)}
           side={side}
           align={align}
           sideOffset={6}

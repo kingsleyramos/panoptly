@@ -1,35 +1,35 @@
-.list {
+.status-legend-dialog__list {
   display: flex;
   flex-direction: column;
 }
-.groupLabel {
+.status-legend-dialog__group-label {
   color: var(--faint);
   font: 700 9.5px/1 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   margin: 12px 0 4px;
 }
-.groupLabel:first-child {
+.status-legend-dialog__group-label:first-child {
   margin-top: 0;
 }
-.row {
+.status-legend-dialog__row {
   display: grid;
   grid-template-columns: 16px 92px 1fr;
   align-items: start;
   gap: 10px;
   padding: 6px 0;
 }
-.dotCol {
+.status-legend-dialog__dot-col {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding-top: 4px;
 }
-.label {
+.status-legend-dialog__label {
   color: var(--text);
   font: 600 12.5px/1.4 var(--font-ui);
 }
-.desc {
+.status-legend-dialog__desc {
   color: var(--dim);
   font: 12px/1.4 var(--font-ui);
 }

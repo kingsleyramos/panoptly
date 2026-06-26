@@ -1,6 +1,6 @@
 /* Right inspector panel: per-cell detail (nav, verification, proxy, identity). */
 
-.panel {
+.inspector {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -10,7 +10,7 @@
   overflow-x: hidden;
 }
 
-.header {
+.inspector__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -18,7 +18,7 @@
   padding: 0 8px 0 12px;
   flex-shrink: 0;
 }
-.headerTitle {
+.inspector__header-title {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -28,34 +28,35 @@
   text-transform: uppercase;
 }
 
-.section {
+.inspector__section {
   padding: 10px 12px 12px;
   border-top: 1px solid var(--borders);
 }
-.sectionHead {
+.inspector__section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
 }
 /* Mirror leader status strip (shown when this cell is the leader). */
-.mirrorStrip {
+.inspector__mirror-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-top: 8px;
   padding: 6px 8px;
   border-radius: var(--radius-control);
   background: var(--accent-soft);
 }
-.mirrorStripLabel {
+.inspector__mirror-strip-label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--accent);
   font: 600 11.5px/1.3 var(--font-ui);
 }
-.mirrorStripStop {
+.inspector__mirror-strip-stop {
   flex: none;
   border: none;
   background: transparent;
@@ -63,21 +64,21 @@
   font: 600 11.5px/1 var(--font-ui);
   cursor: pointer;
 }
-.mirrorStripStop:hover {
+.inspector__mirror-strip-stop:hover {
   color: var(--text);
 }
 
 /* ── Collapsible accordion sections (design: CollapsibleSection) ──────────── */
-.acc {
+.inspector__accordion {
   border-top: 1px solid var(--borders);
 }
-.accHead {
+.inspector__accordion-head {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 10px 12px;
 }
-.accToggle {
+.inspector__accordion-toggle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -90,15 +91,15 @@
   cursor: pointer;
   text-align: left;
 }
-.chevron {
+.inspector__chevron {
   flex: none;
   color: var(--faint);
   transition: transform 0.12s ease;
 }
-.chevronClosed {
+.inspector__chevron--closed {
   transform: rotate(-90deg);
 }
-.accAction {
+.inspector__accordion-action {
   flex: none;
   padding: 0;
   border: none;
@@ -107,21 +108,21 @@
   font: 600 11px/1 var(--font-ui);
   cursor: pointer;
 }
-.accAction:hover {
+.inspector__accordion-action:hover {
   filter: brightness(1.1);
 }
-.accBody {
+.inspector__accordion-body {
   padding: 0 12px 13px;
 }
 
 /* ── Resource meters (SESSION & RESOURCES) ───────────────────────────────── */
-.resRow {
+.inspector__resource-row {
   margin-bottom: 9px;
 }
-.resRow:last-child {
+.inspector__resource-row:last-child {
   margin-bottom: 0;
 }
-.resHead {
+.inspector__resource-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -129,33 +130,33 @@
   font: 12.5px/1 var(--font-ui);
   color: var(--dim);
 }
-.resVal {
+.inspector__resource-val {
   color: var(--text);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.resTrack {
+.inspector__resource-track {
   height: 3px;
   border-radius: 2px;
   background: var(--cellhead);
   overflow: hidden;
 }
-.resFill {
+.inspector__resource-fill {
   height: 100%;
   border-radius: 2px;
 }
 
-.slot {
+.inspector__slot {
   color: var(--faint);
   font: 600 11px/1 var(--font-mono);
   letter-spacing: 0.04em;
 }
-.name {
+.inspector__name {
   color: var(--text);
   font: 600 16px/1.2 var(--font-mono);
   word-break: break-all;
 }
-.nameInput {
+.inspector__name-input {
   display: block;
   width: 100%;
   border: none;
@@ -166,59 +167,40 @@
   padding: 1px 0 2px;
   outline: none;
 }
-.nameInput::placeholder {
+.inspector__name-input::placeholder {
   color: var(--faint);
   font-weight: 400;
 }
-.nameInput:hover {
+.inspector__name-input:hover {
   border-bottom-color: var(--border);
 }
-.nameInput:focus {
+.inspector__name-input:focus {
   border-bottom-color: var(--accent);
 }
 
-.row {
+.inspector__row {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
-.grow {
+.inspector__grow {
   flex: 1;
 }
 
 /* Icon-only nav + action button row */
-.navRow {
+.inspector__nav-row {
   display: flex;
   align-items: center;
   gap: 3px;
   margin-top: 10px;
 }
-.navBtn {
-  background: var(--btn);
-  color: var(--dim);
-  border-color: var(--border);
-}
-.navBtn:hover:not(:disabled) {
-  background: var(--btnh);
-  color: var(--text);
-}
 /* Close cell — destructive, matches the table's red-tinted close button. */
-.navBtnDanger {
-  border-color: rgba(255, 90, 82, 0.2);
-  background: rgba(255, 90, 82, 0.06);
-  color: var(--status-dead);
-}
-.navBtnDanger:hover:not(:disabled) {
-  background: rgba(255, 90, 82, 0.14);
-  border-color: rgba(255, 90, 82, 0.4);
-  color: var(--status-dead);
-}
-.reloadGroup {
+.inspector__reload-group {
   display: inline-flex;
   gap: 1px;
 }
-.navSep {
+.inspector__nav-sep {
   width: 1px;
   height: 18px;
   background: var(--border);
@@ -228,7 +210,7 @@
 }
 
 /* Verification box */
-.verifyBox {
+.inspector__verify-box {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -236,28 +218,28 @@
   border-radius: 8px;
   margin-bottom: 10px;
 }
-.verifyOk {
+.inspector__verify--ok {
   background: color-mix(in srgb, var(--status-live) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--status-live) 35%, transparent);
 }
-.verifyBad {
+.inspector__verify--bad {
   background: color-mix(in srgb, var(--status-dead) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--status-dead) 35%, transparent);
 }
-.verifyPending {
+.inspector__verify--pending {
   background: var(--btn);
   border: 1px solid var(--border);
 }
-.verifyTitle {
+.inspector__verify-title {
   font: 700 13px/1.2 var(--font-ui);
   letter-spacing: 0.04em;
 }
-.verifyMeta {
+.inspector__verify-meta {
   color: var(--dim);
   font: 11.5px/1.4 var(--font-mono);
 }
 
-.copyBtn {
+.inspector__copy-btn {
   border: none;
   background: transparent;
   padding: 0;
@@ -265,17 +247,17 @@
   font: inherit;
   cursor: pointer;
 }
-.copyBtn:hover {
+.inspector__copy-btn:hover {
   color: var(--accent);
 }
 
 /* ── LIVE PAGE — editable URL + page title ───────────────────────────────── */
-.livePageRow {
+.inspector__live-page-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.livePageUrl {
+.inspector__live-page-url {
   flex: 1;
   min-width: 0;
   border: none;
@@ -287,16 +269,16 @@
   outline: none;
   text-overflow: ellipsis;
 }
-.livePageUrl:hover {
+.inspector__live-page-url:hover {
   border-bottom-color: var(--border);
 }
-.livePageUrl:focus {
+.inspector__live-page-url:focus {
   border-bottom-color: var(--accent);
 }
-.livePageUrl::placeholder {
+.inspector__live-page-url::placeholder {
   color: var(--faint);
 }
-.livePageGo {
+.inspector__live-page-go {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -309,21 +291,21 @@
   color: var(--faint);
   cursor: pointer;
 }
-.livePageGo:hover:not(:disabled) {
+.inspector__live-page-go:hover:not(:disabled) {
   background: var(--btnh);
   color: var(--text);
 }
-.livePageGo:disabled {
+.inspector__live-page-go:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.livePageGoActive,
-.livePageGoActive:hover:not(:disabled) {
+.inspector__live-page-go--active,
+.inspector__live-page-go--active:hover:not(:disabled) {
   border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent);
 }
-.livePageTitle {
+.inspector__live-page-title {
   margin-top: 6px;
   font: 11.5px/1.4 var(--font-ui);
   color: var(--dim);
@@ -331,13 +313,14 @@
 }
 
 /* Per-cell override (M14): ◆ marker + a kv-value-styled dropdown trigger. */
-.ovMark {
+.inspector__override-mark {
+  display: inline-flex;
+  align-items: center;
   margin-left: 4px;
   color: var(--accent);
-  font-size: 8px;
   vertical-align: middle;
 }
-.kvMenuBtn {
+.inspector__key-value-menu-btn {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -350,11 +333,11 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.kvMenuBtn:hover {
+.inspector__key-value-menu-btn:hover {
   color: var(--accent);
 }
 
-.check {
+.inspector__check {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -362,22 +345,22 @@
   color: var(--dim);
   font: 12.5px/1 var(--font-ui);
 }
-.checkOk {
+.inspector__check--ok {
   color: var(--status-live);
   display: inline-flex;
 }
-.checkOff {
+.inspector__check--off {
   color: var(--faint);
   display: inline-flex;
 }
 
-.proxyLine {
+.inspector__proxy-line {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
 }
-.proxyHost {
+.inspector__proxy-host {
   flex: 1;
   min-width: 0;
   color: var(--text);
@@ -387,7 +370,7 @@
   white-space: nowrap;
 }
 
-.empty {
+.inspector__empty {
   flex: 1;
   display: flex;
   align-items: center;
@@ -399,7 +382,7 @@
 }
 
 /* Collapsed inspector = a 26px strip (design §8) carrying the expand chevron. */
-.collapsedStrip {
+.inspector__collapsed-strip {
   width: 100%;
   height: 100%;
   display: flex;
@@ -408,7 +391,7 @@
 }
 /* The whole strip is the expand control — a full-height button with the chevron
    centered (vertically + horizontally). */
-.collapsedExpand {
+.inspector__collapsed-expand {
   flex: 1;
   display: inline-flex;
   align-items: center;
@@ -420,7 +403,29 @@
   color: var(--dim);
   cursor: pointer;
 }
-.collapsedExpand:hover {
+.inspector__collapsed-expand:hover {
   background: var(--btnh);
   color: var(--text);
+}
+
+/* Static spacers/sections extracted from inline styles (Stage 5). */
+.inspector__flip-icon {
+  transform: rotate(180deg);
+}
+.inspector__action--full {
+  margin-top: 8px;
+  width: 100%;
+}
+.inspector__spacer-sm {
+  margin-top: 6px;
+}
+.inspector__empty--inline {
+  padding: 4px 0;
+  justify-content: flex-start;
+}
+.inspector__identity {
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
 }

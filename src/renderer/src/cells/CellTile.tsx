@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Ban, Zap, TriangleAlert } from 'lucide-react'
+import { BlockedIcon, LiveIcon, WarningIcon } from '../ui/icons'
 import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
@@ -169,7 +169,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               className={cstyles.errorBadge}
               title={`Page failed to load: ${loadError.description} (${loadError.code})`}
             >
-              <TriangleAlert size={16} className={cstyles.errorBadgeIcon} />
+              <WarningIcon size={16} className={cstyles.errorBadgeIcon} />
               <span className={cstyles.errorText}>{friendlyLoadError(loadError)}</span>
             </div>
           )}
@@ -248,9 +248,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
               }}
             >
               {crashed ? (
-                <Zap size={26} className={cstyles.errorIconCrashed} />
+                <LiveIcon size={26} className={cstyles.errorIconCrashed} />
               ) : (
-                <Ban size={26} className={cstyles.errorIconDead} />
+                <BlockedIcon size={26} className={cstyles.errorIconDead} />
               )}
               <div className={cstyles.errorTitle}>{errTitle}</div>
               <div className={cstyles.errorMsg}>{errMsg}</div>

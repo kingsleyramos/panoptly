@@ -2,7 +2,7 @@
    library supplies the controls. The whole bar is a window drag region; every
    interactive element opts out with WebkitAppRegion:no-drag (set inline). */
 
-.chrome {
+.app-chrome {
   position: absolute;
   inset: 0 0 auto 0;
   z-index: 10;
@@ -18,25 +18,25 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 52px;
+  /* Height is the single-source TOOLBAR_HEIGHT (shared/constants.ts), applied
+     inline so the main process + grid layout stay in lockstep — not set here. */
   flex-shrink: 0;
   padding: 0 8px;
 }
 
-/* Control heights follow the design's two-row hierarchy: the top toolbar uses
-   28px buttons, the denser view/scope bar uses 24px controls (search inputs are
-   26px, styled on .filterWrap). Excludes the window controls (.winBtn,
-   full-height), the macOS traffic lights (.light, 12px dots), and segmented
-   items (data-state — sized via the segmented control to total 24px). */
-.toolbar button:not(.winBtn):not(.light):not([data-state]) {
-  height: 28px;
-}
-.viewbar button:not([data-state]) {
-  height: 24px;
+/* Bar control heights reuse the app-wide Button sizes (default = 30px toolbar,
+   size="sm" = 26px view bar), so the Button/IconButton instances just pass the
+   right `size` — no override class. This class is only for the few NON-Button
+   controls in the view bar (the grid-sizing pill, the segmented toggle) that
+   need to match the 26px view-bar height. Doubled so it outranks the pill's own
+   equal-specificity height deterministically — no !important, no descendant
+   selector; the BEM name pinpoints it in DevTools. */
+.view-bar__control.view-bar__control {
+  height: 26px;
 }
 
 /* Workspace-name trigger (top-left; also the app menu) */
-.brand {
+.toolbar__brand {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -50,23 +50,23 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.brand:hover {
+.toolbar__brand:hover {
   background: var(--btn);
 }
-.brandCaret {
+.toolbar__brand-caret {
   color: var(--dim);
   display: inline-flex;
 }
 
 /* Filter-cells hero input (center, flex) */
-.filterWrap {
+.search {
   position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
   flex: 1;
   min-width: 160px;
-  height: 26px;
+  height: 30px;
   padding: 0 10px;
   background: var(--page);
   border: 1px solid var(--border);
@@ -75,7 +75,7 @@
 
 /* Live search dropdown (opens on filter-input focus). Edge-to-edge sections
    (header / footer borders span the full width) — so no panel padding. */
-.searchPanel {
+.search__panel {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -90,47 +90,47 @@
   box-shadow: var(--shadow, 0 18px 44px rgba(0, 0, 0, 0.5));
   overflow: hidden;
 }
-.searchTips {
+.search__tips {
   display: flex;
   flex-direction: column;
 }
-.searchGroup {
+.search__group {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 11px 13px;
 }
-.searchGroup + .searchGroup {
+.search__group + .search__group {
   padding-top: 0;
 }
-.searchGroupLabel {
+.search__group-label {
   font: 700 9.5px/1 var(--font-ui);
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--faint);
 }
-.searchChips {
+.search__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
 }
 
 /* Results header — "N of M cells" + the quoted query badge. */
-.searchSummary {
+.search__summary {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 13px;
   border-bottom: 1px solid var(--border);
 }
-.searchCount {
+.search__count {
   font: 11px/1 var(--font-ui);
   color: var(--dim);
 }
-.searchSpacer {
+.search__spacer {
   flex: 1;
 }
-.searchQuery {
+.search__query {
   font: 10px/1 var(--font-mono);
   color: var(--faint);
   background: var(--page);
@@ -139,14 +139,14 @@
 }
 
 /* Result rows */
-.searchResults {
+.search__results {
   display: flex;
   flex-direction: column;
   padding: 5px;
   max-height: 268px;
   overflow-y: auto;
 }
-.searchRow {
+.search__row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -158,25 +158,25 @@
   text-align: left;
   cursor: pointer;
 }
-.searchRow:hover {
+.search__row:hover {
   background: var(--btn);
 }
-.searchDot {
+.search__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   flex: none;
 }
-.searchDotLive {
+.search__dot--live {
   box-shadow: 0 0 6px var(--status-live);
 }
-.searchRowBody {
+.search__row-body {
   min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
-.searchRowName {
+.search__row-name {
   font: 12px/1.3 var(--font-mono);
   letter-spacing: -0.2px;
   color: var(--text);
@@ -184,14 +184,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.searchHl {
+.search__highlight {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--accent);
   border-radius: 3px;
   padding: 0 1px;
   font-weight: 700;
 }
-.searchRowMeta {
+.search__row-meta {
   margin-top: 2px;
   font: 10px/1.3 var(--font-ui);
   color: var(--faint);
@@ -199,7 +199,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.searchBadge {
+.search__badge {
   flex: none;
   font: 700 8.5px/1 var(--font-ui);
   letter-spacing: 0.4px;
@@ -208,14 +208,14 @@
   background: var(--page);
   color: var(--dim);
 }
-.searchMore {
+.search__more {
   padding: 6px 11px 4px;
   font: 10.5px/1 var(--font-ui);
   color: var(--faint);
 }
 
 /* No-match empty state */
-.searchEmpty {
+.search__empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -223,19 +223,19 @@
   padding: 22px 16px;
   text-align: center;
 }
-.searchEmptyIcon {
+.search__empty-icon {
   color: var(--text);
   opacity: 0.5;
 }
-.searchEmptyTitle {
+.search__empty-title {
   font: 600 12.5px/1 var(--font-ui);
   color: var(--text);
 }
-.searchEmptyHint {
+.search__empty-hint {
   font: 11px/1.4 var(--font-ui);
   color: var(--faint);
 }
-.searchClearLink {
+.search__clear-link {
   margin-top: 2px;
   padding: 4px 12px;
   border-radius: 6px;
@@ -245,11 +245,11 @@
   font: 11.5px/1 var(--font-ui);
   cursor: pointer;
 }
-.searchClearLink:hover {
+.search__clear-link:hover {
   background: var(--accent-soft);
 }
 
-.searchFooter {
+.search__footer {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -259,7 +259,7 @@
 }
 
 /* Round ✕ that clears the query (right end of the search field). */
-.filterClear {
+.search__clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -272,13 +272,13 @@
   color: var(--faint);
   cursor: pointer;
 }
-.filterClear:hover {
+.search__clear:hover {
   background: var(--btnh);
   color: var(--text);
 }
 
 /* Committed-search scope chip (view bar): `⌕ N of M` + dismiss. */
-.scopeChip {
+.scope-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -291,10 +291,10 @@
   font: 600 11px/1 var(--font-mono);
   white-space: nowrap;
 }
-.scopeCount {
+.scope-chip__count {
   font-variant-numeric: tabular-nums;
 }
-.scopeChipClear {
+.scope-chip__clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -306,19 +306,19 @@
   color: var(--accent);
   cursor: pointer;
 }
-.scopeChipClear:hover {
+.scope-chip__clear:hover {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.filterWrap:focus-within {
+.search:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent-soft);
 }
-.filterIcon {
+.search__icon {
   display: inline-flex;
   flex-shrink: 0;
   color: var(--faint);
 }
-.filterInput {
+.search__input {
   flex: 1;
   min-width: 0;
   border: none;
@@ -327,21 +327,21 @@
   color: var(--text);
   font: 13px/1 var(--font-ui);
 }
-.filterInput::placeholder {
+.search__input::placeholder {
   color: var(--faint);
 }
 
 /* Mirror pill in its active (filled) state, matching the prototype */
-.mirrorActive {
+.pill-button--mirror-active {
   border-color: var(--accent-strong);
   background: var(--accent-strong);
   color: #fff;
 }
-.mirrorActive:hover {
+.pill-button--mirror-active:hover {
   background: var(--accent-strong);
 }
 
-.launchGroup {
+.toolbar__launch-group {
   display: inline-flex;
   align-items: center;
   gap: 1px;
@@ -350,7 +350,7 @@
 /* Reset action (in the Launch chevron popover): a solid-red, fit-content button.
    The popover panel chrome is stripped so the bare button appears directly below
    the chevron, left-aligned — no container, border, or shadow. */
-.resetPop {
+.reset__popover {
   min-width: 0 !important;
   padding: 0 !important;
   background: none !important;
@@ -358,10 +358,10 @@
   border-radius: 0 !important;
   box-shadow: none !important;
 }
-.resetWrap {
+.reset__wrap {
   display: inline-flex;
 }
-.resetBtn {
+.reset__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -374,26 +374,26 @@
   font: 600 12px/1 var(--font-ui);
   cursor: pointer;
 }
-.resetBtn:hover:not(:disabled) {
+.reset__button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--status-dead) 86%, #000);
 }
-.resetBtn:disabled {
+.reset__button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.url {
+.toolbar__url {
   flex: 1;
   min-width: 160px;
   max-width: 520px;
 }
 
-.spacer {
+.view-bar__spacer {
   flex: 1;
   min-width: 8px;
 }
 
-.stats {
+.toolbar__stats {
   flex-shrink: 0;
   color: var(--dim);
   font: 11.5px/1 var(--font-mono);
@@ -403,21 +403,11 @@
 
 /* Bordered (default-variant) button with de-emphasised dim text — the mock's
  * style for secondary scope-bar / toolbar actions (Export, Columns, idle Mute). */
-.dimBtn {
+.bar-button--dim {
   color: var(--dim);
 }
 
-/* "Unmute all" active state — amber, signalling cells are currently muted. */
-.muteActive {
-  color: var(--loading);
-  border-color: color-mix(in srgb, var(--loading) 45%, transparent);
-  background: color-mix(in srgb, var(--loading) 10%, transparent);
-}
-.muteActive:hover {
-  background: color-mix(in srgb, var(--loading) 16%, transparent);
-}
-
-.divider {
+.view-bar__divider {
   width: 1px;
   height: 18px;
   flex-shrink: 0;
@@ -426,7 +416,7 @@
 }
 
 /* ── EMUL / Mirror pills ────────────────────────────────────────────────── */
-.pillBtn {
+.pill-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -440,33 +430,33 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.pillBtn:hover {
+.pill-button:hover {
   background: var(--btnh);
 }
-.pillLabel {
+.pill-button__label {
   color: var(--dim);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.pillActive {
+.pill-button--active {
   border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent);
 }
-.pillActive .pillLabel {
+.pill-button--active .pill-button__label {
   color: var(--accent);
 }
 
 /* ── Window controls ────────────────────────────────────────────────────── */
-.winControls {
+.window-controls {
   display: inline-flex;
   align-self: stretch;
   flex-shrink: 0;
   margin-left: 2px;
   margin-right: -8px;
 }
-.winBtn {
+.window-controls__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -477,23 +467,23 @@
   color: var(--dim);
   cursor: pointer;
 }
-.winBtn:hover {
+.window-controls__button:hover {
   background: var(--btnh);
   color: var(--text);
 }
-.winClose:hover {
+.window-controls__button--close:hover {
   background: #e81123;
   color: #fff;
 }
 
-.trafficLights {
+.traffic-lights {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 0 8px 0 4px;
   flex-shrink: 0;
 }
-.light {
+.traffic-lights__dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -501,28 +491,29 @@
   padding: 0;
   cursor: pointer;
 }
-.lightClose {
+.traffic-lights__dot--close {
   background: #ff5f57;
 }
-.lightMin {
+.traffic-lights__dot--min {
   background: #febc2e;
 }
-.lightMax {
+.traffic-lights__dot--max {
   background: #28c840;
 }
 
 /* ── View bar (row 2) ───────────────────────────────────────────────────── */
-.viewbar {
+.view-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
+  /* Height is the single-source VIEWBAR_HEIGHT (shared/constants.ts), applied
+     inline so the main process and grid layout stay in lockstep — not set here. */
   flex-shrink: 0;
   padding: 0 10px;
   background: var(--chrome2);
   border-top: 1px solid var(--borders);
 }
-.dimLabel {
+.view-bar__dim-label {
   color: var(--faint);
   font: 11px/1 var(--font-ui);
   letter-spacing: 0.03em;
@@ -530,16 +521,19 @@
 }
 
 /* ── Column-visibility modal (table view) ──────────────────────────────── */
-.columnsModal {
+.columns {
   display: flex;
   flex-direction: column;
 }
-.colsHint {
+.columns__hint {
   font: 10px/1 var(--font-ui);
   color: var(--faint);
   margin-bottom: 8px;
 }
-.columnsRow {
+.columns__hint svg {
+  vertical-align: middle;
+}
+.columns__row {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -548,21 +542,22 @@
   cursor: pointer;
   user-select: none;
 }
-.columnsRow:hover {
+.columns__row:hover {
   background: transparent;
 }
-.columnsRow:last-child {
+.columns__row:last-child {
   border-bottom: none;
 }
-.colsDragHandle {
+.columns__drag-handle {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   color: var(--faint);
-  font-size: 14px;
   cursor: grab;
   padding: 0 2px;
   line-height: 1;
 }
-.colsCheck {
+.columns__check {
   flex: none;
   width: 18px;
   height: 18px;
@@ -575,12 +570,12 @@
   color: var(--text);
   font: 700 11px/1 var(--font-ui);
 }
-.colsCheckOn {
+.columns__check--on {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
 }
-.colsLabel {
+.columns__label {
   flex: 1;
   font: 13px/1 var(--font-ui);
   color: var(--text);
@@ -592,7 +587,7 @@
 }
 /* Cohesive grouped segmented control (matches the .segment primitive + the mock),
  * rather than loose floating buttons. */
-.presetGroup {
+.presets__group {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -600,7 +595,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
-.presetBtn {
+.presets__button {
   height: 22px;
   padding: 0 9px;
   border: none;
@@ -611,24 +606,24 @@
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
-.presetBtn:hover {
+.presets__button:hover {
   background: var(--btnh);
   color: var(--text);
 }
-.presetActive,
-.presetActive:hover {
+.presets__button--active,
+.presets__button--active:hover {
   background: var(--accent-strong);
   color: #fff;
 }
 
 /* ── Status legend ──────────────────────────────────────────────────────── */
-.legend {
+.status-legend {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
 }
-.legendItem {
+.status-legend__item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -636,48 +631,48 @@
   font: 12px/1 var(--font-ui);
   white-space: nowrap;
 }
-.legendCount {
+.status-legend__count {
   color: var(--text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 /* Parked tally trails the status counts behind a thin divider. */
-.legendParked {
+.status-legend__item--parked {
   padding-left: 12px;
   border-left: 1px solid var(--border);
 }
 
 /* Grid/Custom popover */
-.gridPop {
+.grid-sizing__pop {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 240px;
 }
-.gridPopRow {
+.grid-sizing__pop-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.emulPop {
+.emulation__popover {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 260px;
 }
-.emulSection {
+.emulation__section {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.emulRow {
+.emulation__row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 /* ── Grid sizing & scroll popover (⛶) ───────────────────────────────────── */
-.sizingPop {
+.grid-sizing__popover {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -685,25 +680,25 @@
 }
 
 /* Cols × rows steppers (the only way to change the grid window). */
-.gridSteppers {
+.grid-sizing__steppers {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--borders);
 }
-.stepRow {
+.grid-sizing__step-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-.stepCtl {
+.grid-sizing__step-control {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-.stepBtn {
+.grid-sizing__step-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -715,21 +710,21 @@
   color: var(--dim);
   cursor: pointer;
 }
-.stepBtn:hover:not(:disabled) {
+.grid-sizing__step-button:hover:not(:disabled) {
   background: var(--btnh);
   color: var(--text);
 }
-.stepBtn:disabled {
+.grid-sizing__step-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.stepVal {
+.grid-sizing__step-value {
   min-width: 24px;
   text-align: center;
   font: 600 12.5px/1 var(--font-mono, monospace);
   color: var(--text);
 }
-.gridWarn {
+.grid-sizing__warning {
   font: 10.5px/1.45 var(--font-ui);
   color: var(--status-loading);
   background: color-mix(in srgb, var(--status-loading) 12%, transparent);
@@ -737,12 +732,12 @@
   border-radius: var(--radius-md);
   padding: 6px 8px;
 }
-.sizingModes {
+.grid-sizing__modes {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
-.sizingMode {
+.grid-sizing__mode {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -755,49 +750,49 @@
   text-align: left;
   cursor: pointer;
 }
-.sizingMode:hover {
+.grid-sizing__mode:hover {
   background: var(--btn);
 }
-.sizingModeActive,
-.sizingModeActive:hover {
+.grid-sizing__mode--active,
+.grid-sizing__mode--active:hover {
   border-left-color: var(--accent);
   background: var(--accent-soft);
 }
-.sizingModeIcon {
+.grid-sizing__mode-icon {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
-  text-align: center;
-  font-size: 14px;
-  line-height: 1.3;
   color: var(--dim);
 }
-.sizingModeActive .sizingModeIcon {
+.grid-sizing__mode--active .grid-sizing__mode-icon {
   color: var(--accent);
 }
-.sizingModeText {
+.grid-sizing__mode-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   flex: 1;
   min-width: 0;
 }
-.sizingModeDot {
+.grid-sizing__mode-dot {
   flex: none;
   color: var(--accent);
   font-size: 11px;
   line-height: 1.3;
 }
-.sizingModeLabel {
+.grid-sizing__mode-label {
   font: 600 12.5px/1.2 var(--font-ui);
   color: var(--text);
 }
-.sizingModeHint {
+.grid-sizing__mode-hint {
   font: 10.5px/1.4 var(--font-ui);
   color: var(--faint);
 }
 
 /* Direction segmented control (Pages & Snap-scroll). */
-.dirRow {
+.grid-sizing__dir-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -805,13 +800,17 @@
   padding-top: 9px;
   border-top: 1px solid var(--borders);
 }
-.dirSeg {
+.grid-sizing__dir-seg {
   display: flex;
   border: 1px solid var(--border);
   border-radius: 7px;
   overflow: hidden;
 }
-.dirSegBtn {
+.grid-sizing__dir-seg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   padding: 5px 9px;
   border: none;
   background: transparent;
@@ -819,11 +818,30 @@
   font: 600 11px/1 var(--font-ui);
   cursor: pointer;
 }
-.dirSegBtn + .dirSegBtn {
+.grid-sizing__dir-seg-button + .grid-sizing__dir-seg-button {
   border-left: 1px solid var(--border);
 }
-.dirSegOn,
-.dirSegOn:hover {
+.grid-sizing__dir-seg-button--on,
+.grid-sizing__dir-seg-button--on:hover {
   background: var(--accent);
   color: #fff;
+}
+
+/* Static inline styles extracted (Stage 5). */
+.emulation__viewport-input {
+  width: 92px;
+}
+.grid-sizing__mode-glyph {
+  font-size: 13px;
+}
+
+/* Layout-only wrappers split out of mixed `{...noDrag, …}` inline styles
+   (Stage 6) — the noDrag drag-region opt-out stays inline (functional). */
+.toolbar__mirror-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.toolbar__mute-wrap {
+  display: inline-flex;
 }

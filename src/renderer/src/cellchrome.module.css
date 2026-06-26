@@ -1,6 +1,6 @@
 /* Cell header chrome — realigned to the prototype. */
 
-.chrome {
+.cell-chrome {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -12,21 +12,21 @@
   user-select: none;
 }
 /* Proxy-enforcement leak: red header tint on a configured-but-direct cell. */
-.chromeAlert {
+.cell-chrome__chrome-alert {
   background: rgba(255, 90, 82, 0.18);
 }
 
-.dot {
+.cell-chrome__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   flex: none;
 }
-.dotPulse {
+.cell-chrome__dot--pulse {
   animation: pan-pulse 1.6s ease-in-out infinite;
 }
 
-.name {
+.cell-chrome__name {
   flex: 1;
   min-width: 0;
   font: 600 var(--cell-name-font, 10.5px)/1 var(--font-mono);
@@ -38,7 +38,7 @@
 }
 
 /* Real-IP leak badges */
-.leakLoud {
+.cell-chrome__leak--loud {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -50,7 +50,7 @@
   font: 700 8px/1.2 var(--font-mono);
   animation: leakPulse 2s ease-in-out infinite;
 }
-.leakQuiet {
+.cell-chrome__leak--quiet {
   flex: none;
   padding: 1px 5px;
   border-radius: 3px;
@@ -61,34 +61,34 @@
 }
 
 /* Mirror role badge — LEADER (filled) drives, SYNC (outline) follows. */
-.role {
+.cell-chrome__role {
   flex: none;
   padding: 1px 6px;
   border-radius: var(--radius-pill);
   font: 700 8.5px/1.2 var(--font-mono);
   letter-spacing: 0.04em;
 }
-.roleLeader {
+.cell-chrome__role--leader {
   background: var(--accent-strong);
   color: #fff;
 }
-.roleSync {
+.cell-chrome__role--sync {
   background: transparent;
   color: var(--accent);
   border: 1px solid var(--accent-line);
 }
 
-.spacer {
+.cell-chrome__spacer {
   flex: 1;
 }
 
-.actions {
+.cell-chrome__actions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: none;
 }
-.icon {
+.cell-chrome__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -101,20 +101,20 @@
   color: var(--faint);
   cursor: pointer;
 }
-.icon:hover {
+.cell-chrome__icon:hover {
   color: var(--text);
 }
-.icon:disabled {
+.cell-chrome__icon:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.iconActive {
+.cell-chrome__icon--active {
   color: var(--status-loading);
 }
-.iconPark:hover {
+.cell-chrome__icon-park:hover {
   color: var(--accent);
 }
-.iconClose:hover {
+.cell-chrome__icon-close:hover {
   color: #ff5a52;
 }
 

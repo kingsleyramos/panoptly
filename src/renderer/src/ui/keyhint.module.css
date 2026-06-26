@@ -1,12 +1,12 @@
 /* Keyboard hint: a small kbd glyph + label (design: KeyHint). */
-.hint {
+.key-hint {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--faint);
   font: 11px/1 var(--font-ui);
 }
-.kbd {
+.key-hint__kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -19,6 +19,6 @@
   color: var(--dim);
   font: 600 10px/1 var(--font-mono);
 }
-.label {
+.key-hint__label {
   white-space: nowrap;
 }

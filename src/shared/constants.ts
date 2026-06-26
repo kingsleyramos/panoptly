@@ -5,8 +5,8 @@
 /** Top toolbar (identity, launch, batch, emulation, mirror, theme, window). */
 export const TOOLBAR_HEIGHT = 52;
 /** View bar below the toolbar (view toggle, presets, label, status legend).
- *  37px per the design (engineering-handoff §6.2 "Scope bar (37px)"). */
-export const VIEWBAR_HEIGHT = 37;
+ *  36px: the design's 37px overlapped the chrome's bottom border by 1px. */
+export const VIEWBAR_HEIGHT = 36;
 /** Total height of the global React chrome at the top of the window. Imported by
  *  both the main process (native cell bounds) and the renderer (grid top), so
  *  the two can never drift. */

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, RotateCcw, X, ShieldCheck, ShieldAlert } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, ProxyAlertIcon, ProxyOkIcon, ResetIcon } from '../ui/icons'
 import {
   IconButton,
   Dot,
@@ -27,9 +27,9 @@ import s from './workspacerail.module.css'
 export function RailReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
   // Collapsed = a 26px strip (interaction-map §5), not a fully-hidden rail.
   return (
-    <div className={s.collapsedStrip}>
-      <button className={s.collapsedExpand} onClick={onClick} aria-label="Open workspace rail">
-        <ChevronRight size={16} />
+    <div className={s['workspace-rail__collapsed-strip']}>
+      <button className={s['workspace-rail__collapsed-expand']} onClick={onClick} aria-label="Open workspace rail">
+        <ChevronRightIcon size={16} />
       </button>
     </div>
   )
@@ -171,24 +171,24 @@ export function WorkspaceRail({
   }
 
   return (
-    <div className={s.rail} data-testid="workspace-rail">
-      <div className={s.header}>
-        <span className={s.headerTitle}>Workspace</span>
+    <div className={s['workspace-rail']} data-testid="workspace-rail">
+      <div className={s['workspace-rail__header']}>
+        <span className={s['workspace-rail__header-title']}>Workspace</span>
         <IconButton size="sm" aria-label="Collapse rail" onClick={onCollapse}>
-          <ChevronLeft size={16} />
+          <ChevronLeftIcon size={16} />
         </IconButton>
       </div>
 
       {/* Workspace selector */}
-      <div className={s.section}>
+      <div className={s['workspace-rail__section']}>
         <Menu>
           <MenuTrigger asChild>
-            <button className={s.wsButton} aria-label="Workspace menu">
+            <button className={s['workspace-rail__workspace-button']} aria-label="Workspace menu">
               <div>
-                <div className={s.wsName}>Workspace</div>
-                <div className={s.wsMeta}>{workspaces.length} saved</div>
+                <div className={s['workspace-rail__workspace-name']}>Workspace</div>
+                <div className={s['workspace-rail__workspace-meta']}>{workspaces.length} saved</div>
               </div>
-              <ChevronDown size={15} />
+              <ChevronDownIcon size={15} />
             </button>
           </MenuTrigger>
           <MenuContent>
@@ -212,7 +212,7 @@ export function WorkspaceRail({
           </MenuContent>
         </Menu>
         {wsNameOpen ? (
-          <div className={s.saveRow}>
+          <div className={s['workspace-rail__save-row']}>
             <Input
               autoFocus
               value={wsName}
@@ -225,31 +225,31 @@ export function WorkspaceRail({
             </Button>
           </div>
         ) : (
-          <button className={s.addRow} onClick={() => setWsNameOpen(true)}>
-            <Plus size={14} /> Save current as…
+          <button className={s['workspace-rail__add-row']} onClick={() => setWsNameOpen(true)}>
+            <PlusIcon size={14} /> Save current as…
           </button>
         )}
       </div>
 
       {/* Proxy pools */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
+      <div className={s['workspace-rail__section']}>
+        <div className={s['workspace-rail__section-head']}>
           <SectionLabel>Proxy pools</SectionLabel>
         </div>
-        {pools.length === 0 && <div className={s.empty}>No saved pools yet.</div>}
+        {pools.length === 0 && <div className={s['workspace-rail__empty']}>No saved pools yet.</div>}
         {pools.map((p, i) => (
           <div
             key={p.id}
-            className={s.row}
+            className={s['workspace-rail__row']}
             role="button"
             tabIndex={0}
             onClick={() => loadPool(p.proxies)}
             onKeyDown={(e) => e.key === 'Enter' && loadPool(p.proxies)}
           >
             <Dot color={POOL_COLORS[i % POOL_COLORS.length]} />
-            <span className={s.rowName}>{p.name}</span>
-            <span className={s.rowCount}>{p.proxies.length}</span>
-            <span className={s.rowActions}>
+            <span className={s['workspace-rail__row-name']}>{p.name}</span>
+            <span className={s['workspace-rail__row-count']}>{p.proxies.length}</span>
+            <span className={s['workspace-rail__row-actions']}>
               <IconButton
                 size="sm"
                 aria-label={`Delete pool ${p.name}`}
@@ -258,13 +258,13 @@ export function WorkspaceRail({
                   removePool(p.id)
                 }}
               >
-                <X size={14} />
+                <CloseIcon size={14} />
               </IconButton>
             </span>
           </div>
         ))}
         {poolNameOpen ? (
-          <div className={s.saveRow}>
+          <div className={s['workspace-rail__save-row']}>
             <Input
               autoFocus
               value={poolName}
@@ -277,46 +277,46 @@ export function WorkspaceRail({
             </Button>
           </div>
         ) : (
-          <button className={s.addRow} onClick={() => setPoolNameOpen(true)}>
-            <Plus size={14} /> New pool…
+          <button className={s['workspace-rail__add-row']} onClick={() => setPoolNameOpen(true)}>
+            <PlusIcon size={14} /> New pool…
           </button>
         )}
       </div>
 
       {/* Parked */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
+      <div className={s['workspace-rail__section']}>
+        <div className={s['workspace-rail__section-head']}>
           <SectionLabel>Parked · {parkedCells.length}</SectionLabel>
           {parkedCells.length > 0 && (
-            <span className={s.bulkRow}>
+            <span className={s['workspace-rail__bulk-row']}>
               <Tooltip content="Restore all parked cells">
                 <IconButton size="sm" aria-label="Restore all parked" onClick={() => restoreMany(parkedCells)}>
-                  <RotateCcw size={15} />
+                  <ResetIcon size={15} />
                 </IconButton>
               </Tooltip>
               <Tooltip content="Discard all parked cells">
                 <IconButton size="sm" aria-label="Discard all parked" onClick={() => discardMany(parkedCells)}>
-                  <X size={15} />
+                  <CloseIcon size={15} />
                 </IconButton>
               </Tooltip>
             </span>
           )}
         </div>
-        {parkedCells.length === 0 && <div className={s.empty}>Cells you park appear here.</div>}
+        {parkedCells.length === 0 && <div className={s['workspace-rail__empty']}>Cells you park appear here.</div>}
         {parkedCells.map((c) => (
-          <div key={c.partition} className={s.parkedRow}>
-            <div className={s.parkedInfo}>
-              <div className={s.parkedName}>{parkedLabel(c)}</div>
-              <div className={s.parkedMeta}>{c.persistent ? 'Reused session' : 'Ephemeral session'}</div>
+          <div key={c.partition} className={s['workspace-rail__parked-row']}>
+            <div className={s['workspace-rail__parked-info']}>
+              <div className={s['workspace-rail__parked-name']}>{parkedLabel(c)}</div>
+              <div className={s['workspace-rail__parked-meta']}>{c.persistent ? 'Reused session' : 'Ephemeral session'}</div>
             </div>
             <Tooltip content="Restore">
               <IconButton size="sm" aria-label={`Restore ${parkedLabel(c)}`} onClick={() => restoreMany([c])}>
-                <RotateCcw size={15} />
+                <ResetIcon size={15} />
               </IconButton>
             </Tooltip>
             <Tooltip content="Discard">
               <IconButton size="sm" aria-label={`Discard ${parkedLabel(c)}`} onClick={() => discardMany([c])}>
-                <X size={15} />
+                <CloseIcon size={15} />
               </IconButton>
             </Tooltip>
           </div>
@@ -324,18 +324,18 @@ export function WorkspaceRail({
       </div>
 
       {/* Credential store */}
-      <div className={s.section}>
-        <div className={s.sectionHead}>
+      <div className={s['workspace-rail__section']}>
+        <div className={s['workspace-rail__section-head']}>
           <SectionLabel>Credential store</SectionLabel>
         </div>
         {credStoreUnavailable ? (
-          <div className={cx(s.credBox, s.credWarn)}>
-            <ShieldAlert size={16} className={s.credIconWarn} />
+          <div className={cx(s['workspace-rail__cred-box'], s['workspace-rail__cred--warn'])}>
+            <ProxyAlertIcon size={16} className={s['workspace-rail__cred-icon--warn']} />
             Proxy passwords won&apos;t persist (no OS credential store).
           </div>
         ) : (
-          <div className={cx(s.credBox, s.credOk)}>
-            <ShieldCheck size={16} className={s.credIconOk} />
+          <div className={cx(s['workspace-rail__cred-box'], s['workspace-rail__cred--ok'])}>
+            <ProxyOkIcon size={16} className={s['workspace-rail__cred-icon--ok']} />
             System credential store available
           </div>
         )}

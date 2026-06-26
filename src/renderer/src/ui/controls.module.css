@@ -2,7 +2,7 @@
    Styled entirely from the design tokens in theme/tokens.css. */
 
 /* ── Button ─────────────────────────────────────────────────────────────── */
-.btn {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -17,58 +17,58 @@
   user-select: none;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
-.btn:focus-visible {
+.button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.btn:disabled {
+.button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.sm {
+.button--sm {
   height: 26px;
   padding: 0 9px;
   font-size: 12px;
 }
 
-.vDefault {
+.button--default {
   background: var(--btn);
   color: var(--text);
   border-color: var(--border);
 }
-.vDefault:hover:not(:disabled) {
+.button--default:hover:not(:disabled) {
   background: var(--btnh);
 }
 
-.vPrimary {
+.button--primary {
   background: var(--accent-strong);
   color: #fff;
 }
-.vPrimary:hover:not(:disabled) {
+.button--primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent-strong) 88%, #fff);
 }
 
-.vSubtle {
+.button--subtle {
   background: transparent;
   color: var(--dim);
 }
-.vSubtle:hover:not(:disabled) {
+.button--subtle:hover:not(:disabled) {
   background: var(--btn);
   color: var(--text);
 }
 
-.vDanger {
+.button--danger {
   background: transparent;
   color: var(--status-dead);
   border-color: color-mix(in srgb, var(--status-dead) 45%, transparent);
 }
-.vDanger:hover:not(:disabled) {
+.button--danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--status-dead) 14%, transparent);
 }
 
 /* ── IconButton ─────────────────────────────────────────────────────────── */
-.iconBtn {
+.icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -82,31 +82,31 @@
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
-.iconBtn:hover:not(:disabled) {
+.icon-button:hover:not(:disabled) {
   background: var(--btn);
   color: var(--text);
 }
-.iconBtn:focus-visible {
+.icon-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.iconBtn:disabled {
+.icon-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.iconSm {
+.icon-button--sm {
   width: 26px;
   height: 26px;
 }
-.iconActive {
+.icon-button--active {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.iconBtnPrimary {
+.icon-button--primary {
   background: var(--accent-strong);
   color: #fff;
 }
-.iconBtnPrimary:hover:not(:disabled) {
+.icon-button--primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent-strong) 88%, #fff);
   color: #fff;
 }
@@ -125,15 +125,15 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.pillSolid {
+.pill--solid {
   background: var(--pill-c, var(--accent-strong));
   color: #fff;
 }
-.pillOutline {
+.pill--outline {
   color: var(--pill-c, var(--accent));
   border-color: color-mix(in srgb, var(--pill-c, var(--accent)) 55%, transparent);
 }
-.pillSoft {
+.pill--soft {
   background: color-mix(in srgb, var(--pill-c, var(--accent)) 16%, transparent);
   color: var(--pill-c, var(--accent));
 }
@@ -147,7 +147,7 @@
   border-radius: 50%;
   background: var(--dot-c, var(--dim));
 }
-.dotPulse {
+.dot--pulse {
   animation: pan-pulse 1.6s ease-in-out infinite;
 }
 
@@ -175,35 +175,35 @@
   gap: 3px;
   min-width: 0;
 }
-.meterHead {
+.meter__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
 }
-.meterLabel {
+.meter__label {
   color: var(--dim);
   font: 11px/1 var(--font-ui);
 }
-.meterVal {
+.meter__value {
   color: var(--text);
   font: 11px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.meterTrack {
+.meter__track {
   height: 3px;
   border-radius: var(--radius-pill);
   background: var(--btn);
   overflow: hidden;
 }
-.meterFill {
+.meter__fill {
   height: 100%;
   border-radius: var(--radius-pill);
   transition: width 0.2s ease;
 }
 
 /* ── SegmentedControl ───────────────────────────────────────────────────── */
-.segment {
+.segmented {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -211,13 +211,13 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
-.segmentItem {
+.segmented__item {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* 18px item + 4px track padding (2px top/bottom) + 2px track border = a 24px
-     overall control, matching the design's view/scope-bar control height. */
-  height: 18px;
+  /* 20px item + 4px track padding (2px top/bottom) + 2px track border = a 26px
+     overall control, matching the view/scope-bar control height. */
+  height: 20px;
   padding: 0 10px;
   border: none;
   border-radius: var(--radius-md);
@@ -227,15 +227,39 @@
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
-.segmentItem:hover[data-state='off'] {
+.segmented__item:hover[data-state='off'] {
   background: var(--btnh);
   color: var(--text);
 }
-.segmentItem[data-state='on'] {
+.segmented__item[data-state='on'] {
   background: var(--accent-strong);
   color: #fff;
 }
-.segmentItem:focus-visible {
+.segmented__item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+/* Bordered icon button (Stage 6 DRY) — the same treatment the table row actions
+   and the inspector nav previously each re-declared. `--danger` is the red
+   destructive variant (close). Composes onto the base .icon-button (which
+   already carries a 1px transparent border + radius). */
+.icon-button--bordered {
+  border-color: var(--border);
+  background: var(--btn);
+  color: var(--dim);
+}
+.icon-button--bordered:hover:not(:disabled) {
+  background: var(--btnh);
+  color: var(--text);
+}
+.icon-button--danger {
+  border-color: rgba(255, 90, 82, 0.2);
+  background: rgba(255, 90, 82, 0.06);
+  color: var(--status-dead);
+}
+.icon-button--danger:hover:not(:disabled) {
+  background: rgba(255, 90, 82, 0.14);
+  border-color: rgba(255, 90, 82, 0.4);
+  color: var(--status-dead);
 }

@@ -1,19 +1,19 @@
 /* App shell layout (migrated off Fluent makeStyles in Stage 8). */
 
-.root {
+.app {
   position: relative;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
   background: var(--cell);
 }
-.panelWrap {
+.table-panel {
   position: absolute;
   left: 0;
   right: 0;
   z-index: 9;
 }
-.dragHandle {
+.split-divider__drag-handle {
   position: absolute;
   left: 0;
   right: 0;
@@ -26,21 +26,21 @@
   border-top: 1px solid var(--borders);
   border-bottom: 1px solid var(--borders);
 }
-.dragHandle:hover {
+.split-divider__drag-handle:hover {
   background: var(--btnh);
 }
-.dragDots {
+.split-divider__drag-dots {
   display: flex;
   align-items: center;
   gap: 3px;
 }
-.dot {
+.split-divider__dot {
   width: 4px;
   height: 4px;
   border-radius: 9999px;
   background: var(--faint);
 }
-.gridOverlay {
+.grid {
   position: absolute;
   left: 0;
   right: 0;
@@ -50,7 +50,7 @@
 /* Split view: the draggable horizontal divider between the table pane (top) and
  * the cell grid (bottom). Sits in the reserved grid-top band so it never
  * overlaps the native cell views below it. (design: split-view.html §divider) */
-.splitDivider {
+.split-divider {
   position: absolute;
   z-index: 11;
   display: flex;
@@ -61,19 +61,19 @@
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
-.splitDivider:hover,
-.splitDivider:focus-visible {
+.split-divider:hover,
+.split-divider:focus-visible {
   background: var(--btnh);
   outline: none;
 }
-.splitGrip {
+.split-divider__grip {
   width: 38px;
   height: 3px;
   border-radius: 2px;
   background: var(--faint);
 }
-.splitDivider:hover .splitGrip,
-.splitDivider:focus-visible .splitGrip {
+.split-divider:hover .split-divider__grip,
+.split-divider:focus-visible .split-divider__grip {
   background: var(--dim);
 }
 
@@ -81,7 +81,7 @@
    inner edge, transparent at rest (so it doesn't alter the chrome) with an
    accent hairline on hover/focus. Sits above the panels but its grab area
    stays within the panel, clear of the native cell views. */
-.sideResizer {
+.side-resizer {
   position: absolute;
   z-index: 10;
   width: 7px;
@@ -89,23 +89,23 @@
   justify-content: center;
   cursor: col-resize;
 }
-.sideResizer:focus-visible {
+.side-resizer:focus-visible {
   outline: none;
 }
-.sideResizerGrip {
+.side-resizer__grip {
   width: 1px;
   height: 100%;
   background: transparent;
   transition: background-color 0.12s ease;
 }
-.sideResizer:hover .sideResizerGrip,
-.sideResizer:focus-visible .sideResizerGrip {
+.side-resizer:hover .side-resizer__grip,
+.side-resizer:focus-visible .side-resizer__grip {
   background: var(--accent-line);
 }
 
 /* Grid scroll-position indicators (fixed sizing modes). Thin tracks tucked into
    the grid's outer padding so the native cell views never paint over them. */
-.gridScrollV {
+.grid__scrollbar--vertical {
   position: absolute;
   right: 2px;
   width: 4px;
@@ -113,7 +113,7 @@
   background: color-mix(in srgb, var(--border) 55%, transparent);
   z-index: 6;
 }
-.gridScrollH {
+.grid__scrollbar--horizontal {
   position: absolute;
   bottom: 2px;
   height: 4px;
@@ -121,17 +121,17 @@
   background: color-mix(in srgb, var(--border) 55%, transparent);
   z-index: 6;
 }
-.gridScrollThumb {
+.grid__scrollbar-thumb {
   position: absolute;
   border-radius: 3px;
   background: var(--dim);
 }
-.gridScrollV > .gridScrollThumb {
+.grid__scrollbar--vertical > .grid__scrollbar-thumb {
   left: 0;
   width: 100%;
   min-height: 18px;
 }
-.gridScrollH > .gridScrollThumb {
+.grid__scrollbar--horizontal > .grid__scrollbar-thumb {
   top: 0;
   height: 100%;
   min-width: 18px;
@@ -139,7 +139,7 @@
 
 /* EMPTY pad — non-interactive trailing slot that keeps the grid rectangular so
    cell positions stay stable (spec §5). Distinct from an active browser cell. */
-.emptyPad {
+.grid__empty-pad {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,18 +149,18 @@
   opacity: 0.5;
   box-sizing: border-box;
 }
-.emptyPad > span {
+.grid__empty-pad > span {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 8.5px;
   letter-spacing: 0.6px;
   color: var(--faint);
 }
 /* The lead pad (first after the last active cell) hosts the quick-launch (+). */
-.emptyPadLead {
+.grid__empty-pad--lead {
   opacity: 1;
   border-color: var(--accent-line, var(--border));
 }
-.quickLaunch {
+.grid__quick-launch {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -173,16 +173,16 @@
   font-weight: 600;
   cursor: pointer;
 }
-.quickLaunch:hover {
+.grid__quick-launch:hover {
   background: var(--btnh);
   color: var(--text);
   border-color: var(--accent-line, var(--border));
 }
-.quickLaunchPlus {
+.grid__quick-launch-plus {
   font-size: 16px;
   line-height: 1;
   color: var(--accent);
 }
-.quickLaunchText {
+.grid__quick-launch-text {
   white-space: nowrap;
 }

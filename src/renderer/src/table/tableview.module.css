@@ -1,6 +1,6 @@
 /* Full-area Table view: dense, read-mostly operator table + bottom resource bar. */
 
-.wrap {
+.table-view {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -9,7 +9,7 @@
 }
 
 /* Selection / scope bar above the table */
-.bulkBar {
+.table-view__bulk-bar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -21,28 +21,28 @@
   font: 12.5px/1 var(--font-ui);
   color: var(--dim);
 }
-.bulkCount {
+.table-view__bulk-count {
   color: var(--text);
   font-weight: 600;
 }
-.bulkSpacer {
+.table-view__bulk-spacer {
   flex: 1;
 }
 
-.scroll {
+.table-view__scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
 
-.table {
+.table-view__table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
   font: var(--table-font, 12.5px)/1.3 var(--font-ui);
 }
 
-.thead th {
+.table-view__thead th {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -61,7 +61,7 @@
 
 /* Column resize grab handle: a 7px strip at the header's right edge, transparent
    at rest with an accent hairline on hover/drag. */
-.colResize {
+.table-view__col-resize {
   position: absolute;
   top: 0;
   right: 0;
@@ -70,7 +70,7 @@
   z-index: 2;
   cursor: col-resize;
 }
-.colResize::after {
+.table-view__col-resize::after {
   content: '';
   position: absolute;
   top: 5px;
@@ -80,37 +80,37 @@
   background: transparent;
   transition: background-color 0.12s ease;
 }
-.colResize:hover::after {
+.table-view__col-resize:hover::after {
   background: var(--accent-line);
 }
-.sortable {
+.table-view__sortable {
   cursor: pointer;
 }
-.sortable:hover {
+.table-view__sortable:hover {
   color: var(--text);
 }
-.sortArrow {
+.table-view__sort-arrow {
   color: var(--accent);
   margin-left: 3px;
 }
 
-.tr {
+.table-view__tr {
   border-bottom: 1px solid var(--borders);
 }
-.tr:hover {
+.table-view__tr:hover {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
-.trSelected {
+.table-view__tr--selected {
   /* Design: selected row is accent @18% (hover is @8%). */
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* Cross-highlight when the matching grid cell is hovered (design: accent tint,
  * not a neutral grey). */
-.trHovered {
+.table-view__tr--hovered {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
-.td {
+.table-view__td {
   padding: 0 10px;
   height: var(--table-row-h, 34px);
   overflow: hidden;
@@ -119,20 +119,20 @@
   color: var(--text);
   vertical-align: middle;
 }
-.tdMono {
+.table-view__td--mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--dim);
 }
-.num {
+.table-view__number {
   color: var(--faint);
   font-family: var(--font-mono);
   border-left: 3px solid transparent;
 }
 
 /* Inline-editable cell (Label / Proxy / URL): a borderless button that reads as
-   plain text until hovered, then hints it's editable; click swaps in .editInput. */
-.editCell {
+   plain text until hovered, then hints it's editable; click swaps in .table-view__edit-input. */
+.table-view__edit-cell {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -149,15 +149,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.editCell:hover {
+.table-view__edit-cell:hover {
   background: var(--btn);
   box-shadow: inset 0 0 0 1px var(--border);
 }
-.editCell:focus-visible {
+.table-view__edit-cell:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
-.editInput {
+.table-view__edit-input {
   width: 100%;
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -169,13 +169,13 @@
   outline: none;
 }
 
-.statusCell {
+.table-view__status-cell {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
 }
-.dot {
+.table-view__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -183,19 +183,19 @@
 }
 
 /* Location cell: bold 2-letter country code + dim city (mirrors cell footer). */
-.geoCell {
+.table-view__geo-cell {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   min-width: 0;
 }
-.geoCC {
+.table-view__geo-country-code {
   flex: none;
   color: var(--text);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-.geoCity {
+.table-view__geo-city {
   color: var(--dim);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -203,7 +203,7 @@
 }
 
 /* Request-result HTTP status badge (mono code on the canvas chip). */
-.resultBadge {
+.table-view__result-badge {
   display: inline-block;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -212,7 +212,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pill {
+.table-view__pill {
   display: inline-flex;
   align-items: center;
   height: 18px;
@@ -223,7 +223,7 @@
   white-space: nowrap;
 }
 
-.ipBtn {
+.table-view__ip-btn {
   border: none;
   background: transparent;
   padding: 0;
@@ -232,52 +232,24 @@
   font-family: var(--font-mono);
   cursor: pointer;
 }
-.ipBtn:hover {
+.table-view__ip-btn:hover {
   color: var(--accent);
 }
 
-.actions {
+.table-view__actions {
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
-.iconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 25px;
-  height: 25px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--btn);
-  color: var(--dim);
-  cursor: pointer;
-  flex: none;
-}
-.iconBtn:hover {
-  background: var(--btnh);
-  color: var(--text);
-  border-color: var(--border);
-}
-.iconBtnDanger {
-  border-color: rgba(255, 90, 82, 0.2);
-  background: rgba(255, 90, 82, 0.06);
-  color: var(--status-dead);
-}
-.iconBtnDanger:hover {
-  background: rgba(255, 90, 82, 0.14);
-  border-color: rgba(255, 90, 82, 0.4);
-  color: var(--status-dead);
-}
 
-.check {
+.table-view__check {
   width: 15px;
   height: 15px;
   accent-color: var(--accent);
   cursor: pointer;
 }
 
-.empty {
+.table-view__empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -292,7 +264,7 @@
 
 
 /* "+ Add cell" button inside the empty state */
-.addCellEmpty {
+.table-view__add-cell-empty {
   margin-top: 4px;
   padding: 6px 14px;
   border: 1px solid var(--border);
@@ -304,24 +276,32 @@
   cursor: pointer;
   transition: color 0.1s, background 0.1s, border-color 0.1s;
 }
-.addCellEmpty:hover {
+.table-view__add-cell-empty:hover {
   background: var(--btnh);
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
 }
 
 /* Ghost row at the bottom of the table — click to add a new empty cell. */
-.addRow {
+.table-view__add-row {
   cursor: pointer;
 }
-.addRow:hover .addCell {
+.table-view__add-row:hover .table-view__add-cell {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
-.addCell {
+.table-view__add-cell {
   color: var(--faint);
   font: 12px/1 var(--font-ui);
   letter-spacing: 0.02em;
   text-align: left;
   transition: color 0.1s, background 0.1s;
+}
+
+/* Static inline styles extracted (Stage 5). */
+.table-view__td--actions {
+  overflow: visible;
+}
+.table-view__clear {
+  color: var(--dim);
 }

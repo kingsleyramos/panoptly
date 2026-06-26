@@ -1,5 +1,5 @@
 /* KeyValueRow — one inspector detail row (design: dim label + mono value). */
-.row {
+.key-value-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7,10 +7,10 @@
   padding: 4px 0;
   font: 12.5px/1.3 var(--font-ui);
 }
-.key {
+.key-value-row__key {
   color: var(--dim);
 }
-.val {
+.key-value-row__val {
   color: var(--text);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

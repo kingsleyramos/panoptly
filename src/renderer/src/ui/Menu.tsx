@@ -1,5 +1,5 @@
 import * as RMenu from '@radix-ui/react-dropdown-menu'
-import { Check, Circle } from 'lucide-react'
+import { CheckIcon, CircleIcon } from './icons'
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { cx } from './cx'
 import { useOverlayChrome } from '../hooks/useCellOverlay'
@@ -26,7 +26,7 @@ export function MenuContent({
   return (
     <RMenu.Portal>
       <RMenu.Content
-        className={cx(styles.menuContent, className)}
+        className={cx(styles['menu__content'], className)}
         sideOffset={sideOffset}
         align={align}
         collisionPadding={8}
@@ -47,9 +47,9 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
   ref,
 ) {
   return (
-    <RMenu.Item ref={ref} className={cx(styles.menuItem, danger && styles.menuItemDanger, className)} {...rest}>
+    <RMenu.Item ref={ref} className={cx(styles['menu__item'], danger && styles['menu__item--danger'], className)} {...rest}>
       {children}
-      {shortcut && <span className={styles.menuRightSlot}>{shortcut}</span>}
+      {shortcut && <span className={styles['menu__right-slot']}>{shortcut}</span>}
     </RMenu.Item>
   )
 })
@@ -60,9 +60,9 @@ export function MenuCheckboxItem({
   ...rest
 }: ComponentPropsWithoutRef<typeof RMenu.CheckboxItem>): JSX.Element {
   return (
-    <RMenu.CheckboxItem className={cx(styles.menuItem, styles.menuCheckItem, className)} {...rest}>
-      <RMenu.ItemIndicator className={styles.menuItemIndicator}>
-        <Check size={14} />
+    <RMenu.CheckboxItem className={cx(styles['menu__item'], styles['menu__check-item'], className)} {...rest}>
+      <RMenu.ItemIndicator className={styles['menu__item-indicator']}>
+        <CheckIcon size={14} />
       </RMenu.ItemIndicator>
       {children}
     </RMenu.CheckboxItem>
@@ -75,9 +75,9 @@ export function MenuRadioItem({
   ...rest
 }: ComponentPropsWithoutRef<typeof RMenu.RadioItem>): JSX.Element {
   return (
-    <RMenu.RadioItem className={cx(styles.menuItem, styles.menuCheckItem, className)} {...rest}>
-      <RMenu.ItemIndicator className={styles.menuItemIndicator}>
-        <Circle size={7} fill="currentColor" />
+    <RMenu.RadioItem className={cx(styles['menu__item'], styles['menu__check-item'], className)} {...rest}>
+      <RMenu.ItemIndicator className={styles['menu__item-indicator']}>
+        <CircleIcon size={7} fill="currentColor" />
       </RMenu.ItemIndicator>
       {children}
     </RMenu.RadioItem>
@@ -85,9 +85,9 @@ export function MenuRadioItem({
 }
 
 export function MenuSeparator(): JSX.Element {
-  return <RMenu.Separator className={styles.menuSeparator} />
+  return <RMenu.Separator className={styles['menu__separator']} />
 }
 
 export function MenuLabel({ children }: { children: ReactNode }): JSX.Element {
-  return <RMenu.Label className={styles.menuLabel}>{children}</RMenu.Label>
+  return <RMenu.Label className={styles['menu__label']}>{children}</RMenu.Label>
 }

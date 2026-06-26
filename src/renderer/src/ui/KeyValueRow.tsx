@@ -17,9 +17,9 @@ export interface KeyValueRowProps {
  */
 export function KeyValueRow({ label, value, children }: KeyValueRowProps): JSX.Element {
   return (
-    <div className={s.row}>
-      <span className={s.key}>{label}</span>
-      <span className={s.val}>{children ?? value}</span>
+    <div className={s['key-value-row']}>
+      <span className={s['key-value-row__key']}>{label}</span>
+      <span className={s['key-value-row__val']}>{children ?? value}</span>
     </div>
   )
 }

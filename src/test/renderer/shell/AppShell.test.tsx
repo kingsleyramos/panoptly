@@ -111,8 +111,8 @@ describe('AppShell — batch ops', () => {
 
   it('verify all + reload all drive IPC', () => {
     render(<AppShell {...makeProps()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Verify all' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Reload all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Verify all cells' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reload all cells' }))
     expect(window.panoptly.verifyAll).toHaveBeenCalled()
     expect(window.panoptly.reloadAll).toHaveBeenCalledWith('normal')
   })
@@ -319,14 +319,14 @@ describe('AppShell — grid sizing menu (▦)', () => {
   it('hides the Direction toggle in Fit', () => {
     render(<AppShell {...makeProps({ gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
-    expect(screen.queryByText('→ Horizontal')).toBeNull()
+    expect(screen.queryByText('Horizontal')).toBeNull()
   })
 
   it('shows the Direction toggle for Pages / Snap-scroll and updates the direction', () => {
     const onSetGridSizing = vi.fn()
     render(<AppShell {...makeProps({ gridSizing: { mode: 'pages', dir: 'vertical' }, onSetGridSizing })} />)
     fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
-    fireEvent.click(screen.getByText('→ Horizontal'))
+    fireEvent.click(screen.getByText('Horizontal'))
     expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'pages', dir: 'horizontal' })
   })
 })

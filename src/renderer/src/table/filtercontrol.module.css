@@ -1,10 +1,10 @@
 /* View-bar "Filter ▾" trigger + faceted popover. */
 
-.trigger {
+.filter-control__trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: 26px;
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -14,15 +14,15 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.trigger:hover {
+.filter-control__trigger:hover {
   background: var(--btnh);
   color: var(--text);
 }
-.triggerActive {
+.filter-control__trigger--active {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--text);
 }
-.badge {
+.filter-control__badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -35,25 +35,25 @@
   font: 600 10px/1 var(--font-ui);
 }
 
-.pop {
+.filter-control__pop {
   width: 320px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 14px;
 }
-.head {
+.filter-control__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.title {
+.filter-control__title {
   font: 600 11px/1 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--faint);
 }
-.clear {
+.filter-control__clear {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -64,28 +64,28 @@
   font: 12px/1 var(--font-ui);
   cursor: pointer;
 }
-.clear:disabled {
+.filter-control__clear:disabled {
   color: var(--faint);
   cursor: default;
 }
 
-.facet {
+.filter-control__facet {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.label {
+.filter-control__label {
   font: 600 10.5px/1 var(--font-ui);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--dim);
 }
-.chips {
+.filter-control__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.chip {
+.filter-control__chip {
   height: 24px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -96,11 +96,11 @@
   text-transform: capitalize;
   cursor: pointer;
 }
-.chip:hover {
+.filter-control__chip:hover {
   background: var(--btnh);
   color: var(--text);
 }
-.chipOn {
+.filter-control__chip--on {
   border-color: transparent;
   background: var(--accent-strong);
   color: #fff;

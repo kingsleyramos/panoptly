@@ -6,9 +6,9 @@ import styles from './controls.module.css'
 export type PillVariant = 'solid' | 'outline' | 'soft'
 
 const variantClass: Record<PillVariant, string> = {
-  solid: styles.pillSolid,
-  outline: styles.pillOutline,
-  soft: styles.pillSoft,
+  solid: styles['pill--solid'],
+  outline: styles['pill--outline'],
+  soft: styles['pill--soft'],
 }
 
 export interface PillProps extends HTMLAttributes<HTMLSpanElement> {
@@ -26,7 +26,7 @@ export const Pill = forwardRef<HTMLSpanElement, PillProps>(function Pill(
   return (
     <span
       ref={ref}
-      className={cx(styles.pill, variantClass[variant], className)}
+      className={cx(styles['pill'], variantClass[variant], className)}
       style={color ? withVars(style, { '--pill-c': color }) : style}
       {...rest}
     >

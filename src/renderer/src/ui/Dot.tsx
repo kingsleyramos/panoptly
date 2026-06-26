@@ -15,7 +15,7 @@ export interface DotProps extends HTMLAttributes<HTMLSpanElement> {
 export function Dot({ color, size, pulse, className, style, ...rest }: DotProps): JSX.Element {
   return (
     <span
-      className={cx(styles.dot, pulse && styles.dotPulse, className)}
+      className={cx(styles['dot'], pulse && styles['dot--pulse'], className)}
       style={withVars(style, { '--dot-c': color, '--dot-sz': size ? `${size}px` : undefined })}
       {...rest}
     />

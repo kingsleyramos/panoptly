@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, type ReactNode } from 'react'
 import { Spinner, cx } from '../ui'
+import { CloseIcon } from '../ui/icons'
 import s from './toaster.module.css'
 
 /**
@@ -107,7 +108,7 @@ export function PanoptlyToaster(): JSX.Element {
       {items.map((t) => (
         <div
           key={t.id}
-          className={cx(s.toast, s[t.kind])}
+          className={cx(s.toast, s[`toast--${t.kind}`])}
           // Pause-on-hover: stop the dismiss timer; restart when the pointer leaves.
           onMouseEnter={() => {
             paused.current.add(t.id)
@@ -119,17 +120,17 @@ export function PanoptlyToaster(): JSX.Element {
           }}
         >
           {t.kind === 'loading' && <Spinner size={16} />}
-          <div className={s.body}>
-            <div className={s.title}>{t.message}</div>
-            {t.description != null && <div className={s.desc}>{t.description}</div>}
+          <div className={s['toast__body']}>
+            <div className={s['toast__title']}>{t.message}</div>
+            {t.description != null && <div className={s['toast__desc']}>{t.description}</div>}
             {t.action && (
-              <button className={s.action} onClick={t.action.onClick}>
+              <button className={s['toast__action']} onClick={t.action.onClick}>
                 {t.action.label}
               </button>
             )}
           </div>
-          <button className={s.close} aria-label="Dismiss" onClick={() => remove(t.id)}>
-            ×
+          <button className={s['toast__close']} aria-label="Dismiss" onClick={() => remove(t.id)}>
+            <CloseIcon size={14} />
           </button>
         </div>
       ))}

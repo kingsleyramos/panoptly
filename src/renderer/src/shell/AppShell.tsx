@@ -1,23 +1,5 @@
 import * as React from 'react'
-import {
-  ChevronDown,
-  Settings,
-  Minus,
-  Square,
-  Copy,
-  X,
-  Maximize2,
-  Minimize2,
-  HelpCircle,
-  MousePointer2,
-  ArrowLeft,
-  ArrowRight,
-  Download,
-  Search,
-  ListChecks,
-  Pause,
-  Plus,
-} from 'lucide-react'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, UnmuteIcon, VerifyIcon, WindowMaximizeIcon, FullscreenIcon, ExitFullscreenIcon, type LucideIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -162,7 +144,7 @@ function Highlighted({ text, query }: { text: string; query: string }): JSX.Elem
   while (at !== -1) {
     if (at > from) parts.push(<span key={key++}>{text.slice(from, at)}</span>)
     parts.push(
-      <span key={key++} className={s.searchHl}>
+      <span key={key++} className={s['search__highlight']}>
         {text.slice(at, at + needle.length)}
       </span>,
     )
@@ -193,7 +175,7 @@ function SearchResultRow({
   return (
     <button
       type="button"
-      className={s.searchRow}
+      className={s['search__row']}
       // mousedown (not click) so the row fires before the input's blur closes
       // the panel and unmounts it.
       onMouseDown={(e) => {
@@ -202,16 +184,16 @@ function SearchResultRow({
       }}
     >
       <span
-        className={cx(s.searchDot, row.live && s.searchDotLive)}
+        className={cx(s['search__dot'], row.live && s['search__dot--live'])}
         style={{ background: STATUS_VAR[row.statusKey] ?? 'var(--faint)' }}
       />
-      <span className={s.searchRowBody}>
-        <span className={s.searchRowName}>
+      <span className={s['search__row-body']}>
+        <span className={s['search__row-name']}>
           <Highlighted text={row.label} query={query} />
         </span>
-        {secondary && <span className={s.searchRowMeta}>{secondary}</span>}
+        {secondary && <span className={s['search__row-meta']}>{secondary}</span>}
       </span>
-      <span className={s.searchBadge}>{MATCH_BADGE[field]}</span>
+      <span className={s['search__badge']}>{MATCH_BADGE[field]}</span>
     </button>
   )
 }
@@ -219,30 +201,22 @@ function SearchResultRow({
 const w = (): typeof window.panoptly.window => window.panoptly.window
 
 // ── Window controls ─────────────────────────────────────────────────────────
-function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; isFullScreen: boolean }): JSX.Element {
+function WindowsControls({ isMaximized }: { isMaximized: boolean }): JSX.Element {
   return (
-    <div className={s.winControls} style={noDrag}>
-      <button
-        className={s.winBtn}
-        title={isFullScreen ? 'Exit full screen' : 'Full screen'}
-        aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
-        onClick={() => w().toggleFullScreen()}
-      >
-        {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-      </button>
-      <button className={s.winBtn} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
-        <Minus size={16} />
+    <div className={s['window-controls']} style={noDrag}>
+      <button className={s['window-controls__button']} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
+        <MinusIcon size={16} />
       </button>
       <button
-        className={s.winBtn}
+        className={s['window-controls__button']}
         title={isMaximized ? 'Restore' : 'Maximize'}
         aria-label={isMaximized ? 'Restore' : 'Maximize'}
         onClick={() => w().maximize()}
       >
-        {isMaximized ? <Copy size={13} /> : <Square size={13} />}
+        {isMaximized ? <CopyIcon size={13} /> : <WindowMaximizeIcon size={13} />}
       </button>
-      <button className={cx(s.winBtn, s.winClose)} title="Close" aria-label="Close" onClick={() => w().close()}>
-        <X size={16} />
+      <button className={cx(s['window-controls__button'], s['window-controls__button--close'])} title="Close" aria-label="Close" onClick={() => w().close()}>
+        <CloseIcon size={16} />
       </button>
     </div>
   )
@@ -250,10 +224,10 @@ function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; 
 
 function MacTrafficLights(): JSX.Element {
   return (
-    <div className={s.trafficLights} style={noDrag}>
-      <button className={cx(s.light, s.lightClose)} title="Close" aria-label="Close" onClick={() => w().close()} />
-      <button className={cx(s.light, s.lightMin)} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()} />
-      <button className={cx(s.light, s.lightMax)} title="Full screen" aria-label="Full screen" onClick={() => w().toggleFullScreen()} />
+    <div className={s['traffic-lights']} style={noDrag}>
+      <button className={cx(s['traffic-lights__dot'], s['traffic-lights__dot--close'])} title="Close" aria-label="Close" onClick={() => w().close()} />
+      <button className={cx(s['traffic-lights__dot'], s['traffic-lights__dot--min'])} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()} />
+      <button className={cx(s['traffic-lights__dot'], s['traffic-lights__dot--max'])} title="Full screen" aria-label="Full screen" onClick={() => w().toggleFullScreen()} />
     </div>
   )
 }
@@ -293,16 +267,16 @@ function EmulationControl({
     <Popover
       onOpenChange={onOverlayOpenChange}
       trigger={
-        <button className={cx(s.pillBtn, active && s.pillActive)} style={noDrag} aria-label="Emulation (device, viewport, location)">
-          <span className={s.pillLabel}>Emul</span>
+        <button className={cx(s['pill-button'], active && s['pill-button--active'])} style={noDrag} aria-label="Emulation (device, viewport, location)">
+          <span className={s['pill-button__label']}>Emul</span>
           {label}
-          <ChevronDown size={14} />
+          <ChevronDownIcon size={14} />
         </button>
       }
     >
-      <div className={s.emulPop}>
-        <div className={s.emulSection}>
-          <span className={s.dimLabel}>Render mode (all cells + new launches)</span>
+      <div className={s['emulation__popover']}>
+        <div className={s['emulation__section']}>
+          <span className={s['view-bar__dim-label']}>Render mode (all cells + new launches)</span>
           <SegmentedControl
             aria-label="Render mode"
             value={emulationMode}
@@ -314,9 +288,9 @@ function EmulationControl({
             ]}
           />
         </div>
-        <div className={s.emulSection}>
-          <span className={s.dimLabel}>Viewport width</span>
-          <div className={s.emulRow}>
+        <div className={s['emulation__section']}>
+          <span className={s['view-bar__dim-label']}>Viewport width</span>
+          <div className={s['emulation__row']}>
             <Select
               aria-label="Viewport width"
               value={String(viewportWidth)}
@@ -332,15 +306,15 @@ function EmulationControl({
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && applyCustom()}
-              style={{ width: 92 }}
+              className={s['emulation__viewport-input']}
             />
             <Button size="sm" variant="subtle" disabled={!custom.trim()} onClick={applyCustom}>
               Set
             </Button>
           </div>
         </div>
-        <div className={s.emulSection}>
-          <span className={s.dimLabel}>Location (geo + locale spoof)</span>
+        <div className={s['emulation__section']}>
+          <span className={s['view-bar__dim-label']}>Location (geo + locale spoof)</span>
           <Select
             aria-label="Location"
             value={locationId ?? 'off'}
@@ -406,8 +380,8 @@ function ColumnsControl({
       <Button
         variant="default"
         size="sm"
-        className={s.dimBtn}
-        iconRight={<ChevronDown size={13} />}
+        className={s['bar-button--dim']}
+        iconRight={<ChevronDownIcon size={13} />}
         aria-label="Columns"
         onClick={() => setOpenAndNotify(true)}
       >
@@ -424,12 +398,12 @@ function ColumnsControl({
             </>
           }
         >
-          <div className={s.columnsModal}>
-            <div className={s.colsHint}>Drag ⠿ to reorder · click to show/hide</div>
+          <div className={s['columns']}>
+            <div className={s['columns__hint']}>Drag <DragHandleIcon size={11} aria-hidden /> to reorder · click to show/hide</div>
             {byOrder.map((col, i) => (
               <div
                 key={col.id}
-                className={s.columnsRow}
+                className={s['columns__row']}
                 draggable
                 onDragStart={(e) => onDragStart(e, i)}
                 onDragOver={(e) => onDragOver(e, i)}
@@ -440,11 +414,11 @@ function ColumnsControl({
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
                 aria-pressed={col.visible}
               >
-                <span className={s.colsDragHandle} aria-hidden>⠿</span>
-                <span className={cx(s.colsCheck, col.visible && s.colsCheckOn)} aria-hidden>
-                  {col.visible ? '✓' : ''}
+                <span className={s['columns__drag-handle']} aria-hidden><DragHandleIcon size={14} /></span>
+                <span className={cx(s['columns__check'], col.visible && s['columns__check--on'])} aria-hidden>
+                  {col.visible ? <CheckIcon size={13} /> : null}
                 </span>
-                <span className={s.colsLabel}>{col.label}</span>
+                <span className={s['columns__label']}>{col.label}</span>
               </div>
             ))}
           </div>
@@ -457,10 +431,10 @@ function ColumnsControl({
 // ── Grid sizing & scroll (▦ Fit ▾ menu) ──────────────────────────────────────
 // Three modes; C×R is the per-screen window. Pages & Snap-scroll add a Direction
 // toggle that also sets reading order, so axis and order can't contradict.
-const SIZING_MODES: { value: GridSizingPref['mode']; icon: string; label: string; hint: string }[] = [
-  { value: 'fit', icon: '▦', label: 'Fit', hint: 'Everything on one screen — cells shrink to fit. No scrolling.' },
-  { value: 'pages', icon: '▭', label: 'Pages', hint: 'Whole cells only — flip a full screen at a time.' },
-  { value: 'scroll', icon: '↕', label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
+const SIZING_MODES: { value: GridSizingPref['mode']; icon: LucideIcon; label: string; hint: string }[] = [
+  { value: 'fit', icon: FitModeIcon, label: 'Fit', hint: 'Everything on one screen — cells shrink to fit. No scrolling.' },
+  { value: 'pages', icon: PagesModeIcon, label: 'Pages', hint: 'Whole cells only — flip a full screen at a time.' },
+  { value: 'scroll', icon: ScrollModeIcon, label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
 ]
 
 function DimStepper({
@@ -477,15 +451,15 @@ function DimStepper({
   onChange: (v: number) => void
 }): JSX.Element {
   return (
-    <div className={s.stepRow}>
-      <span className={s.dimLabel}>{label}</span>
-      <div className={s.stepCtl}>
-        <button type="button" className={s.stepBtn} aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
-          <Minus size={13} />
+    <div className={s['grid-sizing__step-row']}>
+      <span className={s['view-bar__dim-label']}>{label}</span>
+      <div className={s['grid-sizing__step-control']}>
+        <button type="button" className={s['grid-sizing__step-button']} aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
+          <MinusIcon size={13} />
         </button>
-        <span className={s.stepVal}>{value}</span>
-        <button type="button" className={s.stepBtn} aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
-          <Plus size={13} />
+        <span className={s['grid-sizing__step-value']}>{value}</span>
+        <button type="button" className={s['grid-sizing__step-button']} aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+          <PlusIcon size={13} />
         </button>
       </div>
     </div>
@@ -510,6 +484,7 @@ function GridSizingControl({
   activeCells: number
 }): JSX.Element {
   const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
+  const ActiveIcon = active.icon
   const [warn, setWarn] = React.useState('')
   // The grid can never be smaller than the active cells it holds — in any mode —
   // or cells would be lost. Close cells first to shrink below the current count.
@@ -529,58 +504,61 @@ function GridSizingControl({
     <Popover
       onOpenChange={(o) => { if (!o) setWarn(''); onOverlayOpenChange(o) }}
       trigger={
-        <button className={cx(s.pillBtn, sizing.mode !== 'fit' && s.pillActive)} style={noDrag} aria-label="Grid sizing and scroll">
-          <span aria-hidden style={{ fontSize: 13 }}>{active.icon}</span>
+        <button className={cx(s['pill-button'], s['view-bar__control'], sizing.mode !== 'fit' && s['pill-button--active'])} style={noDrag} aria-label="Grid sizing and scroll">
+          <ActiveIcon size={14} aria-hidden className={s['grid-sizing__mode-glyph']} />
           {active.label}
-          <ChevronDown size={14} />
+          <ChevronDownIcon size={14} />
         </button>
       }
     >
-      <div className={s.sizingPop}>
-        <span className={s.dimLabel}>Grid sizing &amp; scroll</span>
+      <div className={s['grid-sizing__popover']}>
+        <span className={s['view-bar__dim-label']}>Grid sizing &amp; scroll</span>
         {/* The cols × rows steppers are the only way to change the grid window. */}
-        <div className={s.gridSteppers}>
+        <div className={s['grid-sizing__steppers']}>
           <DimStepper label="Columns" value={cols} min={1} max={30} onChange={(c) => trySetGrid(rows, c)} />
           <DimStepper label="Rows" value={rows} min={1} max={20} onChange={(r) => trySetGrid(r, cols)} />
         </div>
-        {warn && <div className={s.gridWarn} role="alert">{warn}</div>}
-        <div className={s.sizingModes}>
-          {SIZING_MODES.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              className={cx(s.sizingMode, sizing.mode === m.value && s.sizingModeActive)}
-              aria-current={sizing.mode === m.value ? 'true' : undefined}
-              onClick={() => pickMode(m.value)}
-            >
-              <span className={s.sizingModeIcon} aria-hidden>{m.icon}</span>
-              <span className={s.sizingModeText}>
-                <span className={s.sizingModeLabel}>{m.label}</span>
-                <span className={s.sizingModeHint}>{m.hint}</span>
-              </span>
-              {sizing.mode === m.value && <span className={s.sizingModeDot} aria-hidden>●</span>}
-            </button>
-          ))}
+        {warn && <div className={s['grid-sizing__warning']} role="alert">{warn}</div>}
+        <div className={s['grid-sizing__modes']}>
+          {SIZING_MODES.map((m) => {
+            const ModeIcon = m.icon
+            return (
+              <button
+                key={m.value}
+                type="button"
+                className={cx(s['grid-sizing__mode'], sizing.mode === m.value && s['grid-sizing__mode--active'])}
+                aria-current={sizing.mode === m.value ? 'true' : undefined}
+                onClick={() => pickMode(m.value)}
+              >
+                <span className={s['grid-sizing__mode-icon']} aria-hidden><ModeIcon size={16} /></span>
+                <span className={s['grid-sizing__mode-text']}>
+                  <span className={s['grid-sizing__mode-label']}>{m.label}</span>
+                  <span className={s['grid-sizing__mode-hint']}>{m.hint}</span>
+                </span>
+                {sizing.mode === m.value && <CircleIcon size={8} fill="currentColor" aria-hidden className={s['grid-sizing__mode-dot']} />}
+              </button>
+            )
+          })}
         </div>
         {sizing.mode !== 'fit' && (
-          <div className={s.dirRow}>
-            <span className={s.dimLabel}>Scroll Direction</span>
-            <div className={s.dirSeg} role="group" aria-label="Scroll Direction">
+          <div className={s['grid-sizing__dir-row']}>
+            <span className={s['view-bar__dim-label']}>Scroll Direction</span>
+            <div className={s['grid-sizing__dir-seg']} role="group" aria-label="Scroll Direction">
               <button
                 type="button"
-                className={cx(s.dirSegBtn, sizing.dir === 'vertical' && s.dirSegOn)}
+                className={cx(s['grid-sizing__dir-seg-button'], sizing.dir === 'vertical' && s['grid-sizing__dir-seg-button--on'])}
                 aria-pressed={sizing.dir === 'vertical'}
                 onClick={() => onChange({ ...sizing, dir: 'vertical' })}
               >
-                ↓ Vertical
+                <ArrowDownIcon size={13} aria-hidden /> Vertical
               </button>
               <button
                 type="button"
-                className={cx(s.dirSegBtn, sizing.dir === 'horizontal' && s.dirSegOn)}
+                className={cx(s['grid-sizing__dir-seg-button'], sizing.dir === 'horizontal' && s['grid-sizing__dir-seg-button--on'])}
                 aria-pressed={sizing.dir === 'horizontal'}
                 onClick={() => onChange({ ...sizing, dir: 'horizontal' })}
               >
-                → Horizontal
+                <ArrowRightIcon size={13} aria-hidden /> Horizontal
               </button>
             </div>
           </div>
@@ -604,18 +582,18 @@ function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JS
     { n: counts.proxyDead, label: 'Proxy fail', c: 'var(--status-dead)', pulse: false, always: false },
   ].filter((i) => i.always || i.n > 0)
   return (
-    <div className={s.legend} role="status" aria-live="polite">
+    <div className={s['status-legend']} role="status" aria-live="polite">
       {items.map((i) => (
-        <span key={i.label} className={s.legendItem} title={`${i.n} ${i.label}`}>
+        <span key={i.label} className={s['status-legend__item']} title={`${i.n} ${i.label}`}>
           <Dot color={i.c} pulse={i.pulse} />
-          <span className={s.legendCount}>{i.n}</span>
+          <span className={s['status-legend__count']}>{i.n}</span>
           <span>{i.label}</span>
         </span>
       ))}
       {counts.parked > 0 && (
-        <span className={cx(s.legendItem, s.legendParked)} title={`${counts.parked} parked`}>
-          <Pause size={11} />
-          <span className={s.legendCount}>{counts.parked}</span>
+        <span className={cx(s['status-legend__item'], s['status-legend__item--parked'])} title={`${counts.parked} parked`}>
+          <ParkIcon size={11} />
+          <span className={s['status-legend__count']}>{counts.parked}</span>
           <span>parked</span>
         </span>
       )}
@@ -725,19 +703,19 @@ export function AppShell(props: AppShellProps): JSX.Element {
   const totalCells = searchCells.length
 
   return (
-    <div className={s.chrome} style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
+    <div className={s['app-chrome']} style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
       {/* ── Toolbar (row 1) ── */}
-      <div className={s.toolbar} style={{ height: TOOLBAR_HEIGHT }}>
+      <div className={s['toolbar']} style={{ height: TOOLBAR_HEIGHT }}>
         {isMac && <MacTrafficLights />}
 
         {/* Brand + app menu (workspace / export / view toggles / help / quit) */}
         <Menu onOpenChange={onOverlayOpenChange}>
           <MenuTrigger asChild>
-            <button className={s.brand} style={noDrag} aria-label="Workspace and application menu">
+            <button className={s['toolbar__brand']} style={noDrag} aria-label="Workspace and application menu">
               <Dot color="var(--status-live)" />
               {workspaceName}
-              <span className={s.brandCaret}>
-                <ChevronDown size={14} />
+              <span className={s['toolbar__brand-caret']}>
+                <ChevronDownIcon size={14} />
               </span>
             </button>
           </MenuTrigger>
@@ -779,11 +757,10 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Launch — opens the Import sheet ("Launch from list"). The Launch
             button is a launch control, not a list manager (that lives in the
             Import overlay). */}
-        <div className={s.launchGroup} style={noDrag}>
+        <div className={s['toolbar__launch-group']} style={noDrag}>
           <Tooltip content="Launch cells from a list of URLs + proxies">
             <Button
               variant="primary"
-              size="sm"
               onClick={onOpenImport}
               data-testid="launch-button"
               aria-label="Launch from list"
@@ -793,18 +770,18 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Tooltip>
           <Popover
             align="start"
-            className={s.resetPop}
+            className={s['reset__popover']}
             onOpenChange={onOverlayOpenChange}
             trigger={
-              <IconButton variant="primary" size="sm" aria-label="More launch actions" data-testid="launch-menu">
-                <ChevronDown size={13} />
+              <IconButton variant="primary" aria-label="More launch actions" data-testid="launch-menu">
+                <ChevronDownIcon size={13} />
               </IconButton>
             }
           >
             <Tooltip content={activeCells === 0 ? 'Nothing to reset — the grid is already empty.' : 'Close every cell and clear the grid.'}>
-              <span className={s.resetWrap}>
+              <span className={s['reset__wrap']}>
                 <button
-                  className={s.resetBtn}
+                  className={s['reset__button']}
                   disabled={activeCells === 0}
                   data-testid="reset-grid"
                   onClick={onResetGrid}
@@ -816,49 +793,47 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Popover>
         </div>
 
-        {/* Batch ops */}
-        <div style={{ ...noDrag, display: 'inline-flex', gap: 2 }}>
-          <Tooltip content="Re-test every cell's proxy: refreshes exit IP, geo, latency, and the leak checks.">
-            <Button variant="default" size="sm" onClick={() => window.panoptly.verifyAll()}>
-              Verify all
-            </Button>
-          </Tooltip>
-          <Tooltip content="Reload the current page in every live cell.">
-            <Button variant="default" size="sm" onClick={() => window.panoptly.reloadAll('normal')}>
-              Reload all
-            </Button>
-          </Tooltip>
-          {/* Span trigger so the tooltip still shows when the button is disabled. */}
-          <Tooltip content={liveCount === 0 ? 'No live cells to mute' : 'Mute / Unmute audio in all live cells'}>
-            <span style={{ display: 'inline-flex' }}>
-              <Button
-                variant="default"
-                size="sm"
-                disabled={liveCount === 0}
-                onClick={onToggleMuteAll}
-                aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
-                className={cx(anyMuted ? s.muteActive : s.dimBtn)}
-              >
-                {anyMuted ? 'Unmute all' : 'Mute all'}
-              </Button>
-            </span>
-          </Tooltip>
-        </div>
+        {/* Batch ops — icon-only direct toolbar children sharing the toolbar's 6px
+            gap; each opts out of the window drag region with noDrag. Tooltips spell
+            out that each one acts on every cell. */}
+        <Tooltip content="Verify all cells — re-test every cell's proxy (exit IP, geo, latency, leak checks).">
+          <IconButton aria-label="Verify all cells" style={noDrag} onClick={() => window.panoptly.verifyAll()}>
+            <VerifyIcon size={16} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Reload all cells — reload the current page in every live cell.">
+          <IconButton aria-label="Reload all cells" style={noDrag} onClick={() => window.panoptly.reloadAll('normal')}>
+            <ReloadIcon size={16} />
+          </IconButton>
+        </Tooltip>
+        {/* Span trigger so the tooltip still shows when the button is disabled. */}
+        <Tooltip content={liveCount === 0 ? 'No live cells to mute' : anyMuted ? 'Unmute all cells — restore audio in every live cell.' : 'Mute all cells — silence audio in every live cell.'}>
+          <span style={noDrag} className={s['toolbar__mute-wrap']}>
+            <IconButton
+              active={anyMuted}
+              disabled={liveCount === 0}
+              onClick={onToggleMuteAll}
+              aria-label={anyMuted ? 'Unmute all cells' : 'Mute all cells'}
+            >
+              {anyMuted ? <MuteIcon size={16} /> : <UnmuteIcon size={16} />}
+            </IconButton>
+          </span>
+        </Tooltip>
 
         {/* Filter cells (hero, flex) + live search dropdown */}
         <div
-          className={s.filterWrap}
+          className={s['search']}
           style={noDrag}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSearch(false)
           }}
         >
-          <span className={s.filterIcon}>
-            <Search size={15} />
+          <span className={s['search__icon']}>
+            <SearchIcon size={15} />
           </span>
           <input
             ref={searchInputRef}
-            className={s.filterInput}
+            className={s['search__input']}
             style={query ? { fontFamily: 'var(--font-mono)' } : undefined}
             placeholder="Search cells…"
             aria-label="Search cells"
@@ -881,23 +856,23 @@ export function AppShell(props: AppShellProps): JSX.Element {
           {filterText !== '' && (
             <button
               type="button"
-              className={s.filterClear}
+              className={s['search__clear']}
               aria-label="Clear search"
               onMouseDown={(e) => {
                 e.preventDefault()
                 clearSearch()
               }}
             >
-              <X size={11} />
+              <CloseIcon size={11} />
             </button>
           )}
           {searchOpen && (
-            <div className={s.searchPanel}>
+            <div className={s['search__panel']}>
               {query === '' ? (
-                <div className={s.searchTips}>
-                  <div className={s.searchGroup}>
-                    <div className={s.searchGroupLabel}>Search across</div>
-                    <div className={s.searchChips}>
+                <div className={s['search__tips']}>
+                  <div className={s['search__group']}>
+                    <div className={s['search__group-label']}>Search across</div>
+                    <div className={s['search__chips']}>
                       {SEARCH_FIELDS.map((f) => (
                         <FilterChip key={f} muted>
                           {f}
@@ -905,9 +880,9 @@ export function AppShell(props: AppShellProps): JSX.Element {
                       ))}
                     </div>
                   </div>
-                  <div className={s.searchGroup}>
-                    <div className={s.searchGroupLabel}>Try</div>
-                    <div className={s.searchChips}>
+                  <div className={s['search__group']}>
+                    <div className={s['search__group-label']}>Try</div>
+                    <div className={s['search__chips']}>
                       {SEARCH_EXAMPLES.map((q) => (
                         <FilterChip key={q} onClick={() => tryExample(q)}>
                           {q}
@@ -918,15 +893,15 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 </div>
               ) : (
                 <>
-                  <div className={s.searchSummary}>
-                    <span className={s.searchCount}>
+                  <div className={s['search__summary']}>
+                    <span className={s['search__count']}>
                       {matchCount} of {totalCells} cells
                     </span>
-                    <span className={s.searchSpacer} />
-                    <span className={s.searchQuery}>&quot;{query}&quot;</span>
+                    <span className={s['search__spacer']} />
+                    <span className={s['search__query']}>&quot;{query}&quot;</span>
                   </div>
                   {matchCount > 0 ? (
-                    <div className={s.searchResults}>
+                    <div className={s['search__results']}>
                       {searchHits.slice(0, SEARCH_RESULT_CAP).map(({ row, field }) => (
                         <SearchResultRow
                           key={row.slot}
@@ -937,21 +912,21 @@ export function AppShell(props: AppShellProps): JSX.Element {
                         />
                       ))}
                       {matchCount > SEARCH_RESULT_CAP && (
-                        <div className={s.searchMore}>+ {matchCount - SEARCH_RESULT_CAP} more matches</div>
+                        <div className={s['search__more']}>+ {matchCount - SEARCH_RESULT_CAP} more matches</div>
                       )}
                     </div>
                   ) : (
-                    <div className={s.searchEmpty}>
-                      <span className={s.searchEmptyIcon}>
-                        <Search size={18} />
+                    <div className={s['search__empty']}>
+                      <span className={s['search__empty-icon']}>
+                        <SearchIcon size={18} />
                       </span>
-                      <span className={s.searchEmptyTitle}>No cells match</span>
-                      <span className={s.searchEmptyHint}>
+                      <span className={s['search__empty-title']}>No cells match</span>
+                      <span className={s['search__empty-hint']}>
                         Try a label, status, country code, IP, proxy host, URL, or page title.
                       </span>
                       <button
                         type="button"
-                        className={s.searchClearLink}
+                        className={s['search__clear-link']}
                         onMouseDown={(e) => {
                           e.preventDefault()
                           clearSearch()
@@ -963,7 +938,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                   )}
                 </>
               )}
-              <div className={s.searchFooter}>
+              <div className={s['search__footer']}>
                 <KeyHint keys="↵">filter grid</KeyHint>
                 <KeyHint keys="esc">clear</KeyHint>
               </div>
@@ -983,7 +958,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         />
 
         {/* Mirror */}
-        <div style={{ ...noDrag, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+        <div style={noDrag} className={s['toolbar__mirror-group']}>
           <Tooltip
             content={
               mirrorEnabled
@@ -994,39 +969,54 @@ export function AppShell(props: AppShellProps): JSX.Element {
             }
           >
             <button
-              className={cx(s.pillBtn, mirrorEnabled && s.mirrorActive)}
+              className={cx(s['pill-button'], mirrorEnabled && s['pill-button--mirror-active'])}
               disabled={!mirrorEnabled && liveCount < 2}
               onClick={onToggleMirror}
               aria-label="Mirror mode"
             >
-              <MousePointer2 size={14} />
+              <PointerIcon size={14} />
               Mirror{mirrorEnabled ? ` · ${followers}` : ''}
             </button>
           </Tooltip>
           {mirrorEnabled && (
             <>
-              <IconButton size="sm" aria-label="Mirror back to all cells" onClick={() => onMirrorNav('back')}>
-                <ArrowLeft size={16} />
+              <IconButton aria-label="Mirror back to all cells" onClick={() => onMirrorNav('back')}>
+                <ArrowLeftIcon size={16} />
               </IconButton>
-              <IconButton size="sm" aria-label="Mirror forward to all cells" onClick={() => onMirrorNav('forward')}>
-                <ArrowRight size={16} />
+              <IconButton aria-label="Mirror forward to all cells" onClick={() => onMirrorNav('forward')}>
+                <ArrowRightIcon size={16} />
               </IconButton>
             </>
           )}
         </div>
 
+        {/* Full screen — an app action styled like the other toolbar buttons, not
+            part of the window-control cluster. On macOS the green traffic light
+            already toggles full screen, so this is non-Mac only. */}
+        {!isMac && (
+          <Tooltip content={isFullScreen ? 'Exit full screen' : 'Full screen'}>
+            <IconButton
+              aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
+              onClick={() => w().toggleFullScreen()}
+              style={noDrag}
+            >
+              {isFullScreen ? <ExitFullscreenIcon size={16} /> : <FullscreenIcon size={16} />}
+            </IconButton>
+          </Tooltip>
+        )}
+
         {/* Settings (theme lives inside Settings → Appearance) */}
         <Tooltip content="Settings (Ctrl+,)">
           <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
-            <Settings size={17} />
+            <SettingsIcon size={17} />
           </IconButton>
         </Tooltip>
 
-        {!isMac && <WindowsControls isMaximized={isMaximized} isFullScreen={isFullScreen} />}
+        {!isMac && <WindowsControls isMaximized={isMaximized} />}
       </div>
 
       {/* ── View bar (row 2) ── */}
-      <div className={s.viewbar} style={{ ...noDrag, height: VIEWBAR_HEIGHT }}>
+      <div className={s['view-bar']} style={{ ...noDrag, height: VIEWBAR_HEIGHT }}>
         <SegmentedControl
           aria-label="View"
           value={viewMode}
@@ -1044,8 +1034,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Button
             variant="default"
             size="sm"
-            className={s.dimBtn}
-            iconLeft={<Download size={14} />}
+            className={s['bar-button--dim']}
+            iconLeft={<DownloadIcon size={14} />}
             onClick={viewMode === 'table' ? onExportResults : onExportWorkspace}
           >
             Export…
@@ -1056,7 +1046,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             display:none's them in Table view). */}
         {viewMode !== 'table' && (
           <>
-            <div className={s.divider} />
+            <div className={s['view-bar__divider']} />
             <GridSizingControl
               sizing={gridSizing}
               onChange={onSetGridSizing}
@@ -1069,7 +1059,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </>
         )}
 
-        <div className={s.divider} />
+        <div className={s['view-bar__divider']} />
         <FilterControl
           filter={tableFilter}
           onChange={onTableFilterChange}
@@ -1079,18 +1069,18 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Committed live-search filter (Enter): a `⌕ N of M` scope chip the
             user can dismiss to clear the grid filter. */}
         {searchCommitted && query !== '' && (
-          <span className={s.scopeChip} title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
-            <Search size={12} />
-            <span className={s.scopeCount}>
+          <span className={s['scope-chip']} title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
+            <SearchIcon size={12} />
+            <span className={s['scope-chip__count']}>
               {matchCount} of {totalCells}
             </span>
             <button
               type="button"
-              className={s.scopeChipClear}
+              className={s['scope-chip__clear']}
               aria-label="Clear search filter"
               onClick={onClearSearch}
             >
-              <X size={11} />
+              <CloseIcon size={11} />
             </button>
           </span>
         )}
@@ -1098,7 +1088,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Column visibility applies wherever the table pane shows (Split + Table). */}
         {viewMode !== 'grid' && (
           <>
-            <div className={s.divider} />
+            <div className={s['view-bar__divider']} />
             <ColumnsControl
               columns={columnToggles}
               onToggle={onToggleColumn}
@@ -1112,12 +1102,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Select mode is available in every view: it toggles checkbox overlays
             on grid tiles and swaps the table's leading number column for a
             checkbox. */}
-        <div className={s.divider} />
+        <div className={s['view-bar__divider']} />
         <Tooltip content="Select cells for bulk actions">
           <Button
             variant={selectMode ? 'primary' : 'subtle'}
             size="sm"
-            iconLeft={<ListChecks size={14} />}
+            iconLeft={<SelectModeIcon size={14} />}
             onClick={onToggleSelectMode}
             aria-pressed={selectMode}
           >
@@ -1125,7 +1115,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Button>
         </Tooltip>
 
-        <div className={s.spacer} />
+        <div className={s['view-bar__spacer']} />
 
         {/* CPU/RAM live only in the footer status bar (per QA), not the top bar. */}
 
@@ -1136,7 +1126,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <Tooltip content="Help (F1)">
           <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>
-            <HelpCircle size={16} />
+            <HelpIcon size={16} />
           </IconButton>
         </Tooltip>
       </div>

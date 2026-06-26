@@ -1,38 +1,16 @@
 import { useState, useEffect } from 'react'
-import { Info } from 'lucide-react'
+import { InfoIcon } from '../ui/icons'
 import { Dialog, DialogContent, Button, Checkbox, Tooltip } from '../ui'
 import {
   EXPORT_FIELDS,
   DEFAULT_EXPORT_SELECTION,
   type WorkspaceExportSelection,
 } from '../../../shared/workspaceExport'
+import s from './exportDialog.module.css'
 
 export interface ExportWorkspaceDialogProps {
   open: boolean
   onClose: () => void
-}
-
-const summary: React.CSSProperties = {
-  color: 'var(--dim)',
-  display: 'block',
-  marginBottom: 14,
-  font: '12px/1.45 var(--font-ui)',
-}
-const fields: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 }
-const fieldRow: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }
-const fieldLabel: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 5,
-  color: 'var(--text)',
-  font: '12.5px/1.3 var(--font-ui)',
-}
-const infoIcon: React.CSSProperties = { display: 'inline-flex', color: 'var(--faint)', cursor: 'help' }
-const note: React.CSSProperties = {
-  color: 'var(--dim)',
-  display: 'block',
-  marginTop: 14,
-  font: '12px/1.45 var(--font-ui)',
 }
 
 /**
@@ -72,29 +50,29 @@ export function ExportWorkspaceDialog({ open, onClose }: ExportWorkspaceDialogPr
           </>
         }
       >
-        <span style={summary}>
+        <span className={s['export-dialog__summary']}>
           Exports {included.join(', ')} to a workspace file you can reopen or share.
         </span>
-        <div style={fields}>
+        <div className={s['export-dialog__fields']}>
           {EXPORT_FIELDS.map((f) => (
-            <label key={f.key} style={fieldRow}>
+            <label key={f.key} className={s['export-dialog__field-row']}>
               <Checkbox
                 aria-label={f.label}
                 checked={sel[f.key]}
                 onCheckedChange={(c) => setSel((p) => ({ ...p, [f.key]: c }))}
               />
-              <span style={fieldLabel}>
+              <span className={s['export-dialog__label']}>
                 {f.label}
                 <Tooltip content={f.tooltip}>
-                  <span style={infoIcon} tabIndex={0} role="img" aria-label="More info">
-                    <Info size={13} />
+                  <span className={s['export-dialog__info-icon']} tabIndex={0} role="img" aria-label="More info">
+                    <InfoIcon size={13} />
                   </span>
                 </Tooltip>
               </span>
             </label>
           ))}
         </div>
-        <span style={note}>
+        <span className={s['export-dialog__note']}>
           The grid layout and cells are always included. Proxy passwords are never written to any file.
         </span>
       </DialogContent>

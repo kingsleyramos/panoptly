@@ -1,9 +1,9 @@
 /* Launch-from-list (v2): toolbar · three line-numbered paste columns · preview. */
 
-.sheet {
+.import-sheet {
   height: 86vh;
 }
-.body {
+.import-sheet__body {
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -12,7 +12,7 @@
 }
 
 /* ── Toolbar: grid mode · grow-to-fit · overflow ─────────────────────────── */
-.toolbar {
+.import-sheet__toolbar {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -24,48 +24,48 @@
   background: var(--canvas);
   margin-bottom: 14px;
 }
-.toolGroup {
+.import-sheet__tool-group {
   display: flex;
   align-items: center;
   gap: 9px;
 }
-.toolRight {
+.import-sheet__tool-right {
   margin-left: auto;
 }
-.toolLabel {
+.import-sheet__tool-label {
   font: 700 10px/1 var(--font-ui);
   letter-spacing: 0.5px;
   color: var(--faint);
   white-space: nowrap;
 }
-.toolDivider {
+.import-sheet__tool-divider {
   width: 1px;
   height: 22px;
   background: var(--border);
   flex: none;
 }
-.gridChip {
+.import-sheet__grid-chip {
   font: 700 12.5px/1 var(--font-mono);
   color: var(--accent);
   white-space: nowrap;
 }
-.manualInputs {
+.import-sheet__manual-inputs {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
-.numInput {
+.import-sheet__number-input {
   width: 48px;
   text-align: center;
 }
-.dimX {
+.import-sheet__dim-x {
   color: var(--faint);
 }
-.chips {
+.import-sheet__chips {
   display: flex;
   gap: 6px;
 }
-.chip {
+.import-sheet__chip {
   padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -75,25 +75,25 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.chip:hover {
+.import-sheet__chip:hover {
   background: var(--btnh);
   color: var(--text);
 }
-.chipActive,
-.chipActive:hover {
+.import-sheet__chip--active,
+.import-sheet__chip--active:hover {
   border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent);
 }
 
 /* ── Three paste columns ─────────────────────────────────────────────────── */
-.cols {
+.import-sheet__cols {
   display: flex;
   flex: none;
   /* height controlled by colsH state (default 168px); min-height enforced there */
   min-height: 80px;
 }
-.vDivider {
+.import-sheet__vertical-divider {
   flex: none;
   height: 9px;
   cursor: row-resize;
@@ -102,7 +102,7 @@
   justify-content: center;
   user-select: none;
 }
-.vDivider::after {
+.import-sheet__vertical-divider::after {
   content: '';
   display: block;
   width: 48px;
@@ -111,22 +111,22 @@
   background: var(--border);
   transition: background 0.1s;
 }
-.vDivider:hover::after {
+.import-sheet__vertical-divider:hover::after {
   background: var(--accent);
 }
-.col {
+.import-sheet__col {
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
-.colHead {
+.import-sheet__col-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.colTitle {
+.import-sheet__col-title {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -134,11 +134,11 @@
   letter-spacing: 0.4px;
   color: var(--dim);
 }
-.colOpt {
+.import-sheet__col-opt {
   font: 400 10px/1 var(--font-ui);
   color: var(--faint);
 }
-.help {
+.import-sheet__help {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -150,11 +150,11 @@
   color: var(--faint);
   cursor: help;
 }
-.lineCount {
+.import-sheet__line-count {
   font: 10.5px/1 var(--font-mono);
   color: var(--faint);
 }
-.colBox {
+.import-sheet__col-box {
   flex: 1;
   display: flex;
   border: 1px solid var(--border);
@@ -162,7 +162,7 @@
   background: var(--canvas);
   overflow: hidden;
 }
-.gutter {
+.import-sheet__gutter {
   flex: none;
   padding: 10px 8px 10px 10px;
   text-align: right;
@@ -173,7 +173,7 @@
   overflow: hidden;
   user-select: none;
 }
-.ta {
+.import-sheet__textarea {
   flex: 1;
   min-width: 0;
   resize: none;
@@ -186,7 +186,7 @@
   white-space: pre;
   overflow: auto;
 }
-.colResize {
+.import-sheet__col-resize {
   flex: none;
   width: 11px;
   align-self: stretch;
@@ -195,7 +195,7 @@
   justify-content: center;
   cursor: col-resize;
 }
-.colResize > span {
+.import-sheet__col-resize > span {
   width: 2px;
   height: 48px;
   border-radius: 2px;
@@ -203,7 +203,7 @@
 }
 
 /* ── Warning banners ─────────────────────────────────────────────────────── */
-.banner {
+.import-sheet__banner {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -215,21 +215,21 @@
   color: var(--text);
   font: 12px/1.4 var(--font-ui);
 }
-.warnIcon {
+.import-sheet__warn-icon {
   color: var(--status-loading);
   flex: none;
 }
-.bannerBad {
+.import-sheet__banner--bad {
   background: color-mix(in srgb, var(--status-dead) 12%, transparent);
   border-color: color-mix(in srgb, var(--status-dead) 38%, transparent);
 }
-.bannerBad svg {
+.import-sheet__banner--bad svg {
   color: var(--status-dead);
   flex: none;
 }
 
 /* ── Preview table ───────────────────────────────────────────────────────── */
-.preview {
+.import-sheet__preview {
   flex: 1 1 0;
   min-height: 140px;
   margin-top: 5px;
@@ -239,7 +239,7 @@
   border-radius: 9px;
   overflow: hidden;
 }
-.pvRow {
+.import-sheet__preview-row {
   display: grid;
   grid-template-columns: 36px 130px 160px 1fr 52px 36px 110px;
   align-items: center;
@@ -247,7 +247,7 @@
   padding: 7px 13px;
   border-bottom: 1px solid var(--borders);
 }
-.pvHead {
+.import-sheet__preview-head {
   flex: none;
   background: var(--cellhead);
   border-bottom: 1px solid var(--border);
@@ -255,49 +255,49 @@
   letter-spacing: 0.4px;
   color: var(--faint);
 }
-.pvBody {
+.import-sheet__preview-body {
   flex: 1;
   overflow-y: auto;
 }
-.pvBody .pvRow:last-child {
+.import-sheet__preview-body .import-sheet__preview-row:last-child {
   border-bottom: none;
 }
-.pvNum {
+.import-sheet__preview-num {
   font: 11px/1 var(--font-mono);
   color: var(--faint);
 }
-.pvLabel {
+.import-sheet__preview-label {
   font: 11px/1.2 var(--font-mono);
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pvProxy,
-.pvUrl {
+.import-sheet__preview-proxy,
+.import-sheet__preview-url {
   font: 10.5px/1.2 var(--font-mono);
   color: var(--dim);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pvGeo {
+.import-sheet__preview-geo {
   font: 10.5px/1 var(--font-mono);
   font-weight: 700;
   color: var(--text);
 }
-.muted {
+.import-sheet__muted {
   color: var(--faint);
 }
-.pvEmpty {
+.import-sheet__preview-empty {
   padding: 22px 14px;
   text-align: center;
   color: var(--faint);
   font: 12.5px/1.5 var(--font-ui);
 }
 
-/* Click-to-sort header cell (inherits the .pvHead caps style). */
-.pvSort {
+/* Click-to-sort header cell (inherits the .import-sheet__preview-head caps style). */
+.import-sheet__preview-sort {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -311,16 +311,16 @@
   text-align: left;
   cursor: pointer;
 }
-.pvSort:hover {
+.import-sheet__preview-sort:hover {
   color: var(--dim);
 }
-.pvSortArrow {
+.import-sheet__preview-sort-arrow {
   display: inline-flex;
   color: var(--accent);
 }
 
 /* status badge */
-.stat {
+.import-sheet__stat {
   display: inline-flex;
   align-items: center;
   padding: 2px 6px;
@@ -328,25 +328,25 @@
   font: 700 9px/1.3 var(--font-mono);
   white-space: nowrap;
 }
-.stat_ok {
+.import-sheet__stat--ok {
   color: var(--status-live);
   background: color-mix(in srgb, var(--status-live) 14%, transparent);
 }
-.stat_warn {
+.import-sheet__stat--warn {
   color: var(--status-loading);
   background: color-mix(in srgb, var(--status-loading) 14%, transparent);
 }
-.stat_bad {
+.import-sheet__stat--bad {
   color: var(--status-dead);
   background: color-mix(in srgb, var(--status-dead) 14%, transparent);
 }
-.stat_neutral {
+.import-sheet__stat--neutral {
   color: var(--faint);
   background: var(--btn);
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */
-.summary {
+.import-sheet__summary {
   flex: 1;
   min-width: 0;
   font: 600 12px/1.3 var(--font-mono);
@@ -355,10 +355,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.verifiedBtn {
+.import-sheet__verified-button {
   border-color: var(--accent-border) !important;
   color: var(--status-live) !important;
 }
-.spin {
+.import-sheet__spinner {
   animation: pan-spin 0.85s linear infinite;
 }
