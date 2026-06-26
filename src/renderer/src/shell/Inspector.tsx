@@ -395,7 +395,7 @@ export function Inspector({
             </IconButton>
           </Tooltip>
           <Tooltip content="Close cell">
-            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} className={s.navBtn}>
+            <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} className={cx(s.navBtn, s.navBtnDanger)}>
               <X size={14} />
             </IconButton>
           </Tooltip>

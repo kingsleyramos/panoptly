@@ -540,6 +540,10 @@ function getSlotRects(): Array<{ x: number; y: number; width: number; height: nu
     }));
 }
 
+/** Px the native cell view is inset on each border-bearing edge so it never sits
+ *  over the cell tile's 1px (rounded) border. See getCellViewBounds. */
+const CELL_VIEW_INSET = 2;
+
 function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     // Cells are packed to the front, so a slot's native view sits at its display
     // POSITION (its rank in the sorted order), not at its raw slot index.
@@ -551,16 +555,17 @@ function getCellViewBounds(slotIndex: number): Electron.Rectangle | null {
     const dm = densityMetrics(getSettings().cellDensity);
     const cch = cellChromeVisible ? dm.chromeH : 0;
     const cfh = cellChromeVisible ? dm.footerH : 0;
-    // Inset 1px on left+right borders; clear the top border via max(cch,1) so
-    // the native view never sits under the cell border even when chrome is hidden.
-    // Right border (width-1) and bottom border (height-1 at the end) were already
-    // cleared; this adds the missing left-border + chrome-off top-border insets.
-    const topOff = Math.max(cch, 1)
+    // Inset CELL_VIEW_INSET (2px) on every border-bearing edge. The cell tile has a
+    // 1px border + rounded corners; a single-px inset left the square native view
+    // poking over the (rounded) border on fractional-DPI displays. 2px guarantees a
+    // hairline of cell background between the border and the web content. The top is
+    // cleared by the chrome when visible (max(cch,2)); the footer clears the bottom.
+    const topOff = Math.max(cch, CELL_VIEW_INSET)
     return {
-        x: rect.x + 1,
+        x: rect.x + CELL_VIEW_INSET,
         y: rect.y + CHROME_HEIGHT + panelHeight + topOff,
-        width: Math.max(0, rect.width - 2),
-        height: Math.max(0, rect.height - topOff - cfh - 1),
+        width: Math.max(0, rect.width - CELL_VIEW_INSET * 2),
+        height: Math.max(0, rect.height - topOff - cfh - CELL_VIEW_INSET),
     };
 }
 
@@ -576,12 +581,12 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     const cfh = cellChromeVisible ? dm.footerH : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
     const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
-    const topOff = Math.max(cch, 1)
+    const topOff = Math.max(cch, CELL_VIEW_INSET)
     return {
-        x: GRID_OUTER_PAD + sideInsetLeft + 1,
+        x: GRID_OUTER_PAD + sideInsetLeft + CELL_VIEW_INSET,
         y: CHROME_HEIGHT + panelHeight + gridTopOffset + topOff,
-        width: Math.max(0, areaW - 2),
-        height: Math.max(0, areaH - topOff - cfh - 1),
+        width: Math.max(0, areaW - CELL_VIEW_INSET * 2),
+        height: Math.max(0, areaH - topOff - cfh - CELL_VIEW_INSET),
     };
 }
 

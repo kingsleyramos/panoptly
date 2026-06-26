@@ -1630,8 +1630,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetViewportWidth={onSetViewportWidth}
                     locationId={locationId}
                     onSetLocation={onSetLocation}
-                    themeMode={themeMode}
-                    onToggleTheme={onToggleTheme}
                 />
 
                 {/* ── Left workspace rail (new IA) ─────────────────────────── */}
@@ -1998,6 +1996,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSave={saveSettings}
                     onClose={closeSettings}
                     initialTab={settingsTab}
+                    themeMode={themeMode}
+                    onToggleTheme={onToggleTheme}
                 />
 
                 {/* ── Export Workspace / Export Results modals (C4) ────────── */}

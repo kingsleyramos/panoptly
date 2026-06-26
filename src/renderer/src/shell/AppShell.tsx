@@ -50,7 +50,6 @@ import { STATUS_VAR } from '../lib/cellStatus'
 import { matchField, type SearchCellRow, type SearchMatchField } from './searchCells'
 import type { TableFilter } from '../table/filter'
 import type { ViewMode, GridSizingPref } from '../lib/uiState'
-import type { ThemeMode } from '../theme/tokens'
 import type { EmulationMode } from '../../../shared/types'
 import s from './appshell.module.css'
 
@@ -128,8 +127,6 @@ export interface AppShellProps {
   onCopyIps: () => void
   openSettings: () => void
   onNewSession: () => void
-  themeMode: ThemeMode
-  onToggleTheme: () => void
 }
 
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
@@ -514,10 +511,11 @@ function GridSizingControl({
 }): JSX.Element {
   const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
   const [warn, setWarn] = React.useState('')
-  // Fit must keep room for every active cell; Pages / Snap-scroll allow any size.
+  // The grid can never be smaller than the active cells it holds — in any mode —
+  // or cells would be lost. Close cells first to shrink below the current count.
   const trySetGrid = (r: number, c: number): void => {
-    if (sizing.mode === 'fit' && r * c < activeCells) {
-      setWarn(`Fit must hold all ${activeCells} active cells (${c}×${r} = ${c * r}). Switch to Pages or Snap-scroll for a smaller grid.`)
+    if (activeCells > 0 && r * c < activeCells) {
+      setWarn(`The grid can't be smaller than the ${activeCells} active cells (${c}×${r} = ${c * r}). Close cells first to shrink further.`)
       return
     }
     setWarn('')
@@ -679,8 +677,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
     onCopyIps,
     openSettings,
     onNewSession,
-    themeMode,
-    onToggleTheme,
   } = props
 
   const followers = Math.max(0, liveCount - 1)
@@ -1019,23 +1015,12 @@ export function AppShell(props: AppShellProps): JSX.Element {
           )}
         </div>
 
-        {/* Settings + theme */}
+        {/* Settings (theme lives inside Settings → Appearance) */}
         <Tooltip content="Settings (Ctrl+,)">
           <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
             <Settings size={17} />
           </IconButton>
         </Tooltip>
-        <div style={noDrag}>
-          <SegmentedControl
-            aria-label="Theme"
-            value={themeMode}
-            onValueChange={(v) => v !== themeMode && onToggleTheme()}
-            options={[
-              { value: 'dark', label: 'Dark' },
-              { value: 'light', label: 'Light' },
-            ]}
-          />
-        </div>
 
         {!isMac && <WindowsControls isMaximized={isMaximized} isFullScreen={isFullScreen} />}
       </div>
