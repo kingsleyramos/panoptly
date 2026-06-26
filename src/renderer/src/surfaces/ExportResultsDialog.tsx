@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Info } from 'lucide-react'
+import { InfoIcon } from '../ui/icons'
 import { Dialog, DialogContent, Button, Checkbox, RadioGroup, Tooltip } from '../ui'
 import {
   RESULT_COLUMNS,
@@ -23,7 +23,7 @@ function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
       <span className={s['export-dialog__info-icon']} tabIndex={0} role="img" aria-label="More info">
-        <Info size={13} />
+        <InfoIcon size={13} />
       </span>
     </Tooltip>
   )

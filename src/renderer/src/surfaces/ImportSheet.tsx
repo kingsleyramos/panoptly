@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Loader2, ArrowUp, ArrowDown } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, SpinnerIcon } from '../ui/icons'
 import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
@@ -280,7 +280,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
               variant="subtle"
               className={cx(verified && s['import-sheet__verified-button'])}
               disabled={verifying || proxyN === 0}
-              iconLeft={verifying ? <Loader2 size={14} className={s['import-sheet__spinner']} /> : verified ? <Check size={14} /> : undefined}
+              iconLeft={verifying ? <SpinnerIcon size={14} className={s['import-sheet__spinner']} /> : verified ? <CheckIcon size={14} /> : undefined}
               onClick={verify}
             >
               {verifying ? 'Verifying…' : verified ? 'Proxies verified' : 'Verify proxies'}
@@ -355,7 +355,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
                       default preview matches the mock; show it once sorted. */}
                   {sortKey === col.key && !(col.key === 'index' && sortDir === 'asc') && (
                     <span className={s['import-sheet__preview-sort-arrow']}>
-                      {sortDir === 'asc' ? <ArrowUp size={10} /> : <ArrowDown size={10} />}
+                      {sortDir === 'asc' ? <ArrowUpIcon size={10} /> : <ArrowDownIcon size={10} />}
                     </span>
                   )}
                 </button>

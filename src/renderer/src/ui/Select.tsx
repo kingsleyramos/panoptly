@@ -1,5 +1,5 @@
 import * as RSelect from '@radix-ui/react-select'
-import { Check, ChevronDown } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon } from './icons'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
 import { useOverlayChrome } from '../hooks/useCellOverlay'
@@ -37,7 +37,7 @@ export function Select<T extends string>({
       <RSelect.Trigger className={cx(styles['select__trigger'], className)} aria-label={ariaLabel}>
         <RSelect.Value placeholder={placeholder} />
         <RSelect.Icon className={styles['select__icon']}>
-          <ChevronDown size={15} />
+          <ChevronDownIcon size={15} />
         </RSelect.Icon>
       </RSelect.Trigger>
       <RSelect.Portal>
@@ -46,7 +46,7 @@ export function Select<T extends string>({
             {options.map((o) => (
               <RSelect.Item key={o.value} value={o.value} className={styles['select__item']}>
                 <RSelect.ItemIndicator className={styles['select__item-indicator']}>
-                  <Check size={14} />
+                  <CheckIcon size={14} />
                 </RSelect.ItemIndicator>
                 <RSelect.ItemText>{o.label}</RSelect.ItemText>
               </RSelect.Item>

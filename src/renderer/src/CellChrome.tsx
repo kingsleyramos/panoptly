@@ -1,4 +1,4 @@
-import { RotateCw, Maximize2, Minimize2, Volume2, VolumeX, X, Pause, AlertTriangle } from 'lucide-react'
+import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from './ui/icons'
 import { Tooltip, cx } from './ui'
 import { STATUS_VAR } from './lib/cellStatus'
 import { cellName } from './lib/cellName'
@@ -83,7 +83,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
 
       {leakLoud && (
         <span className={s['cell-chrome__leak--loud']} title="Proxy not in use — leaking your real IP">
-          <AlertTriangle size={9} /> {realIp}
+          <WarningIcon size={9} /> {realIp}
         </span>
       )}
       {leakQuiet && (
@@ -96,27 +96,27 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       <span className={s['cell-chrome__actions']}>
         <Tooltip content={navState?.isLoading ? 'Stop' : 'Reload'}>
           <button className={s['cell-chrome__icon']} aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
-            <RotateCw size={14} />
+            <ReloadIcon size={14} />
           </button>
         </Tooltip>
         <Tooltip content={soloed ? 'Exit solo' : 'Solo view'}>
           <button className={s['cell-chrome__icon']} aria-label={soloed ? 'Exit solo' : 'Solo cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
-            {soloed ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
           </button>
         </Tooltip>
         <Tooltip content={muted ? 'Unmute' : 'Mute'}>
           <button className={cx(s['cell-chrome__icon'], muted && s['cell-chrome__icon--active'])} aria-label={muted ? 'Unmute this cell' : 'Mute this cell'} onClick={() => void cell.setMuted(slotIndex, !muted)}>
-            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            {muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}
           </button>
         </Tooltip>
         <Tooltip content="Park (suspend to free memory)">
           <button className={cx(s['cell-chrome__icon'], s['cell-chrome__icon-park'])} aria-label="Park this cell" onClick={() => void cell.park(slotIndex)}>
-            <Pause size={14} />
+            <ParkIcon size={14} />
           </button>
         </Tooltip>
         <Tooltip content="Close cell">
           <button className={cx(s['cell-chrome__icon'], s['cell-chrome__icon-close'])} aria-label="Close cell" onClick={() => void cell.close(slotIndex)}>
-            <X size={14} />
+            <CloseIcon size={14} />
           </button>
         </Tooltip>
       </span>

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { Info } from 'lucide-react'
+import { InfoIcon } from '../ui/icons'
 import { Switch, Tooltip, Input } from '../ui'
 import s from './fields.module.css'
 
@@ -7,7 +7,7 @@ function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
       <span className={s['field__info']} tabIndex={0} role="img" aria-label="More info">
-        <Info size={13} />
+        <InfoIcon size={13} />
       </span>
     </Tooltip>
   )

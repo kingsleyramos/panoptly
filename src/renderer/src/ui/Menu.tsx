@@ -1,5 +1,5 @@
 import * as RMenu from '@radix-ui/react-dropdown-menu'
-import { Check, Circle } from 'lucide-react'
+import { CheckIcon, CircleIcon } from './icons'
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { cx } from './cx'
 import { useOverlayChrome } from '../hooks/useCellOverlay'
@@ -62,7 +62,7 @@ export function MenuCheckboxItem({
   return (
     <RMenu.CheckboxItem className={cx(styles['menu__item'], styles['menu__check-item'], className)} {...rest}>
       <RMenu.ItemIndicator className={styles['menu__item-indicator']}>
-        <Check size={14} />
+        <CheckIcon size={14} />
       </RMenu.ItemIndicator>
       {children}
     </RMenu.CheckboxItem>
@@ -77,7 +77,7 @@ export function MenuRadioItem({
   return (
     <RMenu.RadioItem className={cx(styles['menu__item'], styles['menu__check-item'], className)} {...rest}>
       <RMenu.ItemIndicator className={styles['menu__item-indicator']}>
-        <Circle size={7} fill="currentColor" />
+        <CircleIcon size={7} fill="currentColor" />
       </RMenu.ItemIndicator>
       {children}
     </RMenu.RadioItem>

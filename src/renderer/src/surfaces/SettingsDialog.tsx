@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Info } from 'lucide-react'
+import { InfoIcon } from '../ui/icons'
 import {
   Dialog,
   DialogContent,
@@ -47,7 +47,7 @@ function InfoTip({ text }: { text: string }): JSX.Element {
   return (
     <Tooltip content={text}>
       <span className={s['settings__info']} tabIndex={0} role="img" aria-label="More info">
-        <Info size={13} />
+        <InfoIcon size={13} />
       </span>
     </Tooltip>
   )

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Info } from 'lucide-react'
+import { InfoIcon } from '../ui/icons'
 import { Dialog, DialogContent, Button, Checkbox, Tooltip } from '../ui'
 import {
   EXPORT_FIELDS,
@@ -65,7 +65,7 @@ export function ExportWorkspaceDialog({ open, onClose }: ExportWorkspaceDialogPr
                 {f.label}
                 <Tooltip content={f.tooltip}>
                   <span className={s['export-dialog__info-icon']} tabIndex={0} role="img" aria-label="More info">
-                    <Info size={13} />
+                    <InfoIcon size={13} />
                   </span>
                 </Tooltip>
               </span>

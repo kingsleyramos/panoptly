@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { InfoIcon } from '../ui/icons'
 import { Dialog, DialogTrigger, DialogContent, IconButton, Dot } from '../ui'
 import { useCellOverlay } from '../hooks/useCellOverlay'
 import s from './statusLegendDialog.module.css'
@@ -26,7 +26,7 @@ export function StatusLegendDialog(): JSX.Element {
     <Dialog onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <IconButton aria-label="Status legend" size="sm">
-          <Info size={16} />
+          <InfoIcon size={16} />
         </IconButton>
       </DialogTrigger>
       <DialogContent title="Status legend" description="What each cell status means." width={480}>

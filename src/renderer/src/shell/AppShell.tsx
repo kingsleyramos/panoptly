@@ -1,30 +1,5 @@
 import * as React from 'react'
-import {
-  ChevronDown,
-  Settings,
-  Minus,
-  Square,
-  Copy,
-  X,
-  Maximize2,
-  Minimize2,
-  HelpCircle,
-  MousePointer2,
-  ArrowLeft,
-  ArrowRight,
-  Download,
-  Search,
-  ListChecks,
-  Pause,
-  Plus,
-  LayoutGrid,
-  ChevronsUpDown,
-  ArrowDown,
-  Circle,
-  GripVertical,
-  Check,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, SettingsIcon, SoloIcon, UnsoloIcon, WindowMaximizeIcon, type LucideIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -235,10 +210,10 @@ function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; 
         aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
         onClick={() => w().toggleFullScreen()}
       >
-        {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+        {isFullScreen ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
       </button>
       <button className={s['window-controls__button']} title="Minimize" aria-label="Minimize" onClick={() => w().minimize()}>
-        <Minus size={16} />
+        <MinusIcon size={16} />
       </button>
       <button
         className={s['window-controls__button']}
@@ -246,10 +221,10 @@ function WindowsControls({ isMaximized, isFullScreen }: { isMaximized: boolean; 
         aria-label={isMaximized ? 'Restore' : 'Maximize'}
         onClick={() => w().maximize()}
       >
-        {isMaximized ? <Copy size={13} /> : <Square size={13} />}
+        {isMaximized ? <CopyIcon size={13} /> : <WindowMaximizeIcon size={13} />}
       </button>
       <button className={cx(s['window-controls__button'], s['window-controls__button--close'])} title="Close" aria-label="Close" onClick={() => w().close()}>
-        <X size={16} />
+        <CloseIcon size={16} />
       </button>
     </div>
   )
@@ -303,7 +278,7 @@ function EmulationControl({
         <button className={cx(s['pill-button'], active && s['pill-button--active'])} style={noDrag} aria-label="Emulation (device, viewport, location)">
           <span className={s['pill-button__label']}>Emul</span>
           {label}
-          <ChevronDown size={14} />
+          <ChevronDownIcon size={14} />
         </button>
       }
     >
@@ -414,7 +389,7 @@ function ColumnsControl({
         variant="default"
         size="sm"
         className={s['bar-button--dim']}
-        iconRight={<ChevronDown size={13} />}
+        iconRight={<ChevronDownIcon size={13} />}
         aria-label="Columns"
         onClick={() => setOpenAndNotify(true)}
       >
@@ -432,7 +407,7 @@ function ColumnsControl({
           }
         >
           <div className={s['columns']}>
-            <div className={s['columns__hint']}>Drag <GripVertical size={11} aria-hidden /> to reorder · click to show/hide</div>
+            <div className={s['columns__hint']}>Drag <DragHandleIcon size={11} aria-hidden /> to reorder · click to show/hide</div>
             {byOrder.map((col, i) => (
               <div
                 key={col.id}
@@ -447,9 +422,9 @@ function ColumnsControl({
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
                 aria-pressed={col.visible}
               >
-                <span className={s['columns__drag-handle']} aria-hidden><GripVertical size={14} /></span>
+                <span className={s['columns__drag-handle']} aria-hidden><DragHandleIcon size={14} /></span>
                 <span className={cx(s['columns__check'], col.visible && s['columns__check--on'])} aria-hidden>
-                  {col.visible ? <Check size={13} /> : null}
+                  {col.visible ? <CheckIcon size={13} /> : null}
                 </span>
                 <span className={s['columns__label']}>{col.label}</span>
               </div>
@@ -465,9 +440,9 @@ function ColumnsControl({
 // Three modes; C×R is the per-screen window. Pages & Snap-scroll add a Direction
 // toggle that also sets reading order, so axis and order can't contradict.
 const SIZING_MODES: { value: GridSizingPref['mode']; icon: LucideIcon; label: string; hint: string }[] = [
-  { value: 'fit', icon: LayoutGrid, label: 'Fit', hint: 'Everything on one screen — cells shrink to fit. No scrolling.' },
-  { value: 'pages', icon: Square, label: 'Pages', hint: 'Whole cells only — flip a full screen at a time.' },
-  { value: 'scroll', icon: ChevronsUpDown, label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
+  { value: 'fit', icon: FitModeIcon, label: 'Fit', hint: 'Everything on one screen — cells shrink to fit. No scrolling.' },
+  { value: 'pages', icon: PagesModeIcon, label: 'Pages', hint: 'Whole cells only — flip a full screen at a time.' },
+  { value: 'scroll', icon: ScrollModeIcon, label: 'Snap-scroll', hint: 'Whole cells only — scroll, snapping to complete rows or columns.' },
 ]
 
 function DimStepper({
@@ -488,11 +463,11 @@ function DimStepper({
       <span className={s['view-bar__dim-label']}>{label}</span>
       <div className={s['grid-sizing__step-control']}>
         <button type="button" className={s['grid-sizing__step-button']} aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>
-          <Minus size={13} />
+          <MinusIcon size={13} />
         </button>
         <span className={s['grid-sizing__step-value']}>{value}</span>
         <button type="button" className={s['grid-sizing__step-button']} aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>
-          <Plus size={13} />
+          <PlusIcon size={13} />
         </button>
       </div>
     </div>
@@ -540,7 +515,7 @@ function GridSizingControl({
         <button className={cx(s['pill-button'], s['view-bar__control'], sizing.mode !== 'fit' && s['pill-button--active'])} style={noDrag} aria-label="Grid sizing and scroll">
           <ActiveIcon size={14} aria-hidden className={s['grid-sizing__mode-glyph']} />
           {active.label}
-          <ChevronDown size={14} />
+          <ChevronDownIcon size={14} />
         </button>
       }
     >
@@ -568,7 +543,7 @@ function GridSizingControl({
                   <span className={s['grid-sizing__mode-label']}>{m.label}</span>
                   <span className={s['grid-sizing__mode-hint']}>{m.hint}</span>
                 </span>
-                {sizing.mode === m.value && <Circle size={8} fill="currentColor" aria-hidden className={s['grid-sizing__mode-dot']} />}
+                {sizing.mode === m.value && <CircleIcon size={8} fill="currentColor" aria-hidden className={s['grid-sizing__mode-dot']} />}
               </button>
             )
           })}
@@ -583,7 +558,7 @@ function GridSizingControl({
                 aria-pressed={sizing.dir === 'vertical'}
                 onClick={() => onChange({ ...sizing, dir: 'vertical' })}
               >
-                <ArrowDown size={13} aria-hidden /> Vertical
+                <ArrowDownIcon size={13} aria-hidden /> Vertical
               </button>
               <button
                 type="button"
@@ -591,7 +566,7 @@ function GridSizingControl({
                 aria-pressed={sizing.dir === 'horizontal'}
                 onClick={() => onChange({ ...sizing, dir: 'horizontal' })}
               >
-                <ArrowRight size={13} aria-hidden /> Horizontal
+                <ArrowRightIcon size={13} aria-hidden /> Horizontal
               </button>
             </div>
           </div>
@@ -625,7 +600,7 @@ function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JS
       ))}
       {counts.parked > 0 && (
         <span className={cx(s['status-legend__item'], s['status-legend__item--parked'])} title={`${counts.parked} parked`}>
-          <Pause size={11} />
+          <ParkIcon size={11} />
           <span className={s['status-legend__count']}>{counts.parked}</span>
           <span>parked</span>
         </span>
@@ -748,7 +723,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               <Dot color="var(--status-live)" />
               {workspaceName}
               <span className={s['toolbar__brand-caret']}>
-                <ChevronDown size={14} />
+                <ChevronDownIcon size={14} />
               </span>
             </button>
           </MenuTrigger>
@@ -807,7 +782,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             onOpenChange={onOverlayOpenChange}
             trigger={
               <IconButton variant="primary" aria-label="More launch actions" data-testid="launch-menu">
-                <ChevronDown size={13} />
+                <ChevronDownIcon size={13} />
               </IconButton>
             }
           >
@@ -862,7 +837,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           }}
         >
           <span className={s['search__icon']}>
-            <Search size={15} />
+            <SearchIcon size={15} />
           </span>
           <input
             ref={searchInputRef}
@@ -896,7 +871,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                 clearSearch()
               }}
             >
-              <X size={11} />
+              <CloseIcon size={11} />
             </button>
           )}
           {searchOpen && (
@@ -951,7 +926,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
                   ) : (
                     <div className={s['search__empty']}>
                       <span className={s['search__empty-icon']}>
-                        <Search size={18} />
+                        <SearchIcon size={18} />
                       </span>
                       <span className={s['search__empty-title']}>No cells match</span>
                       <span className={s['search__empty-hint']}>
@@ -1007,17 +982,17 @@ export function AppShell(props: AppShellProps): JSX.Element {
               onClick={onToggleMirror}
               aria-label="Mirror mode"
             >
-              <MousePointer2 size={14} />
+              <PointerIcon size={14} />
               Mirror{mirrorEnabled ? ` · ${followers}` : ''}
             </button>
           </Tooltip>
           {mirrorEnabled && (
             <>
               <IconButton aria-label="Mirror back to all cells" onClick={() => onMirrorNav('back')}>
-                <ArrowLeft size={16} />
+                <ArrowLeftIcon size={16} />
               </IconButton>
               <IconButton aria-label="Mirror forward to all cells" onClick={() => onMirrorNav('forward')}>
-                <ArrowRight size={16} />
+                <ArrowRightIcon size={16} />
               </IconButton>
             </>
           )}
@@ -1026,7 +1001,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
         {/* Settings (theme lives inside Settings → Appearance) */}
         <Tooltip content="Settings (Ctrl+,)">
           <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
-            <Settings size={17} />
+            <SettingsIcon size={17} />
           </IconButton>
         </Tooltip>
 
@@ -1053,7 +1028,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             variant="default"
             size="sm"
             className={s['bar-button--dim']}
-            iconLeft={<Download size={14} />}
+            iconLeft={<DownloadIcon size={14} />}
             onClick={viewMode === 'table' ? onExportResults : onExportWorkspace}
           >
             Export…
@@ -1088,7 +1063,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
             user can dismiss to clear the grid filter. */}
         {searchCommitted && query !== '' && (
           <span className={s['scope-chip']} title={`Search "${query}" — ${matchCount} of ${totalCells} cells`}>
-            <Search size={12} />
+            <SearchIcon size={12} />
             <span className={s['scope-chip__count']}>
               {matchCount} of {totalCells}
             </span>
@@ -1098,7 +1073,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
               aria-label="Clear search filter"
               onClick={onClearSearch}
             >
-              <X size={11} />
+              <CloseIcon size={11} />
             </button>
           </span>
         )}
@@ -1125,7 +1100,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
           <Button
             variant={selectMode ? 'primary' : 'subtle'}
             size="sm"
-            iconLeft={<ListChecks size={14} />}
+            iconLeft={<SelectModeIcon size={14} />}
             onClick={onToggleSelectMode}
             aria-pressed={selectMode}
           >
@@ -1144,7 +1119,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <Tooltip content="Help (F1)">
           <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>
-            <HelpCircle size={16} />
+            <HelpIcon size={16} />
           </IconButton>
         </Tooltip>
       </div>

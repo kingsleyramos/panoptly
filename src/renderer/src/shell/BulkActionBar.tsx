@@ -1,4 +1,4 @@
-import { RotateCw, Volume2, ShieldCheck, Pause, X } from 'lucide-react'
+import { CloseIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
 import { Button, cx } from '../ui'
 import s from './bulkbar.module.css'
 
@@ -64,19 +64,19 @@ export function BulkActionBar({
       </div>
       <div className={s['bulk-bar__spacer']} />
       <div className={s['bulk-bar__actions']}>
-        <Button variant="default" size="sm" iconLeft={<RotateCw size={14} />} disabled={none} onClick={onReload}>
+        <Button variant="default" size="sm" iconLeft={<ReloadIcon size={14} />} disabled={none} onClick={onReload}>
           Reload
         </Button>
-        <Button variant="default" size="sm" iconLeft={<Volume2 size={14} />} disabled={none} onClick={onMute}>
+        <Button variant="default" size="sm" iconLeft={<UnmuteIcon size={14} />} disabled={none} onClick={onMute}>
           Mute
         </Button>
-        <Button variant="default" size="sm" iconLeft={<ShieldCheck size={14} />} disabled={none} onClick={onVerify}>
+        <Button variant="default" size="sm" iconLeft={<VerifyIcon size={14} />} disabled={none} onClick={onVerify}>
           Verify
         </Button>
-        <Button variant="default" size="sm" iconLeft={<Pause size={14} />} disabled={none} onClick={onPark}>
+        <Button variant="default" size="sm" iconLeft={<ParkIcon size={14} />} disabled={none} onClick={onPark}>
           Park
         </Button>
-        <Button variant="danger" size="sm" iconLeft={<X size={14} />} disabled={none} onClick={onClose}>
+        <Button variant="danger" size="sm" iconLeft={<CloseIcon size={14} />} disabled={none} onClick={onClose}>
           Close
         </Button>
         <span className={s['bulk-bar__divider']} />

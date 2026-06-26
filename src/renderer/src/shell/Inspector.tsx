@@ -1,21 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react'
-import {
-  ChevronRight,
-  ArrowLeft,
-  ArrowRight,
-  RotateCw,
-  ChevronDown,
-  Maximize2,
-  Minimize2,
-  Volume2,
-  VolumeX,
-  X,
-  Pause,
-  Crown,
-  Check,
-  CornerDownLeft,
-  Diamond,
-} from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, EnterIcon, MirrorLeaderIcon, MuteIcon, OverrideMarkIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -104,7 +88,7 @@ export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX
   return (
     <div className={s['inspector__collapsed-strip']}>
       <button className={s['inspector__collapsed-expand']} onClick={onClick} aria-label="Open inspector">
-        <ChevronRight size={16} className={s['inspector__flip-icon']} />
+        <ChevronRightIcon size={16} className={s['inspector__flip-icon']} />
       </button>
     </div>
   )
@@ -162,7 +146,7 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
             disabled={!dirty}
             onClick={submit}
           >
-            <CornerDownLeft size={13} />
+            <EnterIcon size={13} />
           </button>
         </Tooltip>
       </div>
@@ -189,7 +173,7 @@ function Section({
     <div className={s['inspector__accordion']}>
       <div className={s['inspector__accordion-head']}>
         <button type="button" className={s['inspector__accordion-toggle']} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <ChevronDown size={12} className={cx(s['inspector__chevron'], !open && s['inspector__chevron--closed'])} />
+          <ChevronDownIcon size={12} className={cx(s['inspector__chevron'], !open && s['inspector__chevron--closed'])} />
           <SectionLabel>{label}</SectionLabel>
         </button>
         {action && (
@@ -248,7 +232,7 @@ export function Inspector({
     <div className={s['inspector__header']}>
       <span className={s['inspector__header-title']}>Inspector</span>
       <IconButton size="sm" aria-label="Collapse inspector" onClick={onCollapse}>
-        <ChevronRight size={16} />
+        <ChevronRightIcon size={16} />
       </IconButton>
     </div>
   )
@@ -349,24 +333,24 @@ export function Inspector({
         <div className={s['inspector__nav-row']}>
           <Tooltip content="Go back">
             <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} variant="bordered">
-              <ArrowLeft size={14} />
+              <ArrowLeftIcon size={14} />
             </IconButton>
           </Tooltip>
           <Tooltip content="Go forward">
             <IconButton size="sm" aria-label="Go forward" disabled={!navState?.canGoForward} onClick={() => void c.navigateForward(slotIndex)} variant="bordered">
-              <ArrowRight size={14} />
+              <ArrowRightIcon size={14} />
             </IconButton>
           </Tooltip>
           <div className={s['inspector__reload-group']}>
             <Tooltip content="Reload">
               <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} variant="bordered">
-                <RotateCw size={14} />
+                <ReloadIcon size={14} />
               </IconButton>
             </Tooltip>
             <Menu onOpenChange={(o) => void (o ? window.panoptly.hideCells() : window.panoptly.showCells())}>
               <MenuTrigger asChild>
                 <IconButton size="sm" aria-label="Reload options" variant="bordered">
-                  <ChevronDown size={13} />
+                  <ChevronDownIcon size={13} />
                 </IconButton>
               </MenuTrigger>
               <MenuContent align="end">
@@ -382,22 +366,22 @@ export function Inspector({
           <div className={s['inspector__nav-sep']} />
           <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
             <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} variant="bordered">
-              {soloed ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
             </IconButton>
           </Tooltip>
           <Tooltip content={muted ? 'Unmute' : 'Mute'}>
             <IconButton size="sm" aria-label={muted ? 'Unmute' : 'Mute'} active={muted} onClick={() => void c.setMuted(slotIndex, !muted)} variant="bordered">
-              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              {muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}
             </IconButton>
           </Tooltip>
           <Tooltip content="Park">
             <IconButton size="sm" aria-label="Park" onClick={() => void c.park(slotIndex)} variant="bordered">
-              <Pause size={14} />
+              <ParkIcon size={14} />
             </IconButton>
           </Tooltip>
           <Tooltip content="Close cell">
             <IconButton size="sm" aria-label="Close cell" onClick={() => void c.close(slotIndex)} variant="bordered" danger>
-              <X size={14} />
+              <CloseIcon size={14} />
             </IconButton>
           </Tooltip>
         </div>
@@ -405,7 +389,7 @@ export function Inspector({
           <Button
             size="sm"
             variant="primary"
-            iconLeft={<Crown size={14} />}
+            iconLeft={<MirrorLeaderIcon size={14} />}
             className={s['inspector__action--full']}
             onClick={() => {
               void window.panoptly.mirror.setMode(true)
@@ -417,14 +401,14 @@ export function Inspector({
         ) : isLeader ? (
           <div className={s['inspector__mirror-strip']}>
             <span className={s['inspector__mirror-strip-label']}>
-              <Crown size={12} /> Leading — live cells follow this one
+              <MirrorLeaderIcon size={12} /> Leading — live cells follow this one
             </span>
             <button className={s['inspector__mirror-strip-stop']} onClick={() => void window.panoptly.mirror.setMode(false)}>
               Stop
             </button>
           </div>
         ) : (
-          <Button size="sm" variant="primary" iconLeft={<Crown size={14} />} className={s['inspector__action--full']} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
+          <Button size="sm" variant="primary" iconLeft={<MirrorLeaderIcon size={14} />} className={s['inspector__action--full']} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
             Promote to leader
           </Button>
         )}
@@ -462,7 +446,7 @@ export function Inspector({
         <div className={s['inspector__spacer-sm']}>
           {checks.map((ch) => (
             <div key={ch.label} className={s['inspector__check']}>
-              <span className={ch.ok ? s['inspector__check--ok'] : s['inspector__check--off']}>{ch.ok ? <Check size={14} /> : <X size={13} />}</span>
+              <span className={ch.ok ? s['inspector__check--ok'] : s['inspector__check--off']}>{ch.ok ? <CheckIcon size={14} /> : <CloseIcon size={13} />}</span>
               {ch.label}
             </div>
           ))}
@@ -493,13 +477,13 @@ export function Inspector({
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
         <KeyValueRow
-          label={<>Device{deviceOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><Diamond size={8} fill="currentColor" aria-hidden /></span>}</>}
+          label={<>Device{deviceOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
               <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's device class">
                 {deviceLabel}
-                <ChevronDown size={12} />
+                <ChevronDownIcon size={12} />
               </button>
             </MenuTrigger>
             <MenuContent align="end">
@@ -511,13 +495,13 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Viewport{vpOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><Diamond size={8} fill="currentColor" aria-hidden /></span>}</>}
+          label={<>Viewport{vpOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
               <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's viewport">
                 {vpLabel}
-                <ChevronDown size={12} />
+                <ChevronDownIcon size={12} />
               </button>
             </MenuTrigger>
             <MenuContent align="end">
@@ -533,13 +517,13 @@ export function Inspector({
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Zoom{zoomOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><Diamond size={8} fill="currentColor" aria-hidden /></span>}</>}
+          label={<>Zoom{zoomOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
               <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's zoom">
                 {zoomLabel}
-                <ChevronDown size={12} />
+                <ChevronDownIcon size={12} />
               </button>
             </MenuTrigger>
             <MenuContent align="end">

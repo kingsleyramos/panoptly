@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, RotateCcw, X, ShieldCheck, ShieldAlert } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, ProxyAlertIcon, ProxyOkIcon, ResetIcon } from '../ui/icons'
 import {
   IconButton,
   Dot,
@@ -29,7 +29,7 @@ export function RailReopenButton({ onClick }: { onClick: () => void }): JSX.Elem
   return (
     <div className={s['workspace-rail__collapsed-strip']}>
       <button className={s['workspace-rail__collapsed-expand']} onClick={onClick} aria-label="Open workspace rail">
-        <ChevronRight size={16} />
+        <ChevronRightIcon size={16} />
       </button>
     </div>
   )
@@ -175,7 +175,7 @@ export function WorkspaceRail({
       <div className={s['workspace-rail__header']}>
         <span className={s['workspace-rail__header-title']}>Workspace</span>
         <IconButton size="sm" aria-label="Collapse rail" onClick={onCollapse}>
-          <ChevronLeft size={16} />
+          <ChevronLeftIcon size={16} />
         </IconButton>
       </div>
 
@@ -188,7 +188,7 @@ export function WorkspaceRail({
                 <div className={s['workspace-rail__workspace-name']}>Workspace</div>
                 <div className={s['workspace-rail__workspace-meta']}>{workspaces.length} saved</div>
               </div>
-              <ChevronDown size={15} />
+              <ChevronDownIcon size={15} />
             </button>
           </MenuTrigger>
           <MenuContent>
@@ -226,7 +226,7 @@ export function WorkspaceRail({
           </div>
         ) : (
           <button className={s['workspace-rail__add-row']} onClick={() => setWsNameOpen(true)}>
-            <Plus size={14} /> Save current as…
+            <PlusIcon size={14} /> Save current as…
           </button>
         )}
       </div>
@@ -258,7 +258,7 @@ export function WorkspaceRail({
                   removePool(p.id)
                 }}
               >
-                <X size={14} />
+                <CloseIcon size={14} />
               </IconButton>
             </span>
           </div>
@@ -278,7 +278,7 @@ export function WorkspaceRail({
           </div>
         ) : (
           <button className={s['workspace-rail__add-row']} onClick={() => setPoolNameOpen(true)}>
-            <Plus size={14} /> New pool…
+            <PlusIcon size={14} /> New pool…
           </button>
         )}
       </div>
@@ -291,12 +291,12 @@ export function WorkspaceRail({
             <span className={s['workspace-rail__bulk-row']}>
               <Tooltip content="Restore all parked cells">
                 <IconButton size="sm" aria-label="Restore all parked" onClick={() => restoreMany(parkedCells)}>
-                  <RotateCcw size={15} />
+                  <ResetIcon size={15} />
                 </IconButton>
               </Tooltip>
               <Tooltip content="Discard all parked cells">
                 <IconButton size="sm" aria-label="Discard all parked" onClick={() => discardMany(parkedCells)}>
-                  <X size={15} />
+                  <CloseIcon size={15} />
                 </IconButton>
               </Tooltip>
             </span>
@@ -311,12 +311,12 @@ export function WorkspaceRail({
             </div>
             <Tooltip content="Restore">
               <IconButton size="sm" aria-label={`Restore ${parkedLabel(c)}`} onClick={() => restoreMany([c])}>
-                <RotateCcw size={15} />
+                <ResetIcon size={15} />
               </IconButton>
             </Tooltip>
             <Tooltip content="Discard">
               <IconButton size="sm" aria-label={`Discard ${parkedLabel(c)}`} onClick={() => discardMany([c])}>
-                <X size={15} />
+                <CloseIcon size={15} />
               </IconButton>
             </Tooltip>
           </div>
@@ -330,12 +330,12 @@ export function WorkspaceRail({
         </div>
         {credStoreUnavailable ? (
           <div className={cx(s['workspace-rail__cred-box'], s['workspace-rail__cred--warn'])}>
-            <ShieldAlert size={16} className={s['workspace-rail__cred-icon--warn']} />
+            <ProxyAlertIcon size={16} className={s['workspace-rail__cred-icon--warn']} />
             Proxy passwords won&apos;t persist (no OS credential store).
           </div>
         ) : (
           <div className={cx(s['workspace-rail__cred-box'], s['workspace-rail__cred--ok'])}>
-            <ShieldCheck size={16} className={s['workspace-rail__cred-icon--ok']} />
+            <ProxyOkIcon size={16} className={s['workspace-rail__cred-icon--ok']} />
             System credential store available
           </div>
         )}

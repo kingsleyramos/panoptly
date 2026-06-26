@@ -1,16 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  RotateCw,
-  Maximize2,
-  Volume2,
-  VolumeX,
-  X,
-  Pause,
-  ArrowUp,
-  ArrowDown,
-  ShieldCheck,
-  ListX,
-} from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ClearFilterIcon, CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
 import { Button, IconButton, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
@@ -394,7 +383,7 @@ export function TableView(props: TableViewProps): JSX.Element {
 
   const Arrow = ({ col }: { col: SortCol }): JSX.Element | null =>
     col === sortCol ? (
-      <span className={s['table-view__sort-arrow']}>{sortDir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />}</span>
+      <span className={s['table-view__sort-arrow']}>{sortDir === 'asc' ? <ArrowUpIcon size={11} /> : <ArrowDownIcon size={11} />}</span>
     ) : null
 
   return (
@@ -408,16 +397,16 @@ export function TableView(props: TableViewProps): JSX.Element {
           <span className={s['table-view__bulk-count']}>
             {bulkTargets.length} {uncontrolledSelected ? 'selected' : 'filtered'}
           </span>
-          <Button size="sm" variant="subtle" iconLeft={<ShieldCheck size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
+          <Button size="sm" variant="subtle" iconLeft={<VerifyIcon size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
             Verify
           </Button>
-          <Button size="sm" variant="subtle" iconLeft={<RotateCw size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
+          <Button size="sm" variant="subtle" iconLeft={<ReloadIcon size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
             Reload
           </Button>
-          <Button size="sm" variant="subtle" iconLeft={<VolumeX size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
+          <Button size="sm" variant="subtle" iconLeft={<MuteIcon size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>
             Mute
           </Button>
-          <Button size="sm" variant="subtle" iconLeft={<X size={14} />} onClick={() => bulk((i) => void c.close(i))}>
+          <Button size="sm" variant="subtle" iconLeft={<CloseIcon size={14} />} onClick={() => bulk((i) => void c.close(i))}>
             Close
           </Button>
           {uncontrolledSelected && (
@@ -430,7 +419,7 @@ export function TableView(props: TableViewProps): JSX.Element {
 
       {filtered.length === 0 ? (
         <div className={s['table-view__empty']}>
-          <ListX size={26} />
+          <ClearFilterIcon size={26} />
           {rows.length === 0 ? (
             <>
               <div>No active cells yet.</div>
@@ -582,11 +571,11 @@ export function TableView(props: TableViewProps): JSX.Element {
                         case 'actions': return (
                           <td key="actions" className={cx(s['table-view__td'], s['table-view__td--actions'])} onClick={(e) => e.stopPropagation()}>
                             <span className={s['table-view__actions']}>
-                              <IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><RotateCw size={14} /></IconButton>
-                              <IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><Maximize2 size={14} /></IconButton>
-                              <IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}</IconButton>
-                              <IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><Pause size={14} /></IconButton>
-                              <IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><X size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><ReloadIcon size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><SoloIcon size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}</IconButton>
+                              <IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><ParkIcon size={14} /></IconButton>
+                              <IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><CloseIcon size={14} /></IconButton>
                             </span>
                           </td>
                         )

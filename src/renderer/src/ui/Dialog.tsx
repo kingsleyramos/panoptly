@@ -1,5 +1,5 @@
 import * as RDialog from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
+import { CloseIcon } from './icons'
 import { type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { cx } from './cx'
 import { withVars } from './style'
@@ -48,7 +48,7 @@ export function DialogContent({
           <RDialog.Title className={styles['dialog__title']}>{title}</RDialog.Title>
           <RDialog.Close asChild>
             <IconButton aria-label="Close" size="sm">
-              <X size={16} />
+              <CloseIcon size={16} />
             </IconButton>
           </RDialog.Close>
         </div>

@@ -1,4 +1,4 @@
-import { RotateCw, ChevronUp } from 'lucide-react'
+import { ChevronUpIcon, ReloadIcon } from '../ui/icons'
 import { cx } from '../ui'
 import { STATUS_BAR_HEIGHT, GOV_PANEL_HEIGHT } from '../../../shared/constants'
 import type { StatsPayload } from '../../../shared/types'
@@ -45,12 +45,12 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
       >
         <span className={s['status-bar__governor-dot']} style={{ background: p.governorEnabled ? 'var(--status-loading)' : 'var(--faint)' }} />
         Gov <span className={s['status-bar__number']}>{p.live}/{p.total}</span> awake
-        <ChevronUp size={11} className={cx(s['status-bar__governor-chevron'], p.expanded && s['status-bar__governor-chevron--open'])} />
+        <ChevronUpIcon size={11} className={cx(s['status-bar__governor-chevron'], p.expanded && s['status-bar__governor-chevron--open'])} />
       </button>
 
       {p.failed > 0 && (
         <button className={s['status-bar__relaunch']} onClick={p.onRelaunchFailed}>
-          <RotateCw size={11} /> Relaunch {p.failed} failed
+          <ReloadIcon size={11} /> Relaunch {p.failed} failed
         </button>
       )}
 

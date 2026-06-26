@@ -1,4 +1,4 @@
-import { Rocket, List, Shield, LayoutGrid } from 'lucide-react'
+import { LayoutGridIcon, ListIcon, RocketIcon, ShieldIcon } from '../ui/icons'
 import { Dialog, DialogContent, cx } from '../ui'
 import s from './starter.module.css'
 
@@ -27,14 +27,14 @@ export function StarterDialog({ open, onSameUrl, onImportList, onSetupProxies, o
         <div className={s['starter__cards']}>
           <button className={cx(s['starter__card'], s['starter__card--accent'])} onClick={onSameUrl}>
             <span className={s['starter__head']}>
-              <Rocket size={18} /> Same URL · all cells
+              <RocketIcon size={18} /> Same URL · all cells
             </span>
             <span className={s['starter__desc']}>Enter one URL and launch it across every cell simultaneously — fastest way to start.</span>
           </button>
 
           <button className={s['starter__card']} onClick={onImportList}>
             <span className={s['starter__head']}>
-              <List size={18} /> Import list
+              <ListIcon size={18} /> Import list
             </span>
             <span className={s['starter__desc']}>Paste URLs, proxies, and labels — each line becomes its own isolated cell.</span>
           </button>
@@ -42,14 +42,14 @@ export function StarterDialog({ open, onSameUrl, onImportList, onSetupProxies, o
           <button className={s['starter__card']} onClick={onSetupProxies}>
             <span className={s['starter__recommended']}>RECOMMENDED</span>
             <span className={s['starter__head']}>
-              <Shield size={18} /> Set up proxies first
+              <ShieldIcon size={18} /> Set up proxies first
             </span>
             <span className={s['starter__desc']}>Create proxy pools in the left sidebar, then assign to cells. Ensures each cell gets its own isolated IP.</span>
           </button>
 
           <button className={s['starter__card']} onClick={onDismiss}>
             <span className={s['starter__head']}>
-              <LayoutGrid size={18} /> Start blank
+              <LayoutGridIcon size={18} /> Start blank
             </span>
             <span className={s['starter__desc']}>Explore the empty workspace and launch cells whenever you're ready.</span>
           </button>

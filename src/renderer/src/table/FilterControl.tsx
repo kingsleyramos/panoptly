@@ -1,4 +1,4 @@
-import { Funnel, ChevronDown, X } from 'lucide-react'
+import { ChevronDownIcon, CloseIcon, FilterIcon } from '../ui/icons'
 import { Popover, Input, cx } from '../ui'
 import { type TableFilter, EMPTY_FILTER, filterCount } from './filter'
 import s from './filtercontrol.module.css'
@@ -24,10 +24,10 @@ export function FilterControl({ filter, onChange, onOverlayOpenChange }: FilterC
       onOpenChange={onOverlayOpenChange}
       trigger={
         <button className={cx(s['filter-control__trigger'], count > 0 && s['filter-control__trigger--active'])} aria-label="Filter cells">
-          <Funnel size={13} />
+          <FilterIcon size={13} />
           Filter
           {count > 0 && <span className={s['filter-control__badge']}>{count}</span>}
-          <ChevronDown size={13} />
+          <ChevronDownIcon size={13} />
         </button>
       }
     >
@@ -35,7 +35,7 @@ export function FilterControl({ filter, onChange, onOverlayOpenChange }: FilterC
         <div className={s['filter-control__head']}>
           <span className={s['filter-control__title']}>Filter cells</span>
           <button className={s['filter-control__clear']} disabled={count === 0} onClick={() => onChange(EMPTY_FILTER)}>
-            <X size={12} /> Clear all
+            <CloseIcon size={12} /> Clear all
           </button>
         </div>
 

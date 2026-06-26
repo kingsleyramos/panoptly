@@ -1,5 +1,5 @@
 import * as RCheckbox from '@radix-ui/react-checkbox'
-import { Check, Minus } from 'lucide-react'
+import { CheckIcon, MinusIcon } from './icons'
 import { cx } from './cx'
 import styles from './forms.module.css'
 
@@ -30,7 +30,7 @@ export function Checkbox({
       className={cx(styles['checkbox'], className)}
     >
       <RCheckbox.Indicator className={styles['checkbox__indicator']}>
-        {checked === 'indeterminate' ? <Minus size={12} strokeWidth={3} /> : <Check size={12} strokeWidth={3} />}
+        {checked === 'indeterminate' ? <MinusIcon size={12} strokeWidth={3} /> : <CheckIcon size={12} strokeWidth={3} />}
       </RCheckbox.Indicator>
     </RCheckbox.Root>
   )
