@@ -3,7 +3,7 @@ import { Dialog, DialogTrigger, DialogContent, IconButton, Dot } from '../ui'
 import { useCellOverlay } from '../hooks/useCellOverlay'
 import s from './statusLegendDialog.module.css'
 
-/** The seven cell statuses + the two session sub-states (engineering-handoff §3). */
+/** The seven cell statuses plus the two session sub-states. */
 const STATES: Array<{ color: string; label: string; desc: string }> = [
   { color: 'var(--status-live)', label: 'Live', desc: 'Browser running, page loaded.' },
   { color: 'var(--status-loading)', label: 'Loading', desc: 'Navigation or resources in progress.' },

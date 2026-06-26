@@ -1,4 +1,4 @@
-// §3 rule 3: single source of truth for cell rectangles. Both the main process
+// Single source of truth for cell rectangles. Both the main process
 // (native WebContentsView bounds) and the renderer (DOM tiles) call the same
 // function with the same inputs so they can never drift apart.
 

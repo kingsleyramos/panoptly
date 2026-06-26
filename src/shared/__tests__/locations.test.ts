@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest'
+import { LOCATIONS, findLocation, buildGeoInjection } from '../locations'
+
+describe('LOCATIONS', () => {
+  it('has unique ids and valid coordinates / locales', () => {
+    const ids = new Set(LOCATIONS.map((l) => l.id))
+    expect(ids.size).toBe(LOCATIONS.length)
+    for (const l of LOCATIONS) {
+      expect(l.lat).toBeGreaterThanOrEqual(-90)
+      expect(l.lat).toBeLessThanOrEqual(90)
+      expect(l.lng).toBeGreaterThanOrEqual(-180)
+      expect(l.lng).toBeLessThanOrEqual(180)
+      expect(l.locale).toMatch(/^[a-z]{2}-[A-Z]{2}$/)
+      expect(l.label.length).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('findLocation', () => {
+  it('resolves a known id', () => {
+    expect(findLocation('jp-tyo')?.label).toBe('Tokyo, Japan')
+  })
+  it('returns null for unknown / empty', () => {
+    expect(findLocation('nope')).toBeNull()
+    expect(findLocation(null)).toBeNull()
+    expect(findLocation(undefined)).toBeNull()
+  })
+})
+
+describe('buildGeoInjection', () => {
+  it('embeds the coordinates and overrides the geolocation API', () => {
+    const src = buildGeoInjection(35.6762, 139.6503)
+    expect(src).toContain('latitude: 35.6762')
+    expect(src).toContain('longitude: 139.6503')
+    expect(src).toContain('navigator.geolocation.getCurrentPosition')
+    expect(src).toContain('navigator.geolocation.watchPosition')
+  })
+  it('coerces input to finite numbers (no injection surface)', () => {
+    // A non-numeric value collapses to NaN in the emitted source, never raw text.
+    const src = buildGeoInjection(Number('1; evil()'), 2)
+    expect(src).toContain('latitude: NaN')
+    expect(src).not.toContain('evil')
+  })
+})

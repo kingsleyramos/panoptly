@@ -70,7 +70,7 @@ export function SwitchField({
   )
 }
 
-/** A clamped integer input (replaces Fluent's SpinButton). */
+/** A clamped integer input — the value is held within [min, max]. */
 export function NumberField({
   label,
   info,

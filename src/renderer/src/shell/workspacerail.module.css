@@ -144,37 +144,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A parked chip whose remount is in flight: accent border + a spinning label. */
+.workspace-rail__parked-row--restoring {
+  border-style: solid;
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.workspace-rail__parked-restoring {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+}
 .workspace-rail__bulk-row {
   display: inline-flex;
   gap: 4px;
-}
-
-/* Credential store */
-.workspace-rail__cred-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 8px;
-  font: 12px/1.4 var(--font-ui);
-}
-.workspace-rail__cred--ok {
-  background: color-mix(in srgb, var(--status-live) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--status-live) 35%, transparent);
-  color: var(--text);
-}
-.workspace-rail__cred--warn {
-  background: color-mix(in srgb, var(--status-loading) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--status-loading) 35%, transparent);
-  color: var(--text);
-}
-.workspace-rail__cred-icon--ok {
-  color: var(--status-live);
-  flex-shrink: 0;
-}
-.workspace-rail__cred-icon--warn {
-  color: var(--status-loading);
-  flex-shrink: 0;
 }
 
 /* Inline name-to-save flow (pools + workspaces) */

@@ -1,5 +1,5 @@
 /**
- * Main-owned proxy-pool store (A). Persists named proxy sets as
+ * Main-owned proxy-pool store. Persists named proxy sets as
  * `userData/proxy-pools.json`, replacing the renderer localStorage.
  *
  * Critically, lines are stored **redacted** (endpoint-only): on save, each line's

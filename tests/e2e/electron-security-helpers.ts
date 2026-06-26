@@ -1,8 +1,8 @@
 // Helpers for the Electron security audit (electron-security.spec.ts). Static
 // (Electronegativity CSV triage) + runtime checks: webPreferences via
 // getLastWebPreferences, cell→Node/IPC isolation over CDP, and window.open /
-// navigation containment. Measurement only — no app changes. Findings APPEND to
-// qa/security-findings.md (AUDIT block).
+// navigation containment. Measurement only — no app changes. Findings APPEND an
+// AUDIT block to the security-findings markdown file under a local scratch dir.
 import { appendFileSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication, Page } from '@playwright/test'
@@ -98,7 +98,7 @@ export function parseElectronegativity(csvPath: string): EnegRow[] {
   return rows
 }
 
-// ── Findings collector → appends an AUDIT block to qa/security-findings.md ────
+// ── Findings collector → appends an AUDIT block to the security-findings file ─
 export type Severity = 'blocker' | 'high' | 'medium' | 'low' | 'info' | 'none'
 export interface Finding { title: string; severity: Severity; effort: 'S' | 'M' | 'L'; confidence: 'high' | 'medium' | 'low'; detail: string }
 export interface MeasureRow { scenario: string; check: string; observed: string; verdict: 'PASS' | 'FAIL' | 'INFO' }

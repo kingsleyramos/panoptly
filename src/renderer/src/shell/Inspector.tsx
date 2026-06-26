@@ -48,7 +48,7 @@ export interface InspectorCell {
   isLeader: boolean
   /** Session mode — true = Persistent (cookies survive), false = Fresh. */
   persistent?: boolean
-  /** M14 — active per-cell emulation override (viewport / zoom / device), if any. */
+  /** Active per-cell emulation override (viewport / zoom / device), if any. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
 
@@ -84,7 +84,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
 }
 
 export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
-  // Collapsed = a 26px strip (interaction-map §8) carrying the expand chevron.
+  // Collapsed inspector = a 26px strip carrying the expand chevron.
   return (
     <div className={s['inspector__collapsed-strip']}>
       <button className={s['inspector__collapsed-expand']} onClick={onClick} aria-label="Open inspector">
@@ -155,8 +155,8 @@ function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex: numbe
   )
 }
 
-/** A collapsible inspector accordion section (SectionLabel header + rotating
- *  chevron + optional accent action), matching the design's CollapsibleSection. */
+/** A collapsible inspector accordion section: a SectionLabel header with a
+ *  rotating chevron and an optional accent action button. */
 function Section({
   label,
   action,
@@ -284,7 +284,7 @@ export function Inspector({
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
-  // Per-cell emulation override (M14). A dropdown is a DOM overlay over the grid,
+  // Per-cell emulation override. A dropdown is a DOM overlay over the grid,
   // so hide native cells while it's open (same as the reload menu above).
   const ov = cell.override
   const setOv = (patch: { viewportWidth?: number | null; zoomFactor?: number; device?: EmulationMode | null }): void =>
@@ -432,17 +432,15 @@ export function Inspector({
             {pv && !isDead && <div className={s['inspector__verify-meta']}>{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>
         </div>
-        {verified && (
-          <>
-            <KeyValueRow label="Exit IP">
-              <button className={s['inspector__copy-btn']} title="Copy" onClick={() => copy(pv?.ip)}>
-                {pv?.ip || '—'}
-              </button>
-            </KeyValueRow>
-            <KeyValueRow label="Geo" value={pv?.geo || '—'} />
-            {pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
-          </>
-        )}
+        {/* Exit IP is always listed (it's the headline result, proxied or direct);
+            shows the address once verified, else a pending / dash placeholder. */}
+        <KeyValueRow label="Exit IP">
+          <button className={s['inspector__copy-btn']} title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
+            {pv?.ip || (isDead ? '—' : 'Verifying…')}
+          </button>
+        </KeyValueRow>
+        {pv?.geo && <KeyValueRow label="Geo" value={pv.geo} />}
+        {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
         <div className={s['inspector__spacer-sm']}>
           {checks.map((ch) => (
             <div key={ch.label} className={s['inspector__check']}>

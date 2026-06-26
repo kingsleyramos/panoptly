@@ -7,7 +7,7 @@ export interface StartupToast {
 }
 
 /**
- * N23 — boot-time toasts. Only the settings-reset case is a true startup notice
+ * Boot-time toasts. Only the settings-reset case is a true startup notice
  * (rare, and it fires before any cells/parked dock exist, so it can't overlap
  * UI). The "no credential store" case is surfaced contextually instead — where
  * credentials are actually entered (MissingCredsDialog) — because an

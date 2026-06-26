@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, HelpIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, UnmuteIcon, VerifyIcon, WindowMaximizeIcon, FullscreenIcon, ExitFullscreenIcon, type LucideIcon } from '../ui/icons'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, CircleIcon, CloseIcon, CopyIcon, DownloadIcon, DragHandleIcon, FitModeIcon, MinusIcon, PagesModeIcon, ParkIcon, PlusIcon, PointerIcon, ScrollModeIcon, SearchIcon, SelectModeIcon, MuteIcon, ReloadIcon, SettingsIcon, UnmuteIcon, VerifyIcon, WindowMaximizeIcon, FullscreenIcon, ExitFullscreenIcon, type LucideIcon } from '../ui/icons'
 import {
   Button,
   IconButton,
@@ -35,7 +35,7 @@ import type { ViewMode, GridSizingPref } from '../lib/uiState'
 import type { EmulationMode } from '../../../shared/types'
 import s from './appshell.module.css'
 
-/** Retained for App.tsx's controlled-menu state; the flat toolbar no longer
+/** Retained for App.tsx's controlled-menu state. The flat toolbar no longer
  *  uses a hover-switched menu bar, but the prop contract is unchanged. */
 export type MenuId = 'file' | 'cells' | 'layout' | 'view' | 'help'
 
@@ -570,9 +570,9 @@ function GridSizingControl({
 
 // ── Status legend ────────────────────────────────────────────────────────────
 function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JSX.Element {
-  // The design's scope bar keeps the five canonical status tallies always
-  // visible (Live / Loading / Idle / Dead / Crashed); the app-specific
-  // "Proxy fail" only appears when non-zero, and "⏸ N parked" trails the row.
+  // Keep the five canonical status tallies always visible (Live / Loading /
+  // Idle / Dead / Crashed); the app-specific "Proxy fail" only appears when
+  // non-zero, and "⏸ N parked" trails the row.
   const items = [
     { n: counts.live, label: 'Live', c: 'var(--status-live)', pulse: false, always: true },
     { n: counts.loading, label: 'Loading', c: 'var(--status-loading)', pulse: true, always: true },
@@ -801,9 +801,22 @@ export function AppShell(props: AppShellProps): JSX.Element {
             <VerifyIcon size={16} />
           </IconButton>
         </Tooltip>
-        <Tooltip content="Reload all cells — reload the current page in every live cell.">
-          <IconButton aria-label="Reload all cells" style={noDrag} onClick={() => window.panoptly.reloadAll('normal')}>
-            <ReloadIcon size={16} />
+        {/* Reload all ⇄ cancel: while any cell is still loading (incl. a stalled
+            one) it becomes an X that stops the remaining loads; the tooltip reports
+            how many finished vs are still loading. */}
+        <Tooltip
+          content={
+            statusCounts.loading > 0
+              ? `Loading ${statusCounts.loading} cell${statusCounts.loading !== 1 ? 's' : ''} — ${statusCounts.live} done. Click to cancel the rest.`
+              : 'Reload all cells — reload the current page in every live cell.'
+          }
+        >
+          <IconButton
+            aria-label={statusCounts.loading > 0 ? 'Cancel loading cells' : 'Reload all cells'}
+            style={noDrag}
+            onClick={() => (statusCounts.loading > 0 ? window.panoptly.stopAll() : window.panoptly.reloadAll('normal'))}
+          >
+            {statusCounts.loading > 0 ? <CloseIcon size={16} /> : <ReloadIcon size={16} />}
           </IconButton>
         </Tooltip>
         {/* Span trigger so the tooltip still shows when the button is disabled. */}
@@ -990,6 +1003,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
           )}
         </div>
 
+        {/* Settings (theme lives inside Settings → Appearance) */}
+        <Tooltip content="Settings (Ctrl+,)">
+          <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
+            <SettingsIcon size={17} />
+          </IconButton>
+        </Tooltip>
+
         {/* Full screen — an app action styled like the other toolbar buttons, not
             part of the window-control cluster. On macOS the green traffic light
             already toggles full screen, so this is non-Mac only. */}
@@ -1004,13 +1024,6 @@ export function AppShell(props: AppShellProps): JSX.Element {
             </IconButton>
           </Tooltip>
         )}
-
-        {/* Settings (theme lives inside Settings → Appearance) */}
-        <Tooltip content="Settings (Ctrl+,)">
-          <IconButton aria-label="Settings" onClick={openSettings} style={noDrag}>
-            <SettingsIcon size={17} />
-          </IconButton>
-        </Tooltip>
 
         {!isMac && <WindowsControls isMaximized={isMaximized} />}
       </div>
@@ -1042,8 +1055,8 @@ export function AppShell(props: AppShellProps): JSX.Element {
           </Button>
         </Tooltip>
 
-        {/* Grid-size presets only make sense where a grid is visible (the mock
-            display:none's them in Table view). */}
+        {/* Grid-size presets only make sense where a grid is visible, so they're
+            hidden in Table view. */}
         {viewMode !== 'table' && (
           <>
             <div className={s['view-bar__divider']} />
@@ -1117,18 +1130,13 @@ export function AppShell(props: AppShellProps): JSX.Element {
 
         <div className={s['view-bar__spacer']} />
 
-        {/* CPU/RAM live only in the footer status bar (per QA), not the top bar. */}
+        {/* CPU/RAM live only in the footer status bar, not the top bar. */}
 
         <StatusLegend counts={statusCounts} />
 
-        {/* Design: a status-legend reference next to the help guide. */}
+        {/* The user guide now opens from the bottom of Settings (and F1 / the
+            app menu), so it's no longer a view-bar button. */}
         <StatusLegendDialog />
-
-        <Tooltip content="Help (F1)">
-          <IconButton aria-label="Help" size="sm" onClick={() => window.panoptly.openHelp()}>
-            <HelpIcon size={16} />
-          </IconButton>
-        </Tooltip>
       </div>
     </div>
   )

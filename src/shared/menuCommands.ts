@@ -1,10 +1,9 @@
 /**
  * Single source of truth for File-menu command labels + accelerators, shared by
  * the renderer menu ([AppShell.tsx]) and the native application menu
- * ([main/index.ts]) so the two can't drift again (N38 / M10 — "one shared label
- * source for the native menu").
+ * ([main/index.ts]) so the two can't drift apart.
  *
- * Persistence model (D2 — one workspace model): a **Workspace** is the saved
+ * Persistence model (one workspace model): a **Workspace** is the saved
  * arrangement. Standard desktop document commands — **Save** (Ctrl+S, current
  * file) and **Save As…** (Ctrl+Shift+S, new file) write the whole workspace;
  * **Export Workspace…** opens a modal to pick which fields travel, then a save
@@ -25,8 +24,8 @@ export type ExportFormat = 'csv-all' | 'csv-live' | 'tsv-all' | 'json-all'
 
 /**
  * Canonical File-menu command labels + accelerators. Commands that open a file
- * dialog carry the "…" ellipsis (M10). `CmdOrCtrl` is the Electron accelerator
- * token; the renderer shows the platform-rendered hint ("Ctrl+S").
+ * dialog carry the "…" ellipsis. `CmdOrCtrl` is the Electron accelerator token;
+ * the renderer shows the platform-rendered hint ("Ctrl+S").
  */
 export const FILE_MENU = {
   newSession: 'New session…',
@@ -38,7 +37,7 @@ export const FILE_MENU = {
   exportData: 'Export Results…',
   /** Quick action — copy just the verified exit IPs (small, so clipboard is fine). */
   copyIps: 'Copy exit IPs',
-  quit: 'Exit', // P17 — Windows convention is "Exit", not "Quit"
+  quit: 'Exit', // Windows convention is "Exit", not "Quit"
   saveAccelerator: 'CmdOrCtrl+S',
   saveAsAccelerator: 'CmdOrCtrl+Shift+S',
   openAccelerator: 'CmdOrCtrl+O',

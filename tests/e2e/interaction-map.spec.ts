@@ -5,10 +5,8 @@ import { test, expect } from './fixtures'
  * toolbar + the dialogs they open). This is the "click everything" regression
  * net that the targeted flow specs don't provide: each documented control is
  * clicked and asserted to produce the documented result, so broken/inconsistent
- * wiring surfaces here instead of in manual QA.
- *
- * Source of truth: docs/design/project/interaction-map.md
- * (§6.2 toolbar, §6.5 view bar, §7 the surfaces those open).
+ * wiring surfaces here instead of in manual QA. Covers the toolbar, the view bar,
+ * and the surfaces those open.
  */
 
 test.describe('interaction-map: view switch (Grid / Split / Table)', () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { InfoIcon } from '../ui/icons'
+import { InfoIcon, ProxyOkIcon, ProxyAlertIcon, HelpIcon } from '../ui/icons'
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,7 @@ import {
   Pill,
   SectionLabel,
   Tooltip,
+  cx,
 } from '../ui'
 import { SwitchField } from './fields'
 import type { AppSettings, SessionMode } from '../../../shared/types'
@@ -33,6 +34,10 @@ export interface SettingsDialogProps {
   /** Current theme + toggle — applied live (not part of the saved draft). */
   themeMode: ThemeMode
   onToggleTheme: () => void
+  /** Whether the OS credential backend is unavailable (status shown at the bottom). */
+  credStoreUnavailable: boolean
+  /** Open the F1 user guide (a separate modal) from the link at the bottom. */
+  onOpenUserGuide: () => void
 }
 
 const RETRY_OPTIONS = [
@@ -94,9 +99,9 @@ function SliderRow({
 }
 
 /**
- * App settings — a single scrollable column of labelled sections (settings.html).
- * The dialog owns an editable draft seeded from the persisted settings on open;
- * the container persists on Save.
+ * App settings — a single scrollable column of labelled sections. The dialog
+ * owns an editable draft seeded from the persisted settings on open; the
+ * container persists it on Save.
  */
 export function SettingsDialog({
   open,
@@ -107,6 +112,8 @@ export function SettingsDialog({
   initialTab = 'general',
   themeMode,
   onToggleTheme,
+  credStoreUnavailable,
+  onOpenUserGuide,
 }: SettingsDialogProps): JSX.Element {
   const [draft, setDraft] = useState<AppSettings>(initial)
   const perfRef = useRef<HTMLDivElement>(null)
@@ -359,6 +366,21 @@ export function SettingsDialog({
             <span className={s['settings__row-hint']}>The IP-echo service fetched through each cell's proxy to verify its exit IP and location. Must return JSON containing an &quot;ip&quot; field (e.g. ipapi.co/json).</span>
             <button type="button" className={s['settings__reset-link']} onClick={() => set('ipEchoUrl', defaultIpEchoUrl)}>Reset to default</button>
           </section>
+
+          <section className={s['settings__section']}>
+            <div className={s['settings__section-head']}><SectionLabel>Credential store</SectionLabel></div>
+            <div className={cx(s['settings__cred-status'], credStoreUnavailable && s['settings__cred-status--warn'])}>
+              {credStoreUnavailable ? <ProxyAlertIcon size={15} /> : <ProxyOkIcon size={15} />}
+              <span>{credStoreUnavailable ? "Unavailable — proxy passwords won't persist on this system" : 'Available — proxy passwords are stored encrypted'}</span>
+            </div>
+            <span className={s['settings__row-hint']}>
+              Proxy passwords are encrypted by your OS keychain (Windows DPAPI / macOS Keychain / Linux libsecret) and re-attached automatically when a cell launches. They are never written to workspace files or exports, which keep only the proxy endpoint. If no OS keychain is available, passwords are held in memory for the session and not saved. See the F1 user guide for details.
+            </span>
+          </section>
+
+          <button type="button" className={s['settings__guide-link']} onClick={onOpenUserGuide}>
+            <HelpIcon size={14} /> Open the user guide
+          </button>
         </div>
       </DialogContent>
     </Dialog>

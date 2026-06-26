@@ -1,7 +1,7 @@
 /**
- * Workspace export presets (A). Proves the unified "Export workspace" writes the
- * right shape per preset and never leaks a proxy password (A0 redaction holds
- * through the export). Reuses the credential-safety canary + dialog stub.
+ * Workspace export presets. Proves the unified "Export workspace" writes the
+ * right shape per preset and never leaks a proxy password (password redaction
+ * holds through the export). Reuses the credential-safety canary + dialog stub.
  *
  * Run: npx playwright test workspace-export
  */

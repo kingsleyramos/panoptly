@@ -122,9 +122,9 @@ function copy(text: string): void {
 }
 
 /**
- * An inline-editable table cell (interaction-map §7): shows `children` until
- * clicked, then swaps to an input. Enter / blur commits (only when changed),
- * Esc cancels. Click is stopped so editing never doubles as a row-select.
+ * An inline-editable table cell: shows `children` until clicked, then swaps to
+ * an input. Enter / blur commits (only when changed), Esc cancels. Click is
+ * stopped so editing never doubles as a row-select.
  */
 function EditableCell({
   editValue,

@@ -25,7 +25,7 @@ function getInitialTheme(): ThemeMode {
 /**
  * Owns the active theme so the whole app can switch dark/light. The choice is
  * persisted and mirrored onto <html data-theme>, which drives the design-token
- * CSS variables (tokens.css) — the entire (now Fluent-free) UI reads colours via
+ * CSS variables (tokens.css) — the entire UI reads colours via
  * var(--…), so no provider is needed.
  */
 function Root(): JSX.Element {

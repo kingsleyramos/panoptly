@@ -1,7 +1,7 @@
 /**
- * Panoptly custom component library — the cross-platform design system that
- * replaces Fluent UI. Components are token-styled (theme/tokens.css) and get
- * accessible behavior from Radix headless primitives. Import from '@/ui'.
+ * Panoptly custom component library — the app's cross-platform design system.
+ * Components are token-styled (theme/tokens.css) and get accessible behavior
+ * from Radix headless primitives. Import from '@/ui'.
  */
 
 // utilities

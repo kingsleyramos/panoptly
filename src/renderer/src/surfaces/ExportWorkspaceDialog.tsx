@@ -14,10 +14,10 @@ export interface ExportWorkspaceDialogProps {
 }
 
 /**
- * C4 — Export Workspace. Tick exactly which non-secret fields travel into a
- * shareable workspace file; the grid layout + cells always travel so it can be
+ * Export Workspace. Tick exactly which non-secret fields travel into a
+ * shareable workspace file; the grid layout and cells always travel so it can be
  * reopened, and passwords are never written to any file. Export… hands the
- * selection to main, which prompts for the destination.
+ * selection to the main process, which prompts for the destination.
  */
 export function ExportWorkspaceDialog({ open, onClose }: ExportWorkspaceDialogProps): JSX.Element {
   const [sel, setSel] = useState<WorkspaceExportSelection>(DEFAULT_EXPORT_SELECTION)

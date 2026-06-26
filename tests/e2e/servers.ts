@@ -38,7 +38,7 @@ export async function startIpEchoStub(
     stub.hits++
     res.writeHead(200, { 'Content-Type': 'application/json' })
     // Echo the request's Accept-Language so a test can assert the locale the
-    // location override (M8) attached. Additive — verifyProxy ignores it.
+    // location override attached. Additive — verifyProxy ignores it.
     res.end(JSON.stringify({ ...body, accept_language: req.headers['accept-language'] ?? '' }))
   })
   server.listen(0, host)
@@ -206,7 +206,7 @@ export async function startContentServer(): Promise<ContentServer> {
   const nobtn = page(false)
   const server = http.createServer((req, res) => {
     const u = req.url ?? ''
-    // N2 — an explicit HTTP-error route (".../http502", ".../http404", …) so the
+    // An explicit HTTP-error route (".../http502", ".../http404", …) so the
     // failed-page-load spec can assert a top-level error response surfaces.
     const err = u.match(/http(\d{3})/)
     if (err) {

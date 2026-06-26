@@ -2,7 +2,7 @@
  * Automated accessibility pass — axe-core (WCAG 2.1 AA) against Panoptly's main
  * states in BOTH themes. Deterministic, offline, measurement only — NO app-code
  * changes; findings are flagged, not fixed (complements the UX/UI code-pass).
- * Output: qa/a11y-findings.md.
+ * Output: an a11y-findings markdown file under a local scratch dir.
  *
  * Run: npx playwright test a11y
  */

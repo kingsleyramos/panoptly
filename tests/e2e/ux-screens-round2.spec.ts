@@ -28,7 +28,7 @@
  * Capture scope caveat: native cell content (web pages inside live
  * WebContentsViews) is composited above the renderer by the OS and is NOT
  * captured by a renderer screenshot — live-cell BODIES read blank. Panoptly's
- * own chrome (toolbar, config panel, popovers, dialogs, per-cell chrome strip,
+ * own chrome (toolbar, Advanced panel, popovers, dialogs, per-cell chrome strip,
  * status dots, badges, rings) is renderer DOM and renders faithfully.
  *
  * Run:  npx playwright test ux-screens-round2
@@ -325,7 +325,7 @@ test('happy-path, failure and hover states (dark)', async () => {
 
     await proxyTable(win).waitFor({ state: 'visible' })
 
-    // -- config panel open (default open, empty 2×3 grid) --
+    // -- Advanced panel open (default open, empty 2×3 grid) --
     await shot(win, {
       state: 'Config (Advanced) panel open — empty grid',
       file: 'happy-01-config-panel-open.png',
@@ -437,7 +437,7 @@ test('happy-path, failure and hover states (dark)', async () => {
       reachedBy: 'Menu bar ▸ File. Now shows: New session / Workspaces ▸ / Save (Ctrl+S) / Save As… (Ctrl+Shift+S) / Export Workspace… / Open Workspace… (Ctrl+O) / Export Results… / Quit.',
     })
 
-    // NEW (C4): Export Workspace modal — tick which fields travel into a shared file
+    // Export Workspace modal — tick which fields travel into a shared file
     await win.getByRole('menuitem', { name: /Export Workspace/i }).click()
     await win.getByRole('dialog').waitFor({ state: 'visible' })
     await win.waitForTimeout(150)
@@ -462,8 +462,8 @@ test('happy-path, failure and hover states (dark)', async () => {
 
     // -- View menu --
     await toolbar(win).getByRole('button', { name: 'View', exact: true }).click()
-    // N4 (C10) — View on/off toggles carry role="menuitemcheckbox", not "menuitem".
-    // P17 (C23) — "Cell Browser Bars" renamed to "Cell address bars".
+    // View on/off toggles carry role="menuitemcheckbox", not "menuitem".
+    // "Cell Browser Bars" renamed to "Cell address bars".
     await win.getByRole('menuitemcheckbox', { name: /Cell address bars/i }).waitFor({ state: 'visible' })
     await shot(win, {
       state: 'View menu open',

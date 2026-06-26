@@ -9,8 +9,8 @@ export interface SectionLabelProps {
 
 /**
  * The uppercased micro-label that heads every rail group, inspector section, and
- * modal subsection (design: SectionLabel — 9.5px / 700, faint, lightly tracked).
- * Just the label type token; the surrounding head/layout stays with the caller.
+ * modal subsection — small, bold, faint, and lightly letter-spaced. Renders only
+ * the label type; the surrounding head/layout stays with the caller.
  */
 export function SectionLabel({ children, className }: SectionLabelProps): JSX.Element {
   return <span className={cx(s['section-label'], className)}>{children}</span>

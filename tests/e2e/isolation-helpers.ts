@@ -4,7 +4,8 @@
 // in-memory session), so cookies / localStorage / cache are per-cell and never
 // shared. Measurement only — drives `window.panoptly.*` IPC, reads cell state
 // over CDP and the Electron session layer via electronApp.evaluate. No app
-// changes. Fully offline. Output: qa/security-findings.md.
+// changes. Fully offline. Output: a security-findings markdown file under a
+// local scratch dir.
 import http from 'node:http'
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
@@ -118,7 +119,7 @@ export const fetchInCell = (page: Page, url: string, cache: RequestCache = 'defa
     return r.text()
   }, [url, cache] as const)
 
-// ── Findings collector → qa/security-findings.md ─────────────────────────────
+// ── Findings collector → security-findings markdown file (local scratch dir) ──
 // Results persist to JSONL so they survive Playwright's worker-restart-on-failure
 // (an isolation leak fails a test, and that failure IS the finding).
 

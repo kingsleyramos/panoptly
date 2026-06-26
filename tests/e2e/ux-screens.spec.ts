@@ -5,7 +5,7 @@
  * tagging proxy + content server), the documented Electron launch quirks
  * (ELECTRON_RUN_AS_NODE strip, dist/electron.exe, PANOPTLY_USER_DATA isolation)
  * and the CDP cell connection — to drive the app through every notable UI state
- * and save a high-resolution PNG of each to `qa/ux-screens/`, plus a manifest.
+ * and save a high-resolution PNG of each to a local scratch dir, plus a manifest.
  *
  * Determinism: the IP-echo stub returns a fixed payload (203.0.113.7 · San
  * Francisco) so every "verified" badge reads identically run-to-run. The two
@@ -283,7 +283,7 @@ test('happy-path, failure and hover states (dark)', async () => {
     // Seeded boot opens with the Advanced panel already open (uiState default).
     await proxyTable(win).waitFor({ state: 'visible' })
 
-    // -- config panel open (default open, empty 2×3 grid) --
+    // -- Advanced panel open (default open, empty 2×3 grid) --
     await shot(win, {
       state: 'Config (Advanced) panel open — empty grid',
       file: 'happy-01-config-panel-open.png',
@@ -387,8 +387,8 @@ test('happy-path, failure and hover states (dark)', async () => {
 
     // -- View menu --
     await toolbar(win).getByRole('button', { name: 'View', exact: true }).click()
-    // N4 (C10) — View on/off toggles carry role="menuitemcheckbox", not "menuitem".
-    // P17 (C23) — "Cell Browser Bars" renamed to "Cell address bars".
+    // View on/off toggles carry role="menuitemcheckbox", not "menuitem".
+    // "Cell Browser Bars" renamed to "Cell address bars".
     await win.getByRole('menuitemcheckbox', { name: /Cell address bars/i }).waitFor({ state: 'visible' })
     await shot(win, {
       state: 'View menu open',

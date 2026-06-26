@@ -1,13 +1,13 @@
 /**
- * Proxy-pool sharing (A0 + A) — the safe-by-default sharing model:
+ * Proxy-pool sharing — the safe-by-default sharing model:
  *
  *   • A shared pool file carries proxy ENDPOINTS (host:port + username) but NEVER
  *     a password — the secret stays in the OS keychain (redactProxy strips it on
  *     every boundary).
  *   • There is no opt-in "export WITH credentials" path: every export preset is
  *     redacted, so sharing can't accidentally ship a secret. (The QA plan asked
- *     for an explicit credentialed export + warning; it does not exist — see
- *     qa/round2/new-feature-findings.md. This locks the redacted-only invariant.)
+ *     for an explicit credentialed export + warning; it does not exist. This
+ *     locks the redacted-only invariant.)
  *   • Importing an endpoints-only pool PROMPTS to re-enter the password (a missing
  *     keychain secret), rather than erroring or silently running unauthenticated.
  *

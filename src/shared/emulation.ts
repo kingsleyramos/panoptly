@@ -1,4 +1,4 @@
-// Viewport emulation math (M12) — single source of truth for the device-toolbar
+// Viewport emulation math — single source of truth for the device-toolbar
 // style "render at a target viewport width, scale the page to fit the cell"
 // transform. Pure + unit-tested; the main process feeds the result straight into
 // `webContents.enableDeviceEmulation`.

@@ -1,5 +1,5 @@
 /**
- * Split view (design §6.5b): the Table pane sits over the live cell grid,
+ * Split view: the Table pane sits over the live cell grid,
  * separated by an 8px draggable horizontal divider. Unlike Table view, the
  * native cells are NOT hidden — they're the bottom pane and auto-confine below
  * the table because the main process subtracts the same panelHeight from the

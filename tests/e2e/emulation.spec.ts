@@ -9,8 +9,8 @@ import {
 } from './helpers'
 
 /**
- * QA-0.2 (global viewport emulation, M12) and QA-1.2 (per-cell viewport override,
- * M14). The emulated viewport width is observable inside the cell as
+ * QA-0.2 (global viewport emulation) and QA-1.2 (per-cell viewport override).
+ * The emulated viewport width is observable inside the cell as
  * window.innerWidth, so we assert it directly rather than eyeballing the scale.
  */
 

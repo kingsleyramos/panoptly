@@ -1,4 +1,4 @@
-// Pure math for Mirror / Co-pilot mode (Phase M). Kept free of Electron, DOM,
+// Pure math for Mirror / Co-pilot mode. Kept free of Electron, DOM,
 // and React so it is unit-testable and shared by the leader (capture), main
 // (the relay bus), and every follower (the gliding ghost cursor).
 //

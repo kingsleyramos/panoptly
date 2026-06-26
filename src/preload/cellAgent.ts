@@ -1,4 +1,4 @@
-// Per-cell mirror agent (Phase M, M17.2). Injected as a preload into every
+// Per-cell mirror agent. Injected as a preload into every
 // cell's web view. It runs in the isolated preload world — it shares the page's
 // DOM (so it can listen to pointer events and draw a ghost cursor) but never
 // exposes anything to the page's own JS. It talks only to the main process.

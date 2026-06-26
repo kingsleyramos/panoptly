@@ -1,6 +1,6 @@
 // Heights that define the UI chrome areas.
 // Both main process (setBounds) and renderer (CSS layout) import from here
-// so they can never drift apart — satisfying §3 rule 3.
+// so they can never drift apart.
 
 /** Top toolbar (identity, launch, batch, emulation, mirror, theme, window). */
 export const TOOLBAR_HEIGHT = 52;
@@ -26,20 +26,18 @@ export const STATUS_BAR_HEIGHT = 28;
  *  22px per the design (CellCard footer). */
 export const CELL_FOOTER_HEIGHT = 22;
 
-/** Height of the config panel drawer when open. */
+/** Default height of the top panel drawer (e.g. the Split-view table pane). */
 export const CONFIG_PANEL_HEIGHT = 260;
 
-/** Width of the left workspace rail when expanded (px). Matches the design
- *  bundle (engineering-handoff §6.3: "Left rail (212px, collapsible)"). */
+/** Width of the left workspace rail when expanded (px). */
 export const RAIL_WIDTH = 212;
 
-/** Width of the right inspector panel when expanded (px). Matches the design
- *  bundle (engineering-handoff §6.6: "Right inspector (304px, collapsible)"). */
+/** Width of the right inspector panel when expanded (px). */
 export const INSPECTOR_WIDTH = 304;
 
-/** Width of a collapsed rail / inspector strip (px). The design collapses each
- *  side panel to a 26px strip with an expand chevron (interaction-map §5/§8),
- *  not to zero — so the strip stays as a persistent affordance + edge inset. */
+/** Width of a collapsed rail / inspector strip (px). Each side panel collapses
+ *  to a 26px strip with an expand chevron, not to zero — so the strip stays as a
+ *  persistent affordance + edge inset. */
 export const SIDEBAR_COLLAPSED_WIDTH = 26;
 
 /** Height of the bulk-action bar shown in grid select mode (px). It docks above
@@ -47,8 +45,8 @@ export const SIDEBAR_COLLAPSED_WIDTH = 26;
 export const BULK_BAR_HEIGHT = 50;
 
 /** Height of the memory-governor detail panel that expands inline above the
- *  status row when "Gov · N/M awake" is clicked (interaction-map §9: the status
- *  bar grows). Reserved as a bottom inset so native cells move up, not under it. */
+ *  status row when "Gov · N/M awake" is clicked (the status bar grows).
+ *  Reserved as a bottom inset so native cells move up, not under it. */
 export const GOV_PANEL_HEIGHT = 22;
 
 /** Default spacing between grid cells (px). */
@@ -67,7 +65,7 @@ export const GRID_SCROLL_GAP = 10;
 /** Horizontal padding on left + right edges of the grid area (px). */
 export const GRID_OUTER_PAD = 4;
 
-/** Height of the resize handle between the config panel and the grid (px). */
+/** Height of the resize handle between the top panel and the grid (px). */
 export const GRID_DRAG_HANDLE_HEIGHT = 10;
 
 /** Vertical padding above the first row of cells, after any resize handle (px). */
@@ -96,15 +94,15 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
   disableWebRtc: true,
-  proxyFallbackDirect: false, // #9 — fail-closed by default; no direct fallback
+  proxyFallbackDirect: false, // fail-closed by default; no direct fallback
   proxyEnforcementWarn: false, // off by default; loud red ⚠ DIRECT when on
   clearCookiesOnLaunch: false,
   blockImages: false,
   restoreOnStartup: true, // recover the last grid after an accidental close
-  crashAutoRecover: true, // D8 — auto-reload a crashed cell by default
+  crashAutoRecover: true, // auto-reload a crashed cell by default
   crashMaxRetries: 2, // up to 2 auto-reloads before leaving it crashed
   crashRetryDelayMs: 3000, // 3s, then 6s, then give up (backoff)
-  memGovernorEnabled: false, // D6 — opt-in
+  memGovernorEnabled: false, // opt-in
   memMaxAwakeCells: 12, // cap awake cells when the governor is on
   memRamWarnMb: 0, // 0 = no RAM warning
   memRamBudgetMb: 0, // Phase 2 — 0 = no RAM-budget auto-park

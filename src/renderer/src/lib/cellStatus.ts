@@ -58,7 +58,7 @@ export function statusBarColor(
 }
 
 /**
- * #14 — count of live cells whose proxy verification is dead. Browser-load
+ * Count of live cells whose proxy verification is dead. Browser-load
  * ("N live") and proxy-health ("N proxy-dead") are separate signals; the toolbar
  * surfaces both so a working page through a dead proxy can't read as all-clear.
  */
@@ -70,7 +70,7 @@ export function countProxyDead(
 }
 
 /**
- * M4 — count of live cells whose renderer crashed. A crashed cell keeps
+ * Count of live cells whose renderer crashed. A crashed cell keeps
  * `state === 'live'` (the WebContentsView stays mounted) but its `status` flips
  * to 'crashed'; without a toolbar headline this is invisible in a 20–30-cell
  * batch. Separate from the "N dead" (failed-load) and "N proxy-dead" counts.

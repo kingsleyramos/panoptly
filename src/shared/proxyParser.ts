@@ -5,7 +5,7 @@ import type { ProxyConfig, ProxyScheme } from './types'
 //   [scheme://]user:pass@host:port   (@ separator — detected by presence of @)
 //   [scheme://]host:port:user:pass   (colon-separated; username/password optional)
 // scheme ∈ http|https|socks5|socks4 (default http). A malformed line returns
-// valid:false so it can be flagged per-row without failing the whole batch (§4).
+// valid:false so it can be flagged per-row without failing the whole batch.
 const SCHEME_RE = /^(socks5|socks4|https|http):\/\//i
 
 export function parseProxyLine(line: string): ProxyConfig {

@@ -8,7 +8,7 @@
  * Two of the tests are deliberate `test.fail()` markers: they assert the CORRECT
  * end state for a known, unfixed Round-2 finding, so they auto-flag (unexpected
  * pass) the moment the fix lands — the same convention the repo uses for the
- * auto-restore discrepancy. Details in qa/round2/a11y-findings.md.
+ * auto-restore discrepancy.
  *
  * Run: npx playwright test a11y-round2
  */
@@ -36,8 +36,8 @@ async function launchCells(h: Harness, n: number): Promise<void> {
 }
 
 // ── 1) Round-1 fixes held ────────────────────────────────────────────────────
-// #1 (form labels) + #10 (status-dot role) were the only axe-flagged Round-1
-// fixes. Re-run axe over the two hotspot states and assert those rules are gone.
+// Form labels + the status-dot role were the only axe-flagged Round-1 fixes.
+// Re-run axe over the two hotspot states and assert those rules are gone.
 test('Round-1 fixes held: no `label` (#1) or `aria-prohibited-attr` (#10) violations', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
@@ -55,7 +55,7 @@ test('Round-1 fixes held: no `label` (#1) or `aria-prohibited-attr` (#10) violat
   }
 })
 
-// #40 — table column resize is keyboard-operable: a focusable role="separator".
+// Table column resize is keyboard-operable: a focusable role="separator".
 test('Round-1 fix held: table column resize handle is a keyboard-reachable separator (#40)', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
@@ -72,11 +72,11 @@ test('Round-1 fix held: table column resize handle is a keyboard-reachable separ
 })
 
 // ── 2) NEW Round-2 violations (documented; flag-on-fix) ──────────────────────
-// FIXED (#A1, Round-2 C1): the #40 column-resize separators shipped
-// role="separator" + tabindex but omitted the REQUIRED aria-valuenow (the
-// config-panel divider in App.tsx got it right; the table columns did not).
-// Resolved by adding aria-valuenow/min/max + aria-valuetext (folds in E7), so
-// this is now a normal passing assertion (was a flag-on-fix test.fail).
+// FIXED: the column-resize separators shipped role="separator" + tabindex but
+// omitted the REQUIRED aria-valuenow (the top-panel divider in App.tsx got it
+// right; the table columns did not). Resolved by adding aria-valuenow/min/max +
+// aria-valuetext, so this is now a normal passing assertion (was a flag-on-fix
+// test.fail).
 test('NEW (#A1): table resize separators must expose aria-valuenow', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
@@ -87,16 +87,16 @@ test('NEW (#A1): table resize separators must expose aria-valuenow', async () =>
     await expect(sep).toHaveCount(1)
     // ARIA: a focusable separator (window splitter) REQUIRES aria-valuenow.
     await expect(sep).toHaveAttribute('aria-valuenow', /\d/)
-    // E7: it should also announce the width to SR users, not just satisfy axe.
+    // It should also announce the width to SR users, not just satisfy axe.
     await expect(sep).toHaveAttribute('aria-valuetext', /column,\s*\d+%/)
   } finally {
     await h.close()
   }
 })
 
-// N15 (FIXED) — the per-cell chrome status dot dropped its tabIndex={0}, so it's
-// no longer a non-actionable tab stop on every live cell (the same tedium #30
-// cleared in the table). Now a normal passing assertion (was a flag-on-fix test.fail).
+// FIXED — the per-cell chrome status dot dropped its tabIndex={0}, so it's no
+// longer a non-actionable tab stop on every live cell (the same tedium cleared
+// in the table). Now a normal passing assertion (was a flag-on-fix test.fail).
 test('#E-tabstop (N15): cell-chrome status dot is not a tab stop', async () => {
   test.setTimeout(120_000)
   const h = await launchA11y({ seedOnboarding: true, theme: 'dark' })
@@ -114,7 +114,7 @@ test('#E-tabstop (N15): cell-chrome status dot is not a tab stop', async () => {
 })
 
 // ── 3) New surface: Help dialog (F1/menu) — NOT covered by the a11y.spec sweep ─
-// M18 (FIXED) — the Help dialog's long scrollable content region got tabIndex=0 +
+// FIXED — the Help dialog's long scrollable content region got tabIndex=0 +
 // a name, so a keyboard-only user can scroll it (WCAG 2.1.1). Now a normal passing
 // assertion (was a flag-on-fix test.fail).
 test('#A4 (M18): Help dialog scrollable region is keyboard-accessible', async () => {

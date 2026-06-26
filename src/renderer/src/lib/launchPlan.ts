@@ -19,7 +19,7 @@ export interface LaunchItem {
 
 /**
  * True when at least one line parses to a valid proxy. Drives the passive
- * "launched without a proxy" warning (#19) — a no-proxy launch sends every
+ * "launched without a proxy" warning — a no-proxy launch sends every
  * cell out on the user's real IP.
  */
 export function hasUsableProxy(proxyLines: string[]): boolean {
@@ -192,13 +192,12 @@ export function planGridEdits(lines: ImportEditLine[], cells: GridCellSnapshot[]
 export const SLOW_PROXY_MS = 500
 
 /**
- * One preview row's status. Parse-time: ready / invalid / duplicate / no-url.
+ * One preview row's status. Parse-time: ready / invalid / no-url.
  * Probe-time (after Verify proxies): live / slow / unreachable / timed-out / auth.
  */
 export type ImportStatus =
   | 'ready'
   | 'invalid'
-  | 'duplicate'
   | 'no-url'
   | 'live'
   | 'slow'
@@ -252,7 +251,6 @@ export function buildImportCells(labelsText: string, proxiesText: string, urlsTe
   // Drop only TRAILING all-blank lines; interior blanks stay as real rows.
   while (lineCount > 0 && !labels[lineCount - 1] && !proxies[lineCount - 1] && !urls[lineCount - 1]) lineCount--
 
-  const seen = new Set<string>()
   const cells: ImportCell[] = []
   for (let i = 0; i < lineCount; i++) {
     const rawLabel = labels[i] ?? ''
@@ -266,20 +264,18 @@ export function buildImportCells(labelsText: string, proxiesText: string, urlsTe
 
     const pc = rawProxy ? parseProxyLine(rawProxy) : null
     const validProxy = !!(pc && pc.valid)
+    // Testing the same page across many cells is the whole point, so identical
+    // proxy+URL rows are NOT flagged — duplicates are expected, not a problem.
     let status: ImportStatus = 'ready'
     if (rawProxy && !validProxy) status = 'invalid'
     else if (!url) status = 'no-url'
-    else {
-      const key = `${rawProxy} ${url}`
-      if (seen.has(key)) status = 'duplicate'
-      else seen.add(key)
-    }
 
     cells.push({
       index: i + 1,
       label,
       // Pass the raw proxy line even when it won't parse: main fails such a cell
-      // CLOSED (B1 dead-loopback), never direct. Only a truly empty line is direct.
+      // CLOSED (pinned to a dead loopback), never direct. Only a truly empty line
+      // is direct.
       proxyLine: rawProxy,
       url,
       display: url.replace(/^https?:\/\//i, ''),
@@ -298,7 +294,7 @@ export function applyProbeResults(cells: ImportCell[], results: ProxyTestResult[
   const byLine = new Map<string, ProxyTestResult>()
   for (const r of results) byLine.set(r.line, r)
   return cells.map((c) => {
-    if (!c.proxyLine || c.status === 'invalid' || c.status === 'no-url' || c.status === 'duplicate') return c
+    if (!c.proxyLine || c.status === 'invalid' || c.status === 'no-url') return c
     const r = byLine.get(c.proxyLine)
     if (!r) return c
     if (r.ok) {
@@ -312,8 +308,9 @@ export function applyProbeResults(cells: ImportCell[], results: ProxyTestResult[
 
 /**
  * Cells that launch. Excludes only `no-url` (the pairing error that blocks Launch
- * entirely). An `invalid`-proxy row still launches: main fails it closed (B1 dead
- * loopback), so it appears as a dead cell the user can fix — never a real-IP leak.
+ * entirely). An `invalid`-proxy row still launches: main fails it closed (pinned
+ * to a dead loopback), so it appears as a dead cell the user can fix — never a
+ * real-IP leak.
  */
 export function launchableCells(cells: ImportCell[]): ImportCell[] {
   return cells.filter((c) => c.status !== 'no-url')

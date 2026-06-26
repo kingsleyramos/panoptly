@@ -1,5 +1,5 @@
 /**
- * Proxy status & health (Round-1 #5 / #14 / #15 + categorised verification).
+ * Proxy status & health (categorised verification).
  *
  *   1. A failed proxy surfaces a CATEGORISED reason (auth vs timeout vs network),
  *      shown distinctly in the table's Proxy Status column.
@@ -66,7 +66,6 @@ test('a failed proxy surfaces a categorised reason — auth vs timeout vs networ
     expect(vTimeout).toMatchObject({ dead: true, errorType: 'timeout' })
     // A non-resolving proxy host is a DNS failure, but the app has no distinct
     // 'dns' category — it falls into the generic 'network' bucket ("Unreachable").
-    // See qa/round2/new-feature-findings.md.
     expect(vNet).toMatchObject({ dead: true, errorType: 'network' })
 
     // The three reasons read distinctly in the Proxy Status column.

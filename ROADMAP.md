@@ -211,9 +211,9 @@ mirrors **actions, not state** (each cell keeps its own session/proxy/login).
 ## Phase 2.9 — QA + feedback gate _(before Phase 3)_ — ◐ in progress
 
 A full test pass over everything shipped in **Phase 0 / 1 / 2 / M**, then a feedback
-round to fix anything that feels off before the per-cell debugger infra. Plan +
-checklist: [`QA_PLAN.md`](QA_PLAN.md). E2E + visual-regression harness built
-(`tests/e2e`, committed `-win32` baselines).
+round to fix anything that feels off before the per-cell debugger infra. Running QA
+history + backlog: [`docs/qa-log.md`](docs/qa-log.md). E2E + visual-regression harness
+built (`tests/e2e`, committed `-win32` baselines).
 
 **QA Round 2 — fix phase (chained `qa-round2-fix-*` branches), largely complete:**
 

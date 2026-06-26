@@ -64,7 +64,7 @@ export const IPC = {
 
   // Export results to file (renderer → main, invoke)
   EXPORT_RESULTS: 'export:results',
-  // Reveal a saved file in the OS file manager (renderer → main, invoke) — P4
+  // Reveal a saved file in the OS file manager (renderer → main, invoke)
   REVEAL_PATH: 'shell:reveal-path',
 
   // Trigger export from native menu (main → renderer, send)
@@ -101,61 +101,62 @@ export const IPC = {
   // Batch operations across all live cells (renderer → main, invoke)
   CELLS_VERIFY_ALL: 'cells:verify-all',
   CELLS_RELOAD_ALL: 'cells:reload-all',
+  CELLS_STOP_ALL:   'cells:stop-all',
   CELLS_CLOSE_ALL:  'cells:close-all',
 
   PANEL_HEIGHT_CHANGE: 'panel:height-change',
-  // Side insets reserved by the renderer for the left workspace rail (and, in
-  // Stage 5, the right inspector). { left, right } px — main shrinks/offsets the
-  // native cell views so they never sit under those panels.
+  // Side insets reserved by the renderer for the left workspace rail and the
+  // right inspector. { left, right } px — main shrinks/offsets the native cell
+  // views so they never sit under those panels.
   SIDE_INSETS_CHANGE: 'layout:side-insets',
 
   PARKED_TRAY_UPDATE: 'parked:tray-update',
   PARKED_REMOUNT: 'parked:remount',
   PARKED_DESTROY: 'parked:destroy',
 
-  // Workspace document commands (C4 — standard Save / Save As). SESSION_SAVE
-  // writes the current file (prompts the first time); SESSION_SAVE_AS always
-  // prompts. SESSION_NEW forgets the current file (so the next Save prompts).
+  // Workspace document commands (standard Save / Save As). SESSION_SAVE writes
+  // the current file (prompts the first time); SESSION_SAVE_AS always prompts.
+  // SESSION_NEW forgets the current file (so the next Save prompts).
   SESSION_SAVE: 'session:save',
   SESSION_SAVE_AS: 'session:save-as',
   SESSION_LOAD: 'session:load',
   SESSION_NEW: 'session:new',
 
-  // Named in-app workspaces (M18): snapshot current state / restore from data
+  // Named in-app workspaces: snapshot current state / restore from data
   WORKSPACE_SNAPSHOT: 'workspace:snapshot',
   WORKSPACE_RESTORE: 'workspace:restore',
-  // Export the current workspace to a shareable file with a content preset (A,
-  // back-compat) or a per-field selection from the Export Workspace modal (C4).
+  // Export the current workspace to a shareable file with a content preset
+  // (back-compat) or a per-field selection from the Export Workspace modal.
   WORKSPACE_EXPORT: 'workspace:export',
   WORKSPACE_EXPORT_SELECTION: 'workspace:export-selection',
   // main → renderer: open the Export Workspace / Export Results modals (from the
-  // native menu), so both menus reach the same dialogs (C4).
+  // native menu), so both menus reach the same dialogs.
   OPEN_EXPORT_WORKSPACE: 'workspace:open-export',
   OPEN_EXPORT_RESULTS: 'export:open-results',
-  // Named-workspace store (A): userData/workspaces.json, main-owned
+  // Named-workspace store: userData/workspaces.json, main-owned
   WORKSPACE_LIST: 'workspace:list',
   WORKSPACE_SAVE: 'workspace:save',
   WORKSPACE_DELETE: 'workspace:delete',
-  // Proxy-pool store (A): userData/proxy-pools.json, main-owned + keychain-redacted
+  // Proxy-pool store: userData/proxy-pools.json, main-owned + keychain-redacted
   POOL_LIST: 'pool:list',
   POOL_SAVE: 'pool:save',
   POOL_RENAME: 'pool:rename',
   POOL_DELETE: 'pool:delete',
-  // Import-with-missing-creds (A): proxies needing a password re-entered (after
+  // Import-with-missing-creds: proxies needing a password re-entered (after
   // opening a SHARED workspace), and a way to store one into the keychain.
   PROXY_MISSING_CREDS: 'proxy:missing-creds',
   PROXY_SET_CRED: 'proxy:set-cred',
   // main -> renderer push after a restore that left proxies needing a password
   PROXY_MISSING_CREDS_PUSH: 'proxy:missing-creds-push',
-  // Auto-restore (M19): renderer pulls the auto-saved last session on startup
+  // Auto-restore: renderer pulls the auto-saved last session on startup
   SESSION_GET_LAST: 'session:get-last',
-  // N23: renderer pulls boot-time notices (settings reset / no credential store)
+  // renderer pulls boot-time notices (settings reset / no credential store)
   STARTUP_NOTICES: 'app:startup-notices',
 
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',
   CELL_STATS_UPDATE: 'cell-stats:update',
-  // D6 — main -> renderer: app RAM crossed the user's warning threshold
+  // main -> renderer: app RAM crossed the user's warning threshold
   MEM_WARNING: 'mem:warning',
 
   // Rendering emulation: off / mobile / desktop (renderer -> main, invoke)
@@ -180,7 +181,7 @@ export const IPC = {
   // Per-cell override (viewport / zoom) on top of the global emulation defaults
   SET_CELL_OVERRIDE: 'cell:set-override',
 
-  // ── Mirror / Co-pilot mode (Phase M) ──────────────────────────────────────
+  // ── Mirror / Co-pilot mode ────────────────────────────────────────────────
   // Enter/exit the mode + choose the leader (renderer -> main, invoke)
   MIRROR_SET_MODE: 'mirror:set-mode',
   MIRROR_SET_LEADER: 'mirror:set-leader',
@@ -192,15 +193,15 @@ export const IPC = {
   MIRROR_CURSOR_IN: 'mirror:cursor-in',
   // Cursor stream relayed main -> every follower cell agent
   MIRROR_CURSOR_OUT: 'mirror:cursor-out',
-  // Scroll stream leader -> main -> followers (M17.3)
+  // Scroll stream leader -> main -> followers
   MIRROR_SCROLL_IN: 'mirror:scroll-in',
   MIRROR_SCROLL_OUT: 'mirror:scroll-out',
-  // Click: leader -> main -> followers (element locator) (M17.4)
+  // Click: leader -> main -> followers (element locator)
   MIRROR_CLICK_IN: 'mirror:click-in',
   MIRROR_CLICK_OUT: 'mirror:click-out',
   // A follower's resolved click point -> main delivers a trusted sendInputEvent
   MIRROR_CLICK_DELIVER: 'mirror:click-deliver',
-  // Keystroke: leader -> main -> followers (focus by locator) (M17.5)
+  // Keystroke: leader -> main -> followers (focus by locator)
   MIRROR_KEY_IN: 'mirror:key-in',
   MIRROR_KEY_OUT: 'mirror:key-out',
   // A follower's keystroke -> main delivers a trusted sendInputEvent

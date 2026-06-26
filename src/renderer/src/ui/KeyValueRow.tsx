@@ -12,8 +12,8 @@ export interface KeyValueRowProps {
 
 /**
  * One inspector detail row: a dim label on the left and a monospace value on the
- * right (design: KeyValueRow — Network / Proxy / Identity / Session rows). Pass a
- * plain `value`, or `children` for an interactive value (copy button, dropdown).
+ * right. Used for the Network / Proxy / Identity / Session rows. Pass a plain
+ * `value`, or `children` for an interactive value (copy button, dropdown).
  */
 export function KeyValueRow({ label, value, children }: KeyValueRowProps): JSX.Element {
   return (

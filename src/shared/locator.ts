@@ -1,4 +1,4 @@
-// Element locators for Mirror mode click/type mirroring (Phase M, M17.4+).
+// Element locators for Mirror mode click/type mirroring.
 //
 // A multi-proxy grid shows *different content per cell by design*, so we can't
 // replay a click at the leader's pixel. Instead we capture *which element* the

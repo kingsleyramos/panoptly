@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test'
 import { networkInterfaces } from 'node:os'
 
 /**
- * Shared helpers for the Track-A specs. Two driving surfaces, mirroring how the
+ * Shared helpers for the E2E specs. Two driving surfaces, mirroring how the
  * app itself works:
- *   • the renderer DOM (config table inputs, "Launch / Navigate All") via
+ *   • the renderer DOM (cell setup table inputs, "Launch / Navigate All") via
  *     `mainWindow` — for the scenarios that are *about* a UI control;
  *   • `window.panoptly.*` over IPC via `mainWindow.evaluate` — the exact bridge
  *     the renderer calls, used for setup-heavy launches and for main-process

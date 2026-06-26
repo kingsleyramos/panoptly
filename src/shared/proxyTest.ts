@@ -1,4 +1,4 @@
-// Pure helpers for the pre-launch proxy health test (M13). The probing itself
+// Pure helpers for the pre-launch proxy health test. The probing itself
 // runs in main (needs an Electron session); these summarize/format the results
 // and are unit-tested.
 

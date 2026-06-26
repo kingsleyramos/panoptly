@@ -1,6 +1,6 @@
 /**
- * Pure proxy-pool helpers, shared by the renderer hook and the main-owned store
- * (A). A pool is a named set of proxy lines. The lines are stored **redacted**
+ * Pure proxy-pool helpers, shared by the renderer hook and the main-owned store.
+ * A pool is a named set of proxy lines. The lines are stored **redacted**
  * (endpoints only) by main — passwords go to the keychain — so the on-disk pool
  * file carries no secrets.
  */

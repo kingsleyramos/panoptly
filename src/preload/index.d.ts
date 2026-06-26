@@ -39,6 +39,7 @@ export interface PanoptlyAPI {
   unmuteAll: () => Promise<void>
   verifyAll: () => Promise<void>
   reloadAll: (mode: ReloadMode) => Promise<void>
+  stopAll: () => Promise<void>
   closeAll: () => Promise<void>
   window: {
     minimize: () => Promise<void>

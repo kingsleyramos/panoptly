@@ -6,7 +6,7 @@
  * fixed CDP port) like the rest of tests/e2e.
  *
  * Each test records its numbers into the module-level collector BEFORE asserting,
- * so qa/perf-findings.md is written with measured values even when an assertion
+ * so the perf-findings file is written with measured values even when an assertion
  * (a real regression) fails. Tunable via env for fast local iteration:
  *   PERF_QUICK=1            small grid / short windows / few cycles (self-test)
  *   PERF_SUSTAIN_MS=300000  sustained-run duration (default 5 min)
@@ -48,7 +48,7 @@ const SETTLE = QUICK ? 1500 : 3000
 
 // Independent tests (each boots its own app). workers:1 already serializes them;
 // do NOT use mode:'serial' — one failing assertion must not skip the others, every
-// scenario needs to record its numbers into qa/perf-findings.md.
+// scenario needs to record its numbers into the perf-findings file.
 
 // ── 1) Baseline + 30-cell sustained plateau ──────────────────────────────────
 test('baseline + sustained 30-cell run: memory plateaus under a ceiling', async ({ electronApp, mainWindow, startProxy }) => {
@@ -306,7 +306,7 @@ test('close-all frees memory back toward baseline', async ({ electronApp, mainWi
   }
 })
 
-// (D7 — the "throttle inactive cells" feature was removed; its perf measurement
+// (The "throttle inactive cells" feature was removed; its perf measurement
 // test went with it. Three runs showed no measurable CPU win, which is why the
 // feature was cut.)
 
@@ -424,7 +424,7 @@ test('rapid concurrent launch/relaunch/close stays stable', async ({ electronApp
   }
 })
 
-// ── 8) Cold-launch instrumentation (P3) ──────────────────────────────────────
+// ── 8) Cold-launch instrumentation ───────────────────────────────────────────
 // Previously untimed, so a launch regression was invisible. Boots a fresh app
 // (own userData, no CDP) and records t0 → first window → renderer API ready.
 // INFO-only with a generous sanity ceiling — absolute numbers are box-dependent,
@@ -482,7 +482,7 @@ test('cold launch is instrumented (t0 → first window → API ready)', async ()
   expect(api, 'cold launch within sanity ceiling').toBeLessThanOrEqual(COLD_CEILING_MS)
 })
 
-// ── Write qa/perf-findings.md (from the on-disk accumulator) ─────────────────
+// ── Write the perf-findings file (from the on-disk accumulator) ──────────────
 test.afterAll(() => {
   const rows = readAcc()
   const findings = rows.filter((r) => r.kind === 'finding') as unknown as Finding[]

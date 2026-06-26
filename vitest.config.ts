@@ -7,8 +7,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/test/**/*.test.{ts,tsx}'],
+    setupFiles: ['./src/test-setup.ts'],
+    include: ['src/**/__tests__/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
@@ -20,7 +20,7 @@ export default defineConfig({
         'src/renderer/src/ConfigPanel.tsx',
         'src/renderer/src/ParkedTray.tsx',
       ],
-      exclude: ['src/test/**', '**/*.d.ts'],
+      exclude: ['**/__tests__/**', 'src/test-setup.ts', '**/*.d.ts'],
     },
   },
   resolve: {

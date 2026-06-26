@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 /**
- * QA-2.2 — auto-restore on startup (M19). This is the one behavior that needs a
+ * QA-2.2 — auto-restore on startup. This is the one behavior that needs a
  * real restart, so it manages its own Electron lifecycle (two launches sharing a
  * userData dir) instead of the per-test `electronApp` fixture. The snapshot is
  * written on window close; a fresh launch with the setting on relaunches it.
@@ -56,7 +56,7 @@ test.describe('auto-restore on startup (M19)', () => {
   // Documented behavior (README → "Restore last session on startup"): with the
   // setting on, the snapshot is restored but cells come back **parked / dormant**
   // — "nothing auto-navigates or spends proxy bandwidth until you relaunch them."
-  // Fixed in #13: startup auto-restore routes through restoreSessionFile (parked),
+  // Fixed: startup auto-restore routes through restoreSessionFile (parked),
   // matching manual Load + the docs (previously it relaunched cells LIVE). This
   // asserts the documented dormant state.
   test('on startup, restored cells come back parked / dormant (not auto-launched live)', async ({

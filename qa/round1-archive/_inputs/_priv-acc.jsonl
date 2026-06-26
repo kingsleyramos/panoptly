@@ -1,8 +1,0 @@
-{"kind":"host","host":"127.0.0.1:58850","count":7,"schemes":"http","vias":"session:cell-0-1781995050137,session:cell-1-1781995050231,session:cell-2-1781995050272","verdict":"EXPECTED (loopback)"}
-{"kind":"host","host":"127.0.0.1:58846","count":6,"schemes":"http","vias":"session:cell-0-1781995050137,session:cell-1-1781995050231,session:cell-2-1781995050272","verdict":"EXPECTED (loopback)"}
-{"kind":"measure","scenario":"Live session","check":"total outbound requests captured","observed":"13 requests to 2 host(s)","verdict":"INFO"}
-{"kind":"measure","scenario":"Live session","check":"every destination is a configured loopback host","observed":"yes — only [127.0.0.1:58850, 127.0.0.1:58846]","verdict":"PASS"}
-{"kind":"measure","scenario":"Static scan","check":"external URL literals in main/preload bundles","observed":"[example.com(config), ipapi.co(config), www.w3.org(config)]","verdict":"PASS"}
-{"kind":"note","text":"Benign literals (config defaults / namespaces, not call-homes): the IP-echo default `https://ipapi.co/json/` (user-overridable via settings.setIpEchoUrl; the fixture points it at a loopback stub) and the default launch URL `https://example.com` (a browse target, only loaded if the user navigates there)."}
-{"kind":"note","text":"Dependencies are Fluent UI + React only — no analytics/telemetry/crash-report/auto-update SDKs (electron-updater, Sentry, GA, etc.) are present (package.json + source grep)."}
-{"kind":"note","text":"Captured vias: session:cell-0-1781995050137, session:cell-1-1781995050231, session:cell-2-1781995050272."}

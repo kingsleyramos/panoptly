@@ -5,7 +5,8 @@
 // AND every cell partition via a fromPartition hook) and at the Node layer
 // (dns.lookup + net.Socket.connect for any main-process raw networking) — then
 // drive a normal session and assert only loopback (the configured stubs) is hit.
-// Measurement only, no app changes. Findings APPEND to qa/security-findings.md.
+// Measurement only, no app changes. Findings APPEND to the security-findings
+// markdown file under a local scratch dir.
 import { appendFileSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import type { ElectronApplication } from '@playwright/test'
@@ -141,7 +142,7 @@ export function scanBundleHosts(files: string[]): { host: string; benign: boolea
   })).sort((a, b) => Number(a.benign) - Number(b.benign) || a.host.localeCompare(b.host))
 }
 
-// ── Findings collector → appends a PRIV block to qa/security-findings.md ──────
+// ── Findings collector → appends a PRIV block to the security-findings file ───
 export type Severity = 'blocker' | 'high' | 'medium' | 'low' | 'none'
 export interface Finding { title: string; severity: Severity; effort: 'S' | 'M' | 'L'; confidence: 'high' | 'medium' | 'low'; detail: string }
 export interface MeasureRow { scenario: string; check: string; observed: string; verdict: 'PASS' | 'FAIL' | 'INFO' }

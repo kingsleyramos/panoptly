@@ -4,7 +4,7 @@ import { findLocation } from '../../src/shared/locations'
 import { setGridSize, launchBatch, setLocation } from './helpers'
 
 /**
- * QA-0.3 — location override (M8), the browser-signal parts that are mockable:
+ * QA-0.3 — location override, the browser-signal parts that are mockable:
  *   • 0.3.2 navigator.geolocation reports the chosen city's lat/lng;
  *   • 0.3.3 Accept-Language reflects the city's locale.
  * 0.3.4 (IP-based geo follows the proxy exit region) genuinely needs a live

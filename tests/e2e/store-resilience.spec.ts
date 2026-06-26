@@ -1,8 +1,9 @@
 /**
- * Round-2 store / new-code-path resilience + perf pass. Deterministic, offline,
+ * Store / new-code-path resilience + perf pass. Deterministic, offline,
  * harness-only — NO app-code changes. Exercises the persistence surfaces that
- * landed with backlog "A" and were NOT covered by the Round-1 perf/resilience
- * passes: the main-owned workspace store, the proxy-pool store, the OS-keychain
+ * landed with the persistence unification and were NOT covered by the earlier
+ * perf/resilience passes: the main-owned workspace store, the proxy-pool store,
+ * the OS-keychain
  * credential store (safeStorage), and the missing-creds / reopen-on-startup
  * restore path.
  *
@@ -14,10 +15,9 @@
  *    they don't leak main-process memory (the stores are read with readFileSync
  *    on every call, so a hot loop is the worst case).
  *
- * Findings/measurements are recorded to qa/_store-acc.jsonl AND console-logged
- * with a `[store]` prefix; the analysis doc (qa/round2/perf-findings.md) folds
- * them in. The accumulator survives Playwright's worker-restart-on-failure, like
- * the perf/resilience passes.
+ * Findings/measurements are recorded to a JSONL accumulator AND console-logged
+ * with a `[store]` prefix; the analysis doc folds them in. The accumulator
+ * survives Playwright's worker-restart-on-failure, like the perf/resilience passes.
  *
  * Run: npx playwright test store-resilience
  */
@@ -165,7 +165,7 @@ test('keychain unavailable: credentialed pool save writes no cleartext, app resp
   await stubKeychain(electronApp, true) // restore for any later test in this worker
 })
 
-// ── 3b) Startup notices reflect a missing credential store (N23) ─────────────
+// ── 3b) Startup notices reflect a missing credential store ───────────────────
 test('startup notices report when no OS credential store is available', async ({ electronApp, mainWindow }) => {
   test.setTimeout(60_000)
   const get = (): Promise<{ settingsReset: boolean; credStoreUnavailable: boolean }> =>

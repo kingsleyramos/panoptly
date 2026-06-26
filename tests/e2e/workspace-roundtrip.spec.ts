@@ -1,6 +1,6 @@
 /**
- * Workspace model (A) — the share/reopen lifecycle that Round-1 unified Save
- * Session + named Workspaces + Pools into. Three behaviours the docs promise but
+ * Workspace model — the share/reopen lifecycle that unified Save Session + named
+ * Workspaces + Pools into one concept. Three behaviours the docs promise but
  * that lacked end-to-end coverage:
  *
  *   1. Save a workspace, reopen it one-click → cells come back PARKED (a saved
@@ -156,8 +156,8 @@ test('each selective-export preset writes exactly its documented fields and re-i
   await snapshotHasUrls(mainWindow, ['?p0', '?p1'])
 
   // The export menu offers exactly three presets — no "advanced pick" / custom
-  // field selector exists (see qa/round2/new-feature-findings.md). Lock that
-  // surface so adding/removing a preset is a deliberate, reviewed change.
+  // field selector exists. Lock that surface so adding/removing a preset is a
+  // deliberate, reviewed change.
   expect(EXPORT_PRESETS.map((p) => p.id).sort()).toEqual(['full', 'proxies', 'share'])
 
   // full — layout + URLs + proxy ENDPOINTS (never a password).

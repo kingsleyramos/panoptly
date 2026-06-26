@@ -1,5 +1,5 @@
 /**
- * Proxy-credential helpers (A0 — credential keychain, #3 / #20).
+ * Proxy-credential helpers (OS-encrypted credential keychain).
  *
  * Passwords must never be written to disk (session/workspace files, localStorage)
  * or cross the IPC boundary into the renderer. Main keeps them in an OS-encrypted
@@ -18,7 +18,7 @@ export function credKey(host: string, port: number, username?: string): string {
 }
 
 /**
- * Redact one proxy line for export (M7): a parseable line is rebuilt WITHOUT its
+ * Redact one proxy line for export: a parseable line is rebuilt WITHOUT its
  * password (`[scheme://][user@]host:port`); a comment or unparseable line passes
  * through unchanged. Keeps the pool-file export (.txt/.csv) password-free while it
  * still round-trips on import — main re-hydrates the secret from the keychain.
@@ -57,7 +57,7 @@ export function proxyHasSecret(proxy: ProxyConfig | undefined): proxy is ProxyCo
 /**
  * True if a proxy is usable but its password is missing — e.g. after opening a
  * shared workspace on a machine whose keychain doesn't have the secret. Drives
- * the "re-enter password" prompt (A).
+ * the "re-enter password" prompt.
  */
 export function proxyNeedsCred(proxy: ProxyConfig | undefined): boolean {
   return !!proxy?.valid && !!proxy.username && !proxy.password

@@ -10,11 +10,9 @@ import {toast} from './toast/Toaster';
 import {parseProxyLine} from '../../shared/proxyParser';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {buildExportRows, formatResults, type ResultsExportSpec} from './lib/exportData';
-// C24 POC branch — render the DataGrid version (drop-in, same props). Swap back
-// to ./config/ProxyTable to compare against the keeper.
 import type {TableColumnPrefs} from './lib/uiState';
 
-// ExportFormat is defined once in the shared menu-command source (C4); import it
+// ExportFormat is defined once in the shared menu-command source; import it
 // for local use and re-export it for the existing call sites (App, AppShell).
 import type { ExportFormat } from '../../shared/menuCommands';
 export type { ExportFormat };
@@ -93,7 +91,7 @@ export default function ConfigPanel({
         [],
     );
     const [filterUrl, setFilterUrl] = useState<string[]>([]);
-    // Exit IP and Location are separate filters now (C4 — each column filterable);
+    // Exit IP and Location are separate filters now (each column filterable);
     // filterProxy filters on the proxy endpoint (host:port).
     const [filterIp, setFilterIp] = useState<string[]>([]);
     const [filterGeo, setFilterGeo] = useState<string[]>([]);
@@ -212,7 +210,7 @@ export default function ConfigPanel({
     const [closeAllConfirm, setCloseAllConfirm] = useState(false);
     const overlayReloadAll = useCellOverlay();
     const overlayColumns = useCellOverlay();
-    // N6 — the filtered scope is computed later (it needs tableRows); mirror it into
+    // the filtered scope is computed later (it needs tableRows); mirror it into
     // refs so handleCloseAll (defined here) reads the current value on click.
     const scopedSlotsRef = useRef<number[]>([]);
     const anyFilterActiveRef = useRef(false);
@@ -365,7 +363,7 @@ export default function ConfigPanel({
                 const hasProxy = rawProxy.trim().length > 0;
                 const label = labelValues[i] ?? '';
                 const parsedProxy = hasProxy ? parseProxyLine(rawProxy) : null;
-                // #15 — the proxy field has been edited away from what's actually
+                // The proxy field has been edited away from what's actually
                 // launched, so any existing verification is now stale (don't show
                 // "Verified · IP" for a value that was never launched/checked).
                 const edited =
@@ -437,7 +435,7 @@ export default function ConfigPanel({
     const allRowsRef = useRef(allRows);
     allRowsRef.current = allRows;
 
-    // C4 — the Export Results modal (and the legacy export:trigger IPC) drive this
+    // the Export Results modal (and the legacy export:trigger IPC) drive this
     // with a {columns, format, liveOnly} spec. Builds the rows, formats the chosen
     // columns, and saves to a file (clipboard was dropped — a full table is large).
     const handleTriggerExport = useCallback(
@@ -456,7 +454,7 @@ export default function ConfigPanel({
                 extension: spec.format,
             });
             if (savedPath)
-                // P4 — confirm where it landed + offer to reveal it in the OS file manager.
+                // Confirm where it landed + offer to reveal it in the OS file manager.
                 toast.success(`Exported ${exportRows.length} rows → ${filename}`, {
                     action: {
                         label: 'Show in folder',
@@ -608,7 +606,7 @@ export default function ConfigPanel({
     const invalidCount = proxyValues.filter(
         (l) => l && !parseProxyLine(l).valid,
     ).length;
-    // N6 — when a filter hides cells, batch actions act on the SHOWN (filtered)
+    // when a filter hides cells, batch actions act on the SHOWN (filtered)
     // live cells only; with no filter they hit every live cell via the efficient
     // all-cells IPC. `scoped*` drives both the handlers and the toolbar labels.
     const anyFilterActive =
@@ -679,7 +677,7 @@ export default function ConfigPanel({
         );
     };
 
-    // M13: relaunch only the cells whose proxy is currently unreachable.
+    // relaunch only the cells whose proxy is currently unreachable.
     const deadRows = allRows.filter(
         (r) => r.live && r.proxyStatusKey === 'unreachable',
     );
@@ -703,8 +701,8 @@ export default function ConfigPanel({
         );
     };
 
-    // Stage 8: ConfigPanel is now a side-effects-only component (the Fluent
-    // table UI was deleted); it stays mounted-hidden in App purely for the
+    // ConfigPanel is now a side-effects-only component (its table UI was removed
+    // in the redesign); it stays mounted-hidden in App purely for the
     // Export-results registration + the periodic proxy re-verify loop above.
     return null;
 }

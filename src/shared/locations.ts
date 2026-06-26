@@ -1,4 +1,4 @@
-// Location overrides (M8) — a small built-in set of cities the user can pick to
+// Location overrides — a small built-in set of cities the user can pick to
 // make every cell "appear" somewhere else: the browser Geolocation API is
 // spoofed to the city's lat/long and the Accept-Language header is set to a
 // matching locale. NOTE: this overrides the *browser* location signal only —
