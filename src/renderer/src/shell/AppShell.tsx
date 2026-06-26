@@ -795,23 +795,29 @@ export function AppShell(props: AppShellProps): JSX.Element {
               Launch
             </Button>
           </Tooltip>
-          <Menu onOpenChange={onOverlayOpenChange}>
-            <MenuTrigger asChild>
+          <Popover
+            align="start"
+            className={s.resetPop}
+            onOpenChange={onOverlayOpenChange}
+            trigger={
               <IconButton variant="primary" size="sm" aria-label="More launch actions" data-testid="launch-menu">
                 <ChevronDown size={13} />
               </IconButton>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem
-                danger
-                disabled={activeCells === 0}
-                data-testid="reset-grid"
-                onSelect={onResetGrid}
-              >
-                Reset
-              </MenuItem>
-            </MenuContent>
-          </Menu>
+            }
+          >
+            <Tooltip content={activeCells === 0 ? 'Nothing to reset — the grid is already empty.' : 'Close every cell and clear the grid.'}>
+              <span className={s.resetWrap}>
+                <button
+                  className={s.resetBtn}
+                  disabled={activeCells === 0}
+                  data-testid="reset-grid"
+                  onClick={onResetGrid}
+                >
+                  Reset
+                </button>
+              </span>
+            </Tooltip>
+          </Popover>
         </div>
 
         {/* Batch ops */}

@@ -335,7 +335,17 @@
   gap: 1px;
 }
 
-/* Reset action (in the Launch chevron popover): a solid-red, fit-content button. */
+/* Reset action (in the Launch chevron popover): a solid-red, fit-content button.
+   The popover panel chrome is stripped so the bare button appears directly below
+   the chevron, left-aligned — no container, border, or shadow. */
+.resetPop {
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
 .resetWrap {
   display: inline-flex;
 }
