@@ -28,7 +28,7 @@ QA branch (never `main`).
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
-## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-parking-rework` (off main; the electron upgrade is merged)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor` (stacked on `…-qa-parking-rework`)
 
 Everything below this line is done. Everything above is queued.
 
@@ -36,7 +36,22 @@ Everything below this line is done. Everything above is queued.
 
 ## Done (newest first)
 
-### design-refresh/10.0-qa-parking-rework — current branch
+### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **CSS Modules → global BEM (2026-06-26).** Migrated **all 28** `*.module.css` to plain
+  global `*.css` with literal BEM class names (`className="block__el"`), starting with a
+  CellChrome pilot then a scripted sweep of the rest. Each component side-effect-imports
+  its own stylesheet; the dynamic toast class became a template literal. CSS rule bodies
+  unchanged → no visual change. typecheck green, build clean, 404 unit tests pass.
+  CLAUDE.md styling note updated. (Committed continuously, per [docs/qa-log.md].)
+- **# column is positional (2026-06-26).** The table # showed `slotIndex+1`, leaving a gap
+  after a delete (close cell "1" of [1,2] → survivor still read "2"). It's now a 1-based
+  **position** in the packed order (spreadsheet row number): contiguous, renumbers on
+  delete, drives only the displayed #, default label, and aria — never the data (IPC/nav
+  still key on the stable slot index). +1 unit test ([TableView.tsx](src/renderer/src/table/TableView.tsx)).
+- _Still queued on this branch:_ the broader component refactor — decompose the 2106-line
+  [App.tsx](src/renderer/src/App.tsx) into hooks + view pieces, split other large components, and a component-folder reorg.
+
+### design-refresh/10.0-qa-parking-rework — prior branch in the stack
 - **Shell folder restructure + Inspector/Rail splits (maintainability, 2026-06-26).**
   Committed continuously (one commit per unit). `src/renderer/src/shell/` is now grouped
   by area instead of a flat pile:
