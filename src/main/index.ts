@@ -72,6 +72,7 @@ import type {
     AppSettingsPatch,
     VerifyCellArgs,
     ParkedCellInfo,
+    ParkReason,
     ParkedTrayPayload,
     ParkedRemountArgs,
     ParkedDestroyArgs,
@@ -225,6 +226,8 @@ interface ParkedCell {
     originalSlotIndex: number;
     lastUrl?: string;
     proxy?: ProxyConfig;
+    /** Why this cell was parked (manual vs which governor trigger / a restore). */
+    reason: ParkReason;
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -861,6 +864,7 @@ function pushParkedTray(): void {
             originalSlotIndex: p.originalSlotIndex,
             persistent: p.persistent,
             lastUrl: p.lastUrl,
+            reason: p.reason,
         }),
     );
     safeSend(IPC.PARKED_TRAY_UPDATE, {
@@ -936,7 +940,7 @@ function freshCellPartition(slotIndex: number): string {
     return name;
 }
 
-function parkCell(slotIndex: number): void {
+function parkCell(slotIndex: number, reason: ParkReason): void {
     const cell = activeCells.get(slotIndex);
     if (!cell) return;
     const lastUrl = cell.view.webContents.getURL();
@@ -948,6 +952,7 @@ function parkCell(slotIndex: number): void {
         originalSlotIndex: slotIndex,
         lastUrl: lastUrl || undefined,
         proxy: cell.proxy,
+        reason,
     });
     activeCells.delete(slotIndex);
     clearSoloIfGone();
@@ -963,7 +968,7 @@ function enforceMemGovernor(): void {
     const max = Math.max(1, s.memMaxAwakeCells);
     const overBy = activeCells.size - max;
     if (overBy <= 0) return;
-    for (const slot of [...activeCells.keys()].slice(0, overBy)) parkCell(slot);
+    for (const slot of [...activeCells.keys()].slice(0, overBy)) parkCell(slot, 'governor-cap');
     layoutAllCells();
     pushGridState();
     pushParkedTray();
@@ -995,7 +1000,7 @@ function governorPressureTick(ramMb: number): void {
         memBreachStreak = 0;
         return; // nothing left to park
     }
-    parkCell(oldest);
+    parkCell(oldest, 'governor-pressure');
     layoutAllCells();
     pushGridState();
     pushParkedTray();
@@ -1567,6 +1572,7 @@ function restoreSessionFile(file: SessionFile): boolean {
             originalSlotIndex: c.slotIndex,
             lastUrl,
             proxy: c.proxy,
+            reason: 'restored',
         });
         rememberProxyCreds(partition, c.proxy);
     }
@@ -2602,8 +2608,9 @@ ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): 
 // it reappears in the parked tray and can be restored. Reuses the governor's path.
 ipcMain.handle(IPC.CELL_PARK, (_e: unknown, slotIndex: number): void => {
     if (!activeCells.has(slotIndex)) return;
-    parkCell(slotIndex);
+    parkCell(slotIndex, 'manual');
     pushGridState();
+    pushParkedTray();
 });
 
 ipcMain.handle(IPC.CELL_SET_BODY_VISIBLE, (_e: unknown, a: SetBodyVisibleArgs): void => {

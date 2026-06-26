@@ -9,6 +9,7 @@ function parked(n: number): ParkedCellInfo[] {
     originalSlotIndex: i,
     persistent: false,
     lastUrl: `https://site${i}.example/`,
+    reason: 'manual' as const,
   }))
 }
 

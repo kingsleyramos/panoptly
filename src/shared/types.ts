@@ -271,8 +271,16 @@ export interface ExportResultsArgs {
   extension: 'csv' | 'tsv' | 'json'
 }
 
+/** Why a cell was parked — surfaced on the parked tile so the user knows whether
+ *  they did it or the memory governor did (and which governor trigger).
+ *  'manual' = the user's park control; 'governor-cap' = the hard awake-cell cap;
+ *  'governor-pressure' = the soft RAM-budget / system-% auto-park; 'restored' = a
+ *  cell brought back dormant from a saved session/workspace, not yet remounted. */
+export type ParkReason = 'manual' | 'governor-cap' | 'governor-pressure' | 'restored'
+
 export interface ParkedCellInfo {
   partition: string; originalSlotIndex: number; persistent: boolean; lastUrl?: string
+  reason: ParkReason
 }
 export interface ParkedTrayPayload { cells: ParkedCellInfo[] }
 export interface ParkedRemountArgs { partition: string; targetSlotIndex: number }
