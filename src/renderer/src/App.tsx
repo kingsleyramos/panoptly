@@ -1459,35 +1459,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // ── Parked-cell actions (keep-in-place) ──────────────────────────────────
     // Activate remounts a parked cell into its own slot; Delete drops its saved
-    // session after a short Undo window (the parked tile stays until the timer
-    // fires, so Undo just cancels the pending destroy).
-    const parkedDeleteTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+    // session immediately (no confirm — parked cells are cheap to recreate).
     const onActivateParked = useCallback((slotIndex: number, partition?: string): void => {
         if (!partition) return;
         void window.panoptly.parked.remount(partition, slotIndex);
     }, []);
     const onDeleteParked = useCallback((partition?: string): void => {
-        if (!partition || parkedDeleteTimers.current.has(partition)) return;
-        const id = setTimeout(() => {
-            parkedDeleteTimers.current.delete(partition);
-            void window.panoptly.parked.destroy(partition);
-        }, 6000);
-        parkedDeleteTimers.current.set(partition, id);
-        toast.warning('Parked cell deleted', {
-            duration: 6000,
-            action: {
-                label: 'Undo',
-                onClick: () => {
-                    const t = parkedDeleteTimers.current.get(partition);
-                    if (t) { clearTimeout(t); parkedDeleteTimers.current.delete(partition); }
-                },
-            },
-        });
+        if (!partition) return;
+        void window.panoptly.parked.destroy(partition);
     }, []);
 
     // Bulk parked actions (the Launch-button dropdown). Activate remounts every
     // parked cell into its own slot, staggered so the main process spawns one
-    // native view at a time. Delete drops them all after one shared Undo window.
+    // native view at a time. Delete drops them all immediately.
     const onActivateAllParked = useCallback((): void => {
         const parked = gridState.cells.filter((c) => c.state === 'parked' && c.partition);
         parked.forEach((c, i) => {
@@ -1496,28 +1480,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         });
     }, [gridState]);
     const onDeleteAllParked = useCallback((): void => {
-        const partitions = gridState.cells
+        gridState.cells
             .filter((c) => c.state === 'parked' && c.partition)
-            .map((c) => c.partition as string)
-            .filter((p) => !parkedDeleteTimers.current.has(p));
-        if (partitions.length === 0) return;
-        partitions.forEach((p) => {
-            const id = setTimeout(() => {
-                parkedDeleteTimers.current.delete(p);
-                void window.panoptly.parked.destroy(p);
-            }, 6000);
-            parkedDeleteTimers.current.set(p, id);
-        });
-        toast.warning(partitions.length === 1 ? 'Parked cell deleted' : `${partitions.length} parked cells deleted`, {
-            duration: 6000,
-            action: {
-                label: 'Undo',
-                onClick: () => partitions.forEach((p) => {
-                    const t = parkedDeleteTimers.current.get(p);
-                    if (t) { clearTimeout(t); parkedDeleteTimers.current.delete(p); }
-                }),
-            },
-        });
+            .forEach((c) => void window.panoptly.parked.destroy(c.partition as string));
     }, [gridState]);
 
     // The lead empty pad's quick-add (+) creates one empty cell inline (default
