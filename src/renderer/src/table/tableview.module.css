@@ -101,7 +101,8 @@
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .trSelected {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  /* Design: selected row is accent @18% (hover is @8%). */
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 /* Cross-highlight when the matching grid cell is hovered (design: accent tint,
  * not a neutral grey). */

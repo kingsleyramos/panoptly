@@ -196,11 +196,11 @@
 }
 
 .selected {
-  /* #42/#53 — transient hover is a 1px neutral border (brighten the resting
-     stroke, not an inner outline). An inner outline is painted over by the
-     native WebContentsView on a live cell; recoloring the edge border keeps the
-     hover indicator visible because the border sits in the 1px the view clears. */
-  border-color: var(--dim);
+  /* #42/#53 — hover is a 1px ACCENT border (same hue as the selected ring, just
+     thinner). Recoloring the edge border (not an inner outline) keeps it visible
+     on a live cell, where an inner outline would be painted over by the native
+     WebContentsView. Selected (.inspected) is the thicker 2px accent ring. */
+  border-color: var(--accent);
   z-index: 2;
 }
 
