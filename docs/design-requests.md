@@ -64,7 +64,11 @@ request is designed, flip its status and link the design file under `design/`.
   `design-fidelity-audit.md` capability decision #6.
 
 ### DR-3 · Refresh the F1 user-guide content for the redesigned UI
-- **Status:** `Requested` (content, not visual)
+- **Status:** `Done` — guide rewritten to match the redesigned UI (flat toolbar +
+  Launch→Import sheet, left WORKSPACE rail, Grid/Split/Table views, right inspector,
+  current cell chrome, manual parking, verified keyboard shortcuts). The stale Menu
+  Bar / Quick Launch / Config Panel sections are gone; inline icons now come from the
+  central registry so they match the real chrome.
 - **Surface:** the F1 user guide (`HelpDialog.tsx`).
 - **What's needed:** the guide's *copy* predates the design refresh and still
   describes UI that no longer exists — a **Menu Bar** (File/Cells/Layout), a

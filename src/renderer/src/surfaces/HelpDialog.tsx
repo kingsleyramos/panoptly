@@ -1,5 +1,18 @@
 import { type ReactNode } from 'react'
 import { Dialog, DialogContent, Button } from '../ui'
+import {
+  ReloadIcon,
+  MuteIcon,
+  CloseIcon,
+  ParkIcon,
+  SoloIcon,
+  SearchIcon,
+  SettingsIcon,
+  PointerIcon,
+  ChevronDownIcon,
+  OverrideMarkIcon,
+  type LucideIcon,
+} from '../ui/icons'
 import s from './help.module.css'
 
 export interface HelpDialogProps {
@@ -26,18 +39,17 @@ function Row({ label, children }: { label: string; children: ReactNode }): JSX.E
 }
 
 /**
- * In-app user guide (F1). Migrated off Fluent onto the ui/ Dialog + design
- * tokens; `App` hides the native cell views while it is open (the same treatment
- * the Settings dialog gets) so the modal isn't occluded.
- *
- * NOTE: the guide *content* predates the design refresh and still references the
- * old menu bar / Quick Launch field / Config panel. A content refresh is tracked
- * separately (docs/design-requests.md DR-3); this change is the skin migration.
+ * In-app user guide (F1). Content tracks the redesigned UI (flat toolbar +
+ * left WORKSPACE rail + right inspector + Grid/Split/Table views); `App` hides
+ * the native cell views while it is open so the modal isn't occluded. Icons are
+ * drawn from the central registry (../ui/icons) so they match the real chrome.
  */
 export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
   const C = ({ children }: { children: ReactNode }): JSX.Element => <code className={s['help__code']}>{children}</code>
   const K = ({ children }: { children: ReactNode }): JSX.Element => <kbd className={s['help__kbd']}>{children}</kbd>
   const B = ({ children }: { children: ReactNode }): JSX.Element => <span className={s['help__strong']}>{children}</span>
+  // Inline icon matching a real button in the chrome.
+  const I = ({ icon: Icon }: { icon: LucideIcon }): JSX.Element => <Icon size={13} className={s['help__icon']} aria-hidden />
 
   return (
     <Dialog
@@ -68,179 +80,200 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
           <Section title="Quick Start">
             <ol className={s['help__list']}>
               <li>
-                Set <B>Rows</B> and <B>Cols</B> in the toolbar to define your grid
-                size.
+                Click <B>Launch</B> in the toolbar to open the <B>Launch from list</B>{' '}
+                sheet. Paste your URLs and (optionally) proxies — one per line, line 1 →
+                cell 1 — set the grid <B>columns × rows</B>, and launch them all at once.
               </li>
               <li>
-                Type a URL in the <B>Quick Launch</B> field (e.g. <C>https://example.com</C>).
+                Or build the grid by hand: use the <B>+ Add cell</B> on the first empty
+                pad to add an empty cell, then give it a URL and proxy in the right{' '}
+                <B>inspector</B>.
               </li>
-              <li>Click <B>Quick Launch</B> to open that URL in every empty cell.</li>
               <li>
-                Or open the <B>Config</B> panel: import proxies + URLs, then click{' '}
-                <B>Launch / Navigate All</B>.
+                Size the grid from the <B>sizing</B> menu in the view bar
+                (<I icon={ChevronDownIcon} /> next to <B>Fit</B>): set columns × rows and
+                pick how overflow is handled (<B>Fit</B>, <B>Pages</B>, or <B>Snap-scroll</B>).
               </li>
             </ol>
           </Section>
 
-          <Section title="Menu Bar">
-            <Row label="File → Save / Save As / Open Workspace">
-              A <B>Workspace</B> is the one saved-arrangement concept (it replaces
-              the separate Session / Pool / Workspace ideas). Standard document
-              commands: <B>Save</B> (<K>Ctrl+S</K>) writes the whole workspace to
-              the current file (prompts the first time); <B>Save As…</B>{' '}
-              (<K>Ctrl+Shift+S</K>) writes a new file; <B>Open Workspace…</B>{' '}
-              (<K>Ctrl+O</K>) reads one back (cells return parked).{' '}
-              <B>Export Workspace…</B> opens a dialog to tick exactly which fields
-              travel (URLs, proxy endpoints, mobile emulation) into a file to
-              share. Proxy <B>passwords are never written to any file</B>; they're
-              kept in your OS credential store and re-attached on relaunch. A
-              failed save / bad file shows an error and never wipes your current
-              grid.
-            </Row>
-            <Row label="File → Workspaces">
-              Save the current arrangement under a name and reopen it in one click
-              (no file dialog); restored cells return parked. The list is stored by
-              the app (no proxy passwords; those stay in your OS credential store)
-              and is migrated from older builds automatically.
-            </Row>
-            <Row label="Restore last session">
-              Reopens your last arrangement on startup (cells return parked) and
-              remembers the launch bar's URL + proxies, so an accidental close is
-              recoverable. On by default; toggle in <B>Settings → General</B>.
-            </Row>
-            <Row label="File → Export Results">
-              Opens a dialog to pick which columns (exit IP, location, status, …)
-              and which format (<B>CSV</B>, <B>TSV</B>, or <B>JSON</B>) to write,
-              then saves the per-cell results table to a file.
-            </Row>
-            <Row label="File → Settings">
-              Configure the Proxy verification URL (the endpoint used to detect
-              each cell&apos;s exit IP), and more. <K>Ctrl+,</K>
-            </Row>
-            <Row label="Cells → Verify / Reload">
-              Re-verify or reload every live cell. <K>Ctrl+Shift+E</K> /{' '}
-              <K>Ctrl+Shift+R</K>
-            </Row>
-            <Row label="Layout → Presets">
-              Jump to a common layout: 1×1, 2×3, 3×4, 5×6. <K>Ctrl+1–6</K>
-            </Row>
-            <Row label="Add cells">
-              Add one empty cell (a default name, no URL or proxy — set those in
-              the inspector) or a whole row at once. Also the <B>+</B> on the
-              first empty pad. <K>Ctrl+Enter</K> / <K>Ctrl+Shift+Enter</K>
-            </Row>
-            <Row label="View toggles">
-              Show proxy labels, toggle the per-cell browser bars, choose table
-              columns, or enter fullscreen.
-            </Row>
-            <Row label="Help → User Guide">
-              Opens this guide. <K>F1</K>
-            </Row>
-          </Section>
-
-          <Section title="Config Panel">
-            Open with the <B>Config</B> toggle. The table always lists every grid
-            slot.
+          <Section title="The Toolbar">
+            The flat toolbar across the top carries the workspace name and every
+            app-wide action (there is no in-window menu bar; the keyboard shortcuts
+            below still work anywhere):
             <ul className={s['help__list']}>
               <li>
-                <B>Proxies ▾ / URLs ▾</B>: paste a list (one per line); line 1 →
-                cell 1, and so on. Apply fills the matching column.
+                <B>Launch</B>: opens the <B>Launch from list</B> sheet. Its chevron
+                (<I icon={ChevronDownIcon} />) holds <B>Reset grid…</B>, which closes
+                every cell back to a blank grid (your workspace name, settings, parked
+                cells, and saved sessions are untouched).
               </li>
               <li>
-                <B>Proxy pools</B>: inside <B>Proxies ▾</B>, save the current list
-                as a named pool and reload it later, or <B>Import file…</B> /{' '}
-                <B>Export file</B> a <C>.txt</C>/<C>.csv</C> of proxies (<C>#</C> and{' '}
-                <C>//</C> lines are comments). Pools are de-duplicated and persist
-                between sessions; a saved pool keeps the <B>endpoint</B> only; the
-                password is kept in your OS credential store and re-attached on
-                launch. <B>Test</B> probes each proxy before launch (exit-IP ·
-                latency, or a failure reason).
+                <B>Verify all</B> / <B>Reload all</B> / <B>Mute all</B>: re-verify every
+                proxy, reload every live cell, or silence all cell audio at once.{' '}
+                <K>Ctrl+Shift+E</K> / <K>Ctrl+Shift+R</K>.
               </li>
               <li>
-                <B>Launch / Navigate All</B>: applies every row&apos;s proxy + URL:
-                valid-proxy rows launch/relaunch, URL-only rows navigate live cells
-                or launch empty ones direct.
+                <B>Mirror</B> (<I icon={PointerIcon} />): drive one cell and have the
+                rest follow — see <B>Mirror / Co-pilot</B> below.
               </li>
               <li>
-                <B>Proxy / URL columns</B>: editable; press <K>Enter</K> to
-                relaunch (proxy) or navigate (URL) that cell.
+                <B>Emulation</B>: force a mobile or desktop user-agent, set a render{' '}
+                <B>Viewport</B>, or spoof a <B>Location</B> — see <B>Rendering &amp; Viewport</B>.
               </li>
               <li>
-                <B>Proxy Status</B>: <span className={s['help__ok']}>Verified</span>,{' '}
-                <span className={s['help__bad']}>Unreachable</span> (hover for detail), or{' '}
-                <span className={s['help__warn']}>Checking…</span>
+                <B>Search cells</B> (<I icon={SearchIcon} />): filter across label, status,
+                geo, exit IP, proxy host, URL, and page title; press <K>Enter</K> to pin the
+                match as a grid filter.
               </li>
               <li>
-                <B>Browser</B>: <span className={s['help__ok']}>live</span> /{' '}
-                <span className={s['help__warn']}>loading</span> /{' '}
-                <span className={s['help__bad']}>error</span> / empty.
+                <B>Settings</B> (<I icon={SettingsIcon} />): the proxy verification URL,
+                appearance / theme, restore-last-session, and more. <K>Ctrl+,</K>
               </li>
             </ul>
-            <B>Hover highlighting:</B> hover a table row to highlight the matching
-            grid cell with a brand border, and vice versa.
+          </Section>
+
+          <Section title="Workspaces &amp; the Left Rail">
+            The collapsible left rail is your <B>WORKSPACE</B> home.
+            <ul className={s['help__list']}>
+              <li>
+                <B>Workspace</B>: the one saved-arrangement concept. <B>Save</B>{' '}
+                (<K>Ctrl+S</K>) writes the whole workspace; <B>Save As…</B>{' '}
+                (<K>Ctrl+Shift+S</K>) writes a copy; <B>Open Workspace…</B> (<K>Ctrl+O</K>)
+                reads one back (cells return parked). Saved workspaces also reopen by name
+                in one click. A failed save / bad file shows an error and never wipes your
+                current grid.
+              </li>
+              <li>
+                <B>Proxy pools</B>: save a list of proxies as a named pool and reload it
+                later. A pool keeps the <B>endpoint</B> only — proxy{' '}
+                <B>passwords are never written to any file or list</B>; they live in your OS
+                credential store and re-attach on launch.
+              </li>
+              <li>
+                <B>Parked</B>: suspended cells set aside out of the grid (see <B>Parked
+                Cells</B>).
+              </li>
+              <li>
+                <B>Restore last session</B>: reopens your last arrangement on startup
+                (cells return parked), so an accidental close is recoverable. Toggle it in{' '}
+                <B>Settings → General</B>.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="Views: Grid, Split &amp; Table">
+            The view bar switches the main area between three views:
+            <ul className={s['help__list']}>
+              <li>
+                <B>Grid</B>: the live browser cells. They pack in order, so closing a
+                middle cell shifts the rest forward; trailing empty pads carry the{' '}
+                <B>+ Add cell</B> affordance.
+              </li>
+              <li>
+                <B>Table</B>: one row per cell with its status, result, label, proxy, exit
+                IP, geo, latency, and URL. Click a field to <B>edit it inline</B> (label,
+                proxy, URL — <K>Enter</K> commits and relaunches / navigates that cell);
+                row actions reload, solo, mute, park, or close. <B>Columns</B> chooses
+                which columns show and their order.
+              </li>
+              <li>
+                <B>Split</B>: the table over the live grid, divided by a draggable bar.
+              </li>
+              <li>
+                <B>Grid sizing</B>: the <B>Fit</B> menu sets <B>columns × rows</B> and the
+                overflow behaviour — <B>Fit</B> (everything on one screen, cells shrink),{' '}
+                <B>Pages</B> (whole cells, flip a screen at a time), or <B>Snap-scroll</B>{' '}
+                (scroll, snapping to complete rows / columns), plus the scroll direction.
+                Presets are also on <K>Ctrl+1</K> (1×1), <K>Ctrl+2</K> (2×2),{' '}
+                <K>Ctrl+3</K> (3×4), <K>Ctrl+6</K> (5×6).
+              </li>
+              <li>
+                <B>Select</B>: multi-select cells (in either Grid or Table) for bulk
+                actions from the bottom bar.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="The Inspector">
+            The collapsible right panel shows everything about the selected cell:
+            <ul className={s['help__list']}>
+              <li>
+                <B>Nav &amp; actions</B>: back / forward, reload (the chevron offers hard
+                reload, clear-cookies, and relaunch), solo, mute, park, and close.
+              </li>
+              <li>
+                <B>Verification</B>: the proxy result — verified exit IP + location, or the
+                failure reason — with a button to re-verify without relaunching.
+              </li>
+              <li>
+                <B>Live page</B>: the cell&apos;s current URL as an editable field
+                (<K>Enter</K> loads it) with the page title beneath. For a no-URL
+                placeholder, setting a URL here launches it.
+              </li>
+              <li>
+                <B>Proxy &amp; identity</B>: the cell&apos;s proxy endpoint and session
+                mode, plus per-cell overrides for <B>Viewport</B>, <B>Zoom</B>, and{' '}
+                <B>Device</B> (a <I icon={OverrideMarkIcon} />-marked field overrides the
+                global default).
+              </li>
+            </ul>
           </Section>
 
           <Section title="Per-Cell Browser Chrome">
-            Each live cell has a compact strip at the top:
+            Each live cell has a compact strip at the top — back / forward, the URL
+            bar, and proxy verification live in the <B>inspector</B>, not here:
             <ul className={s['help__list']}>
               <li>
-                <B>← →</B> back / forward · <B>⟳</B> reload: click the chevron (or
-                right-click) for hard reload, clear-cookies &amp; relaunch.
+                <B>Status dot</B> + <B>name</B>: a colour-coded status light and the
+                cell&apos;s label; hover the name to see its current URL.
               </li>
               <li>
-                <B>URL bar</B>: shows the current page; edit and press <K>Enter</K>{' '}
-                to navigate.
+                <B>Leak warning</B>: if a cell ends up on your real IP (no proxy in use),
+                the strip flags it here with that IP.
               </li>
               <li>
-                <B>IP badge</B>: verified exit IP + geo; click to copy. An
-                unreachable proxy is flagged here, with its failure reason.
-              </li>
-              <li>
-                <B>Shield ✓</B>: re-verify this cell&apos;s proxy without
-                relaunching (also under the <B>⋯</B> menu as <B>Re-verify proxy</B>).
-              </li>
-              <li>
-                <B>Mute</B> toggles cell audio; <B>✕</B> closes the cell and
-                destroys its session.
+                Action buttons: <I icon={ReloadIcon} /> reload (right-click for hard
+                reload / clear-cookies / relaunch), <I icon={SoloIcon} /> solo,{' '}
+                <I icon={MuteIcon} /> mute, <I icon={ParkIcon} /> park, and{' '}
+                <I icon={CloseIcon} /> close (destroys the cell and its session).
               </li>
             </ul>
           </Section>
 
           <Section title="Rendering &amp; Viewport">
-            Toolbar controls that apply to every live cell:
+            Toolbar emulation controls that apply to every live cell:
             <ul className={s['help__list']}>
               <li>
-                <B>📱 Mobile</B> / <B>🖥 Desktop</B>: force a mobile or desktop
-                user-agent (and, for mobile, device metrics).
+                <B>Mobile</B> / <B>Desktop</B>: force a mobile or desktop user-agent
+                (and, for mobile, device metrics).
               </li>
               <li>
-                <B>Viewport</B> (<C>Auto</C> / <C>1440</C> / custom): render the
-                page at a target width and scale it to fit the cell, so a full
-                desktop layout previews inside a small tile. <C>Auto</C> uses the
-                cell&apos;s own width. The choice persists across restarts.
+                <B>Viewport</B> (<C>Auto</C> / <C>1440</C> / custom): render the page at a
+                target width and scale it to fit the cell, so a full desktop layout
+                previews inside a small tile. <C>Auto</C> uses the cell&apos;s own width.
+                The choice persists across restarts.
               </li>
               <li>
-                <B>Location</B> (globe): spoof every cell&apos;s browser
-                geolocation + locale (<C>Accept-Language</C>) to a chosen city.
-                Note: this is the <B>browser</B> signal only; IP-based geo still
-                follows the proxy exit IP.
+                <B>Location</B>: spoof every cell&apos;s browser geolocation + locale
+                (<C>Accept-Language</C>) to a chosen city. Note: this is the{' '}
+                <B>browser</B> signal only; IP-based geo still follows the proxy exit IP.
               </li>
               <li>
-                <B>Per-cell override</B>: a cell&apos;s <B>⋯</B> menu has{' '}
-                <B>Viewport…</B> and <B>Zoom…</B> to override the global viewport /
-                zoom for just that cell.
+                <B>Per-cell override</B>: the inspector overrides the global viewport,
+                zoom, or device for just one cell.
               </li>
             </ul>
           </Section>
 
           <Section title="Mirror / Co-pilot mode">
-            Toggle the <B>cursor button</B> in the toolbar (needs at least two live
-            cells) to drive one cell and have the rest follow.
+            Toggle <B>Mirror</B> (<I icon={PointerIcon} />) in the toolbar (needs at least
+            two live cells) to drive one cell and have the rest follow.
             <ul className={s['help__list']}>
               <li>
-                <B>Leader &amp; followers</B>: the leader has a solid ring +{' '}
-                <B>LEADER</B> pill; followers a dashed ring. Click <B>Take lead</B>{' '}
-                on a follower (or click into it) to take the wheel.
+                <B>Leader &amp; followers</B>: the leader has a solid ring + <B>LEADER</B>{' '}
+                pill; followers a dashed ring. Click <B>Take lead</B> on a follower (or
+                click into it) to take the wheel.
               </li>
               <li>
                 <B>Live cursor</B>: your pointer over the leader appears as a{' '}
@@ -248,32 +281,31 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 mapped to each cell&apos;s own size.
               </li>
               <li>
-                <B>Live scroll</B>: scrolling the leader scrolls every follower in
-                sync, eased per-cell so different content heights still track.
+                <B>Live scroll</B>: scrolling the leader scrolls every follower in sync,
+                eased per-cell so different content heights still track.
               </li>
               <li>
-                <B>Click mirroring</B>: clicking the leader clicks the{' '}
-                <B>same element</B> in every follower (matched by selector, not
-                pixel), delivered as a trusted event so sites still respond.
+                <B>Click mirroring</B>: clicking the leader clicks the <B>same element</B>{' '}
+                in every follower (matched by selector, not pixel), delivered as a trusted
+                event so sites still respond.
               </li>
               <li>
-                <B>Typing mirroring</B>: typing into a field on the leader types the
-                same text into the matching field in every follower.
+                <B>Typing mirroring</B>: typing into a field on the leader types the same
+                text into the matching field in every follower.
               </li>
               <li>
-                <B>Nav broadcast</B>: Back / Forward (toolbar) and Reload All hit
-                every cell at once.
+                <B>Nav broadcast</B>: Back / Forward and Reload all hit every cell at once.
               </li>
               <li>
-                <B>Followers are input-locked</B> while mirroring (a click just
-                promotes them). It mirrors <B>actions, not logins</B>; each cell
-                keeps its own session/proxy.
+                <B>Followers are input-locked</B> while mirroring (a click just promotes
+                them). It mirrors <B>actions, not logins</B>; each cell keeps its own
+                session / proxy.
               </li>
             </ul>
           </Section>
 
           <Section title="Proxy Formats">
-            Paste proxies one per line. Three forms are accepted:
+            Paste proxies one per line. Several forms are accepted:
             <pre className={s['help__pre']}>
               {`user:pass@host:port      (@ separator)
 host:port:user:pass      (colon separated)
@@ -281,24 +313,44 @@ host:port                (unauthenticated)
 socks5://user:pass@host:port   (scheme prefix:
 https://host:port               http/https/socks5/socks4)`}
             </pre>
-            Invalid lines are flagged per-row and skipped; they never fail the
-            whole batch.
+            Invalid lines are flagged per-row and skipped; they never fail the whole batch.
+            Lines starting with <C>#</C> or <C>//</C> are treated as comments.
           </Section>
 
           <Section title="Proxy Verification">
-            When a cell launches, Panoptly fetches the{' '}
-            <B>Proxy verification URL</B> (default <C>https://ipapi.co/json/</C>)
-            through that cell&apos;s own proxy session to confirm the proxy works
-            and reveal its exit IP and location. Results appear in the cell chrome
-            and the Config table; use <B>Cells → Verify all proxies</B> to re-run.
+            When a cell launches, Panoptly fetches the <B>Proxy verification URL</B>{' '}
+            (default <C>https://ipapi.co/json/</C>) through that cell&apos;s own proxy
+            session to confirm the proxy works and reveal its exit IP and location. Results
+            appear in the cell chrome, the inspector, and the Table&apos;s status / exit-IP
+            columns. Use <B>Verify all</B> in the toolbar (<K>Ctrl+Shift+E</K>) to re-run
+            every cell. Panoptly is <B>fail-closed</B>: a cell whose valid proxy can&apos;t
+            be reached does not silently fall back to a direct connection.
           </Section>
 
           <Section title="Parked Cells">
-            Shrinking the grid <B>parks</B> excess cells; their session is
-            preserved but suspended. A bar at the bottom of the window reports
-            parked cells; open <B>Manage</B> to <B>Restore</B> one into an empty
-            slot or <B>Destroy</B> it. Growing the grid back auto-restores parked
-            cells at their original slot.
+            <B>Parking</B> a cell suspends it and sets it aside in the rail&apos;s{' '}
+            <B>Parked</B> section — its session is preserved but the browser is released.
+            Park a cell with the <I icon={ParkIcon} /> button in its chrome, its
+            inspector, or its Table row; <B>Restore</B> it from the rail back into an
+            empty slot, or <B>Destroy</B> it to discard the session. Solo
+            (<I icon={SoloIcon} />) temporarily expands one cell to fill the grid
+            without parking the rest.
+          </Section>
+
+          <Section title="Keyboard Shortcuts">
+            <Row label="Workspace">
+              <K>Ctrl+S</K> Save · <K>Ctrl+Shift+S</K> Save As · <K>Ctrl+O</K> Open
+            </Row>
+            <Row label="Cells">
+              <K>Ctrl+Shift+E</K> Verify all · <K>Ctrl+Shift+R</K> Reload all ·{' '}
+              <K>Ctrl+Shift+F5</K> Hard reload all · <K>Ctrl+Shift+I</K> Copy exit IPs
+            </Row>
+            <Row label="Grid presets">
+              <K>Ctrl+1</K> 1×1 · <K>Ctrl+2</K> 2×2 · <K>Ctrl+3</K> 3×4 · <K>Ctrl+6</K> 5×6
+            </Row>
+            <Row label="App">
+              <K>Ctrl+,</K> Settings · <K>F1</K> this guide · <K>Esc</K> close a dialog
+            </Row>
           </Section>
 
           <p className={s['help__footer']}>

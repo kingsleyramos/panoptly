@@ -97,6 +97,11 @@
   color: var(--text);
   font-weight: 600;
 }
+/* Inline lucide icon sitting in flowing guide text (illustrates a real button). */
+.help__icon {
+  vertical-align: -2px;
+  color: var(--dim);
+}
 
 .help__footer {
   display: block;
