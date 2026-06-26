@@ -8,5 +8,6 @@
     "target": "ESNext",
     "types": ["electron-vite/node", "node"]
   },
-  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/shared/**/*"]
+  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/shared/**/*"],
+  "exclude": ["**/__tests__/**", "src/test-setup.ts"]
 }
