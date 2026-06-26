@@ -17,14 +17,36 @@ QA branch (never `main`).
 ## Up next / backlog
 
 > New QA items land here as they're handed over (newest at the top of this list);
-> each moves down to **Done** once it ships.
+> each moves down to **Done** once it ships. **Always add a task here before starting
+> it** — the backlog is the queue, not an afterthought.
 
+### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
+- **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
+  hooks and its render into smaller view pieces. Highest maintainability win; do it
+  carefully with typecheck/tests green per step. ← _starting now._
+- **Split other large components** — anything that can sensibly become its own file:
+  [ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx) (708; it's the hidden legacy panel kept only for side effects — consider
+  deleting once its Export/re-verify logic is extracted), [TableView.tsx](src/renderer/src/table/TableView.tsx) (688), the
+  surfaces dialogs ([HelpDialog](src/renderer/src/surfaces/HelpDialog.tsx) 394 / [SettingsDialog](src/renderer/src/surfaces/SettingsDialog.tsx) 388 / [ImportSheet](src/renderer/src/surfaces/ImportSheet.tsx) 384),
+  [CellTile.tsx](src/renderer/src/cells/CellTile.tsx) (382).
+- **Better component folder structure (whole renderer)** — beyond `shell/` (already grouped):
+  group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
+
+### Open decisions (small — pending your call)
+- **Grid/inspector "SLOT NN" positional?** — the table # is now positional; the grid tile
+  default name + inspector "SLOT NN" still show the stable slot identity. Make them
+  positional too, or leave as identity?
+- **Parked cell header actions** — the parked tile's header currently hides the
+  reload/solo/mute/park/close row (no live browser; Activate/Delete live on the card).
+  Keep hidden, or restore some (e.g. Close)?
+
+### Standing
 - **E2E reconciliation** — the Playwright suite still reflects the pre-redesign UI; needs a
   pass to match the current app (selectors, flows, states).
-- **Visual-baseline regen** — accumulated within-tolerance drift plus the changes this round
-  (import-sheet column swap, governor panel, select-mode placeholder fix, settings cred/guide
-  sections) AND the new parking UI (the in-grid parked card + the Launch dropdown menu). Do one
-  clean regen pass together.
+- **Visual-baseline regen** — accumulated within-tolerance drift plus the parking UI (in-grid
+  parked card + Launch menu), the parked-tile header/footer rework, the sticky Select/#
+  columns, and a confirmation pass after the **CSS Modules → global** migration (DOM class
+  names changed; rule bodies unchanged, so no diff expected — but verify). One clean regen.
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
