@@ -4,6 +4,7 @@ import {
     ipcMain,
     WebContentsView,
     session as electronSession,
+    net,
     dialog,
     Menu,
     screen,
@@ -320,11 +321,18 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     // #7 — with no proxy configured, the session fetches the echo DIRECTLY, so a
     // successful result is the user's REAL IP. Flag it so the UI can mark it.
     const direct = !activeCells.get(slotIndex)?.proxy?.raw;
+    // For direct cells use net.fetch (main-process privileged network) rather than
+    // the cell's partitioned session — ses.fetch on a freshly-created partition is
+    // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
+    // through Electron's own stack and reliably returns the machine's real IP.
+    const fetchFn = direct
+        ? (url: string) => net.fetch(url)
+        : (url: string) => ses.fetch(url);
 
     try {
         const started = Date.now();
         const res = await Promise.race([
-            ses.fetch(getSettings().ipEchoUrl),
+            fetchFn(getSettings().ipEchoUrl),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
