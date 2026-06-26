@@ -21,7 +21,6 @@ const URL_HELP =
 const STATUS_TONE: Record<ImportStatus, 'ok' | 'warn' | 'bad' | 'neutral'> = {
   ready: 'neutral',
   invalid: 'bad',
-  duplicate: 'warn',
   'no-url': 'bad',
   live: 'ok',
   slow: 'warn',
@@ -33,7 +32,6 @@ function statusLabel(c: ImportCell): string {
   switch (c.status) {
     case 'ready': return 'ready'
     case 'invalid': return 'invalid'
-    case 'duplicate': return 'duplicate'
     case 'no-url': return 'no URL'
     case 'live': return `live · ${c.latencyMs}ms`
     case 'slow': return `slow · ${c.latencyMs}ms`
@@ -50,8 +48,8 @@ type PvSortKey = 'index' | 'label' | 'proxy' | 'url' | 'type' | 'geo' | 'status'
 const PV_COLS: { key: PvSortKey; label: string }[] = [
   { key: 'index', label: '#' },
   { key: 'label', label: 'LABEL' },
-  { key: 'proxy', label: 'PROXY' },
   { key: 'url', label: 'URL' },
+  { key: 'proxy', label: 'PROXY' },
   { key: 'type', label: 'TYPE' },
   { key: 'geo', label: 'GEO' },
   { key: 'status', label: 'STATUS' },
@@ -260,7 +258,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   const tallyBits = ([
     ['live', tally('live')], ['slow', tally('slow')], ['unreachable', tally('unreachable')],
     ['timed out', tally('timed-out')], ['auth', tally('auth')], ['invalid', tally('invalid')],
-    ['no URL', cells.filter((c) => c.status === 'no-url').length], ['duplicate', tally('duplicate')],
+    ['no URL', cells.filter((c) => c.status === 'no-url').length],
   ] as const).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`)
   const summary = [...summaryBits, ...tallyBits].join(' · ')
 
@@ -326,9 +324,9 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
           <div className={s['import-sheet__cols']} style={{ height: colsH }}>
             <PasteColumn title="Labels" value={labels} onChange={setLabels} />
             <span className={s['import-sheet__col-resize']} aria-hidden><span /></span>
-            <PasteColumn title="Proxies" help={PROXY_HELP} value={proxies} onChange={setProxies} />
-            <span className={s['import-sheet__col-resize']} aria-hidden><span /></span>
             <PasteColumn title="URLs" help={URL_HELP} value={urls} onChange={setUrls} />
+            <span className={s['import-sheet__col-resize']} aria-hidden><span /></span>
+            <PasteColumn title="Proxies" help={PROXY_HELP} value={proxies} onChange={setProxies} />
           </div>
 
           {/* Drag handle between the paste area and the preview table. */}
@@ -369,8 +367,8 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
                   <div className={s['import-sheet__preview-row']} key={c.index}>
                     <span className={s['import-sheet__preview-num']}>{String(c.index).padStart(2, '0')}</span>
                     <span className={cx(s['import-sheet__preview-label'], !c.label && s['import-sheet__muted'])}>{c.label || '—'}</span>
-                    <span className={cx(s['import-sheet__preview-proxy'], !c.host && s['import-sheet__muted'])}>{c.host || '—'}</span>
                     <span className={cx(s['import-sheet__preview-url'], !c.display && s['import-sheet__muted'])}>{c.display || '—'}</span>
+                    <span className={cx(s['import-sheet__preview-proxy'], !c.host && s['import-sheet__muted'])}>{c.host || '—'}</span>
                     <span>{c.type ? <Pill variant="soft">{c.type}</Pill> : <span className={s['import-sheet__muted']}>—</span>}</span>
                     <span className={cx(s['import-sheet__preview-geo'], !c.cc && s['import-sheet__muted'])}>{c.cc || '—'}</span>
                     <span><span className={cx(s['import-sheet__stat'], s[`import-sheet__stat--${STATUS_TONE[c.status]}`])}>{statusLabel(c)}</span></span>

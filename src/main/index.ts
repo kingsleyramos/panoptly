@@ -316,11 +316,23 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 
 // ── Proxy verification ────────────────────────────────────────────────────
 
+// Direct (no-proxy) cells all exit on the machine's one real IP, so fetch the
+// echo once and reuse it across direct cells. Hitting the echo service N times
+// from a single IP rate-limits it (a no-proxy cell's Exit IP then comes back
+// blank); a short TTL keeps it fresh if the network changes.
+let directIpCache: {result: CellProxyVerifiedPayload; at: number} | null = null;
+const DIRECT_IP_TTL_MS = 60_000;
+
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     let result: CellProxyVerifiedPayload;
     // #7 — with no proxy configured, the session fetches the echo DIRECTLY, so a
     // successful result is the user's REAL IP. Flag it so the UI can mark it.
     const direct = !activeCells.get(slotIndex)?.proxy?.raw;
+
+    if (direct && directIpCache && Date.now() - directIpCache.at < DIRECT_IP_TTL_MS) {
+        safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+        return;
+    }
     // For direct cells use net.fetch (main-process privileged network) rather than
     // the cell's partitioned session — ses.fetch on a freshly-created partition is
     // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
@@ -377,6 +389,8 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
                 ? ccRaw.toUpperCase()
                 : '';
             result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct};
+            // Cache a successful direct result so sibling direct cells reuse it.
+            if (direct && ip) directIpCache = {result, at: Date.now()};
         }
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

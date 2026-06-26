@@ -241,7 +241,7 @@
 }
 .import-sheet__preview-row {
   display: grid;
-  grid-template-columns: 36px 130px 160px 1fr 52px 36px 110px;
+  grid-template-columns: 36px 130px 1fr 160px 52px 36px 110px;
   align-items: center;
   gap: 8px;
   padding: 7px 13px;

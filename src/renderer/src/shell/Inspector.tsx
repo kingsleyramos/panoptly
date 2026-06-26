@@ -432,17 +432,15 @@ export function Inspector({
             {pv && !isDead && <div className={s['inspector__verify-meta']}>{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>
         </div>
-        {verified && (
-          <>
-            <KeyValueRow label="Exit IP">
-              <button className={s['inspector__copy-btn']} title="Copy" onClick={() => copy(pv?.ip)}>
-                {pv?.ip || '—'}
-              </button>
-            </KeyValueRow>
-            <KeyValueRow label="Geo" value={pv?.geo || '—'} />
-            {pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
-          </>
-        )}
+        {/* Exit IP is always listed (it's the headline result, proxied or direct);
+            shows the address once verified, else a pending / dash placeholder. */}
+        <KeyValueRow label="Exit IP">
+          <button className={s['inspector__copy-btn']} title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
+            {pv?.ip || (isDead ? '—' : 'Verifying…')}
+          </button>
+        </KeyValueRow>
+        {pv?.geo && <KeyValueRow label="Geo" value={pv.geo} />}
+        {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
         <div className={s['inspector__spacer-sm']}>
           {checks.map((ch) => (
             <div key={ch.label} className={s['inspector__check']}>
