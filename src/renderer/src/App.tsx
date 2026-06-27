@@ -29,6 +29,7 @@ import {useGridKeyboardNav} from './hooks/useGridKeyboardNav';
 import {useWindowChrome} from './hooks/useWindowChrome';
 import {useCellServerState} from './hooks/useCellServerState';
 import {useResourceStats} from './hooks/useResourceStats';
+import {useSettingsHelpDialogs} from './hooks/useSettingsHelpDialogs';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -239,10 +240,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setGridPage(0);
         setGridScroll({left: 0, top: 0});
     }, [gridState.cols, gridState.rows]);
-    const [settingsOpen, setSettingsOpen] = useState(false);
-    // Which Settings tab to open on (deep-link from the Parked tray → Performance).
-    const [settingsTab, setSettingsTab] = useState<'general' | 'performance'>('general');
-    const [helpOpen, setHelpOpen] = useState(false);
+    // Settings + Help modal open-state (hide cells while open; show-Settings/Help IPC).
+    const {settingsOpen, settingsTab, openSettings, closeSettings, helpOpen, openHelp, closeHelp} =
+        useSettingsHelpDialogs();
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
     const [exportWsOpen, setExportWsOpen] = useState(false);
@@ -475,39 +475,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
         [],
-    );
-
-    const openSettings = useCallback(async () => {
-        await window.panoptly.hideCells();
-        setSettingsTab('general'); // the gear always opens on General
-        setSettingsOpen(true);
-    }, []);
-
-    const closeSettings = useCallback(() => {
-        setSettingsOpen(false);
-        void window.panoptly.showCells();
-    }, []);
-
-    useEffect(
-        () => window.panoptly.on.showSettings(() => { void openSettings(); }),
-        [openSettings],
-    );
-
-    // Help opens in-app (was a separate native window). Hide the native cell
-    // views first so the modal isn't occluded — same treatment as Settings.
-    const openHelp = useCallback(async () => {
-        await window.panoptly.hideCells();
-        setHelpOpen(true);
-    }, []);
-
-    const closeHelp = useCallback(() => {
-        setHelpOpen(false);
-        void window.panoptly.showCells();
-    }, []);
-
-    useEffect(
-        () => window.panoptly.on.showHelp(() => { void openHelp(); }),
-        [openHelp],
     );
 
     // Hide native WebContentsViews while any top-bar menu is open.
