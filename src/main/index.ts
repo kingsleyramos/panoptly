@@ -230,6 +230,8 @@ interface ParkedCell {
     /** The specific governor condition that triggered an auto-park (cap value /
      *  breached RAM-system threshold). Absent for a manual park. */
     detail?: string;
+    /** Restored audio-mute state, applied when the cell (re)mounts. */
+    muted?: boolean;
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -1041,12 +1043,13 @@ async function remountCell(
         slotIndex: targetSlotIndex,
         status: 'loading',
         proxy: parked.proxy,
-        muted: false,
+        muted: parked.muted ?? false,
     };
     activeCells.set(targetSlotIndex, cell);
     parkedCells.delete(partition);
 
     const wc = view.webContents;
+    if (cell.muted) wc.setAudioMuted(true); // restore a saved mute on (re)mount
     const nav = (): void => pushNavState(targetSlotIndex, wc);
     wc.on('did-start-loading', nav);
     wc.on('did-stop-loading', nav); // needed: wc.isLoading() only becomes false here, not at did-finish-load
@@ -1493,6 +1496,8 @@ function buildSessionFile(): SessionFile {
             // grid/table names survive save/restore.
             label: labelBySlot.get(c.slotIndex),
             defaultName: defaultLabelBySlot.get(c.slotIndex),
+            muted: c.muted || undefined,
+            override: cellOverrides.get(c.slotIndex),
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
             id: `cell-${p.originalSlotIndex}`,
@@ -1508,6 +1513,7 @@ function buildSessionFile(): SessionFile {
             parkDetail: p.detail,
             label: labelBySlot.get(p.originalSlotIndex),
             defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
+            override: cellOverrides.get(p.originalSlotIndex),
         })),
     ];
     return {
@@ -1557,10 +1563,11 @@ function restoreSessionFile(file: SessionFile): boolean {
     destroyAllActive();
     parkedCells.clear();
     sessionCredentials.clear();
-    // Per-slot name maps aren't tied to a view, so clear them explicitly before the
-    // restore re-seeds them from the file (else a stale name lingers on a reused slot).
+    // Per-slot maps aren't tied to a view, so clear them explicitly before the restore
+    // re-seeds them from the file (else stale state lingers on a reused slot).
     labelBySlot.clear();
     defaultLabelBySlot.clear();
+    cellOverrides.clear();
 
     gridCols = file.layout.columnWeights.length;
     gridRows = file.layout.rowWeights.length;
@@ -1608,6 +1615,10 @@ function restoreSessionFile(file: SessionFile): boolean {
         if (typeof c.label === 'string' && c.label.trim()) labelBySlot.set(c.slotIndex, c.label);
         if (typeof c.defaultName === 'string' && c.defaultName.trim())
             defaultLabelBySlot.set(c.slotIndex, c.defaultName);
+        // Per-cell emulation override is a slot map remountCell reads on mount.
+        if (c.override && typeof c.override === 'object') cellOverrides.set(c.slotIndex, c.override);
+        // Mute rides on the entry; remountCell applies it once the webContents exists.
+        if (c.muted === true) entry.muted = true;
         if (wasParked) parkedCells.set(partition, entry);
         else toRelaunch.push(entry);
     }
