@@ -41,6 +41,7 @@ import {useExportDialogs} from './hooks/useExportDialogs';
 import {useProxyCredentials} from './hooks/useProxyCredentials';
 import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
+import {useTableColumns} from './hooks/useTableColumns';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -58,17 +59,10 @@ import {
     getLastGrid,
     setLastGrid,
     pushRecentUrl,
-    getTableColumns,
-    setTableColumns as persistTableColumns,
     getSavedProxyText,
     persistProxyText,
     type TableColumnPrefs,
 } from './lib/uiState';
-import {
-    seedTableColumnPrefs,
-    defaultTableColumnPrefs,
-} from './config/tableColumns';
-import { TABLE_COL_DEFS } from './table/TableView';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {ImportSheet} from './surfaces/ImportSheet';
@@ -162,45 +156,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         : 0;
     // App-wide + per-cell CPU/RAM, streamed from main (see hooks/useResourceStats).
     const {stats, cellStats} = useResourceStats();
-    // Config-table column prefs (visibility/width/order). Owned here so the
-    // View ▸ Table menu and the table edit the same state; persisted (debounced).
-    const [tableColumns, setTableColumns] = useState<TableColumnPrefs>(() =>
-        seedTableColumnPrefs(getTableColumns()),
-    );
-    useEffect(() => {
-        const t = setTimeout(() => persistTableColumns(tableColumns), 200);
-        return () => clearTimeout(t);
-    }, [tableColumns]);
-    // Column toggles for the Columns modal — derived from TABLE_COL_DEFS. Every
-    // column is listed/hideable/reorderable EXCEPT the pinned `#` anchor (sticky,
-    // always-leftmost, kept out of the modal). Actions is included.
-    const [hiddenTableCols, setHiddenTableCols] = useState<string[]>(
-        () => TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id)
-    );
-    const [tableColOrder, setTableColOrder] = useState<string[]>(
-        () => TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id)
-    );
-    const columnToggles = useMemo(
-        () =>
-            (tableColOrder
-                .map((id) => TABLE_COL_DEFS.find((c) => c.id === id))
-                .filter(Boolean) as typeof TABLE_COL_DEFS).map((c) => ({
-                id: c.id,
-                label: c.label,
-                visible: !hiddenTableCols.includes(c.id),
-            })),
-        [hiddenTableCols, tableColOrder],
-    );
-    const toggleTableColumn = useCallback((id: string): void => {
-        setHiddenTableCols((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
-    }, []);
-    const reorderTableColumns = useCallback((order: string[]): void => {
-        setTableColOrder(order);
-    }, []);
-    const resetTableColumns = useCallback((): void => {
-        setHiddenTableCols(TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id));
-        setTableColOrder(TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id));
-    }, []);
+    // Config-table column prefs (visibility/width/order) shared by the Columns modal
+    // and the table, owned by the hook (widths persisted; # anchor stays unlisted).
+    const {
+        tableColumns, setTableColumns, hiddenTableCols, tableColOrder,
+        columnToggles, toggleTableColumn, reorderTableColumns, resetTableColumns,
+    } = useTableColumns();
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     // Window maximize / full-screen state (synced from main via a hook).
     const {isMaximized, isFullScreen} = useWindowChrome();
