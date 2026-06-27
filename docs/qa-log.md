@@ -116,14 +116,14 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
    flushed on quit**, verified — a sub-250 ms change is lost). Curable mostly by a per-slot generation token +
    one atomic "claim slot" helper.
 
-5. **▶ ☐ Dependency & supply-chain** *(NEXT)*
-   *What:* `npm audit`, outdated/transitive vulns, **Electron version currency** (security-critical —
-   track advisories), unused deps, and dependency **license** compliance (you ship binaries). Partially
-   touched in the DX audit (Dependabot); this is the deep pass.
-   *How to run with AI:* run/inspect `npm audit` + `npm outdated`; check Electron against known
-   advisories for the pinned major; flag copyleft/again-incompatible licenses; list unused deps.
+5. **✅ Dependency & supply-chain** — **DONE 2026-06-27** → [§ Dependency Audit](#-dependency--supply-chain-audit--2026-06-27).
+   *Outcome:* **state is healthy** — `npm audit` 0 vulns, Electron current (42.x), lean 15-prod-dep tree,
+   scripts-allowlisted installs. Gaps are **process**: no LICENSE / unverified dep licenses (DEP-1), no
+   automated monitoring (Dependabot/CI `npm audit`, DEP-2), a currency backlog (React 18→19, TS 5.9→6,
+   Vite 6→8 via electron-vite 3→5 — DEP-3, non-urgent), deprecated `.npmrc allow-scripts` (DEP-4). Build-time
+   supply chain (DEP-6) deferred to audit #6.
 
-6. **☐ Build & release engineering**
+6. **▶ ☐ Build & release engineering** *(NEXT)*
    *What:* you ship Windows portable/MSI + macOS DMG/ZIP. Audit: **code-signing + notarization**
    (an unsigned installer is a red flag), an **auto-update** path, artifact integrity/reproducibility,
    and version hygiene (stuck at 0.1.0 → filenames collide). *Deeper dive on the packaging work.*
@@ -1224,6 +1224,55 @@ The fan-out counters convert M1/M2/M3/M5 from "read the code" into regression ga
 > idiom (`[...activeCells.keys()]`, `Array.from(...)` in `enforceMemGovernor`/`CELLS_CLOSE_ALL`); the stats/
 > hover polls don't yield mid-tick; `proxyPoolStore`/`workspaceStore` write synchronously (no debounce race).
 > The fix surface is concentrated in the **launch/remount/verify** async paths, all curable by root-cause #1+#2.
+
+### 📦 DEPENDENCY & SUPPLY-CHAIN AUDIT — 2026-06-27
+
+> **Status: documented, NOT acted on.** Audit #5. Findings **DEP-#**. **Good news first:** `npm audit
+> --omit=dev` reports **0 vulnerabilities**; the prod tree is **lean (15 deps** — React + Radix UI +
+> lucide-react + fonts); **Electron is current** (`^42.5.0` = latest 42.x, not in `npm outdated`); and
+> installs are scripts-allowlisted (`.npmrc allow-scripts=electron@true`). The gaps are **process** (no
+> monitoring, no license), not a vulnerable state.
+
+**DEP-1 · No LICENSE file / no `package.json` `license` field** — Priority: Medium (legal/compliance).
+  Reinforces docs **D-1** from the supply-chain angle: an unlicensed project that ships distributable
+  installers (Win portable/MSI, mac DMG/ZIP) is "all rights reserved" — nobody can legally use/fork/redistribute,
+  and there's no declared license for downstream compliance. Separately, the **15 prod-dependency licenses are
+  unverified** (Radix/React/lucide are almost certainly MIT, but no scan confirms it). *Direction:* add a root
+  `LICENSE` + `license` field; run a license scan (`license-checker`/`npx licensee`) as a one-time + CI check.
+
+**DEP-2 · Automated dependency monitoring is absent** — Priority: Medium. 0 vulns **today**, but **nothing
+  watches for new ones** — no Dependabot/Renovate, no `npm audit` step in CI (there's no CI at all — DX **E-2**).
+  Electron in particular is **security-critical** and ships frequent advisories; a desktop app on a stale
+  Electron is the classic exposure. *Direction:* a non-blocking `npm audit` step in CI + Dependabot/Renovate
+  (group routine bumps weekly; pin **Electron** updates to their own PR given the upgrade risk noted in memory
+  around the 42 upgrade).
+
+**DEP-3 · Currency backlog (not security — upgrade effort)** — Priority: Low-Medium. No vulns, but several
+  majors behind: **React 18.3 → 19** (+ `@types/react`/`react-dom`/`@vitejs/plugin-react` 4→6), **TypeScript
+  5.9 → 6.0**, **Vite 6 → 8** (pinned by **electron-vite 3 → 5**), `@types/node` 22 → 26 (intentionally pinned
+  to the Node-22 line). React 19 is the consequential one (concurrent-features + the ecosystem moving on).
+  *Direction:* a tracked, batched upgrade pass — React 19 + its types together, then the TS 6 / Vite-8 /
+  electron-vite-5 toolchain bump as a separate PR (electron-vite gates the Vite major). Not urgent; schedule it.
+
+**DEP-4 · `.npmrc allow-scripts` is deprecated** — Priority: Low. `npm` warns on every command that
+  `allow-scripts` "will stop working in the next major version of npm." It's the install-script allowlist
+  (currently `electron@true`) — a *good* security posture that needs migrating to the supported mechanism
+  before the next npm major, or install-time scripts silently change behavior. *Direction:* migrate to the
+  current supported `ignore-scripts` + per-package allowance / a tool like `@lavamoat/allow-scripts`.
+
+**DEP-5 · No unused-dependency scan has been run** — Priority: Low. The tree is lean so risk is low, but
+  unused deps (dead weight / attack surface) are unverified. *Direction:* run `depcheck`/`knip` once; wire to CI
+  if it finds drift. (Quick check: `lucide-react` is used only through `ui/icons` per the icon-registry
+  convention — confirm it's still referenced after any icon refactor.)
+
+**DEP-6 · Build-time supply chain is unaudited** — Priority: Low (overlaps audit #6). `electron-builder`
+  downloads platform binaries (Electron, NSIS/WiX, signing tools) at build time; there's no integrity pinning,
+  SBOM, or provenance. *Direction:* covered more fully by the upcoming **build & release-engineering audit (#6)**
+  — note here so it's not lost; consider an SBOM (`@cyclonedx/cyclonedx-npm`) and pinned builder downloads.
+
+> **Net:** dependency *state* is healthy (0 vulns, current Electron, lean tree). The work is **standing up the
+> guardrails** that keep it healthy unattended — a license, `npm audit`/Dependabot in CI, and the deprecated
+> `.npmrc` migration — plus a scheduled (non-urgent) React-19/toolchain currency bump.
 
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
