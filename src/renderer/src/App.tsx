@@ -36,6 +36,7 @@ import {useViewToggles} from './hooks/useViewToggles';
 import {useEmulationState} from './hooks/useEmulationState';
 import {useGridSizing} from './hooks/useGridSizing';
 import {useSoloState} from './hooks/useSoloState';
+import {useGridSearch} from './hooks/useGridSearch';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -274,18 +275,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.layout.setSideInsets({left: railWidth, right: inspectorWidth, bottom});
     }, [railWidth, inspectorWidth, selectMode, govExpanded]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
-    const [filterText, setFilterText] = useState('');
-    // The live-search query has been committed (Enter) → the scope bar shows a
-    // `⌕ N of M` chip. Editing the text to empty (or clearing) drops the chip.
-    const [searchCommitted, setSearchCommitted] = useState(false);
-    const onFilterText = useCallback((v: string): void => {
-        setFilterText(v);
-        if (v.trim() === '') setSearchCommitted(false);
-    }, []);
-    const clearSearch = useCallback((): void => {
-        setFilterText('');
-        setSearchCommitted(false);
-    }, []);
+    // Toolbar live-search query + committed-chip state, owned by the hook.
+    const {filterText, setFilterText, searchCommitted, onFilterText, commitSearch, clearSearch} =
+        useGridSearch();
     // Select a search result: focus the cell (drives the inspector) and scroll
     // its grid tile into view (no-op when the tile isn't rendered, e.g. Table).
     const onSearchSelect = useCallback((slot: number): void => {
@@ -1278,7 +1270,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     searchCells={searchCells}
                     onSearchSelect={onSearchSelect}
                     searchCommitted={searchCommitted}
-                    onCommitSearch={() => setSearchCommitted(true)}
+                    onCommitSearch={commitSearch}
                     onClearSearch={clearSearch}
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
