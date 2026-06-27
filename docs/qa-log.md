@@ -20,6 +20,14 @@ QA branch (never `main`).
 > each moves down to **Done** once it ships. **Always add a task here before starting
 > it** — the backlog is the queue, not an afterthought.
 
+### Bugs
+- **Exit IP doesn't show for a no-proxy (direct) cell.** A cell with no proxy connects
+  via the user's real IP, which is its Exit IP — but it still shows blank/"—" instead of
+  the direct IP. Despite an earlier "reliable direct-cell Exit IP" pass, it's still not
+  appearing. Affects the table **Exit IP** column, the cell-tile footer IP, and the
+  inspector **Exit IP** row. Trace: is the direct IP being fetched + pushed for no-proxy
+  cells (`proxyVerified.direct` / `.ip`), and does each surface render it when `!hasProxy`?
+
 ### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
 - **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
   hooks and its render into smaller view pieces. Highest maintainability win; do it
