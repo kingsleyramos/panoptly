@@ -232,6 +232,10 @@
   background: color-mix(in srgb, var(--status-dead) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--status-dead) 35%, transparent);
 }
+.inspector__verify--warn {
+  background: color-mix(in srgb, var(--status-loading) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-loading) 35%, transparent);
+}
 .inspector__verify--pending {
   background: var(--btn);
   border: 1px solid var(--border);

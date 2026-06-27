@@ -58,6 +58,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const st = STATUS_LABEL[status === 'dead' ? 'error' : status ?? 'idle'] ?? STATUS_LABEL.idle
   const isDead = pv?.dead === true
   const verified = !!pv && !isDead
+  // A verified-but-direct result means the real IP is exposed (no proxy, or a
+  // configured proxy that fell back to direct) — a caution, not a clean pass.
+  const direct = verified && pv?.direct === true
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
@@ -88,7 +91,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         { label: 'WebRTC no leak', ok: disableWebRtc },
       ]
 
-  const verifyState = isDead ? 'bad' : verified ? 'ok' : 'pending'
+  // ok (green) = genuinely proxied; warn (amber) = real IP exposed (direct);
+  // bad (red) = proxy down; pending (dim) = verification in flight.
+  const verifyState = isDead ? 'bad' : verified ? (direct ? 'warn' : 'ok') : 'pending'
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -204,10 +209,10 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         label="Proxy verification"
         action={{ label: 'Re-test', onClick: () => void c.verify(slotIndex) }}
       >
-        <div className={cx('inspector__verify-box', verifyState === 'ok' ? 'inspector__verify--ok' : verifyState === 'bad' ? 'inspector__verify--bad' : 'inspector__verify--pending')}>
+        <div className={cx('inspector__verify-box', verifyState === 'ok' ? 'inspector__verify--ok' : verifyState === 'bad' ? 'inspector__verify--bad' : verifyState === 'warn' ? 'inspector__verify--warn' : 'inspector__verify--pending')}>
           <div>
-            <div className="inspector__verify-title" style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
-              {isDead ? 'DOWN' : verified ? (hasProxy ? 'WORKING' : 'DIRECT') : 'VERIFYING…'}
+            <div className="inspector__verify-title" style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : verifyState === 'warn' ? 'var(--status-loading)' : 'var(--dim)' }}>
+              {isDead ? 'DOWN' : verified ? (direct ? 'DIRECT' : 'WORKING') : 'VERIFYING…'}
             </div>
             {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>
