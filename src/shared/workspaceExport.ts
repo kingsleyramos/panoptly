@@ -8,10 +8,43 @@
  * these presets only choose WHICH non-secret fields travel.
  */
 
-import type { SessionFile } from './types'
+import type { SessionFile, AppSettings } from './types'
 
 /** File extension for shared workspaces. */
 export const WORKSPACE_EXT = 'panoptly-workspace.json'
+
+// ── Settings tiering (two-tier, VS Code / JetBrains model) ───────────────────
+// Behavioral settings (Tier 1) travel in the workspace file and cascade over the
+// app defaults on Open. Machine-resource settings (Tier 2) are tied to the install
+// — the memory-governor RAM limits, restore-on-startup, and onboarding flag — and
+// are NEVER written to a portable file; they stay per-machine. So a workspace from a
+// 64 GB box can't force its memory caps onto a 16 GB laptop.
+export const TIER2_SETTING_KEYS: ReadonlyArray<keyof AppSettings> = [
+  'memGovernorEnabled',
+  'memMaxAwakeCells',
+  'memRamWarnMb',
+  'memRamBudgetMb',
+  'memSystemPct',
+  'restoreOnStartup',
+  'onboardingSeen',
+]
+
+/** The Tier-1 (portable, behavioral) slice of the settings — everything except the
+ *  machine-resource keys. */
+export function tier1Settings(s: AppSettings): Partial<AppSettings> {
+  const out: Partial<AppSettings> = { ...s }
+  for (const k of TIER2_SETTING_KEYS) delete out[k]
+  return out
+}
+
+/** Sanitise a restored file's settings to the Tier-1 slice before applying it, so a
+ *  malicious/old file can never push machine-resource settings onto this install. */
+export function restorableSettings(s: Partial<AppSettings> | undefined): Partial<AppSettings> {
+  if (!s || typeof s !== 'object') return {}
+  const out: Partial<AppSettings> = { ...s }
+  for (const k of TIER2_SETTING_KEYS) delete out[k]
+  return out
+}
 
 export type ExportPreset = 'full' | 'share' | 'proxies'
 

@@ -25,7 +25,7 @@ import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
-import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
+import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
@@ -1526,6 +1526,8 @@ function buildSessionFile(): SessionFile {
         mobileEmulation: emulationMode === 'mobile',
         // The view/table chrome state, so opening this file reproduces the layout.
         ui: latestUiState,
+        // Tier-1 (behavioral) settings travel; machine-resource settings stay local.
+        settings: tier1Settings(getSettings()),
         cells,
     };
 }
@@ -1841,6 +1843,15 @@ async function loadSession(): Promise<void> {
     }
     // Bind the opened file so a subsequent Save (Ctrl+S) writes back to it.
     currentWorkspacePath = filePaths[0];
+    // Cascade the file's Tier-1 (behavioral) settings over the app defaults; the
+    // machine-resource settings (governor RAM limits, restore-on-startup, onboarding)
+    // are stripped, so they stay local. Apply BEFORE the UI reload so it picks them up.
+    const incoming = restorableSettings(file.settings);
+    if (Object.keys(incoming).length > 0) {
+        setSettings(incoming);
+        enforceMemGovernor();
+        layoutAllCells(); // density may have changed the chrome/footer insets
+    }
     // Apply the opened file's view/table layout — the renderer writes it into its UI
     // state so the window reproduces how the workspace was left. (Auto-restore on
     // startup doesn't need this: the renderer's own localStorage already holds it.)

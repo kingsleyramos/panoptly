@@ -164,6 +164,11 @@ export interface SessionFile {
   mobileEmulation: boolean
   /** The view/table chrome state (snapshot v2). Absent in v1 / partial saves. */
   ui?: WorkspaceUiState
+  /** Tier-1 (behavioral) app settings that travel with the workspace, applied on
+   *  Open (cascade over app defaults). Machine-resource settings (governor RAM
+   *  limits, restore-on-startup, onboarding) are deliberately excluded — see
+   *  TIER2_SETTING_KEYS. Absent when the user unticks "App settings" on save. */
+  settings?: Partial<AppSettings>
   cells: Array<
     Pick<
       Cell,

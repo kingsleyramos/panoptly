@@ -6,7 +6,11 @@ import {
   EXPORT_FIELDS,
   DEFAULT_EXPORT_SELECTION,
   WORKSPACE_EXT,
+  tier1Settings,
+  restorableSettings,
+  TIER2_SETTING_KEYS,
 } from '../workspaceExport'
+import { DEFAULT_APP_SETTINGS } from '../constants'
 import type { SessionFile } from '../types'
 
 const file: SessionFile = {
@@ -92,5 +96,33 @@ describe('applyWorkspaceSelection', () => {
     for (const sel of [DEFAULT_EXPORT_SELECTION, { urls: false, proxies: true, emulation: false }]) {
       expect(JSON.stringify(applyWorkspaceSelection(file, sel))).not.toMatch(/password/)
     }
+  })
+})
+
+describe('settings tiering (two-tier portability)', () => {
+  it('tier1Settings keeps behavioral settings and drops every machine-resource key', () => {
+    const t1 = tier1Settings(DEFAULT_APP_SETTINGS)
+    for (const k of TIER2_SETTING_KEYS) expect(k in t1).toBe(false)
+    // A representative behavioral setting survives.
+    expect('disableWebRtc' in t1).toBe(true)
+    expect('newCellLabelMode' in t1).toBe(true)
+    expect('cellDensity' in t1).toBe(true)
+  })
+
+  it('restorableSettings strips machine-resource keys from an untrusted file', () => {
+    const hostile = {
+      disableWebRtc: false,
+      memMaxAwakeCells: 999, // machine-resource — must NOT be applied
+      restoreOnStartup: true, // machine — must NOT be applied
+      onboardingSeen: false,
+    }
+    const safe = restorableSettings(hostile)
+    expect(safe.disableWebRtc).toBe(false) // behavioral applies
+    for (const k of TIER2_SETTING_KEYS) expect(k in safe).toBe(false)
+  })
+
+  it('restorableSettings tolerates missing / non-object input', () => {
+    expect(restorableSettings(undefined)).toEqual({})
+    expect(restorableSettings(null as never)).toEqual({})
   })
 })
