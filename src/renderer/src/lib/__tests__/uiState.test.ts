@@ -153,3 +153,71 @@ describe('table columns', () => {
     expect(getTableColumns()).toEqual({ hidden: [], widths: {} })
   })
 })
+
+import {
+  getRailCollapsed, setRailCollapsed,
+  getInspectorCollapsed, setInspectorCollapsed,
+  getChromeVisible, setChromeVisible,
+  getShowProxyLabels, setShowProxyLabels,
+  collectWorkspaceUiState, applyWorkspaceUiState,
+  getExportSelection, setExportSelection,
+} from '../uiState'
+import { DEFAULT_EXPORT_SELECTION } from '../../../../shared/workspaceExport'
+
+describe('persisted view toggles + side-panel collapse', () => {
+  it('round-trips the collapse + visibility toggles with sensible defaults', () => {
+    expect(getRailCollapsed()).toBe(false)
+    expect(getChromeVisible()).toBe(true) // chrome shown by default
+    expect(getShowProxyLabels()).toBe(false)
+    setRailCollapsed(true); setInspectorCollapsed(true); setChromeVisible(false); setShowProxyLabels(true)
+    expect(getRailCollapsed()).toBe(true)
+    expect(getInspectorCollapsed()).toBe(true)
+    expect(getChromeVisible()).toBe(false)
+    expect(getShowProxyLabels()).toBe(true)
+  })
+})
+
+describe('workspace UI-state round-trip (apply → collect)', () => {
+  it('writes a snapshot to localStorage that collects back equal', () => {
+    applyWorkspaceUiState({
+      viewMode: 'table',
+      splitRatio: 0.4,
+      gridSizing: { mode: 'pages', dir: 'horizontal' },
+      cols: 5, rows: 3,
+      railWidth: 200, railCollapsed: true,
+      inspectorWidth: 300, inspectorCollapsed: false,
+      chromeVisible: false, showProxyLabels: true,
+      table: { hidden: ['cpu'], order: ['url', 'proxy'], widths: { url: 120 } },
+      emulation: { viewportWidth: 1440, locationId: 'us-nyc' },
+    })
+    const out = collectWorkspaceUiState()
+    expect(out.viewMode).toBe('table')
+    expect(out.splitRatio).toBeCloseTo(0.4)
+    expect(out.gridSizing).toEqual({ mode: 'pages', dir: 'horizontal' })
+    expect(out.cols).toBe(5)
+    expect(out.railCollapsed).toBe(true)
+    expect(out.chromeVisible).toBe(false)
+    expect(out.showProxyLabels).toBe(true)
+    expect(out.table).toEqual({ hidden: ['cpu'], order: ['url', 'proxy'], widths: { url: 120 } })
+    expect(out.emulation).toEqual({ viewportWidth: 1440, locationId: 'us-nyc' })
+  })
+
+  it('ignores an absent field (keeps the current value)', () => {
+    setViewMode('split')
+    applyWorkspaceUiState({ splitRatio: 0.3 }) // no viewMode
+    expect(getViewMode('grid')).toBe('split')
+  })
+})
+
+describe('remembered export selection', () => {
+  it('defaults to everything on and round-trips, merging new fields on', () => {
+    expect(getExportSelection(DEFAULT_EXPORT_SELECTION)).toEqual(DEFAULT_EXPORT_SELECTION)
+    setExportSelection({ ...DEFAULT_EXPORT_SELECTION, passwords: false })
+    expect(getExportSelection(DEFAULT_EXPORT_SELECTION).passwords).toBe(false)
+    // A field missing from the stored blob falls back to "on" (the default).
+    localStorage.setItem('panoptly.exportSelection', JSON.stringify({ urls: false }))
+    const merged = getExportSelection(DEFAULT_EXPORT_SELECTION)
+    expect(merged.urls).toBe(false)
+    expect(merged.nicknames).toBe(true) // new field defaults on
+  })
+})
