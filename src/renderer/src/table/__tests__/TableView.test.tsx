@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import type React from 'react'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { TableView } from '../TableView'
 import { EMPTY_FILTER } from '../filter'
@@ -94,17 +95,119 @@ describe('TableView — inline cell editing', () => {
   })
 })
 
-// The leading column shows the row number, swapping to a checkbox only in
-// Select mode (no always-on checkbox column).
+// A parked cell lists in the table with a "parked" status and its last-known
+// info (no inline editing — there's no live browser), plus Activate / Delete.
+describe('TableView — parked rows', () => {
+  const PARKED: CellInfo = {
+    slotIndex: 2,
+    state: 'parked',
+    status: 'idle',
+    label: 'US-West',
+    proxy: { host: 'gw.io', port: 8080, raw: 'gw.io:8080', valid: true },
+    url: 'https://parked.example/last',
+    partition: 'cell-2',
+    parkReason: 'manual',
+  }
+
+  function renderWithParked(extra: Partial<React.ComponentProps<typeof TableView>> = {}): {
+    onActivateParked: ReturnType<typeof vi.fn>
+    onDeleteParked: ReturnType<typeof vi.fn>
+  } {
+    const onActivateParked = vi.fn()
+    const onDeleteParked = vi.fn()
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={3}
+        cells={[PARKED]}
+        navStates={new Map()}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+        onActivateParked={onActivateParked}
+        onDeleteParked={onDeleteParked}
+        {...extra}
+      />,
+    )
+    return { onActivateParked, onDeleteParked }
+  }
+
+  it('lists the parked cell with a "parked" status and its last info', () => {
+    renderWithParked()
+    expect(screen.getByText('parked')).toBeTruthy()
+    expect(screen.getByText('US-West')).toBeTruthy()
+    expect(screen.getByText('gw.io:8080')).toBeTruthy()
+    expect(screen.getByText('parked.example')).toBeTruthy()
+  })
+
+  it('does not offer inline editing on a parked row', () => {
+    renderWithParked()
+    expect(screen.queryByRole('button', { name: 'Label for cell 3' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Proxy for cell 3' })).toBeNull()
+  })
+
+  it('fires Activate / Delete with the parked partition', () => {
+    const { onActivateParked, onDeleteParked } = renderWithParked()
+    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    expect(onActivateParked).toHaveBeenCalledWith(2, 'cell-2')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onDeleteParked).toHaveBeenCalledWith('cell-2')
+  })
+})
+
+// With no cells at all, the table collapses to a single "+ Add cell" affordance
+// (no empty-state copy) so the first row is one click away.
+describe('TableView — empty table', () => {
+  it('shows a "+ Add cell" affordance instead of empty copy', () => {
+    const onAddCell = vi.fn()
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={0}
+        cells={[]}
+        navStates={new Map()}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+        onAddCell={onAddCell}
+      />,
+    )
+    const add = screen.getByRole('button', { name: '+ Add cell' })
+    fireEvent.click(add)
+    expect(onAddCell).toHaveBeenCalled()
+    expect(screen.queryByText(/No active cells/i)).toBeNull()
+  })
+})
+
+// Select mode adds a separate sticky Select column (checkboxes) — the # column
+// stays put and still shows the row number.
 describe('TableView — select mode', () => {
   it('shows no checkboxes when not selecting', () => {
     renderTable(false)
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('replaces the number with checkboxes (select-all + per-row) in select mode', () => {
+  it('adds select-all + per-row checkboxes in a separate column', () => {
     renderTable(true)
     expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeTruthy()
     expect(screen.getByRole('checkbox', { name: 'Select cell 1' })).toBeTruthy()
+  })
+
+  it('keeps the # row number visible alongside the checkboxes', () => {
+    renderTable(true)
+    // The # column is not swapped out for the checkbox — both are present.
+    expect(screen.getByText('1')).toBeTruthy()
   })
 })

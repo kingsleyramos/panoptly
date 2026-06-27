@@ -8,22 +8,27 @@ How to use it: add new items to the top of **Done** as they land, and move the
 **▶ YOU ARE HERE** marker down to the current point so the boundary between future and
 past stays easy to scroll to.
 
+**Commit convention:** work is committed **continuously** — one git commit per finished,
+verified unit (not one batch at the end of a session), on the current `design-refresh`
+QA branch (never `main`).
+
 ---
 
 ## Up next / backlog
 
-- **Parking rework** — parked cells stay in the grid in a "Parked" state (never removed);
-  add the Parked cell screen; drop the rail's Parked section; Launch-button dropdown becomes
-  a menu (Activate parked / Delete parked / Reset, Reset kept as the red button). _Planned._
+> New QA items land here as they're handed over (newest at the top of this list);
+> each moves down to **Done** once it ships.
+
 - **E2E reconciliation** — the Playwright suite still reflects the pre-redesign UI; needs a
   pass to match the current app (selectors, flows, states).
 - **Visual-baseline regen** — accumulated within-tolerance drift plus the changes this round
   (import-sheet column swap, governor panel, select-mode placeholder fix, settings cred/guide
-  sections). Do one clean regen pass together.
+  sections) AND the new parking UI (the in-grid parked card + the Launch dropdown menu). Do one
+  clean regen pass together.
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
-## ▶ YOU ARE HERE — 2026-06 · `qa/electron-42-upgrade` (off `design-refresh/10.0-qa-round3`)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-parking-rework` (off main; the electron upgrade is merged)
 
 Everything below this line is done. Everything above is queued.
 
@@ -31,14 +36,143 @@ Everything below this line is done. Everything above is queued.
 
 ## Done (newest first)
 
-### qa/electron-42-upgrade — current branch
+### design-refresh/10.0-qa-parking-rework — current branch
+- **Shell folder restructure + Inspector/Rail splits (maintainability, 2026-06-26).**
+  Committed continuously (one commit per unit). `src/renderer/src/shell/` is now grouped
+  by area instead of a flat pile:
+  - `topbar/` (Toolbar + SearchBox / EmulationControl / WindowControls), `viewbar/`
+    (ViewBar + GridSizingControl / ColumnsControl / StatusLegend), `statusbar/`
+    (BottomStatusBar + BulkActionBar, with their CSS), plus the AppShell composer,
+    `chromeUtils.ts`, `AppShell.types.ts`, `searchCells.ts` at the root.
+  - **Inspector split** — `Inspector.tsx` (636 lines) → `shell/inspector/`: a dispatcher
+    over PlaceholderView / ParkedView / LiveView, with InspectorParts (frame + Section /
+    LivePage / EditableName / ReopenButton), types, helpers, an index barrel, and the CSS.
+  - **WorkspaceRail split** — `WorkspaceRail.tsx` → `shell/rail/`: WorkspaceSection +
+    ProxyPoolsSection (each owns its hook + state) + RailReopenButton + barrel + CSS.
+  - All moves are pure (barrels keep App.tsx imports stable / minimal). typecheck green,
+    build clean, 403 unit tests pass. CLAUDE.md `data-testid` map updated to the new paths.
+- **Parked cell tile rework (2026-06-26):** a parked cell now renders the normal cell
+  **header + footer** (a ⏸ pause glyph replaces the status dot; leak badges + the live
+  action row suppressed) instead of a standalone card. The body drops the redundant park
+  icon + title and shows the **URL** host (not the proxy). ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) + [CellChrome.tsx](src/renderer/src/CellChrome.tsx)).
+- **AppShell split (maintainability, 2026-06-26):** the 1170-line `AppShell.tsx`
+  monolith is now a thin composer (~50 lines) that wires shared search state and
+  stacks two rows. Extracted, one concern per file, all in `src/renderer/src/shell/`:
+  [Toolbar.tsx](src/renderer/src/shell/Toolbar.tsx) (top bar) and [ViewBar.tsx](src/renderer/src/shell/ViewBar.tsx) (view bar); the controls
+  [SearchBox.tsx](src/renderer/src/shell/SearchBox.tsx), [EmulationControl.tsx](src/renderer/src/shell/EmulationControl.tsx), [GridSizingControl.tsx](src/renderer/src/shell/GridSizingControl.tsx),
+  [ColumnsControl.tsx](src/renderer/src/shell/ColumnsControl.tsx), [WindowControls.tsx](src/renderer/src/shell/WindowControls.tsx), [StatusLegend.tsx](src/renderer/src/shell/StatusLegend.tsx); shared
+  helpers in [chromeUtils.ts](src/renderer/src/shell/chromeUtils.ts); the prop contract (`AppShellProps` / `MenuId`) +
+  derived `SearchData` in [AppShell.types.ts](src/renderer/src/shell/AppShell.types.ts) (re-exported by AppShell for compat).
+  Pure move — no behavior change. typecheck green, build clean, 403 unit tests pass.
+- **Parked = active: close paths + sticky Select/# columns (2026-06-26):**
+  - **Parked cells are now closeable as active cells.** Per-cell **Close** and bulk
+    **Close** (`CELL_CLOSE`) now tear down a parked slot's session (was a no-op), and
+    **Reset grid / Close all** (`CELLS_CLOSE_ALL`) disposes parked sessions too — so
+    "close all active cells" truly empties the grid. Cell taxonomy is now documented as
+    empty vs active, active = no-URL / has-URL / **parked** ([index.ts](src/main/index.ts)).
+  - **Select mode is its own sticky column.** Added a dedicated, sticky-left **Select**
+    checkbox column (only in Select mode) instead of swapping it into the `#` column.
+  - **`#` column is a fixed left anchor:** sticky-left, always visible, **not**
+    reorderable or hideable (removed from the Columns modal). Actions stays reorderable
+    + hideable. ([TableView.tsx](src/renderer/src/table/TableView.tsx) `visibleCols` + sticky CSS; App seeds the
+    orderable/toggle set from `!pinned`.)
+  - **Status line follow-up:** the 3px row status line is an inset box-shadow (a
+    `border-left` detaches from a sticky cell under `border-collapse`), painted on the
+    row's **leftmost** sticky cell — the checkbox column in select mode, else `#` — so
+    it stays flush at the row's left edge instead of floating between the checkbox and
+    the number. Checkbox centered in its column.
+  - Docs: README cell-lifecycle + Reset-grid, grid-sizing §15.1/§15.5, CLAUDE.md cell
+    model. Tests: select-mode specs updated (separate column, `#` stays). typecheck
+    green, 403 unit tests pass.
+- **Table + Columns-modal QA (2026-06-26):**
+  - **Parked cells now list in the Table view** with a `parked` status (ParkIcon) and
+    their last-known info (label, proxy, type, URL, and cached Exit IP/Geo/Latency).
+    Inline editing is suppressed on parked rows (no live browser); the Actions cell
+    offers **Activate / Delete** instead of the live controls. `pstatus` gained an
+    `unknown` ('—') state for a parked proxied cell never verified. Also fixed the
+    table Label to use the grid-state display label (`cell.label`, folds in inline
+    renames) instead of the raw `proxy.label` ([TableView.tsx](src/renderer/src/table/TableView.tsx)).
+  - **Empty table → just "+ Add cell."** With no cells at all (and no filter) the table
+    drops the "No active cells yet" empty block for a single full-area `+ Add cell`
+    affordance; the filter-miss empty state is unchanged.
+  - **Columns modal: # and Actions are now listed, hideable, and reorderable** (they
+    were pinned/excluded). The table orders every column by `colOrder` (missing ids
+    appended); App seeds `tableColOrder` / `columnToggles` from all columns.
+  - **Columns modal drag feedback.** Reordering now shows live feedback: the dragged
+    row dims and an accent **drop-line** draws on the hovered row's edge (above when
+    dragging up, below when dragging down) showing exactly where it lands
+    ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx) `ColumnsControl`). Was a no-op ref before.
+  - Tests: +4 (parked rows list/edit-suppressed/Activate-Delete, empty-table add-cell).
+    typecheck green, 402 unit tests pass.
+- **Reopen-live + named park conditions (2026-06-26):** closing/reopening the app no
+  longer parks. Restore now relaunches cells that were **live** immediately (live
+  reopens live); only cells that were **manually parked** (or governor-parked) come
+  back parked. A cell can therefore only be parked for two reasons — **manual** or the
+  **memory governor** — and the old `'restored'` park reason is removed end-to-end.
+  - `restoreSessionFile` ([src/main/index.ts](src/main/index.ts)) splits restored cells: parked → stay parked
+    (reason preserved, legacy/unknown → `manual`); live → `relaunchRestoredCells`,
+    a wave-based remount (launch concurrency/delay) that ends in `enforceMemGovernor()`
+    so the awake-cell cap still applies. Each live cell is seeded into the parked map
+    only at the moment it remounts, so it never flashes a parked card.
+  - `buildSessionFile` now persists `parkReason` + `parkDetail` per parked cell so a
+    manual park survives save/restore.
+  - **Governor parks now name the condition.** `parkCell(slot, reason, detail?)` carries
+    a specific condition string: cap → *"Awake-cell cap of N reached (M running)"*;
+    pressure → *"RAM budget X MB exceeded (Y MB)"* / *"system memory over P% (Q%)"*.
+    Surfaced as a second line on the in-grid parked card and the inspector parked view
+    (`parkDetail` through `CellInfo` → `CellTile` / `Inspector`).
+  - Docs: README cell-lifecycle + parked + governor + restore sections rewritten; the
+    App/main restore comments updated. Tests: +4 unit (park-detail render, manual omits
+    it, `PARK_REASON_TEXT` shape) and updated the E2E `session.spec.ts` restore round-trip
+    to assert the cells reopen **live** (was asserting parked). typecheck green, 398 unit
+    tests pass.
+- **Two QA bug fixes (2026-06-26):**
+  - **Parked-card Delete did nothing.** `PARKED_DESTROY` deleted the parked session
+    and refreshed the (now-removed) tray but never `pushGridState()`, so the in-grid
+    parked card never disappeared. Now it disposes the (non-persistent) session,
+    clears the slot label, relayouts (the freed slot lets later cells pack forward),
+    and pushes grid state — the card goes away. ([src/main/index.ts](src/main/index.ts) `PARKED_DESTROY`).
+  - **"Grid can't be smaller than N active cells" false block.** The grid-sizing
+    steppers still enforced an old *capacity* floor (`r*c >= activeCells`), which the
+    grid-sizing redesign §3 removed — C×R is a per-screen WINDOW; shrinking re-pages
+    cells, never orphans them. Launching >C×R cells (e.g. 15 into a 3×3) then trapped
+    the steppers ("can't be smaller than 13 active cells"). Removed the floor + its
+    warning/CSS; resizes apply immediately ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx) `GridSizingControl`).
+    Updated the two stale AppShell tests to assert the shrink now applies with no alert.
+  - Verified: typecheck green, 394 unit tests pass.
+- **Parking rework** — parked cells now stay in the grid (keep-in-place) instead of vanishing
+  into the rail. Built and verified in phases:
+  - Park **reason** captured end-to-end (manual / governor cap / governor pressure / restored).
+  - **Keep-in-place** slot model — `cellOrder` / `cellCount` / `nextSlotIndex` / `buildGridState`
+    treat a parked cell as holding its slot; grid-state emits a `parked` tile with label, host,
+    last URL, reason, and partition.
+  - In-grid **parked card** — icon + name + host + "why parked" line + Activate / Delete.
+    Activate remounts the cell into its slot; Delete drops the session after an Undo window.
+  - The Launch split-button dropdown is now a **menu**: Activate parked (N) / Delete parked (N) /
+    Reset grid… (kept red, behind the confirm).
+  - **Inspector** parked view (SLOT + PARKED + reason + proxy + Activate / Delete).
+  - **Removed** the workspace rail's PARKED section and its restore/discard/undo machinery.
+  Verified: typecheck green, build clean, 394 unit tests pass (swapped the obsolete rail test for
+  a parked-card test), and runtime smokes confirm park holds the slot (`state:'parked'`) and
+  Activate remounts to live. _Pending:_ visual-baseline regen for the parked states + Launch menu
+  (needs a display) — folded into the Visual-baseline-regen backlog item.
+
+### design-refresh/10.0-qa-electron-42-upgrade — merged to main
 - **Electron upgrade (security)** — bumped `electron` 36.9.5 → 42.5.0 and `electron-builder`
   25 → 26.15.3, clearing all 10 high-severity `npm audit` findings (the Electron advisories
   and the `tar`/`cacache`/`node-gyp` chain under electron-builder); `npm audit` now reports 0
   and the install deprecation warnings collapse to one. Compile-verified: typecheck green,
-  build succeeds, 394 unit tests pass. _Pending:_ runtime + E2E/visual verification of the
-  WebContentsView/session API surface under electron 42 — folds into E2E reconciliation +
-  visual-baseline regen (needs a display).
+  build succeeds, 394 unit tests pass. **Runtime smoke-test passed** — the built app boots
+  under electron 42 and the renderer window loads (CDP shows the page target, no crash, clean
+  stderr). _Still pending:_ full cell-lifecycle exercise (launching proxied WebContentsView
+  cells) + visual-baseline regen — folds into E2E reconciliation (needs a display).
+  - **Known issue — "Electron uninstall" on `npm run dev`/launch.** Bumping electron can leave
+    the binary un-downloaded: if the app is running during `npm install` the binary copy fails
+    `EBUSY` and a retry "succeeds" without re-running electron's postinstall, so there's no
+    `node_modules/electron/dist/electron.exe` or `path.txt`. The build still works (it only
+    bundles), but electron-vite's `getElectronPath` throws `Error: Electron uninstall` at launch.
+    **Fix:** close any running app, then `node node_modules/electron/install.js` (or reinstall
+    with the app closed) to fetch the binary. Verify with `electron --version` → `v42.5.0`.
 - **Typecheck failures (fixed)** — the ~121 errors were the stale electron-36 install shipping
   no `electron.d.ts`; the upgrade restores the types. Also fixed a real latent bug (App.tsx
   redeclared a stale `MenuId` that diverged from `AppShell.MenuId` post-redesign — now imports

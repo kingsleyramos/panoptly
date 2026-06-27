@@ -81,10 +81,10 @@ import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
-import {WorkspaceRail, RailReopenButton} from './shell/WorkspaceRail';
-import {Inspector, InspectorReopenButton} from './shell/Inspector';
-import {BottomStatusBar} from './shell/BottomStatusBar';
-import {BulkActionBar, type SelectPick} from './shell/BulkActionBar';
+import {WorkspaceRail, RailReopenButton} from './shell/rail';
+import {Inspector, InspectorReopenButton} from './shell/inspector';
+import {BottomStatusBar} from './shell/statusbar/BottomStatusBar';
+import {BulkActionBar, type SelectPick} from './shell/statusbar/BulkActionBar';
 import {TableView} from './table/TableView';
 import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
@@ -178,8 +178,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const t = setTimeout(() => persistTableColumns(tableColumns), 200);
         return () => clearTimeout(t);
     }, [tableColumns]);
-    // Column toggles for the Columns modal — derived from the new TABLE_COL_DEFS.
-    // Pinned columns (num, actions) are excluded from the modal.
+    // Column toggles for the Columns modal — derived from TABLE_COL_DEFS. Every
+    // column is listed/hideable/reorderable EXCEPT the pinned `#` anchor (sticky,
+    // always-leftmost, kept out of the modal). Actions is included.
     const [hiddenTableCols, setHiddenTableCols] = useState<string[]>(
         () => TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id)
     );
@@ -188,12 +189,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
     const columnToggles = useMemo(
         () =>
-            TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => ({
+            (tableColOrder
+                .map((id) => TABLE_COL_DEFS.find((c) => c.id === id))
+                .filter(Boolean) as typeof TABLE_COL_DEFS).map((c) => ({
                 id: c.id,
                 label: c.label,
                 visible: !hiddenTableCols.includes(c.id),
             })),
-        [hiddenTableCols],
+        [hiddenTableCols, tableColOrder],
     );
     const toggleTableColumn = useCallback((id: string): void => {
         setHiddenTableCols((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
@@ -714,12 +717,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             ),
         [gridState.cells],
     );
-    const occupiedSlots = new Set(
-        Array.from(cellMap.values())
-            .filter((c) => c.state === 'live')
-            .map((c) => c.slotIndex),
-    );
-
     // Searchable rows for the toolbar live-search dropdown (active cells only).
     const searchCells = useMemo(
         () => buildSearchRows(gridState.cells, navStates, proxyVerified),
@@ -767,12 +764,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Auto-restore: pull the auto-saved last session (main returns
-    // null when the setting is off) and bring its cells back **parked / dormant**
-    // — nothing auto-navigates or spends proxy bandwidth on startup. This matches
-    // manual Load Session and the documented promise; the user remounts the cells
-    // they want from the parked tray. Routed through restoreSessionFile in main
-    // (session.restore), which sets the grid + parks every cell.
+    // Auto-restore: pull the auto-saved last session (main returns null when the
+    // setting is off) and bring the arrangement back. Cells that were live reopen
+    // **live** (relaunched immediately) — closing/reopening the app never parks;
+    // only cells the user had manually parked (or the governor parked) come back
+    // parked. Routed through restoreSessionFile in main (session.restore), which
+    // sets the grid and relaunches the live cells.
     // Guarded by sessionStorage so a dev HMR reload doesn't re-restore.
     useEffect(() => {
         if (sessionStorage.getItem('panoptly.autorestored')) return;
@@ -1437,6 +1434,22 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   isLeader: false,
                   label: fInfo.label,
               }
+            : fInfo && fInfo.state === 'parked'
+            ? {
+                  slotIndex: focusedSlot,
+                  isLive: false,
+                  isParked: true,
+                  status: 'idle' as const,
+                  parkReason: fInfo.parkReason,
+                  parkDetail: fInfo.parkDetail,
+                  partition: fInfo.partition,
+                  proxy: fInfo.proxy,
+                  hasProxy: !!fInfo.proxy?.raw,
+                  muted: false,
+                  soloed: false,
+                  isLeader: false,
+                  label: fInfo.label,
+              }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
 
@@ -1447,6 +1460,34 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.closeAll();
         setResetConfirmOpen(false);
     }, []);
+
+    // ── Parked-cell actions (keep-in-place) ──────────────────────────────────
+    // Activate remounts a parked cell into its own slot; Delete drops its saved
+    // session immediately (no confirm — parked cells are cheap to recreate).
+    const onActivateParked = useCallback((slotIndex: number, partition?: string): void => {
+        if (!partition) return;
+        void window.panoptly.parked.remount(partition, slotIndex);
+    }, []);
+    const onDeleteParked = useCallback((partition?: string): void => {
+        if (!partition) return;
+        void window.panoptly.parked.destroy(partition);
+    }, []);
+
+    // Bulk parked actions (the Launch-button dropdown). Activate remounts every
+    // parked cell into its own slot, staggered so the main process spawns one
+    // native view at a time. Delete drops them all immediately.
+    const onActivateAllParked = useCallback((): void => {
+        const parked = gridState.cells.filter((c) => c.state === 'parked' && c.partition);
+        parked.forEach((c, i) => {
+            const fire = (): void => void window.panoptly.parked.remount(c.partition as string, c.slotIndex);
+            if (i === 0) fire(); else setTimeout(fire, i * 90);
+        });
+    }, [gridState]);
+    const onDeleteAllParked = useCallback((): void => {
+        gridState.cells
+            .filter((c) => c.state === 'parked' && c.partition)
+            .forEach((c) => void window.panoptly.parked.destroy(c.partition as string));
+    }, [gridState]);
 
     // The lead empty pad's quick-add (+) creates one empty cell inline (default
     // name, no URL / proxy), then focuses it for editing in the inspector. The
@@ -1463,6 +1504,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 style={style}
                 isLive={info?.state === 'live'}
                 isPlaceholder={info?.state === 'placeholder'}
+                isParked={info?.state === 'parked'}
+                parkReason={info?.parkReason}
+                parkDetail={info?.parkDetail}
+                onActivateParked={() => onActivateParked(i, info?.partition)}
+                onDeleteParked={() => onDeleteParked(info?.partition)}
                 placeholderUrl={info?.url}
                 isHovered={hoveredSlot === i}
                 soloed={soloedSlot === i}
@@ -1564,6 +1610,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
                     onResetGrid={() => setResetConfirmOpen(true)}
+                    onActivateAllParked={onActivateAllParked}
+                    onDeleteAllParked={onDeleteAllParked}
                     activeCells={gridState.cells.length}
                     selectMode={selectMode}
                     onToggleSelectMode={toggleSelectMode}
@@ -1655,9 +1703,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         }}
                     >
                         <WorkspaceRail
-                            parkedCells={parkedCells}
-                            totalSlots={gridState.rows * gridState.cols}
-                            occupiedSlots={occupiedSlots}
                             proxyText={proxyText}
                             onProxyText={setProxyText}
                             onWorkspaceName={setWorkspaceName}
@@ -1707,6 +1752,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onCollapse={() => setInspectorCollapsed(true)}
                             newCellLabelMode={appSettings.newCellLabelMode}
                             activeCellNameMode={appSettings.activeCellNameMode}
+                            onActivateParked={onActivateParked}
+                            onDeleteParked={onDeleteParked}
                         />
                     </div>
                 )}
@@ -1784,6 +1831,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 setTableColumns((p) => ({...p, widths: {...p.widths, [id]: w}}))
                             }
                             onAddCell={addCell}
+                            onActivateParked={onActivateParked}
+                            onDeleteParked={onDeleteParked}
                             hiddenCols={hiddenTableCols}
                             colOrder={tableColOrder}
                         />

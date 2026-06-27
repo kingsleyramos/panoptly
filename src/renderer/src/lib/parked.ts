@@ -1,6 +1,18 @@
 /**
- * Parked-tray display helpers.
+ * Parked-cell display helpers.
  */
+import type { ParkReason } from '../../../shared/types'
+
+/** Human copy for a parked cell's "why parked" line, by reason. Shared by the
+ *  in-grid parked card and the inspector's parked view. The specific governor
+ *  condition (cap value / breached threshold) is carried separately as `detail`
+ *  and rendered under this headline. A cell is only ever parked manually or by the
+ *  memory governor — reopening the app never parks. */
+export const PARK_REASON_TEXT: Record<ParkReason, string> = {
+  manual: 'Parked manually',
+  'governor-cap': 'Memory governor · awake-cell cap reached',
+  'governor-pressure': 'Memory governor · memory pressure',
+}
 
 /**
  * Compact a raw session partition for display. Partitions are minted as

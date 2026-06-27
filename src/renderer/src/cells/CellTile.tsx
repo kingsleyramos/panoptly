@@ -4,7 +4,8 @@ import CellChrome from '../CellChrome'
 import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
-import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus } from '../../../shared/types'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
+import { PARK_REASON_TEXT } from '../lib/parked'
 import cstyles from './celltile.module.css'
 
 export interface CellTileProps {
@@ -16,6 +17,17 @@ export interface CellTileProps {
   isPlaceholder?: boolean
   /** The placeholder's configured URL, if any (a placeholder normally has none). */
   placeholderUrl?: string
+  /** This slot holds a parked (suspended) cell — renders the in-grid parked card. */
+  isParked?: boolean
+  /** Why the cell was parked (the parked card's "why" line). */
+  parkReason?: ParkReason
+  /** The specific governor condition that triggered an auto-park (cap value /
+   *  breached threshold), shown under the reason. Absent for a manual park. */
+  parkDetail?: string
+  /** Activate (remount) this parked cell back into its slot. */
+  onActivateParked?: () => void
+  /** Delete this parked cell's saved session (with an Undo window). */
+  onDeleteParked?: () => void
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
   /** This cell is expanded to fill the grid area. */
@@ -76,7 +88,7 @@ export interface CellTileProps {
  */
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isPlaceholder, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
     selecting, isBulkSelected, onToggleSelect,
@@ -89,7 +101,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
   // on it gets the loud red treatment (ring here, red label in the chrome).
   const leakAlert = isLive && hasProxy && proxyVerified?.direct === true && !isProxyDead && !!proxyEnforce
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
-  const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (hasProxy ? 'Verifying…' : 'No proxy')
+  const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (isParked ? 'Parked' : hasProxy ? 'Verifying…' : 'No proxy')
+  // A parked cell's host line shows the URL host (its last-loaded page), not the
+  // proxy — its last URL arrives via the same prop as a placeholder's URL.
+  const parkedHost = ((): string => {
+    if (!placeholderUrl) return 'No URL'
+    try { return new URL(placeholderUrl).hostname || placeholderUrl } catch { return placeholderUrl }
+  })()
   // Design: footer leads with a bold 2-letter country code + dim city. Falls
   // back to the combined geo string when the echo gave no split (or pre-verify).
   const footerCC = isProxyDead ? '' : proxyVerified?.countryCode
@@ -144,7 +162,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       data-slot={index}
       data-live={isLive ? 'true' : 'false'}
       role="group"
-      aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : ', empty'}`}
+      aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : isParked ? ', parked' : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
       onClick={selecting ? onToggleSelect : onSelect}
@@ -153,7 +171,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
       onMouseLeave={onHoverLeave}
       className={cx(
         cstyles['cell-tile'],
-        isLive ? cstyles['cell-tile__live'] : isPlaceholder ? cstyles['cell-tile__placeholder'] : cstyles['cell-tile__empty'],
+        isLive ? cstyles['cell-tile__live'] : isPlaceholder ? cstyles['cell-tile__placeholder'] : isParked ? cstyles['cell-tile__parked'] : cstyles['cell-tile__empty'],
         isHovered && cstyles['cell-tile__selected'],
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
@@ -288,6 +306,69 @@ export function CellTile(props: CellTileProps): JSX.Element {
             <div className={cstyles['cell-tile__no-url-label']}>NO URL SET</div>
             <div className={cstyles['cell-tile__no-url-hint']}>click URL to add one</div>
           </div>
+        </>
+      ) : isParked ? (
+        // Parked (suspended) cell — keeps the normal cell header + footer (so the
+        // grid stays visually uniform), with a ⏸ pause glyph for status. The body
+        // explains why it was parked and offers Activate / Delete.
+        <>
+          {chromeVisible && (
+            <CellChrome
+              slotIndex={index}
+              parked
+              browserStatus="idle"
+              muted={false}
+              hasProxy={hasProxy}
+              label={label}
+              proxyVerified={proxyVerified}
+              newCellLabelMode={newCellLabelMode}
+            />
+          )}
+          <div
+            className={cstyles['cell-tile__parked-inner']}
+            style={chromeVisible ? { paddingBottom: dm.footerH + 8 } : undefined}
+          >
+            <div className={cstyles['cell-tile__parked-host']}>{parkedHost}</div>
+            <div className={cstyles['cell-tile__parked-reason']}>
+              {parkReason ? PARK_REASON_TEXT[parkReason] : 'Parked'}
+            </div>
+            {parkDetail && <div className={cstyles['cell-tile__parked-detail']}>{parkDetail}</div>}
+            <div className={cstyles['cell-tile__parked-actions']}>
+              <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
+                Activate
+              </Button>
+              <Button variant="subtle" size="sm" onClick={(e) => { e.stopPropagation(); onDeleteParked?.() }}>
+                Delete
+              </Button>
+            </div>
+          </div>
+          {chromeVisible && (
+            <div className={cstyles['cell-tile__footer']} style={{ left: 0, height: dm.footerH }}>
+              {hasGeoSplit ? (
+                <span className={cstyles['cell-tile__geo-wrap']} title={proxyVerified?.geo}>
+                  {footerCC && <span className={cstyles['cell-tile__geo-country-code']}>{footerCC}</span>}
+                  {footerCity && <span className={cstyles['cell-tile__geo-city']}>{footerCity}</span>}
+                </span>
+              ) : (
+                <span className={cstyles['cell-tile__geo']} title={proxyVerified?.geo}>
+                  {footerGeo}
+                </span>
+              )}
+              <span className={cstyles['cell-tile__spacer']} />
+              {footerIp && (
+                <button
+                  className={cx(cstyles['cell-tile__ip'], !hasProxy && cstyles['cell-tile__ip--real'])}
+                  title="Click to copy exit IP"
+                  onClick={(e) => { e.stopPropagation(); void navigator.clipboard.writeText(footerIp).catch(() => {}) }}
+                >
+                  {footerIp}
+                </button>
+              )}
+              <span className={cstyles['cell-tile__badge']} title={mobile ? 'Mobile emulation' : 'Desktop'}>
+                {mobile ? 'MOB' : 'DSK'}
+              </span>
+            </div>
+          )}
         </>
       ) : (
         <div className={cstyles['cell-tile__empty-inner']}>

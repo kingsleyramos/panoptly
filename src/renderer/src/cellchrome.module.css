@@ -26,6 +26,15 @@
   animation: pan-pulse 1.6s ease-in-out infinite;
 }
 
+/* Parked cells show a ⏸ pause glyph in place of the status dot. */
+.cell-chrome__park-glyph {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+}
+
 .cell-chrome__name {
   flex: 1;
   min-width: 0;

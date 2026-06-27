@@ -225,10 +225,17 @@ A grid position is **empty** or **active** — nothing else.
 - **Empty** = a dashed **pad**. It has no name, proxy, or URL, and **only ever
   appears at the end** (after the last active cell). It can never sit between two
   active cells. The pads are layout fillers, not data.
-- **Active** = a real cell, in one of two sub-states:
+- **Active** = a real cell, in one of **three** sub-states:
   - **No URL** — a launched-but-blank cell with a (default) label, no proxy, not
     navigated. Renders as a normal cell tile (`state: 'placeholder'` in code).
   - **Has URL** — a navigated/live cell.
+  - **Parked** — a suspended cell holding its slot (`state: 'parked'`), keep-in-place.
+
+Because a **parked cell is still active**, every "all cells" / close path treats it
+as one: a per-cell **Close**, a bulk **Close**, and **Reset grid** (§15.5) all drop a
+parked cell's session, and parked cells **list in the Table view** (with a `parked`
+status + their last-known info). The only things that DON'T touch a parked cell are
+saving (it's persisted) and the **Activate / Delete** card actions.
 
 ### 15.2 Compaction (packing)
 Cells render in **display order** (main emits `cellOrder()` = sorted slot
@@ -269,10 +276,12 @@ grid** — one line per cell, in grid order, across the three columns
 
 ### 15.5 Reset grid
 The Launch button is a **split button**: the chevron opens a menu whose
-**"Reset grid…"** item closes **every cell** behind a confirm modal. It closes
-cells **only** — it does **not** touch the workspace name, settings, parked
-cells, or saved sessions. (`CELLS_CLOSE_ALL` also clears placeholders + per-slot
-state and disposes each session, so no gap cells linger.)
+**"Reset grid…"** item closes **every active cell** behind a confirm modal —
+live, no-URL, **and parked** (parked is an active cell, §15.1), so the grid ends
+up truly empty. It closes cells **only**: it does **not** touch the workspace
+name, settings, or saved-session files. (`CELLS_CLOSE_ALL` disposes every live +
+parked session and clears placeholders + per-slot state, so no gap/parked cells
+linger.)
 
 ### 15.6 Scrollbar spacing
 A unified `scrollGutter` reserves a strip **plus a spacing gap** for the Pages

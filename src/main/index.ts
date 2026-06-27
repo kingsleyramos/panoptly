@@ -72,6 +72,7 @@ import type {
     AppSettingsPatch,
     VerifyCellArgs,
     ParkedCellInfo,
+    ParkReason,
     ParkedTrayPayload,
     ParkedRemountArgs,
     ParkedDestroyArgs,
@@ -225,6 +226,11 @@ interface ParkedCell {
     originalSlotIndex: number;
     lastUrl?: string;
     proxy?: ProxyConfig;
+    /** Why this cell was parked (manual vs which governor trigger). */
+    reason: ParkReason;
+    /** The specific governor condition that triggered an auto-park (cap value /
+     *  breached RAM-system threshold). Absent for a manual park. */
+    detail?: string;
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -493,18 +499,27 @@ ipcMain.handle(
  *  drops out and the rest shift forward, so empties only ever sit at the end.
  *  C×R is just the per-screen window, so the count is independent of it. */
 function cellOrder(): number[] {
-    return [...activeCells.keys(), ...placeholderCells.keys()].sort((a, b) => a - b);
+    // Active, placeholder, AND parked cells each occupy a slot. A parked cell stays
+    // in place (its originalSlotIndex) instead of being packed away, so it's part of
+    // the display order. Dedup via a Set so a slot can never be emitted twice.
+    const slots = new Set<number>();
+    for (const i of activeCells.keys()) slots.add(i);
+    for (const i of placeholderCells.keys()) slots.add(i);
+    for (const pk of parkedCells.values()) slots.add(pk.originalSlotIndex);
+    return [...slots].sort((a, b) => a - b);
 }
-/** Number of cells that exist (the packed display count). */
+/** Number of cells that exist (the packed display count) — active + placeholder + parked. */
 function cellCount(): number {
-    return activeCells.size + placeholderCells.size;
+    return cellOrder().length;
 }
 /** Next slot index for an appended cell — one past the highest existing index,
- *  so new cells land at the END of the display order (never in a closed gap). */
+ *  so new cells land at the END of the display order (never in a closed gap, and
+ *  never on a slot a parked cell still holds). */
 function nextSlotIndex(): number {
     let max = -1;
     for (const i of activeCells.keys()) if (i > max) max = i;
     for (const i of placeholderCells.keys()) if (i > max) max = i;
+    for (const pk of parkedCells.values()) if (pk.originalSlotIndex > max) max = pk.originalSlotIndex;
     return max + 1;
 }
 
@@ -633,28 +648,46 @@ function layoutAllCells(): void {
 
 function buildGridState(): GridStatePayload {
     const cells: CellInfo[] = [];
+    // Parked cells hold their original slot (keep-in-place); index them by slot so
+    // the display-order loop can emit a 'parked' tile where a live one used to be.
+    const parkedBySlot = new Map<number, ParkedCell>();
+    for (const pk of parkedCells.values()) parkedBySlot.set(pk.originalSlotIndex, pk);
     // Emit only the cells that exist, packed in display order (no gap entries) —
     // the renderer lays them out contiguously and pads the tail with EMPTY pads.
     for (const i of cellOrder()) {
         const a = activeCells.get(i);
         const p = a ? undefined : placeholderCells.get(i);
+        const pk = a || p ? undefined : parkedBySlot.get(i);
         cells.push({
             slotIndex: i,
-            state: a ? 'live' : 'placeholder',
+            state: a ? 'live' : p ? 'placeholder' : pk ? 'parked' : 'empty',
             status: a?.status ?? 'idle',
-            // Inline rename wins over the proxy-derived label (active + placeholder).
-            label: a ? (labelBySlot.get(i) ?? a.proxy?.label) : p ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label) : undefined,
+            // Inline rename wins over the proxy-derived label (active / placeholder / parked).
+            label: a
+                ? (labelBySlot.get(i) ?? a.proxy?.label)
+                : p
+                ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label)
+                : pk
+                ? (labelBySlot.get(i) ?? pk.proxy?.label)
+                : undefined,
             // The renderer never receives the password/cred-bearing raw; it gets
             // host:port (+ username/label) and round-trips that, while main keeps
             // the secret in the keychain.
-            proxy: redactProxy(a?.proxy ?? p?.proxy),
-            // A placeholder's configured URL (live cells report it via nav-state).
-            url: p?.url,
+            proxy: redactProxy(a?.proxy ?? p?.proxy ?? pk?.proxy),
+            // A placeholder's configured URL, or a parked cell's last-loaded URL
+            // (live cells report theirs via nav-state).
+            url: p?.url ?? pk?.lastUrl,
             muted: a?.muted ?? false,
-            persistent: a?.persistent ?? false,
+            persistent: a?.persistent ?? pk?.persistent ?? false,
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
             override: a ? cellOverrides.get(i) : undefined,
+            // Why a parked cell was set aside — drives the in-grid parked card.
+            parkReason: pk?.reason,
+            // The specific governor condition (cap / breached threshold), if any.
+            parkDetail: pk?.detail,
+            // Parked cell's partition — the parked card's Activate/Delete target it.
+            partition: pk?.partition,
         });
     }
     return {rows: gridRows, cols: gridCols, gap, cells};
@@ -861,6 +894,8 @@ function pushParkedTray(): void {
             originalSlotIndex: p.originalSlotIndex,
             persistent: p.persistent,
             lastUrl: p.lastUrl,
+            reason: p.reason,
+            detail: p.detail,
         }),
     );
     safeSend(IPC.PARKED_TRAY_UPDATE, {
@@ -936,7 +971,7 @@ function freshCellPartition(slotIndex: number): string {
     return name;
 }
 
-function parkCell(slotIndex: number): void {
+function parkCell(slotIndex: number, reason: ParkReason, detail?: string): void {
     const cell = activeCells.get(slotIndex);
     if (!cell) return;
     const lastUrl = cell.view.webContents.getURL();
@@ -948,6 +983,8 @@ function parkCell(slotIndex: number): void {
         originalSlotIndex: slotIndex,
         lastUrl: lastUrl || undefined,
         proxy: cell.proxy,
+        reason,
+        detail,
     });
     activeCells.delete(slotIndex);
     clearSoloIfGone();
@@ -963,7 +1000,8 @@ function enforceMemGovernor(): void {
     const max = Math.max(1, s.memMaxAwakeCells);
     const overBy = activeCells.size - max;
     if (overBy <= 0) return;
-    for (const slot of [...activeCells.keys()].slice(0, overBy)) parkCell(slot);
+    const detail = `Awake-cell cap of ${max} reached (${activeCells.size} running)`;
+    for (const slot of [...activeCells.keys()].slice(0, overBy)) parkCell(slot, 'governor-cap', detail);
     layoutAllCells();
     pushGridState();
     pushParkedTray();
@@ -995,7 +1033,12 @@ function governorPressureTick(ramMb: number): void {
         memBreachStreak = 0;
         return; // nothing left to park
     }
-    parkCell(oldest);
+    // Name the exact threshold that was breached (RAM budget and/or system %), so
+    // the parked card explains the condition rather than just "the governor".
+    const breaches: string[] = [];
+    if (overBudget) breaches.push(`RAM budget ${s.memRamBudgetMb} MB exceeded (${Math.round(ramMb)} MB)`);
+    if (overSystem) breaches.push(`system memory over ${s.memSystemPct}% (${Math.round(sysPct)}%)`);
+    parkCell(oldest, 'governor-pressure', breaches.join(' · '));
     layoutAllCells();
     pushGridState();
     pushParkedTray();
@@ -1493,6 +1536,10 @@ function buildSessionFile(): SessionFile {
             persistent: p.persistent,
             proxy: redactProxy(p.proxy),
             url: p.lastUrl,
+            // Persist WHY it was parked so a manually-parked cell comes back parked
+            // (with its reason); live cells carry no reason and reopen live.
+            parkReason: p.reason,
+            parkDetail: p.detail,
         })),
     ];
     return {
@@ -1525,9 +1572,17 @@ function isValidSessionFile(file: unknown): file is SessionFile {
     return true;
 }
 
-// Restore a SessionFile: all cells come back parked / dormant — never
-// auto-navigated. Returns false (without touching live state) on an unsupported
-// version OR a malformed/invalid file.
+/** Coerce a (possibly legacy / untrusted) saved park reason to a current one.
+ *  Old files used a now-removed 'restored' reason; anything not a real governor
+ *  reason falls back to 'manual' (the user is the only non-governor parker). */
+function normalizeParkReason(r: unknown): ParkReason {
+    return r === 'governor-cap' || r === 'governor-pressure' ? r : 'manual';
+}
+
+// Restore a SessionFile. Cells that were LIVE at save time reopen LIVE (relaunched
+// immediately) — closing/reopening the app never parks. Cells that were PARKED
+// come back parked, keeping their reason (manual / governor). Returns false
+// (without touching live state) on an unsupported version OR a malformed file.
 function restoreSessionFile(file: SessionFile): boolean {
     if (!isValidSessionFile(file)) return false;
 
@@ -1541,6 +1596,10 @@ function restoreSessionFile(file: SessionFile): boolean {
     rowWeights = file.layout.rowWeights;
     emulationMode = file.mobileEmulation ? 'mobile' : 'off';
 
+    // Cells that were live become pending parked entries that relaunchRestoredCells
+    // mounts immediately (so they never render as a parked card). Parked cells go
+    // straight into the parked map and stay there.
+    const toRelaunch: ParkedCell[] = [];
     for (const c of file.cells) {
         if (c.state === 'empty') continue;
         // An imported cell is fully untrusted input. Drop a cell with a garbage slot
@@ -1561,14 +1620,19 @@ function restoreSessionFile(file: SessionFile): boolean {
         // A shared file's `url` is loaded verbatim on remount; allow only
         // http(s)/about:blank, drop non-web schemes (file://, chrome://, …).
         const lastUrl = sanitizeWebUrl(c.url, '') || undefined;
-        parkedCells.set(partition, {
+        const wasParked = c.state === 'parked';
+        const entry: ParkedCell = {
             partition,
             persistent: c.persistent,
             originalSlotIndex: c.slotIndex,
             lastUrl,
             proxy: c.proxy,
-        });
+            reason: wasParked ? normalizeParkReason(c.parkReason) : 'manual',
+            detail: wasParked ? c.parkDetail : undefined,
+        };
         rememberProxyCreds(partition, c.proxy);
+        if (wasParked) parkedCells.set(partition, entry);
+        else toRelaunch.push(entry);
     }
 
     pushGridState();
@@ -1577,7 +1641,36 @@ function restoreSessionFile(file: SessionFile): boolean {
     // proxies will have a username but no keychain password; tell the renderer so
     // it can prompt to re-enter them. Empty list ⇒ the renderer shows nothing.
     safeSend(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
+    // Reopen the cells that were live, immediately (staggered so we don't spawn
+    // every native view at once). Fire-and-forget: a slow load must not block the
+    // restore from returning. The governor still applies once they settle.
+    void relaunchRestoredCells(toRelaunch);
     return true;
+}
+
+/** Remount the restored-live cells in waves (mirrors the batch-launch concurrency/
+ *  delay), then let the governor cap the result — so reopening the app honours the
+ *  awake-cell cap exactly like a fresh batch launch would. Each cell is seeded into
+ *  the parked map only at the moment it's remounted, so it never flashes a parked
+ *  card on the way to live. */
+async function relaunchRestoredCells(specs: ParkedCell[]): Promise<void> {
+    if (specs.length === 0) return;
+    const s = getSettings();
+    const concurrency = Math.max(1, s.launchConcurrency);
+    const delayMs = Math.max(0, s.launchDelayMs);
+    for (let i = 0; i < specs.length; i += concurrency) {
+        const wave = specs.slice(i, i + concurrency);
+        await Promise.all(
+            wave.map((entry) => {
+                parkedCells.set(entry.partition, entry);
+                return remountCell(entry.partition, entry.originalSlotIndex);
+            }),
+        );
+        if (i + concurrency < specs.length && delayMs > 0) {
+            await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+        }
+    }
+    enforceMemGovernor(); // park the excess once the restored batch settles
 }
 
 /** Live/parked proxies usable but missing their password (shared-workspace import). */
@@ -1615,9 +1708,9 @@ function persistLastSession(): void {
 
 // Read the on-disk last-session snapshot (auto-saved on close), or null when the
 // setting is off / there's nothing to restore. The renderer pulls this on mount
-// and restores the cells **parked / dormant** via restoreSessionFile — so an
-// accidental close brings the arrangement back without auto-navigating or spending
-// proxy bandwidth; the user remounts what they need from the parked tray.
+// and restores via restoreSessionFile — cells that were live reopen **live**
+// (relaunched immediately), and only cells the user had manually parked (or the
+// governor parked) come back parked. Reopening the app never parks on its own.
 function readLastSession(): SessionFile | null {
     if (!getSettings().restoreOnStartup) return null;
     const p = lastSessionPath();
@@ -2311,6 +2404,13 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
         activeCells.delete(slotIndex);
         sessionCredentials.delete(cell.partition);
     }
+    // Parked cells are ACTIVE cells too — "close all" empties the whole grid, so
+    // tear their saved sessions down as well (otherwise parked cards would linger).
+    for (const pk of parkedCells.values()) {
+        disposeCellSession(pk.partition, pk.persistent);
+        sessionCredentials.delete(pk.partition);
+    }
+    parkedCells.clear();
     // Blank the workspace: also drop not-yet-launched placeholders and all the
     // per-slot side state, so the grid is truly empty (no gap cells left behind).
     placeholderCells.clear();
@@ -2602,8 +2702,9 @@ ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): 
 // it reappears in the parked tray and can be restored. Reuses the governor's path.
 ipcMain.handle(IPC.CELL_PARK, (_e: unknown, slotIndex: number): void => {
     if (!activeCells.has(slotIndex)) return;
-    parkCell(slotIndex);
+    parkCell(slotIndex, 'manual');
     pushGridState();
+    pushParkedTray();
 });
 
 ipcMain.handle(IPC.CELL_SET_BODY_VISIBLE, (_e: unknown, a: SetBodyVisibleArgs): void => {
@@ -2929,6 +3030,19 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
             labelBySlot.delete(a.slotIndex);
             layoutAllCells(); // cells pack forward to fill the gap
             pushGridState();
+            return;
+        }
+        // A parked cell is still an ACTIVE cell (it holds its slot) — closing it
+        // drops its saved session, same as the parked card's Delete.
+        const pk = [...parkedCells.values()].find((p) => p.originalSlotIndex === a.slotIndex);
+        if (pk) {
+            parkedCells.delete(pk.partition);
+            labelBySlot.delete(a.slotIndex);
+            sessionCredentials.delete(pk.partition);
+            disposeCellSession(pk.partition, pk.persistent);
+            layoutAllCells();
+            pushGridState();
+            pushParkedTray();
         }
         return;
     }
@@ -2968,8 +3082,18 @@ ipcMain.handle(
     },
 );
 ipcMain.handle(IPC.PARKED_DESTROY, (_e, a: ParkedDestroyArgs): void => {
+    const pk = parkedCells.get(a.partition);
+    if (!pk) return;
     parkedCells.delete(a.partition);
+    labelBySlot.delete(pk.originalSlotIndex);
     sessionCredentials.delete(a.partition);
+    // Free the (non-persistent) session's cache/storage on disk, mirroring CELL_CLOSE.
+    disposeCellSession(a.partition, pk.persistent);
+    // Parked cells keep their slot, so deleting one frees that slot — the remaining
+    // cells pack forward. Relayout + push grid state so the in-grid parked card
+    // actually disappears (a tray-only update never reaches the grid).
+    layoutAllCells();
+    pushGridState();
     pushParkedTray();
 });
 

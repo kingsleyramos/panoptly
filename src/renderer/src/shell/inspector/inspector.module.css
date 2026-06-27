@@ -188,6 +188,12 @@
   flex: 1;
 }
 
+/* Activate / Delete buttons for a parked cell. */
+.inspector__parked-actions {
+  display: flex;
+  gap: 6px;
+}
+
 /* Icon-only nav + action button row */
 .inspector__nav-row {
   display: flex;
@@ -379,6 +385,17 @@
   text-align: center;
   color: var(--faint);
   font: 13px/1.5 var(--font-ui);
+}
+.inspector__park-why {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.inspector__park-detail {
+  font: 11px/1.4 var(--font-ui);
+  color: var(--dim);
+  max-width: 220px;
 }
 
 /* Collapsed inspector = a 26px strip (design §8) carrying the expand chevron. */

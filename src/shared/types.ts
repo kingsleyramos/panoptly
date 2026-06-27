@@ -109,6 +109,13 @@ export interface Cell {
   status: CellStatus
   resolvedIp?: string
   resolvedGeo?: string
+  /** Set only when `state === 'parked'`: why it was parked. Persisted in the
+   *  SessionFile so a manually-parked cell comes back parked (with its reason)
+   *  while live cells reopen live. */
+  parkReason?: ParkReason
+  /** Set only when `state === 'parked'` by an auto-park: the governor condition
+   *  that triggered it, persisted alongside `parkReason`. */
+  parkDetail?: string
 }
 
 export interface GridLayout {
@@ -121,7 +128,7 @@ export interface SessionFile {
   version: 1
   layout: GridLayout
   mobileEmulation: boolean
-  cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'>>
+  cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url' | 'parkReason' | 'parkDetail'>>
 }
 
 /** Restore a named workspace from a previously-snapshotted SessionFile. */
@@ -214,6 +221,15 @@ export interface CellInfo {
   /** Active per-cell emulation override (viewport width / page zoom / device),
    *  if the cell diverges from the global default. Absent = fully inherits global. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
+  /** Set only when `state === 'parked'`: why the cell was parked, so the in-grid
+   *  parked card can explain manual vs governor (and which trigger). */
+  parkReason?: ParkReason
+  /** Set only when `state === 'parked'` by an auto-park: the specific governor
+   *  condition that triggered it (cap value / breached RAM-system threshold). */
+  parkDetail?: string
+  /** Set only when `state === 'parked'`: the cell's session partition, so the
+   *  parked card's Activate/Delete can target it via the parked.* IPC. */
+  partition?: string
 }
 
 export interface CellSetMutedArgs {
@@ -271,8 +287,21 @@ export interface ExportResultsArgs {
   extension: 'csv' | 'tsv' | 'json'
 }
 
+/** Why a cell was parked — surfaced on the parked tile so the user knows whether
+ *  they did it or the memory governor did (and which governor trigger). A cell is
+ *  ONLY ever parked for one of these reasons: closing/reopening the app never parks
+ *  (live cells reopen live).
+ *  'manual' = the user's park control; 'governor-cap' = the hard awake-cell cap;
+ *  'governor-pressure' = the soft RAM-budget / system-% auto-park. */
+export type ParkReason = 'manual' | 'governor-cap' | 'governor-pressure'
+
 export interface ParkedCellInfo {
   partition: string; originalSlotIndex: number; persistent: boolean; lastUrl?: string
+  reason: ParkReason
+  /** The specific condition that triggered an auto-park (e.g. the cap value or the
+   *  RAM/system threshold that was breached), so the card explains *why*, not just
+   *  that the governor acted. Absent for a manual park. */
+  detail?: string
 }
 export interface ParkedTrayPayload { cells: ParkedCellInfo[] }
 export interface ParkedRemountArgs { partition: string; targetSlotIndex: number }
