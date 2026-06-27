@@ -76,6 +76,7 @@ import type {
     ParkedRemountArgs,
     ParkedDestroyArgs,
     SessionFile,
+    WorkspaceUiState,
     WorkspaceRestoreArgs,
     CellState,
     StatsPayload,
@@ -180,6 +181,9 @@ let sideInsetLeft = 0; // px reserved on the left for the workspace rail
 let sideInsetRight = 0; // px reserved on the right for the inspector
 let sideInsetBottom = 0; // px reserved at the bottom for the select-mode bulk-action bar
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
+// Latest view/table UI state pushed by the renderer (debounced), folded into any
+// workspace save so the file reproduces the layout on another machine.
+let latestUiState: WorkspaceUiState = {};
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
 let locationId: string | null = null; // spoof geolocation + locale to a built-in city; null = off
@@ -1520,6 +1524,8 @@ function buildSessionFile(): SessionFile {
         version: 2,
         layout: {columnWeights, rowWeights, gap},
         mobileEmulation: emulationMode === 'mobile',
+        // The view/table chrome state, so opening this file reproduces the layout.
+        ui: latestUiState,
         cells,
     };
 }
@@ -1835,6 +1841,10 @@ async function loadSession(): Promise<void> {
     }
     // Bind the opened file so a subsequent Save (Ctrl+S) writes back to it.
     currentWorkspacePath = filePaths[0];
+    // Apply the opened file's view/table layout — the renderer writes it into its UI
+    // state so the window reproduces how the workspace was left. (Auto-restore on
+    // startup doesn't need this: the renderer's own localStorage already holds it.)
+    if (file.ui && typeof file.ui === 'object') safeSend(IPC.UI_STATE_APPLY, file.ui);
 }
 
 // ── Window ────────────────────────────────────────────────────────────────
@@ -2719,6 +2729,12 @@ ipcMain.handle(
         pushGridState();
     },
 );
+
+// Renderer pushes its current view/table UI state (debounced) so a workspace save
+// (incl. the auto-save on close, when the renderer may already be gone) captures it.
+ipcMain.on(IPC.UI_STATE_PUSH, (_e, ui: WorkspaceUiState): void => {
+    if (ui && typeof ui === 'object') latestUiState = ui;
+});
 
 ipcMain.handle(IPC.CELLS_MUTE_ALL, (): void => {
     for (const cell of activeCells.values()) {

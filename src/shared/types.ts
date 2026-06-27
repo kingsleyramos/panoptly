@@ -134,12 +134,36 @@ export interface GridLayout {
   gap: number
 }
 
+/** The view/table/layout chrome state — "where you left off" — carried in the
+ *  workspace snapshot so opening a file on another machine reproduces the layout.
+ *  All fields optional: a partial/old file just leaves those at the app default. */
+export interface WorkspaceUiState {
+  viewMode?: 'grid' | 'split' | 'table'
+  splitRatio?: number
+  gridSizing?: { mode: import('./layout').LayoutMode; dir: import('./layout').GridDir }
+  cols?: number
+  rows?: number
+  railWidth?: number
+  railCollapsed?: boolean
+  inspectorWidth?: number
+  inspectorCollapsed?: boolean
+  panelHeight?: number | null
+  chromeVisible?: boolean
+  showProxyLabels?: boolean
+  /** Config-table column prefs (hidden / order / widths). */
+  table?: { hidden: string[]; order?: string[]; widths: Record<string, number> }
+  /** Global emulation viewport width (0 = auto) + location-override id. */
+  emulation?: { viewportWidth?: number; locationId?: string | null }
+}
+
 export interface SessionFile {
   /** 1 = original; 2 = workspace snapshot (per-cell label/name/mute/override + the
    *  view/table/emulation state). Readers accept both; writers emit 2. */
   version: 1 | 2
   layout: GridLayout
   mobileEmulation: boolean
+  /** The view/table chrome state (snapshot v2). Absent in v1 / partial saves. */
+  ui?: WorkspaceUiState
   cells: Array<
     Pick<
       Cell,

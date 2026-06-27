@@ -58,6 +58,7 @@ import {
     pushRecentUrl,
     getSavedProxyText,
     persistProxyText,
+    applyWorkspaceUiState,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
@@ -86,6 +87,7 @@ import type {
     EmulationMode,
     MirrorStatePayload,
     CellLabelMode,
+    WorkspaceUiState,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 2;
@@ -439,6 +441,46 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Push the current view/table UI state to main (debounced) so any workspace save
+    // — including the auto-save on close — folds in "where you left off". Collected
+    // from the live hook values so the file is byte-accurate to the screen.
+    useEffect(() => {
+        const ui: WorkspaceUiState = {
+            viewMode,
+            splitRatio,
+            gridSizing,
+            cols: gridState.cols,
+            rows: gridState.rows,
+            railWidth: railSize,
+            railCollapsed,
+            inspectorWidth: inspectorSize,
+            inspectorCollapsed,
+            chromeVisible,
+            showProxyLabels,
+            table: {hidden: hiddenTableCols, order: tableColOrder, widths: tableColumns.widths},
+            emulation: {viewportWidth, locationId},
+        };
+        const t = setTimeout(() => window.panoptly.pushUiState(ui), 300);
+        return () => clearTimeout(t);
+    }, [
+        viewMode, splitRatio, gridSizing, gridState.cols, gridState.rows,
+        railSize, railCollapsed, inspectorSize, inspectorCollapsed,
+        chromeVisible, showProxyLabels, hiddenTableCols, tableColOrder, tableColumns,
+        viewportWidth, locationId,
+    ]);
+
+    // Opening a workspace (main → UI_STATE_APPLY): write its view/table layout to
+    // localStorage and reload, so every hook re-inits from it. Open is already a full
+    // context switch (main has rebuilt the cells, which survive a renderer reload).
+    useEffect(
+        () =>
+            window.panoptly.on.applyUiState((ui) => {
+                applyWorkspaceUiState(ui);
+                window.location.reload();
+            }),
+        [],
+    );
 
     // Apply the Cells sheet. The reconciliation (edit-in-place + append, never
     // delete, untouched proxy keeps its creds) is the pure planGridEdits planner

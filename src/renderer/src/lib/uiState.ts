@@ -6,6 +6,7 @@
 
 import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
 import { type LayoutMode, type GridDir } from '../../../shared/layout'
+import type { WorkspaceUiState } from '../../../shared/types'
 
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
@@ -257,6 +258,59 @@ export function getSavedProxyText(): string {
 }
 export function persistProxyText(v: string): void {
   write(KEY.proxyText, v)
+}
+
+/**
+ * Collect the current view/table UI state from localStorage (the persisted truth)
+ * into a WorkspaceUiState for a workspace save. App also pushes its live values, but
+ * this is the canonical shape.
+ */
+export function collectWorkspaceUiState(): WorkspaceUiState {
+  const grid = getLastGrid()
+  const cols = getTableColumns()
+  return {
+    viewMode: getViewMode('grid'),
+    splitRatio: getSplitRatio(),
+    gridSizing: getGridSizing(),
+    cols: grid?.cols,
+    rows: grid?.rows,
+    railWidth: getRailWidth(),
+    railCollapsed: getRailCollapsed(),
+    inspectorWidth: getInspectorWidth(),
+    inspectorCollapsed: getInspectorCollapsed(),
+    panelHeight: getPanelHeight(),
+    chromeVisible: getChromeVisible(),
+    showProxyLabels: getShowProxyLabels(),
+    table: { hidden: cols.hidden, order: cols.order, widths: cols.widths },
+    emulation: { viewportWidth: getViewportWidth(), locationId: getLocationId() },
+  }
+}
+
+/**
+ * Apply a restored workspace's UI state to localStorage (so the next read/init
+ * reflects it). Each field is optional — an absent field keeps the current value.
+ * The caller reloads the renderer afterward to re-init the hooks from this state.
+ */
+export function applyWorkspaceUiState(ui: WorkspaceUiState | undefined): void {
+  if (!ui || typeof ui !== 'object') return
+  if (ui.viewMode === 'grid' || ui.viewMode === 'split' || ui.viewMode === 'table') setViewMode(ui.viewMode)
+  if (typeof ui.splitRatio === 'number') setSplitRatio(ui.splitRatio)
+  if (ui.gridSizing) setGridSizing(ui.gridSizing)
+  if (typeof ui.cols === 'number' && typeof ui.rows === 'number') setLastGrid(ui.rows, ui.cols)
+  if (typeof ui.railWidth === 'number') setRailWidth(ui.railWidth)
+  if (typeof ui.railCollapsed === 'boolean') setRailCollapsed(ui.railCollapsed)
+  if (typeof ui.inspectorWidth === 'number') setInspectorWidth(ui.inspectorWidth)
+  if (typeof ui.inspectorCollapsed === 'boolean') setInspectorCollapsed(ui.inspectorCollapsed)
+  if (typeof ui.panelHeight === 'number') setPanelHeight(ui.panelHeight)
+  if (typeof ui.chromeVisible === 'boolean') setChromeVisible(ui.chromeVisible)
+  if (typeof ui.showProxyLabels === 'boolean') setShowProxyLabels(ui.showProxyLabels)
+  if (ui.table && typeof ui.table === 'object') {
+    setTableColumns({ hidden: ui.table.hidden ?? [], widths: ui.table.widths ?? {}, order: ui.table.order })
+  }
+  if (ui.emulation && typeof ui.emulation === 'object') {
+    if (typeof ui.emulation.viewportWidth === 'number') setViewportWidth(ui.emulation.viewportWidth)
+    setLocationId(ui.emulation.locationId ?? null)
+  }
 }
 
 export function getRecentUrls(): string[] {

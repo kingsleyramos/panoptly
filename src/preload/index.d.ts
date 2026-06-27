@@ -21,6 +21,7 @@ import type {
   AppSettings,
   AppSettingsPatch,
   SessionFile,
+  WorkspaceUiState,
 } from '../shared/types'
 
 export interface PanoptlyAPI {
@@ -34,6 +35,7 @@ export interface PanoptlyAPI {
   getStartupNotices: () => Promise<import('../shared/types').StartupNotices>
   testProxies: (lines: string[]) => Promise<ProxyTestResult[]>
   setCellChromeVisible: (visible: boolean) => Promise<void>
+  pushUiState: (ui: WorkspaceUiState) => void
   launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>
   muteAll: () => Promise<void>
   unmuteAll: () => Promise<void>
@@ -148,6 +150,7 @@ export interface PanoptlyAPI {
     windowMaximizedChange: (cb: (maximized: boolean) => void) => () => void
     windowFullScreenChange: (cb: (fullscreen: boolean) => void) => () => void
     chromeVisibleChange: (cb: (d: { visible: boolean }) => void) => () => void
+    applyUiState: (cb: (ui: WorkspaceUiState) => void) => () => void
     triggerExport: (cb: (format: string) => void) => () => void
   }
 }

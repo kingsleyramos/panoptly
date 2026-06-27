@@ -79,6 +79,11 @@ export const IPC = {
   // When hidden: WebContentsViews fill the full cell height (no 32px chrome offset)
   SET_CELL_CHROME_VISIBLE: 'cell-chrome:set-visible',
 
+  // Renderer pushes its current view/table UI state (debounced) so main can fold it
+  // into any workspace save. Main applies a restored file's UI back on Open.
+  UI_STATE_PUSH:  'ui-state:push',   // renderer → main (send)
+  UI_STATE_APPLY: 'ui-state:apply',  // main → renderer (send): apply this UI snapshot
+
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
   // Per-cell label / nickname override (renderer → main, invoke). Independent of

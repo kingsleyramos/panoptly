@@ -16,7 +16,7 @@ import type {
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs, CellSetLabelArgs,
   CellCreatePlaceholderArgs, CellPlaceholderSetArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
-  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs,
+  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs, WorkspaceUiState,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
   PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
   ProxyCredNeed, ProxySetCredArgs, StartupNotices,
@@ -60,6 +60,9 @@ const api = {
   // Cell chrome strip visibility
   setCellChromeVisible: (visible: boolean): Promise<void> =>
     ipcRenderer.invoke(IPC.SET_CELL_CHROME_VISIBLE, { visible }),
+
+  // Push the current view/table UI state so main can fold it into any workspace save.
+  pushUiState: (ui: WorkspaceUiState): void => ipcRenderer.send(IPC.UI_STATE_PUSH, ui),
 
   // Audio mute controls
   muteAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_MUTE_ALL),
@@ -303,6 +306,10 @@ const api = {
     chromeVisibleChange: (cb: (d: { visible: boolean }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { visible: boolean }): void => cb(d)
       ipcRenderer.on(IPC.CHROME_VISIBLE_CHANGE, l); return () => ipcRenderer.removeListener(IPC.CHROME_VISIBLE_CHANGE, l)
+    },
+    applyUiState: (cb: (ui: WorkspaceUiState) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, ui: WorkspaceUiState): void => cb(ui)
+      ipcRenderer.on(IPC.UI_STATE_APPLY, l); return () => ipcRenderer.removeListener(IPC.UI_STATE_APPLY, l)
     },
     triggerExport: (cb: (format: string) => void): (() => void) => {
       const l = (_: IpcRendererEvent, format: string): void => cb(format)
