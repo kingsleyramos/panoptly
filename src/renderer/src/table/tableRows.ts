@@ -29,6 +29,9 @@ export interface Row {
   hasProxy: boolean
   muted: boolean
   ip: string
+  /** True when this is a live no-proxy cell that hasn't been verified yet —
+   *  callers render a "Verifying…" placeholder instead of a blank dash. */
+  ipPending: boolean
   geo: string
   cc: string
   city: string
@@ -129,6 +132,7 @@ export function buildTableRows(
       hasProxy,
       muted: cell.muted ?? false,
       ip: pv && !pv.dead ? (pv.ip ?? '') : '',
+      ipPending: !hasProxy && live && !pv?.ip,
       geo: pv && !pv.dead ? (pv.geo ?? '') : '',
       cc: pv && !pv.dead ? (pv.countryCode ?? '') : '',
       city: pv && !pv.dead ? (pv.city ?? '') : '',

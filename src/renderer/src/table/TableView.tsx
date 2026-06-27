@@ -481,7 +481,9 @@ export function TableView(props: TableViewProps): JSX.Element {
                           <td key="ip" className={cx('table-view__td', 'table-view__td--mono')}>
                             {r.ip
                               ? <button className="table-view__ip-btn" title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>{r.ip}</button>
-                              : '—'}
+                              : r.ipPending
+                                ? <span className="table-view__verifying">Verifying…</span>
+                                : '—'}
                           </td>
                         )
                         case 'geo': return <td key="geo" className="table-view__td" title={r.geo}>{r.cc ? <span className="table-view__geo-country-code">{r.cc}</span> : '—'}</td>

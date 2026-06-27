@@ -76,14 +76,19 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
   const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
 
-  const checks: Array<{ label: string; ok: boolean }> = [
-    { label: 'Traffic proxied', ok: hasProxy && verified },
-    { label: 'WebRTC no leak', ok: disableWebRtc },
-    { label: 'Geo matches proxy', ok: verified && !!pv?.geo },
-    { label: 'Real IP hidden', ok: hasProxy && verified && !pv?.direct },
-  ]
+  const checks: Array<{ label: string; ok: boolean }> = hasProxy
+    ? [
+        { label: 'Traffic proxied', ok: hasProxy && verified },
+        { label: 'WebRTC no leak', ok: disableWebRtc },
+        { label: 'Geo matches proxy', ok: verified && !!pv?.geo },
+        { label: 'Real IP hidden', ok: hasProxy && verified && !pv?.direct },
+      ]
+    : [
+        { label: 'Exit IP detected', ok: verified && !!pv?.ip },
+        { label: 'WebRTC no leak', ok: disableWebRtc },
+      ]
 
-  const verifyState = !hasProxy ? 'pending' : isDead ? 'bad' : verified ? 'ok' : 'pending'
+  const verifyState = isDead ? 'bad' : verified ? 'ok' : 'pending'
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -197,12 +202,12 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       {/* PROXY VERIFICATION */}
       <Section
         label="Proxy verification"
-        action={hasProxy ? { label: 'Re-test', onClick: () => void c.verify(slotIndex) } : undefined}
+        action={{ label: 'Re-test', onClick: () => void c.verify(slotIndex) }}
       >
         <div className={cx('inspector__verify-box', verifyState === 'ok' ? 'inspector__verify--ok' : verifyState === 'bad' ? 'inspector__verify--bad' : 'inspector__verify--pending')}>
           <div>
             <div className="inspector__verify-title" style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
-              {!hasProxy ? 'NO PROXY' : isDead ? 'DOWN' : verified ? 'WORKING' : 'VERIFYING…'}
+              {isDead ? 'DOWN' : verified ? (hasProxy ? 'WORKING' : 'DIRECT') : 'VERIFYING…'}
             </div>
             {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>

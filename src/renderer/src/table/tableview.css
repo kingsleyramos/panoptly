@@ -264,6 +264,11 @@
   color: var(--accent);
 }
 
+.table-view__verifying {
+  color: var(--dim);
+  font-style: italic;
+}
+
 .table-view__actions {
   display: inline-flex;
   align-items: center;

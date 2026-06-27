@@ -75,7 +75,10 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
   names changed; rule bodies unchanged, so no diff expected — but verify). One clean regen.
 - **macOS + MSI packaging** — add macOS DMG/ZIP targets (with `.icns` generation, entitlements
   plist, `build:mac` script) and Windows MSI target alongside the existing portable; extend
-  `generate-icon.js` to also write `build/icon.icns` (pure-Node PNG + ICNS encoder).
+  `generate-icon.js` to also write `build/icon.icns` (pure-Node PNG + ICNS encoder). **Done.**
+- **Exit IP for no-proxy cells** — IP disappeared on re-verify failure (stale-cache fallback);
+  inspector showed "NO PROXY" / pending state even after IP was known; table showed "—" instead
+  of "Verifying…" while the first verify was in-flight. **Done.**
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-3` (stacked on `…-qa-refactor-2`)
 

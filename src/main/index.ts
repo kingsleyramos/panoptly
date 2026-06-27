@@ -369,6 +369,12 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         const latencyMs = Date.now() - started;
 
         if (!res.ok) {
+            // For direct cells a failing echo service doesn't mean the connection
+            // is broken — return the stale cache so the exit IP stays visible.
+            if (direct && directIpCache) {
+                safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+                return;
+            }
             // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
             const isAuthError = res.status === 407 || res.status === 403;
             result = {
@@ -387,6 +393,12 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
             if (direct && ip) directIpCache = {result, at: Date.now()};
         }
     } catch (err) {
+        // For direct cells a transient network error doesn't mean the IP changed —
+        // return the stale cache so the exit IP stays visible during the blip.
+        if (direct && directIpCache) {
+            safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+            return;
+        }
         const msg = err instanceof Error ? err.message : String(err);
         const isTimeout = msg === '__TIMEOUT__';
         result = {
