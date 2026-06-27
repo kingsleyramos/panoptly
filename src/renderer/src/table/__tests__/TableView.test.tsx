@@ -67,6 +67,37 @@ describe('TableView — inline cell editing', () => {
     expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(0, 'new.gw:9000', 'https://example.com/dash', false)
   })
 
+  it('accepts a username+password proxy and relaunches with it', () => {
+    renderTable()
+    fireEvent.click(screen.getByRole('button', { name: 'Proxy for cell 1' }))
+    const input = screen.getByRole('textbox', { name: 'Proxy for cell 1' })
+    fireEvent.change(input, { target: { value: 'socks5://u:p@gw.io:8080' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockPanoptly.cell.launch).toHaveBeenCalledWith(0, 'socks5://u:p@gw.io:8080', 'https://example.com/dash', false)
+  })
+
+  it('shows the proxy with its username (redacted line) so edits keep credentials', () => {
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={1}
+        cells={[{ ...CELL, proxy: { host: 'gw.io', port: 8080, username: 'acct-7', raw: 'acct-7@gw.io:8080', valid: true } }]}
+        navStates={new Map([[0, NAV]])}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+      />,
+    )
+    // The Proxy cell shows the username (never bare host:port that would drop it).
+    expect(screen.getByText('acct-7@gw.io:8080')).toBeTruthy()
+  })
+
   it('navigates the cell via the URL cell (loadUrl)', () => {
     renderTable()
     fireEvent.click(screen.getByRole('button', { name: 'URL for cell 1' }))
