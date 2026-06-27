@@ -20,6 +20,10 @@ const KEY = {
   railWidth: 'panoptly.railWidth',
   inspectorWidth: 'panoptly.inspectorWidth',
   gridSizing: 'panoptly.gridSizing',
+  railCollapsed: 'panoptly.railCollapsed',
+  inspectorCollapsed: 'panoptly.inspectorCollapsed',
+  chromeVisible: 'panoptly.chromeVisible',
+  showProxyLabels: 'panoptly.showProxyLabels',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -39,12 +43,47 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export function getPanelOpen(fallback: boolean): boolean {
-  const v = read<unknown>(KEY.panelOpen, fallback)
+function getBool(key: string, fallback: boolean): boolean {
+  const v = read<unknown>(key, fallback)
   return typeof v === 'boolean' ? v : fallback
+}
+
+export function getPanelOpen(fallback: boolean): boolean {
+  return getBool(KEY.panelOpen, fallback)
 }
 export function setPanelOpen(v: boolean): void {
   write(KEY.panelOpen, v)
+}
+
+/**
+ * Persisted view toggles + side-panel collapse (restart fidelity). The rail /
+ * inspector collapse state, the per-cell chrome visibility, and the proxy-label
+ * emphasis all survive a restart now. (Chrome visibility is also pushed to main on
+ * load so the native cell views inset to match.)
+ */
+export function getRailCollapsed(): boolean {
+  return getBool(KEY.railCollapsed, false)
+}
+export function setRailCollapsed(v: boolean): void {
+  write(KEY.railCollapsed, v)
+}
+export function getInspectorCollapsed(): boolean {
+  return getBool(KEY.inspectorCollapsed, false)
+}
+export function setInspectorCollapsed(v: boolean): void {
+  write(KEY.inspectorCollapsed, v)
+}
+export function getChromeVisible(): boolean {
+  return getBool(KEY.chromeVisible, true)
+}
+export function setChromeVisible(v: boolean): void {
+  write(KEY.chromeVisible, v)
+}
+export function getShowProxyLabels(): boolean {
+  return getBool(KEY.showProxyLabels, false)
+}
+export function setShowProxyLabels(v: boolean): void {
+  write(KEY.showProxyLabels, v)
 }
 
 /** The three main view modes (scope-bar Grid / Split / Table segmented control). */
