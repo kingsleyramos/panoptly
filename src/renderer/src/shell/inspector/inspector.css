@@ -241,8 +241,25 @@
   border: 1px solid var(--border);
 }
 .inspector__verify-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font: 700 13px/1.2 var(--font-ui);
   letter-spacing: 0.04em;
+}
+/* ⓘ help affordance — inherits the title's state color (amber/green/red/dim). */
+.inspector__verify-info {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  opacity: 0.65;
+  cursor: help;
+}
+.inspector__verify-info:hover {
+  opacity: 1;
 }
 .inspector__verify-meta {
   color: var(--dim);

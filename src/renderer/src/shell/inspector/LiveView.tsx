@@ -5,6 +5,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
+  InfoIcon,
   MirrorLeaderIcon,
   MuteIcon,
   OverrideMarkIcon,
@@ -94,6 +95,17 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   // ok (green) = genuinely proxied; warn (amber) = real IP exposed (direct);
   // bad (red) = proxy down; pending (dim) = verification in flight.
   const verifyState = isDead ? 'bad' : verified ? (direct ? 'warn' : 'ok') : 'pending'
+  // Plain-language explanation of the current state (shown via the ⓘ tooltip).
+  // "Direct" is purely a config check: the cell has no proxy line, so the echo
+  // fetch went out on the machine's own network and the IP shown is the real one.
+  const verifyHelp =
+    verifyState === 'warn'
+      ? 'No proxy on this cell, so it connects through your real network. The address below is your actual public IP, visible to every site you open in this cell. Add a proxy to mask it.'
+      : verifyState === 'ok'
+        ? "Traffic exits through the proxy. The address below is the proxy's IP, so your real IP stays hidden."
+        : verifyState === 'bad'
+          ? 'The proxy is not responding, so this cell has no verified exit. Check the proxy details below.'
+          : "Checking this cell's exit IP."
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -213,6 +225,11 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           <div>
             <div className="inspector__verify-title" style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : verifyState === 'warn' ? 'var(--status-loading)' : 'var(--dim)' }}>
               {isDead ? 'DOWN' : verified ? (direct ? 'DIRECT' : 'WORKING') : 'VERIFYING…'}
+              <Tooltip content={verifyHelp}>
+                <button type="button" className="inspector__verify-info" aria-label={`What does ${verifyState === 'warn' ? 'DIRECT' : verifyState === 'ok' ? 'WORKING' : verifyState === 'bad' ? 'DOWN' : 'VERIFYING'} mean?`}>
+                  <InfoIcon size={12} />
+                </button>
+              </Tooltip>
             </div>
             {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>
