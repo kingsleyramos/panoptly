@@ -124,10 +124,14 @@ split **content region**) overlap with the content-region wrapper that's part of
 on-hold **#9 (solo)** — so they wait on that discussion. The **frozen default cell
 name (#3)** shipped with your decisions (unpadded, inspector live #N).
 
-**Workspace persistence epic (2026-06-26):** Phase 1 (UI toggles) + Phase 2a (per-cell
-state — names/mute/overrides in a versioned v2 SessionFile) shipped. **Phase 2b (the
-view/table UI-state bridge) is the next + biggest piece** — see the epic above. Also
-still queued/held: **#9 (solo)** and **#9's content-region** render split.
+**Workspace persistence epic (2026-06-26): COMPLETE.** Phases 1, 2a, 2b, 3 + the
+save-options/passwords flow all shipped (425 tests, clean build). A v2 workspace file
+is now a full portable snapshot — per-cell state, view/table layout, Tier-1 settings —
+and Export lets you pick exactly what travels (all on by default, remembered) incl. an
+opt-in cleartext **proxy-passwords** option. README + user guide + qa-log updated.
+**Open questions batched for the owner** (passwords default-on?, Save-vs-Export flow,
+dialog visual fidelity, end-to-end round-trip unverified here). Still held: **#9 (solo)**
++ its content-region render split.
 
 
 Everything below this line is done. Everything above is queued.
