@@ -66,31 +66,31 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
 > audit ✅ means its findings are documented — NOT that the findings are fixed.** Findings are acted on
 > only after the owner triages them. UI/UX quality is **out of scope here** (owned separately).
 
-### ✅ Completed audits (findings documented in this log, pending owner triage)
+### ✅ Completed audits (findings documented, pending owner triage)
 - **✅ Security / robustness** — see [§ Security/Robustness Audit](#-securityrobustness-audit--pending-your-review-2026-06-27).
   Found 1 Critical (C-1: restored cells egress on the real IP), 5 High, 13 Medium, 8 Low.
 - **✅ Maintainability** — see [§ Maintainability Audit](#-maintainability-audit--pending-your-review-2026-06-27).
   Structure (3,387-line main god-file), naming, decomposition, comments, docs, dev-experience.
 - **✅ Test coverage** — see [§ Test-Coverage Audit](#-test-coverage-audit--pending-your-review-2026-06-27).
   Headline: the E2E suite would NOT have caught C-1. Unit gaps (all 20 hooks), E2E gaps, stale-suite triage.
+- **✅ Threat model & privacy architecture** — **artifact: [docs/THREAT-MODEL.md](THREAT-MODEL.md)** + summary
+  [§ Threat-Model Audit](#-threat-model--privacy-architecture-audit--2026-06-27). A full model (7 assets,
+  6 adversaries, 5 trust boundaries, asset×adversary→control→residual-risk matrix, out-of-scope, prioritized
+  residual-risk list cross-linked to the security findings). Top residual gap remains C-1.
 
 ### ☐ Planned audits (priority order — do top-down; ▶ marks the current one)
 > Each entry: **what it covers** (so any engineer/AI knows the scope) + **how to run with AI**.
 
-1. **▶ ☐ Threat model & privacy architecture** *(in progress — see below)*
-   *What:* a written threat model — the assets we protect (the user's real IP/identity above all,
-   proxy creds, per-cell isolation, the integrity of the "is this private?" signal), the trust
-   boundaries (renderer↔main, the untrusted web page, the untrusted/transparent proxy, the echo
-   service, untrusted workspace files, the supply chain), the adversaries, an asset×adversary threat
-   matrix mapping each threat → the control that defends it → residual risk, and an explicit
-   in-scope/out-of-scope statement. For a privacy tool this is the single most credibility-defining
-   artifact. *Produces a doc, not just a bug list.*
-   *How to run with AI:* synthesize from the security-audit findings already in this log + targeted
-   reads of the proxy/verify/session/CSP/permission code; author `docs/THREAT-MODEL.md`; cross-link
-   each residual-risk row to the relevant security finding (C-1, H-3/H-4, M-5, M-6…). Verify each
-   control claim against the code before asserting it holds.
+1. **✅ Threat model & privacy architecture** — **DONE 2026-06-27** → [docs/THREAT-MODEL.md](THREAT-MODEL.md).
+   *What it covered:* assets (real IP/identity above all, signal integrity, per-cell isolation, creds,
+   the non-IP fingerprint surface), trust boundaries (renderer↔main, the untrusted page, the
+   untrusted/transparent proxy, the echo service, untrusted workspace files, supply chain), adversaries,
+   an asset×adversary→control→residual-risk matrix, and explicit out-of-scope. *Outcome:* the
+   leak-comparison + process-isolation + keychain controls verified to hold; biggest residual gap is
+   **C-1** (restore-path real-IP leak), followed by the A5 fingerprint cluster (H-3/H-4/M-1..M-4/M-13)
+   and echo integrity (M-5). The doc's §9 is the prioritized "what to fix to meet the model" list.
 
-2. **☐ Observability & error handling**
+2. **▶ ☐ Observability & error handling** *(NEXT)*
    *What:* the app currently has **near-zero observability** (no structured logging — deliberately no
    `console.*` in main for cred hygiene — no crash reporting, and many `.catch(() => {})` swallows).
    Audit: a leveled, redaction-aware logging strategy; crash/error reporting (Crashpad/Sentry); a
@@ -822,6 +822,38 @@ is invisible to them by construction. The single highest-value test to add is **
 > leaks (`credential-safety`), no call-home (`outbound-traffic`). **NOT covered** — restore-preserves-proxy
 > (C-1 / TC-E1), leak-comparison-in-UI (TC-E2), settings-to-live-cells (TC-E3), remount-occupied-slot
 > (TC-E4), stale-verified-on-restore (TC-E5), real WebRTC leak (TC-E6). The first three are the priority.
+
+### 🛡️ THREAT-MODEL & PRIVACY-ARCHITECTURE AUDIT — 2026-06-27
+
+> **Full artifact: [docs/THREAT-MODEL.md](THREAT-MODEL.md)** (the canonical, living security/privacy
+> doc — read it in full before touching the proxy/verify/session/IPC/persistence paths). This is the
+> summary; the doc has the complete matrices and is cross-linked to the security findings (C-1, H-#, M-#, L-#).
+
+**What it is:** unlike the (tactical, bug-hunting) security audit, this is the *model* those bugs hang
+off — written so a reviewer can judge whether the codebase is *coherently* private, not just spot-check it.
+
+**Structure of the doc:** 7 ranked **assets** (the user's real IP/identity #1, then signal integrity,
+per-cell isolation, creds, the non-IP fingerprint surface, local data, software integrity) · 5 **trust
+boundaries** (renderer↔main, the untrusted cell page, the untrusted/transparent proxy, the echo service,
+untrusted workspace files) · 6 **adversaries** · explicit **out-of-scope** (compromised OS, a proxy the
+user trusts to log, ISP seeing proxy-use, perfect fingerprint indistinguishability) · an **asset×adversary
+→ control → residual-risk matrix** · a **controls inventory** · and a **prioritized residual-risk list (§9)**.
+
+**Key conclusions:**
+- **Controls that HOLD** (verified against code): fail-closed proxy routing; real-IP **leak detection**
+  (`evaluateEgress`, exit-IP vs real-IP, `leakChecked:false` never a pass); keychain-only credentials with
+  dual-field export redaction; process isolation (contextIsolation/sandbox/CSP/permission deny-list/no
+  main-process logging); per-cell session partitioning; `sanitizeWebUrl` + `isValidSessionFile` + Tier-2
+  settings stripping on dialog load.
+- **Top residual gaps** (all already in the security findings; none fixed): **C-1** restore-path real-IP
+  leak (the #1 thing to fix — defeats the core asset on app-restart/workspace-open); the **A5 fingerprint
+  cluster** (H-3 WebRTC measured-not-claimed, H-4 timezone, M-1/M-2 geo, M-3 client-hints, M-4 locale,
+  M-13 per-cell identity) — a perfect proxy with a mismatched timezone still deanonymizes; **M-5** echo
+  integrity (a transparent proxy can forge "masked"); H-2 stale verdict; the untrusted-input hardening set
+  (M-6/M-7/M-11/L-7); cred/storage hygiene (L-1/L-4/L-5).
+- **New framing this audit adds:** the fingerprint gaps (previously scattered Mediums) are now grouped as a
+  single coherent "make the non-IP identity consistent with the proxy" workstream (residual-risk #2) — how
+  a senior reviewer would want them prioritized, not as isolated bugs.
 
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
