@@ -5,13 +5,12 @@ import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
 import { type TableFilter, filterCount } from './filter'
 import type {
-  GridStatePayload,
   CellNavStatePayload,
   CellProxyVerifiedPayload,
 } from '../../../shared/types'
+import { buildTableRows, type Row, type CellInfoT } from './tableRows'
 import './tableview.css'
 
-type CellInfoT = GridStatePayload['cells'][number]
 type SortCol = 'num' | 'browser' | 'url' | 'proxy' | 'latency'
 
 export interface TableViewProps {
@@ -83,41 +82,6 @@ const COL_MIN_W = 40
 const SELECT_COL: TableColDef = { id: 'select', label: '', w: 40, pinned: true }
 const SELECT_W = 40
 
-interface Row {
-  /** Stable slot index — the cell's identity (nav/verify/data are keyed by it). */
-  i: number
-  /** 1-based display POSITION in the packed grid order (the spreadsheet-style row
-   *  number). Unlike the slot index it has no gaps: closing a cell renumbers the
-   *  rest, so position N is always the Nth cell. Drives the # column + the default
-   *  label, never the data. */
-  pos: number
-  live: boolean
-  /** Parked (suspended) cell — holds its slot, shown with a "parked" status and
-   *  its last-known info (no live browser to edit / act on). */
-  parked: boolean
-  /** Parked cell's session partition — the row's Activate / Delete target. */
-  partition?: string
-  status: CellInfoT['status']
-  statusLabel: string
-  /** Main-frame HTTP status of the live page, or null (loading / not live). */
-  httpStatus: number | null
-  url: string
-  host: string
-  proxyText: string
-  proxyType: string
-  hasProxy: boolean
-  muted: boolean
-  ip: string
-  geo: string
-  cc: string
-  city: string
-  latencyMs: number | null
-  pstatus: 'verified' | 'down' | 'checking' | 'none' | 'unknown'
-  label: string
-  ram: number | null
-  cpu: number | null
-}
-
 const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
   verified: { label: 'VERIFIED', color: 'var(--status-live)' },
   down: { label: 'DOWN', color: 'var(--status-dead)' },
@@ -131,14 +95,6 @@ const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
  *  (3xx redirects, 4xx/5xx) as a caution amber — matching the design mock. */
 function resultColor(code: number): string {
   return code >= 200 && code < 300 ? 'var(--status-live)' : 'var(--status-loading)'
-}
-
-function host(url: string): string {
-  try {
-    return new URL(url).hostname || url
-  } catch {
-    return url
-  }
 }
 
 function copy(text: string): void {
@@ -293,89 +249,10 @@ export function TableView(props: TableViewProps): JSX.Element {
     )
   }
 
-  const rows = useMemo<Row[]>(() => {
-    const out: Row[] = []
-    for (const cell of cells) {
-      const i = cell.slotIndex
-      const nav = navStates.get(i)
-      // Live cells report their URL via nav-state; a parked/placeholder cell keeps
-      // its last/configured URL on the grid-state cell itself.
-      const url = nav?.url ?? cell.url ?? ''
-      const proxy = cell.proxy
-      const hasProxy = !!proxy?.raw
-      const status = cell.status
-      const live = cell.state === 'live'
-      const parked = cell.state === 'parked'
-      // Parked cells always list (with their last-known info); other states list
-      // once they carry a browser / proxy / URL (an empty pad never lists).
-      const active =
-        live ||
-        parked ||
-        cell.state === 'placeholder' ||
-        (status != null && status !== 'idle') ||
-        hasProxy ||
-        !!url
-      if (!active) continue
-      const pv = proxyVerified.get(i)
-      const pstatus: Row['pstatus'] = !hasProxy
-        ? 'none'
-        : pv?.dead
-          ? 'down'
-          : pv
-            ? 'verified'
-            : parked
-              ? 'unknown'
-              : 'checking'
-      const stat = cellStats.get(i)
-      out.push({
-        i,
-        // Position = rank in the packed display order; `cells` arrives packed
-        // (gaps removed), so it's just the count of active rows so far + 1.
-        pos: out.length + 1,
-        live,
-        parked,
-        partition: cell.partition,
-        status,
-        // 'dead'/'error' both mean a failed navigation — label them "error"
-        // (never "dead") to match the cell chrome.
-        statusLabel: parked
-          ? 'parked'
-          : status === 'dead' || status === 'error'
-            ? 'error'
-            : (status ?? 'idle'),
-        // Result = the REAL last-navigation outcome. A failed load must not show a
-        // stale 200: use the load error when present — its code IS the HTTP status
-        // for a 4xx/5xx (show it), but a net-level failure (negative Chromium code,
-        // e.g. DNS) has no HTTP response, so show a dash. Otherwise the nav status.
-        httpStatus: !live
-          ? null
-          : cell.loadError
-            ? cell.loadError.code >= 100 && cell.loadError.code < 600
-              ? cell.loadError.code
-              : null
-            : (nav?.httpStatus ?? null),
-        url,
-        host: url ? host(url) : '',
-        proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',
-        proxyType: hasProxy ? (proxy?.scheme ?? 'http') : '—',
-        hasProxy,
-        muted: cell.muted ?? false,
-        ip: pv && !pv.dead ? (pv.ip ?? '') : '',
-        geo: pv && !pv.dead ? (pv.geo ?? '') : '',
-        cc: pv && !pv.dead ? (pv.countryCode ?? '') : '',
-        city: pv && !pv.dead ? (pv.city ?? '') : '',
-        latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
-        pstatus,
-        // Prefer the grid-state display label (folds in inline renames via
-        // labelBySlot) over the raw proxy label, so a renamed / parked cell shows
-        // its actual name.
-        label: cell.label ?? proxy?.label ?? '',
-        ram: stat ? stat.ramMb : null,
-        cpu: stat ? stat.cpuPercent : null,
-      })
-    }
-    return out
-  }, [cells, navStates, proxyVerified, cellStats])
+  const rows = useMemo<Row[]>(
+    () => buildTableRows(cells, navStates, proxyVerified, cellStats),
+    [cells, navStates, proxyVerified, cellStats],
+  )
 
   const filtered = useMemo<Row[]>(() => {
     const q = filterText.trim().toLowerCase()
