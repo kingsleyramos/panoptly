@@ -23,6 +23,7 @@ import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation'
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
+import {parseEchoResponse} from '../shared/echoParse';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
@@ -380,30 +381,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
             };
         } else {
             const data = (await res.json()) as Record<string, unknown>;
-            const ip = (data['ip'] ??
-                data['query'] ??
-                data['ipAddress'] ??
-                '') as string;
-            const country = (data['country_name'] ??
-                data['country'] ??
-                data['countryCode'] ??
-                data['country_code'] ??
-                '') as string;
-            const region = (data['region'] ??
-                data['regionName'] ??
-                '') as string;
-            const city = (data['city'] ?? '') as string;
-            const geo = [city, region, country].filter(Boolean).join(', ');
-            // 2-letter ISO code for the compact footer/table badge. ipapi.co
-            // exposes it as `country_code` (also a 2-char `country`); guard so a
-            // full country *name* never leaks in as a "code".
-            const ccRaw = (data['country_code'] ??
-                data['countryCode'] ??
-                data['country'] ??
-                '') as string;
-            const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
-                ? ccRaw.toUpperCase()
-                : '';
+            const {ip, geo, countryCode, city} = parseEchoResponse(data);
             result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct};
             // Cache a successful direct result so sibling direct cells reuse it.
             if (direct && ip) directIpCache = {result, at: Date.now()};
@@ -455,25 +433,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
             return {line, ok: false, error: isAuth ? 'auth' : 'http', latencyMs};
         }
         const data = (await res.json()) as Record<string, unknown>;
-        const ip = (data['ip'] ??
-            data['query'] ??
-            data['ipAddress'] ??
-            '') as string;
-        const country = (data['country_name'] ??
-            data['country'] ??
-            data['countryCode'] ??
-            data['country_code'] ??
-            '') as string;
-        const region = (data['region'] ?? data['regionName'] ?? '') as string;
-        const city = (data['city'] ?? '') as string;
-        const geo = [city, region, country].filter(Boolean).join(', ');
-        const ccRaw = (data['country_code'] ??
-            data['countryCode'] ??
-            data['country'] ??
-            '') as string;
-        const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
-            ? ccRaw.toUpperCase()
-            : '';
+        const {ip, geo, countryCode} = parseEchoResponse(data);
         return {line, ok: true, ip, geo, countryCode, latencyMs};
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

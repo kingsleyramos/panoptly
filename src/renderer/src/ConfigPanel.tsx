@@ -371,8 +371,11 @@ export default function ConfigPanel({
                     hasProxy &&
                     (proxyValues[i] ?? '') !== '' &&
                     (proxyValues[i] ?? '') !== (cell?.proxy?.raw ?? '');
-                const verification =
-                    live && hasProxy ? proxyVerified.get(i) : undefined;
+                // Read the verification for live cells incl. DIRECT (no-proxy) ones —
+                // a direct cell still echoes the real exit IP, and the re-verify loop
+                // needs to know whether it has a result yet. (proxyStatusKey below
+                // still reads 'none' for a direct cell, so the display is unchanged.)
+                const verification = live ? proxyVerified.get(i) : undefined;
                 const displayUrl = urlValues[i] || currentUrl;
                 const proxyStatusKey = !hasProxy
                     ? 'none'
@@ -495,10 +498,22 @@ export default function ConfigPanel({
         const tick = (): void => {
             const now = Date.now();
             for (const row of allRowsRef.current) {
-                if (!row.live || !row.rawProxy.trim()) continue;
+                if (!row.live) continue;
                 if (row.proxyStatusKey === 'checking') continue;
 
                 const elapsed = now - (lastVerifyTimeRef.current.get(row.i) ?? 0);
+
+                // No-proxy (direct) cells still ping the echo to show the real exit IP.
+                // Retry a blank/failed ping aggressively; refresh a good one slowly.
+                if (!row.rawProxy.trim()) {
+                    const hasIp = !!row.verification && !row.verification.dead && !!row.verification.ip;
+                    if ((!hasIp && elapsed >= RETRY_DEAD_MS) || (hasIp && elapsed >= RECHECK_OK_MS)) {
+                        window.panoptly.cell.verify(row.i);
+                        lastVerifyTimeRef.current.set(row.i, now);
+                    }
+                    continue;
+                }
+
                 const isDead  = row.proxyStatusKey === 'unreachable';
                 const isOk    = row.proxyStatusKey === 'verified';
 
@@ -521,7 +536,9 @@ export default function ConfigPanel({
         const id = setTimeout(() => {
             debounceVerifyRef.current.delete(slotIndex);
             const row = allRowsRef.current.find((r) => r.i === slotIndex);
-            if (row?.live && row.rawProxy.trim()) {
+            // Re-verify on any proxy change incl. clearing it (→ direct), so a no-proxy
+            // cell re-pings the echo too.
+            if (row?.live) {
                 window.panoptly.cell.verify(slotIndex);
                 lastVerifyTimeRef.current.set(slotIndex, Date.now());
             }
