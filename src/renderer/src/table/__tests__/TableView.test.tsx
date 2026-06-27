@@ -197,10 +197,10 @@ describe('TableView — parked rows', () => {
   })
 })
 
-// With no cells at all, the table collapses to a single "+ Add cell" affordance
-// (no empty-state copy) so the first row is one click away.
+// With no cells at all, the table still renders its chrome — the header + the
+// "+ Add cell" ghost row — just with no data rows (no full-area placeholder).
 describe('TableView — empty table', () => {
-  it('shows a "+ Add cell" affordance instead of empty copy', () => {
+  it('still shows the table header + the "+ Add cell" row', () => {
     const onAddCell = vi.fn()
     render(
       <TableView
@@ -220,10 +220,12 @@ describe('TableView — empty table', () => {
         onAddCell={onAddCell}
       />,
     )
-    const add = screen.getByRole('button', { name: '+ Add cell' })
-    fireEvent.click(add)
+    // The table chrome is present (the table + its column headers render)…
+    expect(screen.getByTestId('table-view').querySelector('thead')).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeTruthy()
+    // …and the "+ Add cell" ghost row creates the first cell on click.
+    fireEvent.click(screen.getByText('+ Add cell'))
     expect(onAddCell).toHaveBeenCalled()
-    expect(screen.queryByText(/No active cells/i)).toBeNull()
   })
 })
 

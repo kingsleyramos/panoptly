@@ -20,6 +20,12 @@ QA branch (never `main`).
 > each moves down to **Done** once it ships. **Always add a task here before starting
 > it** — the backlog is the queue, not an afterthought.
 
+### Bugs
+- **Empty table should still show the table chrome.** With no active cells the table
+  collapses to a full-area `table-view__add-cell-blank` button. Instead the table should
+  **always render** — header + the bottom **+ Add cell** ghost row — just with no data
+  rows. Remove `table-view__add-cell-blank` entirely.
+
 ### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
 - **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
   hooks and its render into smaller view pieces. Highest maintainability win; do it

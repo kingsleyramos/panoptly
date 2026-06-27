@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, ClearFilterIcon, CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
 import { Button, IconButton, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
@@ -459,29 +459,10 @@ export function TableView(props: TableViewProps): JSX.Element {
         </div>
       )}
 
-      {filtered.length === 0 ? (
-        rows.length === 0 && !filterText.trim() ? (
-          // No cells at all → keep it simple: a single full-area "+ Add cell" that
-          // creates the first row. (No icon/empty-copy; the affordance is the point.)
-          <button
-            type="button"
-            className="table-view__add-cell-blank"
-            onClick={onAddCell}
-            disabled={!onAddCell}
-          >
-            + Add cell
-          </button>
-        ) : (
-          <div className="table-view__empty">
-            <ClearFilterIcon size={26} />
-            <div>No cells match “{filterText.trim()}”.</div>
-            <Button size="sm" variant="subtle" onClick={onClearFilter}>
-              Clear filter
-            </Button>
-          </div>
-        )
-      ) : (
-        <div className="table-view__scroll">
+      {/* The table always renders — header + the "+ Add cell" ghost row — even with
+          no active cells (the body is just empty). A filter that matches nothing shows
+          a "no matches" row instead of the add row. */}
+      <div className="table-view__scroll">
           <table className="table-view__table">
             <colgroup>
               {visibleCols.map((col) => (
@@ -671,6 +652,16 @@ export function TableView(props: TableViewProps): JSX.Element {
                   </tr>
                 )
               })}
+              {filtered.length === 0 && filterText.trim() && (
+                <tr>
+                  <td className="table-view__no-match" colSpan={visibleCols.length}>
+                    No cells match “{filterText.trim()}”.{' '}
+                    <button type="button" className="table-view__no-match-clear" onClick={onClearFilter}>
+                      Clear filter
+                    </button>
+                  </td>
+                </tr>
+              )}
               {onAddCell && !filterText.trim() && (
                 <tr className="table-view__add-row" onClick={onAddCell}>
                   <td className={cx('table-view__td', 'table-view__add-cell')} colSpan={visibleCols.length}>
@@ -681,7 +672,6 @@ export function TableView(props: TableViewProps): JSX.Element {
             </tbody>
           </table>
         </div>
-      )}
 
     </div>
   )

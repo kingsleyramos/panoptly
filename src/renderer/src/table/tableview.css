@@ -284,42 +284,21 @@
   padding: 0 6px 0 9px;
 }
 
-.table-view__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 100%;
-  padding: 40px;
+/* "No cells match <filter>" row, shown in the table body when an active filter
+   matches nothing (the table chrome itself always stays visible). */
+.table-view__no-match {
+  padding: 22px 12px;
   text-align: center;
   color: var(--faint);
-  font: 13px/1.5 var(--font-ui);
+  font: 12.5px/1.5 var(--font-ui);
 }
-
-
-/* Full-area "+ Add cell" shown when the table has no cells at all (replaces the
-   old empty-state copy — the affordance is the whole point). */
-.table-view__add-cell-blank {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
+.table-view__no-match-clear {
   border: none;
   background: transparent;
-  color: var(--faint);
-  font: 13px/1 var(--font-ui);
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: color 0.1s, background 0.1s;
-}
-.table-view__add-cell-blank:hover:not(:disabled) {
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
-}
-.table-view__add-cell-blank:disabled {
-  cursor: default;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 /* Non-editable cell text (parked rows — no live browser to edit). */
