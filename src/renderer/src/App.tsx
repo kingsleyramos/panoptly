@@ -35,6 +35,7 @@ import {useSidePanels} from './hooks/useSidePanels';
 import {useViewToggles} from './hooks/useViewToggles';
 import {useEmulationState} from './hooks/useEmulationState';
 import {useGridSizing} from './hooks/useGridSizing';
+import {useSoloState} from './hooks/useSoloState';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -211,7 +212,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // main owns the truth, the hook reflects + persists and forwards on-set to main.
     const {emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, locationId, onSetLocation} =
         useEmulationState();
-    const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
+    // Expanded (solo) cell — main-owned, reflected via the hook (+ Esc to exit).
+    const soloedSlot = useSoloState();
     // Roving grid focus + keyboard navigation (arrows / Home / End / Alt+1–9),
     // extracted into a hook (it owns the focus state + its keydown effects).
     const {focusedSlot, setFocusedSlot, handleCellKeyDown} = useGridKeyboardNav(
@@ -358,24 +360,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.mirror.setLeader(slot);
     }, []);
 
-    useEffect(
-        () =>
-            window.panoptly.on.cellSoloState((d) =>
-                setSoloedSlot(d.slotIndex),
-            ),
-        [],
-    );
-
-    // Esc exits the expanded (solo) cell, so you don't have to hunt the ⋯
-    // overflow menu for "Exit expanded view".
-    useEffect(() => {
-        if (soloedSlot === null) return;
-        const onKey = (e: KeyboardEvent): void => {
-            if (e.key === 'Escape') void window.panoptly.cell.solo(null);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [soloedSlot]);
 
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
