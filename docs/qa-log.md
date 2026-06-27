@@ -73,8 +73,9 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
   parked card + Launch menu), the parked-tile header/footer rework, the sticky Select/#
   columns, and a confirmation pass after the **CSS Modules → global** migration (DOM class
   names changed; rule bodies unchanged, so no diff expected — but verify). One clean regen.
-- **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
-  signing pipeline yet.
+- **macOS + MSI packaging** — add macOS DMG/ZIP targets (with `.icns` generation, entitlements
+  plist, `build:mac` script) and Windows MSI target alongside the existing portable; extend
+  `generate-icon.js` to also write `build/icon.icns` (pure-Node PNG + ICNS encoder).
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-3` (stacked on `…-qa-refactor-2`)
 
