@@ -71,7 +71,15 @@ QA branch (never `main`).
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
-## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-2` (stacked on `…-qa-refactor`)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-3` (stacked on `…-qa-refactor-2`)
+
+**Render split started (2026-06-26):** extracted the modal/overlay layer into
+`AppOverlays` (first piece). The remaining render-split pieces (the grid / table /
+split **content region**) overlap with the content-region wrapper that's part of the
+on-hold **#9 (solo)** — so they wait on that discussion. The **frozen default cell
+name (#3)** shipped with your decisions (unpadded, inspector live #N). Only #9 remains
+queued (held for discussion).
+
 
 Everything below this line is done. Everything above is queued.
 
