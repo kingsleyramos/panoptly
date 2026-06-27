@@ -41,11 +41,18 @@ QA branch (never `main`).
 - **Search clear button doesn't look like an X.** The `search__clear` affordance in the
   search field doesn't render as a clean X like the design. Check the icon/size/styling
   ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) + `appshell.css` `.search__clear`).
+- **Default cell name = position-at-creation (frozen).** When a cell is created without a
+  user label, store its label as its current **#** (position) — and freeze it (it's data
+  now, does NOT keep following the position). Result: after deletes/inserts, default names
+  can duplicate (e.g. two cells labeled `02`), distinguished only by their live `#`; that's
+  intended. Apply to the grid tile name (`cellName`), the table Label fallback, and the
+  inspector; drop the live-position fallbacks once the label is always set. Decide format
+  (`01` padded vs `1`) to match the `#`, and whether the inspector `SLOT NN` should show the
+  live position too. (Resolves the "SLOT NN positional?" decision.)
 
 ### Open decisions (small — pending your call)
-- **Grid/inspector "SLOT NN" positional?** — the table # is now positional; the grid tile
-  default name + inspector "SLOT NN" still show the stable slot identity. Make them
-  positional too, or leave as identity?
+- ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
+  creation, frozen (see the queued "Default cell name" fix above).
 - ~~Parked cell header actions~~ — **resolved: keep hidden** (the current behavior). No
   code change.
 
