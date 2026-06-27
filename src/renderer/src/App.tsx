@@ -34,6 +34,7 @@ import {useMirrorState} from './hooks/useMirrorState';
 import {useSidePanels} from './hooks/useSidePanels';
 import {useViewToggles} from './hooks/useViewToggles';
 import {useEmulationState} from './hooks/useEmulationState';
+import {useGridSizing} from './hooks/useGridSizing';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -48,9 +49,6 @@ import {
     RAIL_WIDTH_MAX,
     INSPECTOR_WIDTH_MIN,
     INSPECTOR_WIDTH_MAX,
-    getGridSizing,
-    setGridSizing as persistGridSizing,
-    type GridSizingPref,
     type ViewMode,
     getPanelHeight,
     setPanelHeight as persistPanelHeight,
@@ -222,13 +220,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
     // Mirror / Co-pilot mode — transient mode state mirrored from main.
     const mirror = useMirrorState();
-    // A new grid window (C×R) can leave the page/scroll out of range — reset both
-    // (main resets in lock-step on GRID_SET_SIZE). Cells are never orphaned by a
-    // smaller grid; they just re-page / re-scroll.
-    useEffect(() => {
-        setGridPage(0);
-        setGridScroll({left: 0, top: 0});
-    }, [gridState.cols, gridState.rows]);
     // Settings + Help modal open-state (hide cells while open; show-Settings/Help IPC).
     const {settingsOpen, settingsTab, openSettings, closeSettings, helpOpen, openHelp, closeHelp} =
         useSettingsHelpDialogs();
@@ -248,29 +239,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         railSize, inspectorSize, railWidth, inspectorWidth,
         startRailDrag, startInspectorDrag, nudgeRail, nudgeInspector,
     } = useSidePanels();
-    // Grid sizing mode + direction (the ▦ Fit ▾ menu). page (Pages) + scroll
-    // (Snap-scroll) are transient — not persisted; reset on mode/grid change.
-    const [gridSizing, setGridSizingState] = useState<GridSizingPref>(() => getGridSizing());
-    const [gridPage, setGridPage] = useState(0);
-    const [gridScroll, setGridScroll] = useState<{left: number; top: number}>({left: 0, top: 0});
-    // Push the persisted sizing to main once on mount so native bounds match.
-    useEffect(() => {
-        void window.panoptly.grid.setSizing(gridSizing.mode, gridSizing.dir);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    const applyGridSizing = useCallback((next: GridSizingPref): void => {
-        setGridSizingState(next);
-        persistGridSizing(next);
-        setGridPage(0);
-        setGridScroll({left: 0, top: 0});
-        void window.panoptly.grid.setSizing(next.mode, next.dir);
-        void window.panoptly.grid.setPage(0);
-        void window.panoptly.grid.setScroll(0, 0);
-    }, []);
-    const changeGridPage = useCallback((p: number): void => {
-        setGridPage(Math.max(0, p));
-        void window.panoptly.grid.setPage(Math.max(0, p));
-    }, []);
+    // Grid sizing mode + direction (the ▦ Fit ▾ menu) + transient page / scroll,
+    // owned by the hook (pushes to main; resets on mode or grid-window change).
+    const {gridSizing, applyGridSizing, gridPage, changeGridPage, gridScroll, setGridScroll} =
+        useGridSizing(gridState.cols, gridState.rows);
     // Throttles the Snap-scroll wheel so one flick steps one whole line, not many.
     const wheelTsRef = useRef(0);
     // Latest grid keyboard handler (paging / snap-stepping); a stable window
