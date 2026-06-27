@@ -34,15 +34,6 @@ QA branch (never `main`).
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
 ### Queued fixes (do after the active refactor; newest at the bottom)
-- **Search dropdown: URL match should lead with the URL.** In the toolbar search results
-  ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) `SearchResultRow`), when the match badge is **url**, show the (highlighted)
-  **URL** as the row's primary line (`search__row-name`), and move **status + label** into
-  `search__row-meta` — currently the label leads and the URL sits in the meta.
-- **Search clear button looks missing / not an X.** The `search__clear` affordance in the
-  search field doesn't render as a clean X like the design — latest report: it looks like
-  it's **missing entirely** (invisible icon/button, possibly a regression from the CSS
-  Modules→global sweep — e.g. the `CloseIcon` colour/size or a dropped `.search__clear`
-  rule). Check [SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) + `appshell.css` `.search__clear` / `.search__icon`.
 - **Default cell name = position-at-creation (frozen).** When a cell is created without a
   user label, store its label as its current **#** (position) — and freeze it (it's data
   now, does NOT keep following the position). Result: after deletes/inserts, default names
@@ -56,17 +47,6 @@ QA branch (never `main`).
   cells (the location of the direct IP). Today `footerGeo` falls back to `No proxy`; instead
   show the resolved location (and `Verifying…` until it lands). Depends on the direct-IP
   verify working ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) `footerGeo`, inspector). Pairs with the Exit-IP-direct fix.
-- **Remove `cell-tile__error-badge`.** The red header badge (⚠ + `friendlyLoadError`, e.g.
-  "DNS error") was never in the design. Remove the badge + `cell-tile__error-text`
-  ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) ~187–191) and the now-dead CSS.
-- **Use Chromium's native error pages for cell LOAD errors (remove our custom overlay).**
-  Decision (saves time): keep Chromium's default error pages everywhere for load failures —
-  stop overriding them. Remove the custom `cell-tile__error` "This page can't load" overlay
-  **for the dead/error (failed-navigation) case** and the `setBodyVisible(false)`-on-error
-  hide, so the native page always shows. **Keep the crash overlay** — a crashed renderer has
-  no native page to fall back to, so `crashed` still needs our DOM overlay + recovery UI.
-  Folds in the `cell-tile__error-badge` removal. Net: split `errored` into load-error (native)
-  vs crashed (custom) in [CellTile.tsx](src/renderer/src/cells/CellTile.tsx).
 - **Grid Sizing dropdown rows/cols don't match the auto-sized grid.** Launching 11 cells
   builds a 3×4 grid (Fit mode auto-grows rows to `ceil(N/C)`), but the Grid Sizing & Scroll
   dropdown's steppers still read **3×3** — the Rows value doesn't reflect the effective grid.
@@ -113,6 +93,22 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Error UI → Chromium defaults; crash overlay kept (2026-06-26).** Load failures now fall
+  through to Chromium's own error page (or the server's 4xx/5xx page) — removed the floating
+  `cell-tile__error-badge`, the full-body load-error overlay, and the `setBodyVisible(false)`
+  hide for load errors; the body is hidden ONLY on a crashed renderer, which still gets the
+  DOM overlay + recovery UI. main: dropped `showCellErrorPage`/`removeCellErrorPage` (the
+  injected in-cell "can't be reached" page) for both net-level and HTTP-error finishes, plus
+  the dead `describeLoadError` import + error-badge/`error-icon-dead` CSS. Status bookkeeping
+  unchanged. CellTile 4b tests updated to the new contract. typecheck green, 405 tests pass.
+  _Couldn't run a live failed-load here — confirm Chromium's native page shows in an embedded
+  cell (the old code claimed it's "often blank for proxy failures inside an embedded view")._
+- **Search clear (X) button now visible (2026-06-26).** `.search__clear` used `var(--faint)`,
+  near-invisible against the field ("looks missing"). Bumped to a dim 13px X (brightening on
+  hover) on an 18px circle ([appshell.css](src/renderer/src/shell/appshell.css)).
+- **Search dropdown: URL match leads with the URL (2026-06-26).** In `SearchResultRow`, a
+  url-badge row now shows the highlighted URL as its primary line with status + label in the
+  meta (was label-leads, url-in-meta) ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx)).
 - **Bug: empty table now keeps its chrome (2026-06-26).** With no active cells the table
   used to collapse to a full-area `+ Add cell` button; it now **always renders** — header
   + the bottom **+ Add cell** ghost row, no data rows. Removed `table-view__add-cell-blank`
@@ -128,12 +124,15 @@ Everything below this line is done. Everything above is queued.
   ([ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx)) skips no-proxy cells (`!rawProxy → continue`), so a direct cell
   that fails its one launch-time verify never self-heals; revisit if the UA fix isn't
   enough.
-- **App.tsx decomposition — underway (2026-06-26).** Extracting App.tsx's state/effects
-  into focused `hooks/`, one safe slice per commit (typecheck + 404 tests green each):
-  `useGridKeyboardNav` (roving focus + arrow/Alt/Esc nav), `useWindowChrome`
-  (maximize/full-screen), `useCellServerState` (grid + nav + proxy-verify + parked, with
-  their IPC subscriptions). App.tsx 2106 → 2023 lines so far. _Continuing_ — next: stats,
-  settings/overlay open-state, selection, persistence effects, then the render → views.
+- **App.tsx decomposition — hooks phase done (2026-06-26).** Extracted App.tsx's
+  state/effects into 16 focused `hooks/`, one safe pure-move slice per commit (typecheck +
+  tests green each): `useGridKeyboardNav`, `useWindowChrome`, `useCellServerState`,
+  `useResourceStats`, `useSettingsHelpDialogs`, `useMirrorState`, `useSidePanels`,
+  `useViewToggles`, `useEmulationState`, `useGridSizing`, `useSoloState`, `useGridSearch`,
+  `useExportDialogs`, `useProxyCredentials`, `useGridSelection`, `useSplitDivider`,
+  `useTableColumns`. **App.tsx 2106 → 1564 lines (−26%).** Remaining state is coupled
+  (`appSettings`↔onboarding, `viewMode`↔inspector) or trivial — left in place. _Next phase
+  (deferred for review):_ the render split (JSX → view components, content-region wrapper).
 - **CSS Modules → global BEM (2026-06-26).** Migrated **all 28** `*.module.css` to plain
   global `*.css` with literal BEM class names (`className="block__el"`), starting with a
   CellChrome pilot then a scripted sweep of the rest. Each component side-effect-imports
