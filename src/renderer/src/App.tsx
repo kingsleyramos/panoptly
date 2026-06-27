@@ -26,6 +26,7 @@ import {
 } from '../../shared/constants';
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {useGridKeyboardNav} from './hooks/useGridKeyboardNav';
+import {useWindowChrome} from './hooks/useWindowChrome';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -211,8 +212,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, []);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     const [chromeVisible, setChromeVisible] = useState(true);
-    const [isMaximized, setIsMaximized] = useState(false);
-    const [isFullScreen, setIsFullScreen] = useState(false);
+    // Window maximize / full-screen state (synced from main via a hook).
+    const {isMaximized, isFullScreen} = useWindowChrome();
     const [showProxyLabels, setShowProxyLabels] = useState(false);
     // What each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
     // like Proxy Labels; 'both' is the zero-config default.
@@ -388,13 +389,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const dragRef = useRef<{startY: number; startH: number} | null>(null);
 
     // ── IPC subscriptions ──────────────────────────────────────────────────
-
-    useEffect(() => {
-        window.panoptly.window.isMaximized().then(setIsMaximized);
-        const unsubMax = window.panoptly.on.windowMaximizedChange(setIsMaximized);
-        const unsubFs = window.panoptly.on.windowFullScreenChange(setIsFullScreen);
-        return () => { unsubMax(); unsubFs(); };
-    }, []);
 
     useEffect(
         () =>
