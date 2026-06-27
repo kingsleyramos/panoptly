@@ -335,6 +335,9 @@ export function SettingsDialog({
           {/* ── MEMORY GOVERNOR ── */}
           <section className="settings__section">
             <div className="settings__section-head"><SectionLabel>Memory governor</SectionLabel></div>
+            <p className="settings__machine-note">
+              These limits are specific to this machine and are <b>not saved</b> in workspace files.
+            </p>
             <SwitchField checked={draft.memGovernorEnabled} onChange={(v) => set('memGovernorEnabled', v)}
               label="Auto-park over a cap"
               info="On large grids, once more than the cap are live the extra cells are auto-parked (suspended, ~0 memory). Restore them from the parked tray anytime." />

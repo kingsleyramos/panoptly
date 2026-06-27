@@ -467,30 +467,49 @@ standard document commands, reopen it, or export a tailored copy to share.
 | **Save As…** | `Ctrl+Shift+S` | Write the whole workspace to a new file |
 | **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells that were **live** reopen **live** (relaunched immediately); only cells you had **parked** come back parked |
 
-A saved workspace `.json` contains the grid layout (rows, cols, gap); per-slot
-proxy **endpoint** (`host:port`, optional `user@`), proxy label, URL, and session
-partition; and the mobile-emulation state.
+A saved workspace is a **complete, portable snapshot** (schema **v2**) — open it on
+another machine and you resume exactly where you left off. It contains:
 
-**File → Export Workspace…** opens a dialog to write a *tailored* copy to share —
-tick exactly which fields travel (each has a tooltip):
+- **Per cell:** proxy **endpoint** (`host:port`, optional `user@`) + label, URL,
+  session partition, **display name** (your rename + the frozen default `#`),
+  **mute**, and **per-cell emulation overrides** (viewport / zoom / device).
+- **View & table layout** (the "where you left off" chrome): which view
+  (Grid/Split/Table), the split size, **sidebar widths + collapse state**, cell-chrome
+  and proxy-label toggles, grid sizing + size, and your **table columns**
+  (which are shown, their order and widths).
+- **Behavioral settings** (Tier-1): launch, privacy, density, label modes, etc.
+  **Machine-resource settings stay local** and never travel — the memory-governor
+  RAM limits, window size, "restore on startup", and onboarding flag. (This is the
+  VS Code / JetBrains two-tier model: a workspace from a 64 GB box can't force its
+  memory caps onto your 16 GB laptop.)
+
+Old **v1** files still open (the new fields just take their defaults).
+
+**File → Export Workspace…** opens a dialog to write a *tailored* shareable copy —
+tick exactly which fields travel (each has a tooltip). **All are on by default, and
+your choice is remembered:**
 
 | Field | Default |
 |-------|---------|
+| **Nicknames** (cell display names) | on |
 | **Cell URLs** | on |
-| **Proxy endpoints** (`host:port`, never the password) | on |
-| **Mobile emulation** | on |
+| **Proxy endpoints** (`host:port:user`) | on |
+| **Proxy passwords** ⚠ *cleartext* | on |
+| **Emulation & viewport** | on |
+| **Session mode** | on |
+| **App settings** (Tier-1) | on |
 
-The grid layout and cells always travel (so the file can be reopened); untick a
-field to leave it out. Export… then asks where to save a
-`*.panoptly-workspace.json` file.
+The grid layout, cells, and view/table layout always travel (so the file reopens);
+untick a field to leave it out. Export… then writes a `*.panoptly-workspace.json` file.
 
-> **Proxy passwords are never written to any workspace file.** They are stored in
-> the OS credential store (Electron `safeStorage`) and re-attached by `host:port:user`
-> when the cell relaunches. A saved/shared file therefore carries the proxy
-> endpoint but not the secret; opening it on the same machine re-hydrates the
-> password automatically, on another machine you'll be prompted to re-enter it.
-> (Older files that still embed a password are migrated into the credential store on first
-> load.)
+> **By default, proxy passwords are NOT written** — they stay in the OS credential
+> store (Electron `safeStorage`) and re-attach by `host:port:user` when a cell
+> relaunches. On the same machine they re-hydrate automatically; on another machine
+> you're prompted to re-enter them.
+>
+> ⚠ **Opt-in: "Proxy passwords"** embeds the secrets **in cleartext** in the export so
+> it opens elsewhere with no re-entry. The dialog warns while it's ticked — anyone with
+> the file can then read them, so use it only for files you trust.
 
 If parked cells exist, a confirmation dialog appears before saving (non-lossy).
 

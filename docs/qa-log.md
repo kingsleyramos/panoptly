@@ -48,12 +48,21 @@ v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow)
   per-cell emulation override, captured in `buildSessionFile` and restored in `restoreSessionFile`
   (overrides + names re-seed slot maps; mute rides the ParkedCell entry → applied on remount).
   Validator accepts v1 + v2. So Save/Open AND a plain restart now keep all per-cell state.
-- **Phase 2b (view/table/emulation state — the renderer↔main bridge) — NEXT (the big piece):**
-  viewMode, splitRatio, gridSizing, grid cols/rows, rail/inspector width+collapsed, panelHeight,
-  chromeVisible, showProxyLabels, table columns (hidden/order/widths), emulation (viewport/location)
-  all live in the renderer (localStorage) but the workspace file is written by main. Add a
-  renderer→main UI-state push (debounced, on change) so main can fold it into every save, and a
-  main→renderer apply on load. Then the workspace file is portable-complete for UI state too.
+- **Phase 2b (view/table/emulation state — the renderer↔main bridge) — ✅ DONE:** the view/table
+  layout (viewMode, splitRatio, gridSizing, cols/rows, rail/inspector width+collapsed, chrome/
+  proxy-label toggles, table columns, emulation viewport/location) rides in the v2 snapshot via a
+  renderer→main push (UI_STATE_PUSH, debounced) folded into every save; menu Open applies it
+  (UI_STATE_APPLY → localStorage + reload). Auto-restore needs no apply (localStorage is the source).
+- **Phase 3 (Tier-1 settings + tiering) — ✅ DONE:** behavioral settings travel + cascade on Open;
+  machine-resource keys stripped on write (tier1Settings) and read (restorableSettings). Settings▸
+  governor section now notes "not saved in workspaces". Tier tests added.
+- **Save-options + passwords — ✅ DONE:** Export Workspace expanded to 7 fields (nicknames / urls /
+  proxies / passwords / emulation / sessionMode / settings), ALL on by default, **selection
+  remembered**; the **Proxy passwords** option embeds cleartext secrets (keychain re-hydrated) with
+  a UI warning; unticking redacts the raw line (a test caught the embedded-secret leak). _Note:_
+  this lives on the **Export** flow (the design's "save a shareable copy with choices"); the quick
+  **Save / Ctrl+S** still writes the full redacted local snapshot — flag if Save As should also
+  route through the options dialog.
 - **Phase 3 (settings + migration):** Tier-1 settings in the snapshot, applied on Open; v1→v2
   migration; the governor "not saved in workspaces" UI note; refresh Export/Open dialog copy.
 

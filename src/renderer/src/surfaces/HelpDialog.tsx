@@ -140,15 +140,24 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 <B>Workspace</B>: the one saved-arrangement concept. <B>Save</B>{' '}
                 (<K>Ctrl+S</K>) writes the whole workspace; <B>Save As…</B>{' '}
                 (<K>Ctrl+Shift+S</K>) writes a copy; <B>Open Workspace…</B> (<K>Ctrl+O</K>)
-                reads one back (cells return parked). Saved workspaces also reopen by name
+                reads one back. Saved workspaces also reopen by name
                 in one click. A failed save / bad file shows an error and never wipes your
                 current grid.
               </li>
               <li>
-                <B>Proxy pools</B>: save a list of proxies as a named pool and reload it
-                later. A pool keeps the <B>endpoint</B> only — proxy{' '}
-                <B>passwords are never written to any file or list</B>; they live in your OS
-                credential store and re-attach on launch.
+                <B>A workspace remembers everything</B> — your cells (URLs, proxies, names,
+                mute, per-cell emulation), the <B>view/table layout</B> (which view, split
+                size, sidebar widths and collapse, table columns), and your behavioral{' '}
+                <B>settings</B>. Open it on another machine and you pick up exactly where you
+                left off. Machine-specific limits (memory governor, window size) stay local.
+              </li>
+              <li>
+                <B>Export…</B> writes a shareable copy and lets you <B>tick exactly which
+                fields travel</B> (names, URLs, proxies, emulation, session mode, settings) —
+                all on by default, and your choice is remembered. Proxy{' '}
+                <B>passwords stay in your OS credential store</B> by default (whoever opens the
+                file re-enters them); tick <B>Proxy passwords</B> to embed them in cleartext
+                so it opens elsewhere with no re-entry (anyone with the file can then read them).
               </li>
               <li>
                 <B>Parked</B>: suspended cells set aside out of the grid (see <B>Parked
@@ -334,9 +343,11 @@ https://host:port               http/https/socks5/socks4)`}
             rest and never exposed to the page or the renderer.
             <ul className="help__list">
               <li>
-                <B>Saved files stay safe to share</B>: workspaces, proxy pools, and exports
-                record only the proxy <B>endpoint</B> (<C>host:port:user</C>), never the
-                password — so you can hand off a workspace without leaking credentials.
+                <B>Saved files are share-safe by default</B>: workspaces, proxy pools, and
+                exports record only the proxy <B>endpoint</B> (<C>host:port:user</C>), never the
+                password — so you can hand off a workspace without leaking credentials. (The
+                one exception is opt-in: ticking <B>Proxy passwords</B> in <B>Export…</B> embeds
+                them in cleartext for a no-re-entry handoff — use it only for files you trust.)
               </li>
               <li>
                 <B>Auto re-attach</B>: when a cell launches (or a workspace / parked cell is

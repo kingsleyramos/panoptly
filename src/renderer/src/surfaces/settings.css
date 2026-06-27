@@ -132,3 +132,10 @@
 .settings__reset-link:hover {
   filter: brightness(1.1);
 }
+
+/* Note that the machine-resource (governor) settings don't travel in workspace files. */
+.settings__machine-note {
+  margin: -2px 0 8px;
+  color: var(--dim);
+  font: 11.5px/1.45 var(--font-ui);
+}
