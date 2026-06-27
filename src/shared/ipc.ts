@@ -134,9 +134,13 @@ export const IPC = {
   // (back-compat) or a per-field selection from the Export Workspace modal.
   WORKSPACE_EXPORT: 'workspace:export',
   WORKSPACE_EXPORT_SELECTION: 'workspace:export-selection',
+  // Save As with the same field selection (binds the workspace path), renderer → main.
+  WORKSPACE_SAVE_AS_SELECTION: 'workspace:save-as-selection',
   // main → renderer: open the Export Workspace / Export Results modals (from the
   // native menu), so both menus reach the same dialogs.
   OPEN_EXPORT_WORKSPACE: 'workspace:open-export',
+  // main → renderer: open the same dialog in Save As mode (Ctrl+Shift+S).
+  OPEN_SAVE_WORKSPACE_AS: 'workspace:open-save-as',
   OPEN_EXPORT_RESULTS: 'export:open-results',
   // Named-workspace store: userData/workspaces.json, main-owned
   WORKSPACE_LIST: 'workspace:list',

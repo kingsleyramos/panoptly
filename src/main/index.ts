@@ -1739,12 +1739,12 @@ function readLastSession(): SessionFile | null {
 // session clears it (so the next Save prompts).
 let currentWorkspacePath: string | null = null;
 
-// Save (Ctrl+S): write the whole workspace to the current file, or fall through
-// to Save As the first time (no bound file yet).
+// Save (Ctrl+S): write the whole workspace to the bound file (full, lossless). The
+// first time (no bound file yet) it routes to the Save As field-selection dialog.
 async function saveSession(): Promise<void> {
     if (!mainWindow) return;
     if (!currentWorkspacePath) {
-        await saveSessionAs();
+        safeSend(IPC.OPEN_SAVE_WORKSPACE_AS);
         return;
     }
     // Surface write failures (disk full / read-only / bad path) instead of letting
@@ -1791,6 +1791,41 @@ async function saveSessionAs(): Promise<void> {
 
     try {
         await writeFile(filePath, JSON.stringify(buildSessionFile(), null, 2), 'utf-8');
+        currentWorkspacePath = filePath;
+    } catch (err) {
+        dialog.showErrorBox(
+            'Save failed',
+            `Could not save the workspace file:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+}
+
+// Save As with the per-field selection from the dialog: same path-binding as Save As,
+// but only the ticked fields travel (and passwords are embedded only when opted in).
+async function saveSessionAsSelection(selection: WorkspaceExportSelection): Promise<void> {
+    if (!mainWindow) return;
+    if (parkedCells.size > 0) {
+        const n = parkedCells.size;
+        const resp = dialog.showMessageBoxSync(mainWindow, {
+            type: 'question',
+            message: `${n} parked cell${n !== 1 ? 's' : ''} will be saved as parked. Continue?`,
+            buttons: ['Continue', 'Cancel'],
+            defaultId: 0,
+            cancelId: 1,
+        });
+        if (resp === 1) return;
+    }
+    const dir = sessionsDir();
+    await mkdir(dir, {recursive: true});
+    const {filePath} = await dialog.showSaveDialog(mainWindow, {
+        title: 'Save Workspace As',
+        defaultPath: currentWorkspacePath ?? join(dir, 'workspace.json'),
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
+    });
+    if (!filePath) return;
+    try {
+        const file = applyWorkspaceSelection(buildSessionFile({includePasswords: selection.passwords}), selection);
+        await writeFile(filePath, JSON.stringify(file, null, 2), 'utf-8');
         currentWorkspacePath = filePath;
     } catch (err) {
         dialog.showErrorBox(
@@ -2123,7 +2158,9 @@ function createWindow(): void {
                 {
                     label: FILE_MENU.saveAs,
                     accelerator: FILE_MENU.saveAsAccelerator,
-                    click: () => saveSessionAs(),
+                    // Open the field-selection dialog (renderer) in Save As mode; the
+                    // dialog calls back saveWorkspaceAsSelection to prompt + write.
+                    click: () => safeSend(IPC.OPEN_SAVE_WORKSPACE_AS),
                 },
                 {
                     label: FILE_MENU.exportWorkspace,
@@ -2899,6 +2936,11 @@ ipcMain.handle(
     IPC.WORKSPACE_EXPORT_SELECTION,
     async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
         exportWorkspaceSelection(a.selection),
+);
+ipcMain.handle(
+    IPC.WORKSPACE_SAVE_AS_SELECTION,
+    async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
+        saveSessionAsSelection(a.selection),
 );
 // Main-owned named-workspace store (userData/workspaces.json).
 ipcMain.handle(IPC.WORKSPACE_LIST, (): Workspace[] => listWorkspaces());

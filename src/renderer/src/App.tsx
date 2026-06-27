@@ -184,7 +184,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
     // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
-    const {exportWorkspaceOpen, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
+    const {exportWorkspaceOpen, workspaceDialogMode, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
         useExportDialogs();
     // Proxy-credential availability (missing passwords after a restore + whether the
     // OS credential store exists) — feeds the missing-creds dialog.
@@ -1559,6 +1559,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onConfirmReset={doResetGrid}
                     onCloseReset={() => setResetConfirmOpen(false)}
                     exportWorkspaceOpen={exportWorkspaceOpen}
+                    workspaceDialogMode={workspaceDialogMode}
+                    workspaceCellCount={gridState.cells.length}
                     onCloseExportWorkspace={closeExportWorkspace}
                     exportResultsOpen={exportResultsOpen}
                     onCloseExportResults={closeExportResults}

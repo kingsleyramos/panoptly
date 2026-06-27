@@ -110,26 +110,36 @@ export interface WorkspaceExportSelection {
   settings: boolean
 }
 
+export type ExportFieldGroup = 'cells' | 'settings'
+
 export interface ExportFieldMeta {
   key: keyof WorkspaceExportSelection
   label: string
+  /** Which section the chip sits in (the modal's two groups). */
+  group: ExportFieldGroup
   /** Tooltip shown next to the checkbox in the modal. */
   tooltip: string
   /** Render with a security warning (e.g. passwords in cleartext). */
   danger?: boolean
 }
 
-/** The toggleable fields shown in the Export Workspace modal (+ their tooltips). The
- *  grid layout, cell skeleton, names, and the view/table layout always travel unless
- *  unticked here; passwords are the one security-sensitive field. */
+/** The toggleable fields shown in the Save/Export Workspace modal, grouped. The grid
+ *  layout, cell skeleton, and the view/table layout always travel unless unticked
+ *  here; passwords are the one security-sensitive field. */
 export const EXPORT_FIELDS: ExportFieldMeta[] = [
-  { key: 'nicknames', label: 'Nicknames', tooltip: "Each cell's display name (your rename, or the default #)." },
-  { key: 'urls', label: 'Cell URLs', tooltip: "Each cell's web address, so it reopens on the same page." },
-  { key: 'proxies', label: 'Proxy endpoints', tooltip: "Each cell's proxy host, port and username." },
-  { key: 'passwords', label: 'Proxy passwords', tooltip: 'Writes proxy passwords into the file IN CLEARTEXT, so it opens elsewhere without re-entry. Anyone with the file can read them.', danger: true },
-  { key: 'emulation', label: 'Emulation & viewport', tooltip: 'Mobile flag, global viewport/location, and per-cell viewport/zoom/device overrides.' },
-  { key: 'sessionMode', label: 'Session mode', tooltip: 'Whether each cell uses a persistent or fresh cookie store.' },
-  { key: 'settings', label: 'App settings', tooltip: 'Behavioral settings (launch, privacy, density, label modes). Machine-resource settings — memory limits, window size — are never saved.' },
+  { key: 'nicknames', label: 'Nicknames', group: 'cells', tooltip: "Each cell's display name (your rename, or the default #)." },
+  { key: 'urls', label: 'URLs', group: 'cells', tooltip: "Each cell's web address, so it reopens on the same page." },
+  { key: 'proxies', label: 'Proxies (host:port)', group: 'cells', tooltip: "Each cell's proxy host, port and username." },
+  { key: 'passwords', label: 'Passwords', group: 'cells', tooltip: 'Writes proxy passwords into the file IN CLEARTEXT, so it opens elsewhere without re-entry. Anyone with the file can read them.', danger: true },
+  { key: 'emulation', label: 'Emulation & viewport', group: 'cells', tooltip: 'Mobile flag, global viewport/location, and per-cell viewport/zoom/device overrides.' },
+  { key: 'sessionMode', label: 'Session mode', group: 'cells', tooltip: 'Whether each cell uses a persistent or fresh cookie store.' },
+  { key: 'settings', label: 'App settings', group: 'settings', tooltip: 'Behavioral settings (launch, privacy, density, label modes). Machine-resource settings — memory limits, window size — are never saved.' },
+]
+
+/** The modal's two section headings (in order). */
+export const EXPORT_GROUPS: { id: ExportFieldGroup; label: string }[] = [
+  { id: 'cells', label: 'Cells & layout' },
+  { id: 'settings', label: 'App settings' },
 ]
 
 /** Everything on — the default (per the owner: every option checked, incl. passwords). */

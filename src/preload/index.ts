@@ -171,6 +171,9 @@ const api = {
     // Export the workspace with the per-field selection from the modal
     exportWorkspaceSelection: (selection: WorkspaceExportSelection): Promise<void> =>
       ipcRenderer.invoke(IPC.WORKSPACE_EXPORT_SELECTION, { selection } as WorkspaceExportSelectionArgs),
+    // Save As with the per-field selection (prompts for a path + binds it)
+    saveWorkspaceAsSelection: (selection: WorkspaceExportSelection): Promise<void> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_SAVE_AS_SELECTION, { selection } as WorkspaceExportSelectionArgs),
     // Auto-restore: the last auto-saved session, or null
     getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
   },
@@ -282,6 +285,10 @@ const api = {
     openExportWorkspace: (cb: () => void): (() => void) => {
       const l = (): void => cb()
       ipcRenderer.on(IPC.OPEN_EXPORT_WORKSPACE, l); return () => ipcRenderer.removeListener(IPC.OPEN_EXPORT_WORKSPACE, l)
+    },
+    openSaveWorkspaceAs: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.OPEN_SAVE_WORKSPACE_AS, l); return () => ipcRenderer.removeListener(IPC.OPEN_SAVE_WORKSPACE_AS, l)
     },
     openExportResults: (cb: () => void): (() => void) => {
       const l = (): void => cb()

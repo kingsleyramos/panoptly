@@ -34,8 +34,10 @@ export interface AppOverlaysProps {
   resetCellCount: number
   onConfirmReset: () => void
   onCloseReset: () => void
-  // Export
+  // Export / Save As (shared field-selection dialog)
   exportWorkspaceOpen: boolean
+  workspaceDialogMode: import('./hooks/useExportDialogs').WorkspaceDialogMode
+  workspaceCellCount: number
   onCloseExportWorkspace: () => void
   exportResultsOpen: boolean
   onCloseExportResults: () => void
@@ -92,7 +94,12 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
         onClose={props.onCloseReset}
       />
 
-      <ExportWorkspaceDialog open={props.exportWorkspaceOpen} onClose={props.onCloseExportWorkspace} />
+      <ExportWorkspaceDialog
+        open={props.exportWorkspaceOpen}
+        onClose={props.onCloseExportWorkspace}
+        mode={props.workspaceDialogMode}
+        cellCount={props.workspaceCellCount}
+      />
       <ExportResultsDialog
         open={props.exportResultsOpen}
         onClose={props.onCloseExportResults}
