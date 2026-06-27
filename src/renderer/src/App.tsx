@@ -1,9 +1,6 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
 import './app.css';
-import {toast, PanoptlyToaster} from './toast/Toaster';
-import {SettingsDialog} from './surfaces/SettingsDialog';
-import {HelpDialog} from './surfaces/HelpDialog';
-import {ResetGridDialog} from './surfaces/ResetGridDialog';
+import {toast} from './toast/Toaster';
 import {type ThemeMode} from './theme/tokens';
 import {computeGridLayout, scrollGutter} from '../../shared/layout';
 import {densityVars} from '../../shared/density';
@@ -17,7 +14,6 @@ import {
     GRID_PAGER_THICKNESS,
     GRID_SCROLLBAR_THICKNESS,
     GRID_SCROLL_GAP,
-    DEFAULT_IP_ECHO_URL,
     DEFAULT_APP_SETTINGS,
     SIDEBAR_COLLAPSED_WIDTH,
     STATUS_BAR_HEIGHT,
@@ -42,6 +38,7 @@ import {useProxyCredentials} from './hooks/useProxyCredentials';
 import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
 import {useTableColumns} from './hooks/useTableColumns';
+import {AppOverlays} from './AppOverlays';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -65,11 +62,6 @@ import {
 } from './lib/uiState';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
-import {ImportSheet} from './surfaces/ImportSheet';
-import {StarterDialog} from './surfaces/StarterDialog';
-import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
-import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
-import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
 import ConfigPanel from './ConfigPanel';
@@ -1509,66 +1501,46 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* Parked cells now live in the left workspace rail. */}
 
-                {/* ── Settings ─────────────────────────────────────────────── */}
-                <SettingsDialog
-                    open={settingsOpen}
-                    initial={appSettings}
-                    defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
-                    onSave={saveSettings}
-                    onClose={closeSettings}
-                    initialTab={settingsTab}
+                {/* ── Modals / overlays + toasts ───────────────────────────── */}
+                <AppOverlays
+                    settingsOpen={settingsOpen}
+                    appSettings={appSettings}
+                    settingsTab={settingsTab}
+                    onSaveSettings={saveSettings}
+                    onCloseSettings={closeSettings}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                     credStoreUnavailable={credStoreUnavailable}
                     onOpenUserGuide={() => void openHelp()}
-                />
-
-                {/* ── Reset-grid confirmation ──────────────────────────────── */}
-                <ResetGridDialog
-                    open={resetConfirmOpen}
-                    cellCount={gridState.cells.length}
-                    onConfirm={doResetGrid}
-                    onClose={() => setResetConfirmOpen(false)}
-                />
-
-                <ExportWorkspaceDialog open={exportWorkspaceOpen} onClose={closeExportWorkspace} />
-                <ExportResultsDialog
-                    open={exportResultsOpen}
-                    onClose={closeExportResults}
-                    onExport={handleExportResults}
-                />
-
-                {/* ── User guide ───────────────────────────────────────────── */}
-                <HelpDialog open={helpOpen} onClose={closeHelp} />
-
-                {/* ── Re-enter proxy passwords after a shared-workspace open ── */}
-                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={clearCredNeeds} />
-
-                {/* ── Open a list of URLs ──────────────────────────────────── */}
-                <ImportSheet
-                    open={importOpen}
-                    onClose={closeImport}
+                    resetConfirmOpen={resetConfirmOpen}
+                    resetCellCount={gridState.cells.length}
+                    onConfirmReset={doResetGrid}
+                    onCloseReset={() => setResetConfirmOpen(false)}
+                    exportWorkspaceOpen={exportWorkspaceOpen}
+                    onCloseExportWorkspace={closeExportWorkspace}
+                    exportResultsOpen={exportResultsOpen}
+                    onCloseExportResults={closeExportResults}
+                    onExportResults={handleExportResults}
+                    helpOpen={helpOpen}
+                    onCloseHelp={closeHelp}
+                    credNeeds={credNeeds}
+                    onClearCredNeeds={clearCredNeeds}
+                    importOpen={importOpen}
+                    onCloseImport={closeImport}
                     gridRows={gridState.rows}
                     gridCols={gridState.cols}
-                    existingCells={gridState.cells.map((c) => ({
+                    importExistingCells={gridState.cells.map((c) => ({
                         label: c.label ?? '',
                         proxyLine: c.proxy?.raw ?? '',
                         url: navStates.get(c.slotIndex)?.url ?? c.url ?? '',
                     }))}
-                    onApply={handleApplyGrid}
+                    onApplyImport={handleApplyGrid}
+                    starterOpen={starterOpen}
+                    onDismissStarter={dismissStarter}
+                    onStarterSameUrl={starterSameUrl}
+                    onStarterImportList={starterUrlList}
+                    onStarterSetupProxies={starterSetupProxies}
                 />
-
-                {/* ── First-run starter ────────────────────────────────────── */}
-                <StarterDialog
-                    open={starterOpen}
-                    onDismiss={dismissStarter}
-                    onSameUrl={starterSameUrl}
-                    onImportList={starterUrlList}
-                    onSetupProxies={starterSetupProxies}
-                />
-
-                {/* ── Toasts — bottom-right stack ──────────────────────────── */}
-                <PanoptlyToaster />
         </div>
     );
 }
