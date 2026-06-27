@@ -98,16 +98,16 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
    throw (OBS-R1), silent/false-success on save/restore (OBS-R2). Includes a full proposed design (redaction-
    aware leveled logger + ring buffer + global handlers + ErrorBoundary + `invoke()` wrapper + Export diagnostics).
 
-3. **▶ ☐ Performance & resource efficiency** *(NEXT)*
-   *What:* most on-point for an Electron app running dozens of proxied Chromium views. Per-cell
-   memory/CPU footprint, startup time, the **memory governor's actual behavior under a 30-cell launch**,
-   IPC chattiness + payload sizes (`pushGridState` fan-out), layout thrashing on resize/scroll,
-   renderer re-render hot spots, and **long-running memory-leak detection** (orphaned views/sessions/
-   listeners — the robustness audit already smelled these). `perf.spec.ts` is a smoke test, not profiling.
-   *How to run with AI:* static pass (find unbounded growth, per-frame work, missing memoization,
-   listener leaks) + propose a profiling harness with budgets (startup ms, MB/cell, IPC msgs/sec).
+3. **✅ Performance & resource efficiency** — **DONE 2026-06-27** → [§ Performance Audit](#-performance--resource-efficiency-audit--2026-06-27).
+   *Outcome:* the dominant cost is architectural. Main: pushGridState/layoutAllCells not coalesced
+   (~120-180 full grid pushes per 30-cell batch — PERF-M1); `layoutAllCells` is **O(N²)** (re-runs the
+   full layout per cell — M2, verified); `setBounds` on all N native views with no diffing (M3); stats
+   poll runs even minimized/idle (M4); 20 Hz hover poll recomputes layout every tick (M5); `httpStatusBySlot`
+   unbounded (M6, verified). Renderer: **0 `React.memo`** + root `App` owns all state → every IPC push (incl.
+   the 2 s idle stats tick) re-renders all N tiles + table + inspector (PERF-R1); inline closures defeat memo
+   (R2); table not virtualized (R5). Includes a profiling-harness + budget table to make the fan-out assertable.
 
-4. **☐ Concurrency & async correctness**
+4. **▶ ☐ Concurrency & async correctness** *(NEXT)*
    *What:* the main process has ~15 shared mutable module vars touched by ~60 async IPC handlers with
    no locks. Audit async ordering/idempotency of handlers, event-listener lifecycle, debounce/throttle
    correctness, the mirror-mode real-time streaming path, and interleaving races (launch/close/park/
@@ -976,6 +976,142 @@ a vacuum.
 > **Build order (when greenlit):** logger+ring buffer → wire M1/M6 (leak history) + M2/M3 (persistence) →
 > global handlers + startup `.catch` → root `ErrorBoundary` + `invoke()` wrapper → Export diagnostics → crashReporter.
 > The first three close the two exact gaps the named field reports fall into.
+
+### ⚡ PERFORMANCE & RESOURCE-EFFICIENCY AUDIT — 2026-06-27
+
+> **Status: documented, NOT acted on.** Audit #3. Most on-point dimension for an Electron app running
+> dozens of proxied Chromium views. Findings **PERF-M** (main) / **PERF-R** (renderer). The unifying
+> insight: **the dominant cost is architectural** — frequent full-grid pushes meet an unmemoized,
+> root-state-owning renderer, so a 30-cell grid re-renders *everything* ~150× during a batch launch and
+> twice every 2 s at idle. None of this is a micro-optimization; it's the shape of the data flow.
+
+**★ Headline:** today, **one cell's nav update (or a 2 s idle stats tick) re-renders all N cell tiles +
+the table + inspector + shell**, and **one `layoutAllCells` repositions all N native views via an
+O(N²) layout recompute**. Both scale the wrong way with cell count — the exact axis this app is built to push.
+
+#### Main process
+
+**PERF-M1 · `pushGridState`/`layoutAllCells` are never coalesced — push storm on batch launch** — Priority: High.
+  **Where:** `pushGridState` (42 call sites), `layoutAllCells` (25), [index.ts](src/main/index.ts); the only
+  coalescing in main is the 8 ms resize debounce. Each `pushGridState` serializes the *whole* grid + one IPC
+  send. The per-cell load listeners each call it (`did-start-loading`→loading, `did-finish-load`→live, plus
+  `wireLoadErrorCapture`'s duplicate listeners), so a single page load emits ~4-6 full grid pushes →
+  **~120-180 full-grid serializations for a 30-cell batch.** *Direction:* a single coalesced
+  `markGridDirty()`/`markLayoutDirty()` scheduler (`queueMicrotask` a `flush()` doing ≤1 build+send and ≤1
+  layout per tick); route all sites through it; collapse the duplicated `did-start-loading`/`did-finish-load`
+  listeners (wired 2-3×).
+
+**PERF-M2 · `layoutAllCells` is O(N²): it recomputes the full grid layout once per cell** — *verified* — Priority: High.
+  **Where:** [index.ts:659](src/main/index.ts:659) precomputes `layout`/`order` for the visibility check, then
+  inside the loop calls `getCellViewBounds(i)` ([index.ts:613](src/main/index.ts:613)) which **re-runs
+  `cellOrder()` + `getSlotRects()` → a full `computeGridLayout()` per cell.** So N cells ⇒ ~N full layout
+  passes (+ N array sorts) per `layoutAllCells`, and it fires on every scroll step, page flip, resize tick,
+  panel drag, inset/density/emulation change, and governor park. *Direction:* compute the layout + packed
+  order once, then index `layout.cells[pos]` directly in the loop (pass the precomputed rect into the bounds
+  calc); memoize `cellOrder()` behind a dirty flag.
+
+**PERF-M3 · `setBounds`/`setVisible` called on every native view with no diffing** — Priority: High.
+  **Where:** [index.ts:666-683](src/main/index.ts:666). Every `layoutAllCells` repositions **all N** native
+  `WebContentsView`s unconditionally, even when most didn't move (a snap-scroll that only flips visibility, a
+  panel drag that shifts every cell by an identical delta). `setBounds` on a native view is a compositor op;
+  N× per drag/scroll tick is the dominant interactive cost. (`syncCellEmulation` *does* diff via `lastEmuSig`
+  — good — but bounds/visibility don't.) *Direction:* track last-applied bounds per view; skip when unchanged.
+  Combined with M2, a drag tick goes from O(N) layout passes + O(N) native ops to O(changed cells).
+
+**PERF-M4 · Stats poll (every 2 s) always runs — minimized, idle, and with 0 cells** — Priority: Medium.
+  **Where:** `startStatsPolling` [index.ts:1451](src/main/index.ts:1451). Every tick: `app.getAppMetrics()`
+  (walks all Electron processes — cost grows with cell count), `totalmem()`/`freemem()` syscalls, a per-cell
+  `getOSProcessId()` loop, and **2 IPC sends** — forever, including when the window is hidden/minimized and
+  when `activeCells.size === 0`. Unlike the hover poll, it is NOT suspended on blur/hide. *Direction:* pause
+  or slow to ~10 s when hidden/minimized; skip the per-cell loop + `CELL_STATS_UPDATE` when 0 cells; send only
+  on material change.
+
+**PERF-M5 · Cell-hover poll runs at 20 Hz and recomputes the full grid layout every tick** — Priority: Medium.
+  **Where:** `startCellHoverPolling` [index.ts:1964](src/main/index.ts:1964) (`setInterval(…, 50)`). 20×/sec it
+  calls `getCursorScreenPoint()` + **`getSlotRects()` → full `computeGridLayout()`**, regardless of whether the
+  cursor moved or any cell exists. (Correctly suspended on blur/minimize — good — but full-rate while focused
+  over a static cursor / empty grid.) *Direction:* cache slot rects (invalidate on layout change) so the tick
+  is a point-in-rect test; early-out at 0 cells; skip when the cursor point is unchanged; consider ~10 Hz.
+  (Also re-flags the `cursor.x - wx > wh` X-vs-height bound bug — maintainability **C-2**.)
+
+**PERF-M6 · `httpStatusBySlot` is never deleted/cleared → unbounded per-slot growth** — *verified* — Priority: Medium.
+  **Where:** [index.ts:884](src/main/index.ts:884) — `set`/`get` only, **no `.delete`/`.clear` anywhere**, and
+  it's not cleared in `CELLS_CLOSE_ALL` (which does clear the other per-slot maps). Slot indices increase
+  monotonically (`nextSlotIndex` = max+1), so a long append/close/append session leaks one stale `number` per
+  slot ever used. (`cellOverrides`/`errorHiddenSlots` are likewise only cleared on close-*all*, not single
+  close.) Tiny per entry but strictly unbounded. *Direction:* `httpStatusBySlot.delete(slot)` in `CELL_CLOSE`
+  + `.clear()` in close-all; same for the two maps cleared only on close-all.
+
+> **Note (FIXED / informational):** the old per-launch *session* leak (`cell-<slot>-<Date.now()>` partitions)
+> is **fixed** — `freshCellPartition` reuses a bounded `cell-<slot>` name and `disposeCellSession` clears it.
+> One renderer process per cell is inherent to the isolation guarantee (the memory governor is the mitigation).
+> **`perf.spec.ts` has stale finding strings** citing the removed code — reconcile during the E2E pass.
+
+#### Renderer
+
+**PERF-R1 · No `React.memo` + root `App` owns all state → every IPC push re-renders the whole tree** — Priority: High.
+  **Where:** `App.tsx` (one ~1,500-line component owning `gridState`/`navStates`/`proxyVerified`/`cellStats`/
+  `stats` and rendering all tiles + shell + inspector + table inline); `React.memo` in **0 files**; `CellTile`
+  is a plain function. Trace: one cell's `CELL_NAV_STATE` → `setNavStates` → `App` re-renders → all N tiles +
+  shell + inspector + (Split/Table) `TableView` reconcile. Steady-state multipliers: the **2 s stats tick**
+  re-renders the whole tree twice every 2 s *even at idle* (the stat is `display:none` but still drives React);
+  a 30-cell batch ⇒ ~150-180 full `App` re-renders. *Direction:* `React.memo(CellTile)` (with R2), move
+  high-frequency `stats`/`cellStats` into a leaf subscriber (status bar / inspector) so a stats tick doesn't
+  touch the grid, and/or a per-slot selector store (`useSyncExternalStore`) so each tile subscribes to only its
+  slot. **Highest-leverage finding.**
+
+**PERF-R2 · Per-render inline closures defeat any future `React.memo`** — Priority: High (coupled with R1).
+  **Where:** the `cellTile`/`emptyPad` closures in `App.tsx` pass fresh inline arrows to every tile
+  (`onHoverEnter`, `onFocus`, `onSelect`, `onToggleSelect`, `onActivateParked`, …), and `AppShell` gets inline
+  closures too — so even with `React.memo`, prop comparison fails for all N tiles every render → memo yields
+  zero benefit. *Direction:* stable per-slot callbacks (pass `index` + one stable `onAction(index, type)`
+  dispatcher, or memoized per-slot handler bundles); same for `AppShell`/`Inspector`. This is the prerequisite
+  that makes R1's memo actually pay off.
+
+**PERF-R3 · Map-clone churn invalidates search/table memos on every per-cell update** — Priority: Medium.
+  **Where:** `useCellServerState` does `setNavStates(prev => new Map(prev).set(...))` per update (new identity);
+  that identity is a dep of `searchCells` (`buildSearchRows`) and `TableView`'s `rows` (`buildTableRows`) +
+  `filtered` (re-filter + **re-sort**). So one cell's update re-derives search rows + the entire table
+  projection + sort — and in Split view that also fires every 2 s stats tick (via `cellStats` identity). The
+  clone itself is cheap; the unmemoized consumers are the cost. *Direction:* keep per-slot objects referentially
+  stable for unchanged slots so memoized row components bail; addressed largely by R1/R5.
+
+**PERF-R4 · `computeGridLayout` + scroll handlers unmemoized → geometry recomputed on every render** — Priority: Medium.
+  **Where:** `computeGridLayout` runs unmemoized in the `App` body, so the full grid geometry is recomputed on
+  every stats tick / nav push even when the layout is identical; the wheel/scroll handlers are re-created each
+  render. (The wheel path itself is fine — throttled 70 ms, discrete steps, no `getBoundingClientRect`.)
+  *Direction:* `useMemo` the layout on its real inputs; `useCallback` the handlers.
+
+**PERF-R5 · Table is not virtualized (grid tiles ARE layout-windowed; the table isn't)** — Priority: Medium
+  (High at 50+ cells in Table/Split). **Where:** the grid only mounts on-screen tiles (gated by `rect.visible`)
+  — a saving grace — but `TableView` mounts a `<tr>` per filtered row, each with ~13 `<td>`s incl. `EditableCell`
+  (own `useState`/`useEffect`), reconciled on every `rows`/`filtered` change (per R3, every nav/verify push and
+  every 2 s in Split). *Direction:* virtualize the table body (windowed rows) + `React.memo` the row keyed on a
+  stable per-row data object.
+
+> **Clean (no action):** IPC subscriptions are stable (`[]` deps, return unsubscribe — no re-subscription
+> churn); `useAutoVerify` reads via refs correctly; StrictMode double-invoke is dev-only. The dominant cost is
+> **R1 + R2 as one coupled fix** (`React.memo(CellTile)` + stable callbacks + move stats out of the root),
+> which would cut steady-state and batch re-renders by ~N×.
+
+#### Proposed profiling harness + budgets (do NOT implement yet)
+`perf.spec.ts` already covers **memory** (plateau, park/remount leak, launch/close leak, close-all recovery,
+cold-launch timing) but **not** push/layout/IPC fan-out — where M1-M3 + R1 live. Add **test-only counters
+behind `PANOPTLY_PERF=1`** (no prod cost): increment in `pushGridState`, `layoutAllCells`, a `setBounds`
+wrapper, and IPC send; read via `electronApp.evaluate(() => global.__perf)`. Proposed budgets to assert:
+
+| Metric | Budget | Catches |
+|---|---|---|
+| Cold launch (t0→API ready) | ≤ ~5 s median (tighten from the 30 s sanity ceiling once baselined) | regressions |
+| RSS per cell (steady) | ≤ ~70-90 MB/cell (promote perf.spec's INFO to an assertion) | memory creep |
+| Full grid pushes / 30-cell batch | ≤ ~2×N (~60); today ~120-180 | **M1** |
+| `computeGridLayout` calls / `layoutAllCells` | ≤ 1; today ≈ N | **M2** |
+| Native `setBounds` / scroll step | ≤ cells-that-moved; today = N | **M3** |
+| IPC msgs/sec idle (focused, empty grid) | ≤ ~1/s; today stats 2 s + hover 20 Hz | **M4/M5** |
+| IPC msgs/sec idle (window hidden) | ≈ 0; today stats still runs | **M4** |
+| Per-slot map size after launch/close ×100 | returns to ~0; today `httpStatusBySlot` grows | **M6** |
+
+The fan-out counters convert M1/M2/M3/M5 from "read the code" into regression gates, offline on the existing fixtures.
 
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
