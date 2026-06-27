@@ -101,6 +101,19 @@ v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow)
   div IS the "content region" wrapper from (3). Reverted my exploratory main-only change to
   avoid shipping a misaligned Split overlay; pick this up together (main + renderer) with the
   app running.
+- **Exit IP blank for no-proxy cells — switch the IP-echo to `https://ip.kingsleyramos.dev/json`.**
+  Owner-provided endpoint (2026-06-26) that should robustly fix the direct-cell blank Exit IP:
+  unlike ipapi.co it doesn't gate on User-Agent (the root cause of the earlier blank — the direct
+  `net.fetch` path sends a non-browser UA). Returns
+  `{"ip","city","region","country","latitude","longitude","timezone"}` — e.g.
+  `{"ip":"76.171.211.119","city":"Los Angeles","region":"sfo1","country":"US",…}`.
+  **To do:** set `DEFAULT_IP_ECHO_URL` ([constants.ts](src/shared/constants.ts):74) to it, and
+  reconcile the parser ([index.ts](src/main/index.ts) verifyProxy ~382–407 + the proxy-test block
+  ~462–477). **Watch out:** `country` here is a **2-letter code** ("US"), not a full name, and
+  `region` is a **deployment region** ("sfo1"), NOT geographic — so don't fold `region` into the
+  geo string (it'd show "Los Angeles, sfo1, US"); use `city` + country code (and maybe `timezone`)
+  for the geo label, and map `country`→`countryCode`. Confirm proxied cells still resolve too
+  (the echo just reports the requester's exit IP, so it works through a proxy as well).
 
 ### Open decisions (small — pending your call)
 - ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
