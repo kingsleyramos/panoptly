@@ -264,13 +264,19 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border: none;
   border-radius: 50%;
+  /* At rest the X needs to read clearly (var(--faint) was near-invisible against
+     the field); a dim glyph on a subtle circle, brightening on hover. */
   background: var(--btn);
-  color: var(--faint);
+  color: var(--dim);
   cursor: pointer;
+}
+.search__clear svg {
+  width: 13px;
+  height: 13px;
 }
 .search__clear:hover {
   background: var(--btnh);
