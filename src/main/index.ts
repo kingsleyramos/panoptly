@@ -343,8 +343,13 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     // the cell's partitioned session — ses.fetch on a freshly-created partition is
     // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
     // through Electron's own stack and reliably returns the machine's real IP.
+    // BUT net.fetch sends a non-browser User-Agent by default, and IP-echo services
+    // (ipapi.co in particular) reject that with a 403 / a non-JSON body — so a
+    // direct cell's Exit IP came back blank. A proxied cell's ses.fetch already
+    // carries the cell's browser UA; give the direct fetch the same so both work.
     const fetchFn = direct
-        ? (url: string) => net.fetch(url)
+        ? (url: string) =>
+              net.fetch(url, { headers: { 'User-Agent': DESKTOP_UA, Accept: 'application/json' } })
         : (url: string) => ses.fetch(url);
 
     try {

@@ -2,7 +2,7 @@ import * as RPopover from '@radix-ui/react-popover'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
 import { useOverlayChrome } from '../hooks/useCellOverlay'
-import styles from './overlays.module.css'
+import './overlays.css'
 
 export interface PopoverProps {
   /** Trigger element — rendered with `asChild`, so pass a single focusable node. */
@@ -31,7 +31,7 @@ export function Popover({
       <RPopover.Trigger asChild>{trigger}</RPopover.Trigger>
       <RPopover.Portal>
         <RPopover.Content
-          className={cx(styles['popover'], className)}
+          className={cx('popover', className)}
           side={side}
           align={align}
           sideOffset={6}

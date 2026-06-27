@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import s from './keyvaluerow.module.css'
+import './keyvaluerow.css'
 
 export interface KeyValueRowProps {
   /** Row label (left). May include trailing markers (e.g. an override ◆). */
@@ -17,9 +17,9 @@ export interface KeyValueRowProps {
  */
 export function KeyValueRow({ label, value, children }: KeyValueRowProps): JSX.Element {
   return (
-    <div className={s['key-value-row']}>
-      <span className={s['key-value-row__key']}>{label}</span>
-      <span className={s['key-value-row__val']}>{children ?? value}</span>
+    <div className="key-value-row">
+      <span className="key-value-row__key">{label}</span>
+      <span className="key-value-row__val">{children ?? value}</span>
     </div>
   )
 }

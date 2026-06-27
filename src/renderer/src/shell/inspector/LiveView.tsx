@@ -35,7 +35,7 @@ import type { EmulationMode, ReloadMode } from '../../../../shared/types'
 import { InspectorFrame, Section, LivePage } from './InspectorParts'
 import { copy, safeHost, RAM_METER_REF_MB, ZOOM_PRESETS, STATUS_LABEL } from './inspectorHelpers'
 import type { InspectorCell, InspectorProps } from './Inspector.types'
-import s from './inspector.module.css'
+import './inspector.css'
 
 /** The live-cell inspector: identity + nav actions, then the Live page, Proxy
  *  verification, Proxy, Identity & emulation, and Session & resources sections. */
@@ -88,9 +88,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   return (
     <InspectorFrame onCollapse={onCollapse}>
       {/* Identity + nav */}
-      <div className={s['inspector__section']}>
-        <div className={s['inspector__section-head']}>
-          <span className={s['inspector__slot']}>SLOT {String(slotIndex + 1).padStart(2, '0')}</span>
+      <div className="inspector__section">
+        <div className="inspector__section-head">
+          <span className="inspector__slot">SLOT {String(slotIndex + 1).padStart(2, '0')}</span>
           <Pill variant="solid" color={st.color}>
             {st.label}
           </Pill>
@@ -100,12 +100,12 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </Pill>
           )}
         </div>
-        <div className={s['inspector__name']}>{cell.url
+        <div className="inspector__name">{cell.url
           ? (activeCellNameMode === 'title' && cell.navState?.pageTitle ? cell.navState.pageTitle : safeHost(cell.url))
           : cellName(slotIndex, cell.label, newCellLabelMode)
         }</div>
         {/* Nav + cell actions — icon-only with tooltips. Order: ← → ↻▾ | solo mute park close */}
-        <div className={s['inspector__nav-row']}>
+        <div className="inspector__nav-row">
           <Tooltip content="Go back">
             <IconButton size="sm" aria-label="Go back" disabled={!navState?.canGoBack} onClick={() => void c.navigateBack(slotIndex)} variant="bordered">
               <ArrowLeftIcon size={14} />
@@ -116,7 +116,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
               <ArrowRightIcon size={14} />
             </IconButton>
           </Tooltip>
-          <div className={s['inspector__reload-group']}>
+          <div className="inspector__reload-group">
             <Tooltip content="Reload">
               <IconButton size="sm" aria-label="Reload" onClick={() => reload('normal')} variant="bordered">
                 <ReloadIcon size={14} />
@@ -138,7 +138,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
               </MenuContent>
             </Menu>
           </div>
-          <div className={s['inspector__nav-sep']} />
+          <div className="inspector__nav-sep" />
           <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
             <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} variant="bordered">
               {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
@@ -165,7 +165,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             size="sm"
             variant="primary"
             iconLeft={<MirrorLeaderIcon size={14} />}
-            className={s['inspector__action--full']}
+            className="inspector__action--full"
             onClick={() => {
               void window.panoptly.mirror.setMode(true)
               void window.panoptly.mirror.setLeader(slotIndex)
@@ -174,16 +174,16 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             Start mirror from this cell
           </Button>
         ) : isLeader ? (
-          <div className={s['inspector__mirror-strip']}>
-            <span className={s['inspector__mirror-strip-label']}>
+          <div className="inspector__mirror-strip">
+            <span className="inspector__mirror-strip-label">
               <MirrorLeaderIcon size={12} /> Leading — live cells follow this one
             </span>
-            <button className={s['inspector__mirror-strip-stop']} onClick={() => void window.panoptly.mirror.setMode(false)}>
+            <button className="inspector__mirror-strip-stop" onClick={() => void window.panoptly.mirror.setMode(false)}>
               Stop
             </button>
           </div>
         ) : (
-          <Button size="sm" variant="primary" iconLeft={<MirrorLeaderIcon size={14} />} className={s['inspector__action--full']} onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
+          <Button size="sm" variant="primary" iconLeft={<MirrorLeaderIcon size={14} />} className="inspector__action--full" onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
             Promote to leader
           </Button>
         )}
@@ -199,27 +199,27 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         label="Proxy verification"
         action={hasProxy ? { label: 'Re-test', onClick: () => void c.verify(slotIndex) } : undefined}
       >
-        <div className={cx(s['inspector__verify-box'], verifyState === 'ok' ? s['inspector__verify--ok'] : verifyState === 'bad' ? s['inspector__verify--bad'] : s['inspector__verify--pending'])}>
+        <div className={cx('inspector__verify-box', verifyState === 'ok' ? 'inspector__verify--ok' : verifyState === 'bad' ? 'inspector__verify--bad' : 'inspector__verify--pending')}>
           <div>
-            <div className={s['inspector__verify-title']} style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
+            <div className="inspector__verify-title" style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
               {!hasProxy ? 'NO PROXY' : isDead ? 'DOWN' : verified ? 'WORKING' : 'VERIFYING…'}
             </div>
-            {pv && !isDead && <div className={s['inspector__verify-meta']}>{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
+            {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>
         </div>
         {/* Exit IP is always listed (it's the headline result, proxied or direct);
             shows the address once verified, else a pending / dash placeholder. */}
         <KeyValueRow label="Exit IP">
-          <button className={s['inspector__copy-btn']} title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
+          <button className="inspector__copy-btn" title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
             {pv?.ip || (isDead ? '—' : 'Verifying…')}
           </button>
         </KeyValueRow>
         {pv?.geo && <KeyValueRow label="Geo" value={pv.geo} />}
         {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
-        <div className={s['inspector__spacer-sm']}>
+        <div className="inspector__spacer-sm">
           {checks.map((ch) => (
-            <div key={ch.label} className={s['inspector__check']}>
-              <span className={ch.ok ? s['inspector__check--ok'] : s['inspector__check--off']}>{ch.ok ? <CheckIcon size={14} /> : <CloseIcon size={13} />}</span>
+            <div key={ch.label} className="inspector__check">
+              <span className={ch.ok ? 'inspector__check--ok' : 'inspector__check--off'}>{ch.ok ? <CheckIcon size={14} /> : <CloseIcon size={13} />}</span>
               {ch.label}
             </div>
           ))}
@@ -230,9 +230,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       <Section label="Proxy" action={hasProxy ? { label: 'Edit', onClick: () => setEditProxyOpen(true) } : undefined}>
         {hasProxy && proxy ? (
           <>
-            <div className={s['inspector__proxy-line']}>
+            <div className="inspector__proxy-line">
               <Pill variant="soft">{(proxy.scheme || 'http').toUpperCase()}</Pill>
-              <span className={s['inspector__proxy-host']}>
+              <span className="inspector__proxy-host">
                 {proxy.host}
                 {proxy.port ? `:${proxy.port}` : ''}
               </span>
@@ -241,7 +241,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             {proxy.label && <KeyValueRow label="Label" value={proxy.label} />}
           </>
         ) : (
-          <div className={cx(s['inspector__empty'], s['inspector__empty--inline'])}>
+          <div className={cx('inspector__empty', 'inspector__empty--inline')}>
             No proxy on this cell.
           </div>
         )}
@@ -250,11 +250,11 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       {/* IDENTITY & EMULATION */}
       <Section label="Identity & emulation">
         <KeyValueRow
-          label={<>Device{deviceOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
+          label={<>Device{deviceOverridden && <span className="inspector__override-mark" title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's device class">
+              <button className="inspector__key-value-menu-btn" aria-label="Set this cell's device class">
                 {deviceLabel}
                 <ChevronDownIcon size={12} />
               </button>
@@ -268,11 +268,11 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Viewport{vpOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
+          label={<>Viewport{vpOverridden && <span className="inspector__override-mark" title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's viewport">
+              <button className="inspector__key-value-menu-btn" aria-label="Set this cell's viewport">
                 {vpLabel}
                 <ChevronDownIcon size={12} />
               </button>
@@ -290,11 +290,11 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           </Menu>
         </KeyValueRow>
         <KeyValueRow
-          label={<>Zoom{zoomOverridden && <span className={s['inspector__override-mark']} title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
+          label={<>Zoom{zoomOverridden && <span className="inspector__override-mark" title="Overrides the global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
         >
           <Menu onOpenChange={cellsOverlay}>
             <MenuTrigger asChild>
-              <button className={s['inspector__key-value-menu-btn']} aria-label="Set this cell's zoom">
+              <button className="inspector__key-value-menu-btn" aria-label="Set this cell's zoom">
                 {zoomLabel}
                 <ChevronDownIcon size={12} />
               </button>
@@ -315,7 +315,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       {/* SESSION & RESOURCES */}
       <Section label="Session & resources">
         <KeyValueRow label="Mode" value={persistent ? 'Persistent' : 'Ephemeral'} />
-        <div className={s['inspector__identity']}>
+        <div className="inspector__identity">
           <ProgressMeter
             label="CPU"
             value={stats?.cpuPercent ?? 0}

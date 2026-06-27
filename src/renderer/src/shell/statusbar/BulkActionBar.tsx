@@ -1,6 +1,6 @@
 import { CloseIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../../ui/icons'
 import { Button, cx } from '../../ui'
-import s from './bulkbar.module.css'
+import './bulkbar.css'
 
 /** Quick-pick subsets that set the selection in one click. */
 export type SelectPick = 'all' | 'live' | 'dead' | 'crashed' | 'muted'
@@ -44,26 +44,26 @@ export function BulkActionBar({
 }: BulkActionBarProps): JSX.Element {
   const none = count === 0
   return (
-    <div className={s['bulk-bar']} role="toolbar" aria-label="Bulk actions">
-      <div className={s['bulk-bar__count-group']}>
-        <span className={s['bulk-bar__count']}>{count}</span>
-        <span className={s['bulk-bar__count-label']}>selected</span>
+    <div className="bulk-bar" role="toolbar" aria-label="Bulk actions">
+      <div className="bulk-bar__count-group">
+        <span className="bulk-bar__count">{count}</span>
+        <span className="bulk-bar__count-label">selected</span>
       </div>
-      <div className={s['bulk-bar__picks']}>
-        <span className={s['bulk-bar__pick-label']}>pick:</span>
+      <div className="bulk-bar__picks">
+        <span className="bulk-bar__pick-label">pick:</span>
         {PICKS.map((p) => (
           <button
             key={p.key}
             type="button"
-            className={cx(s['bulk-bar__pick'], activePick === p.key && s['bulk-bar__pick--active'])}
+            className={cx('bulk-bar__pick', activePick === p.key && 'bulk-bar__pick--active')}
             onClick={() => onPick(p.key)}
           >
             {p.label}
           </button>
         ))}
       </div>
-      <div className={s['bulk-bar__spacer']} />
-      <div className={s['bulk-bar__actions']}>
+      <div className="bulk-bar__spacer" />
+      <div className="bulk-bar__actions">
         <Button variant="default" size="sm" iconLeft={<ReloadIcon size={14} />} disabled={none} onClick={onReload}>
           Reload
         </Button>
@@ -79,7 +79,7 @@ export function BulkActionBar({
         <Button variant="danger" size="sm" iconLeft={<CloseIcon size={14} />} disabled={none} onClick={onClose}>
           Close
         </Button>
-        <span className={s['bulk-bar__divider']} />
+        <span className="bulk-bar__divider" />
         <Button variant="primary" size="sm" onClick={onDone}>
           Done
         </Button>

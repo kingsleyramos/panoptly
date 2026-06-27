@@ -1,6 +1,6 @@
 import { cx } from './cx'
 import { withVars } from './style'
-import styles from './controls.module.css'
+import './controls.css'
 
 export interface SpinnerProps {
   /** Diameter in px. Defaults to 14. */
@@ -14,7 +14,7 @@ export function Spinner({ size, className, 'aria-label': label = 'Loading' }: Sp
     <span
       role="progressbar"
       aria-label={label}
-      className={cx(styles['spinner'], className)}
+      className={cx('spinner', className)}
       style={withVars(undefined, { '--sp-sz': size ? `${size}px` : undefined })}
     />
   )

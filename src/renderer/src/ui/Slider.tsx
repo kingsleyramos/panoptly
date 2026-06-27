@@ -1,6 +1,6 @@
 import * as RSlider from '@radix-ui/react-slider'
 import { cx } from './cx'
-import styles from './forms.module.css'
+import './forms.css'
 
 export interface SliderProps {
   value: number
@@ -26,7 +26,7 @@ export function Slider({
 }: SliderProps): JSX.Element {
   return (
     <RSlider.Root
-      className={cx(styles['slider'], className)}
+      className={cx('slider', className)}
       value={[value]}
       onValueChange={(v) => onValueChange(v[0])}
       min={min}
@@ -34,10 +34,10 @@ export function Slider({
       step={step}
       disabled={disabled}
     >
-      <RSlider.Track className={styles['slider__track']}>
-        <RSlider.Range className={styles['slider__range']} />
+      <RSlider.Track className="slider__track">
+        <RSlider.Range className="slider__range" />
       </RSlider.Track>
-      <RSlider.Thumb className={styles['slider__thumb']} aria-label={ariaLabel} />
+      <RSlider.Thumb className="slider__thumb" aria-label={ariaLabel} />
     </RSlider.Root>
   )
 }

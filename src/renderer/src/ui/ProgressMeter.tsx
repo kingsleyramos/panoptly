@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cx } from './cx'
-import s from './controls.module.css'
+import './controls.css'
 
 /**
  * Health colour for a 0..100 meter: green under 60, amber under 85, red above.
@@ -39,20 +39,20 @@ export function ProgressMeter({
   const pct = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0))
   const nv = novisual ? '' : undefined
   return (
-    <div className={cx(s['meter'], className)}>
+    <div className={cx('meter', className)}>
       {(label != null || display != null) && (
-        <div className={s['meter__head']}>
-          {label != null && <span className={s['meter__label']}>{label}</span>}
+        <div className="meter__head">
+          {label != null && <span className="meter__label">{label}</span>}
           {display != null && (
-            <span className={s['meter__value']} data-novisual={nv}>
+            <span className="meter__value" data-novisual={nv}>
               {display}
             </span>
           )}
         </div>
       )}
-      <div className={s['meter__track']}>
+      <div className="meter__track">
         <div
-          className={s['meter__fill']}
+          className="meter__fill"
           data-novisual={nv}
           style={{ width: `${pct}%`, background: color ?? meterColor(pct) }}
         />

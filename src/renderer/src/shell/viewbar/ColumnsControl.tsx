@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { ChevronDownIcon, CheckIcon, DragHandleIcon } from '../../ui/icons'
 import { Button, Dialog, DialogContent, cx } from '../../ui'
-import s from '../appshell.module.css'
+import '../appshell.css'
 
 /** Table-column visibility + reorder modal (the view-bar "Columns ▾" button).
  *  Lists every reorderable/hideable column (the pinned `#` anchor is excluded by
@@ -74,7 +74,7 @@ export function ColumnsControl({
       <Button
         variant="default"
         size="sm"
-        className={s['bar-button--dim']}
+        className="bar-button--dim"
         iconRight={<ChevronDownIcon size={13} />}
         aria-label="Columns"
         onClick={() => setOpenAndNotify(true)}
@@ -92,18 +92,18 @@ export function ColumnsControl({
             </>
           }
         >
-          <div className={s['columns']}>
-            <div className={s['columns__hint']}>Drag <DragHandleIcon size={11} aria-hidden /> to reorder · click to show/hide</div>
+          <div className="columns">
+            <div className="columns__hint">Drag <DragHandleIcon size={11} aria-hidden /> to reorder · click to show/hide</div>
             {byOrder.map((col, i) => {
               const edge = dropEdge(i)
               return (
               <div
                 key={col.id}
                 className={cx(
-                  s['columns__row'],
-                  dragIdx === i && s['columns__row--dragging'],
-                  edge === 'above' && s['columns__row--drop-above'],
-                  edge === 'below' && s['columns__row--drop-below'],
+                  'columns__row',
+                  dragIdx === i && 'columns__row--dragging',
+                  edge === 'above' && 'columns__row--drop-above',
+                  edge === 'below' && 'columns__row--drop-below',
                 )}
                 draggable
                 onDragStart={(e) => onDragStart(e, i)}
@@ -116,11 +116,11 @@ export function ColumnsControl({
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
                 aria-pressed={col.visible}
               >
-                <span className={s['columns__drag-handle']} aria-hidden><DragHandleIcon size={14} /></span>
-                <span className={cx(s['columns__check'], col.visible && s['columns__check--on'])} aria-hidden>
+                <span className="columns__drag-handle" aria-hidden><DragHandleIcon size={14} /></span>
+                <span className={cx('columns__check', col.visible && 'columns__check--on')} aria-hidden>
                   {col.visible ? <CheckIcon size={13} /> : null}
                 </span>
-                <span className={s['columns__label']}>{col.label}</span>
+                <span className="columns__label">{col.label}</span>
               </div>
             )})}
           </div>

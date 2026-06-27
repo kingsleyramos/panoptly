@@ -5,7 +5,7 @@ import { STATUS_VAR } from '../../lib/cellStatus'
 import { noDrag } from '../chromeUtils'
 import type { SearchCellRow, SearchMatchField } from '../searchCells'
 import type { AppShellProps, SearchData } from '../AppShell.types'
-import s from '../appshell.module.css'
+import '../appshell.css'
 
 // Live search dropdown copy: which fields the free-text filter spans, and a few
 // one-tap example queries that pre-fill the box.
@@ -36,7 +36,7 @@ function Highlighted({ text, query }: { text: string; query: string }): JSX.Elem
   while (at !== -1) {
     if (at > from) parts.push(<span key={key++}>{text.slice(from, at)}</span>)
     parts.push(
-      <span key={key++} className={s['search__highlight']}>
+      <span key={key++} className="search__highlight">
         {text.slice(at, at + needle.length)}
       </span>,
     )
@@ -67,7 +67,7 @@ function SearchResultRow({
   return (
     <button
       type="button"
-      className={s['search__row']}
+      className="search__row"
       // mousedown (not click) so the row fires before the input's blur closes
       // the panel and unmounts it.
       onMouseDown={(e) => {
@@ -76,16 +76,16 @@ function SearchResultRow({
       }}
     >
       <span
-        className={cx(s['search__dot'], row.live && s['search__dot--live'])}
+        className={cx('search__dot', row.live && 'search__dot--live')}
         style={{ background: STATUS_VAR[row.statusKey] ?? 'var(--faint)' }}
       />
-      <span className={s['search__row-body']}>
-        <span className={s['search__row-name']}>
+      <span className="search__row-body">
+        <span className="search__row-name">
           <Highlighted text={row.label} query={query} />
         </span>
-        {secondary && <span className={s['search__row-meta']}>{secondary}</span>}
+        {secondary && <span className="search__row-meta">{secondary}</span>}
       </span>
-      <span className={s['search__badge']}>{MATCH_BADGE[field]}</span>
+      <span className="search__badge">{MATCH_BADGE[field]}</span>
     </button>
   )
 }
@@ -135,18 +135,18 @@ export function SearchBox({
 
   return (
     <div
-      className={s['search']}
+      className="search"
       style={noDrag}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSearch(false)
       }}
     >
-      <span className={s['search__icon']}>
+      <span className="search__icon">
         <SearchIcon size={15} />
       </span>
       <input
         ref={searchInputRef}
-        className={s['search__input']}
+        className="search__input"
         style={query ? { fontFamily: 'var(--font-mono)' } : undefined}
         placeholder="Search cells…"
         aria-label="Search cells"
@@ -169,7 +169,7 @@ export function SearchBox({
       {filterText !== '' && (
         <button
           type="button"
-          className={s['search__clear']}
+          className="search__clear"
           aria-label="Clear search"
           onMouseDown={(e) => {
             e.preventDefault()
@@ -180,12 +180,12 @@ export function SearchBox({
         </button>
       )}
       {searchOpen && (
-        <div className={s['search__panel']}>
+        <div className="search__panel">
           {query === '' ? (
-            <div className={s['search__tips']}>
-              <div className={s['search__group']}>
-                <div className={s['search__group-label']}>Search across</div>
-                <div className={s['search__chips']}>
+            <div className="search__tips">
+              <div className="search__group">
+                <div className="search__group-label">Search across</div>
+                <div className="search__chips">
                   {SEARCH_FIELDS.map((f) => (
                     <FilterChip key={f} muted>
                       {f}
@@ -193,9 +193,9 @@ export function SearchBox({
                   ))}
                 </div>
               </div>
-              <div className={s['search__group']}>
-                <div className={s['search__group-label']}>Try</div>
-                <div className={s['search__chips']}>
+              <div className="search__group">
+                <div className="search__group-label">Try</div>
+                <div className="search__chips">
                   {SEARCH_EXAMPLES.map((q) => (
                     <FilterChip key={q} onClick={() => tryExample(q)}>
                       {q}
@@ -206,15 +206,15 @@ export function SearchBox({
             </div>
           ) : (
             <>
-              <div className={s['search__summary']}>
-                <span className={s['search__count']}>
+              <div className="search__summary">
+                <span className="search__count">
                   {matchCount} of {totalCells} cells
                 </span>
-                <span className={s['search__spacer']} />
-                <span className={s['search__query']}>&quot;{query}&quot;</span>
+                <span className="search__spacer" />
+                <span className="search__query">&quot;{query}&quot;</span>
               </div>
               {matchCount > 0 ? (
-                <div className={s['search__results']}>
+                <div className="search__results">
                   {hits.slice(0, SEARCH_RESULT_CAP).map(({ row, field }) => (
                     <SearchResultRow
                       key={row.slot}
@@ -225,21 +225,21 @@ export function SearchBox({
                     />
                   ))}
                   {matchCount > SEARCH_RESULT_CAP && (
-                    <div className={s['search__more']}>+ {matchCount - SEARCH_RESULT_CAP} more matches</div>
+                    <div className="search__more">+ {matchCount - SEARCH_RESULT_CAP} more matches</div>
                   )}
                 </div>
               ) : (
-                <div className={s['search__empty']}>
-                  <span className={s['search__empty-icon']}>
+                <div className="search__empty">
+                  <span className="search__empty-icon">
                     <SearchIcon size={18} />
                   </span>
-                  <span className={s['search__empty-title']}>No cells match</span>
-                  <span className={s['search__empty-hint']}>
+                  <span className="search__empty-title">No cells match</span>
+                  <span className="search__empty-hint">
                     Try a label, status, country code, IP, proxy host, URL, or page title.
                   </span>
                   <button
                     type="button"
-                    className={s['search__clear-link']}
+                    className="search__clear-link"
                     onMouseDown={(e) => {
                       e.preventDefault()
                       clearSearch()
@@ -251,7 +251,7 @@ export function SearchBox({
               )}
             </>
           )}
-          <div className={s['search__footer']}>
+          <div className="search__footer">
             <KeyHint keys="↵">filter grid</KeyHint>
             <KeyHint keys="esc">clear</KeyHint>
           </div>

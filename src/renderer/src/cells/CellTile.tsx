@@ -6,7 +6,7 @@ import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
 import { PARK_REASON_TEXT } from '../lib/parked'
-import cstyles from './celltile.module.css'
+import './celltile.css'
 
 export interface CellTileProps {
   index: number
@@ -170,25 +170,25 @@ export function CellTile(props: CellTileProps): JSX.Element {
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
       className={cx(
-        cstyles['cell-tile'],
-        isLive ? cstyles['cell-tile__live'] : isPlaceholder ? cstyles['cell-tile__placeholder'] : isParked ? cstyles['cell-tile__parked'] : cstyles['cell-tile__empty'],
-        isHovered && cstyles['cell-tile__selected'],
+        'cell-tile',
+        isLive ? 'cell-tile__live' : isPlaceholder ? 'cell-tile__placeholder' : isParked ? 'cell-tile__parked' : 'cell-tile__empty',
+        isHovered && 'cell-tile__selected',
         // In select mode the accent ring marks bulk selection; otherwise it marks
         // the inspector's focused cell.
-        selecting ? isBulkSelected && cstyles['cell-tile__inspected'] : (isLive || isPlaceholder) && isFocused && cstyles['cell-tile__inspected'],
-        mirroring && (isLeader ? cstyles['cell-tile__mirror--leader'] : cstyles['cell-tile__mirror--follower']),
-        leakAlert && cstyles['cell-tile__leak-alert'],
+        selecting ? isBulkSelected && 'cell-tile__inspected' : (isLive || isPlaceholder) && isFocused && 'cell-tile__inspected',
+        mirroring && (isLeader ? 'cell-tile__mirror--leader' : 'cell-tile__mirror--follower'),
+        leakAlert && 'cell-tile__leak-alert',
       )}
     >
       {isLive ? (
         <>
           {loadError && (
             <div
-              className={cstyles['cell-tile__error-badge']}
+              className="cell-tile__error-badge"
               title={`Page failed to load: ${loadError.description} (${loadError.code})`}
             >
-              <WarningIcon size={16} className={cstyles['cell-tile__error-badge-icon']} />
-              <span className={cstyles['cell-tile__error-text']}>{friendlyLoadError(loadError)}</span>
+              <WarningIcon size={16} className="cell-tile__error-badge-icon" />
+              <span className="cell-tile__error-text">{friendlyLoadError(loadError)}</span>
             </div>
           )}
           {/* When the chrome strip is shown, the leader/lead indicator is
@@ -196,13 +196,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
               This floating badge is only the fallback for when the chrome bar is
               hidden — then there are no controls beneath it to collide with. */}
           {mirroring && !chromeVisible && (
-            <div className={cstyles['cell-tile__mirror-badge']}>
+            <div className="cell-tile__mirror-badge">
               {isLeader ? (
-                <span className={cstyles['cell-tile__leader-pill']}>LEADER</span>
+                <span className="cell-tile__leader-pill">LEADER</span>
               ) : (
                 <button
                   type="button"
-                  className={cstyles['cell-tile__lead-button']}
+                  className="cell-tile__lead-button"
                   onClick={onMakeLeader}
                   aria-label={`Make cell ${index + 1} the mirror leader`}
                 >
@@ -228,36 +228,36 @@ export function CellTile(props: CellTileProps): JSX.Element {
             />
           )}
           {chromeVisible && (
-            <div className={cx(cstyles['cell-tile__footer'], leakAlert && cstyles['cell-tile__footer-alert'])} style={{ left: 0, height: dm.footerH }}>
+            <div className={cx('cell-tile__footer', leakAlert && 'cell-tile__footer-alert')} style={{ left: 0, height: dm.footerH }}>
               {hasGeoSplit ? (
-                <span className={cstyles['cell-tile__geo-wrap']} title={proxyVerified?.geo}>
-                  {footerCC && <span className={cstyles['cell-tile__geo-country-code']}>{footerCC}</span>}
-                  {footerCity && <span className={cstyles['cell-tile__geo-city']}>{footerCity}</span>}
+                <span className="cell-tile__geo-wrap" title={proxyVerified?.geo}>
+                  {footerCC && <span className="cell-tile__geo-country-code">{footerCC}</span>}
+                  {footerCity && <span className="cell-tile__geo-city">{footerCity}</span>}
                 </span>
               ) : (
-                <span className={cstyles['cell-tile__geo']} title={proxyVerified?.geo}>
+                <span className="cell-tile__geo" title={proxyVerified?.geo}>
                   {footerGeo}
                 </span>
               )}
-              <span className={cstyles['cell-tile__spacer']} />
-              {muted && <span className={cx(cstyles['cell-tile__badge'], cstyles['cell-tile__mute'])}>MUTE</span>}
+              <span className="cell-tile__spacer" />
+              {muted && <span className={cx('cell-tile__badge', 'cell-tile__mute')}>MUTE</span>}
               {footerIp && (
                 <button
-                  className={cx(cstyles['cell-tile__ip'], !hasProxy && cstyles['cell-tile__ip--real'])}
+                  className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
                   title="Click to copy exit IP"
                   onClick={() => void navigator.clipboard.writeText(footerIp).catch(() => {})}
                 >
                   {footerIp}
                 </button>
               )}
-              <span className={cstyles['cell-tile__badge']} title={mobile ? 'Mobile emulation' : 'Desktop'}>
+              <span className="cell-tile__badge" title={mobile ? 'Mobile emulation' : 'Desktop'}>
                 {mobile ? 'MOB' : 'DSK'}
               </span>
             </div>
           )}
           {errored && (
             <div
-              className={cx(cstyles['cell-tile__error'], crashed && cstyles['cell-tile__error--crashed'])}
+              className={cx('cell-tile__error', crashed && 'cell-tile__error--crashed')}
               style={{
                 left: 0,
                 right: 0,
@@ -266,15 +266,15 @@ export function CellTile(props: CellTileProps): JSX.Element {
               }}
             >
               {crashed ? (
-                <LiveIcon size={26} className={cstyles['cell-tile__error-icon--crashed']} />
+                <LiveIcon size={26} className="cell-tile__error-icon--crashed" />
               ) : (
-                <BlockedIcon size={26} className={cstyles['cell-tile__error-icon-dead']} />
+                <BlockedIcon size={26} className="cell-tile__error-icon-dead" />
               )}
-              <div className={cstyles['cell-tile__error-title']}>{errTitle}</div>
-              <div className={cstyles['cell-tile__error-msg']}>{errMsg}</div>
-              {errCode && <div className={cstyles['cell-tile__error-code']}>{errCode}</div>}
+              <div className="cell-tile__error-title">{errTitle}</div>
+              <div className="cell-tile__error-msg">{errMsg}</div>
+              {errCode && <div className="cell-tile__error-code">{errCode}</div>}
               <Button
-                className={cstyles['cell-tile__error-btn']}
+                className="cell-tile__error-btn"
                 variant="primary"
                 size="sm"
                 onClick={() =>
@@ -301,10 +301,10 @@ export function CellTile(props: CellTileProps): JSX.Element {
           )}
           {/* No-URL state (design): a freshly-added cell with no page yet. The
               whole tile selects the cell so its URL can be set in the inspector. */}
-          <div className={cstyles['cell-tile__no-url']}>
-            <span className={cstyles['cell-tile__no-url-icon']}><BlockedIcon size={18} /></span>
-            <div className={cstyles['cell-tile__no-url-label']}>NO URL SET</div>
-            <div className={cstyles['cell-tile__no-url-hint']}>click URL to add one</div>
+          <div className="cell-tile__no-url">
+            <span className="cell-tile__no-url-icon"><BlockedIcon size={18} /></span>
+            <div className="cell-tile__no-url-label">NO URL SET</div>
+            <div className="cell-tile__no-url-hint">click URL to add one</div>
           </div>
         </>
       ) : isParked ? (
@@ -325,15 +325,15 @@ export function CellTile(props: CellTileProps): JSX.Element {
             />
           )}
           <div
-            className={cstyles['cell-tile__parked-inner']}
+            className="cell-tile__parked-inner"
             style={chromeVisible ? { paddingBottom: dm.footerH + 8 } : undefined}
           >
-            <div className={cstyles['cell-tile__parked-host']}>{parkedHost}</div>
-            <div className={cstyles['cell-tile__parked-reason']}>
+            <div className="cell-tile__parked-host">{parkedHost}</div>
+            <div className="cell-tile__parked-reason">
               {parkReason ? PARK_REASON_TEXT[parkReason] : 'Parked'}
             </div>
-            {parkDetail && <div className={cstyles['cell-tile__parked-detail']}>{parkDetail}</div>}
-            <div className={cstyles['cell-tile__parked-actions']}>
+            {parkDetail && <div className="cell-tile__parked-detail">{parkDetail}</div>}
+            <div className="cell-tile__parked-actions">
               <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
                 Activate
               </Button>
@@ -343,37 +343,37 @@ export function CellTile(props: CellTileProps): JSX.Element {
             </div>
           </div>
           {chromeVisible && (
-            <div className={cstyles['cell-tile__footer']} style={{ left: 0, height: dm.footerH }}>
+            <div className="cell-tile__footer" style={{ left: 0, height: dm.footerH }}>
               {hasGeoSplit ? (
-                <span className={cstyles['cell-tile__geo-wrap']} title={proxyVerified?.geo}>
-                  {footerCC && <span className={cstyles['cell-tile__geo-country-code']}>{footerCC}</span>}
-                  {footerCity && <span className={cstyles['cell-tile__geo-city']}>{footerCity}</span>}
+                <span className="cell-tile__geo-wrap" title={proxyVerified?.geo}>
+                  {footerCC && <span className="cell-tile__geo-country-code">{footerCC}</span>}
+                  {footerCity && <span className="cell-tile__geo-city">{footerCity}</span>}
                 </span>
               ) : (
-                <span className={cstyles['cell-tile__geo']} title={proxyVerified?.geo}>
+                <span className="cell-tile__geo" title={proxyVerified?.geo}>
                   {footerGeo}
                 </span>
               )}
-              <span className={cstyles['cell-tile__spacer']} />
+              <span className="cell-tile__spacer" />
               {footerIp && (
                 <button
-                  className={cx(cstyles['cell-tile__ip'], !hasProxy && cstyles['cell-tile__ip--real'])}
+                  className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
                   title="Click to copy exit IP"
                   onClick={(e) => { e.stopPropagation(); void navigator.clipboard.writeText(footerIp).catch(() => {}) }}
                 >
                   {footerIp}
                 </button>
               )}
-              <span className={cstyles['cell-tile__badge']} title={mobile ? 'Mobile emulation' : 'Desktop'}>
+              <span className="cell-tile__badge" title={mobile ? 'Mobile emulation' : 'Desktop'}>
                 {mobile ? 'MOB' : 'DSK'}
               </span>
             </div>
           )}
         </>
       ) : (
-        <div className={cstyles['cell-tile__empty-inner']}>
+        <div className="cell-tile__empty-inner">
           {showHint && (
-            <span className={cstyles['cell-tile__hint']}>Use the Launch button in the top bar to add cells</span>
+            <span className="cell-tile__hint">Use the Launch button in the top bar to add cells</span>
           )}
         </div>
       )}

@@ -1,6 +1,6 @@
 import { forwardRef, type InputHTMLAttributes } from 'react'
 import { cx } from './cx'
-import styles from './forms.module.css'
+import './forms.css'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Use the monospace data typeface (proxies, IPs, URLs). */
@@ -15,7 +15,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <input
       ref={ref}
-      className={cx(styles['input'], mono && styles['form-control--mono'], invalid && styles['form-control--invalid'], className)}
+      className={cx('input', mono && 'form-control--mono', invalid && 'form-control--invalid', className)}
       aria-invalid={invalid || undefined}
       {...rest}
     />

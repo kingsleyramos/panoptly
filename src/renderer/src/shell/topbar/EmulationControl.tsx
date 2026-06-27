@@ -5,7 +5,7 @@ import { VIEWPORT_PRESETS, clampViewportWidth } from '../../../../shared/emulati
 import { LOCATIONS, findLocation } from '../../../../shared/locations'
 import { noDrag } from '../chromeUtils'
 import type { AppShellProps } from '../AppShell.types'
-import s from '../appshell.module.css'
+import '../appshell.css'
 
 /** Emulation pill (render mode + viewport width + location spoof) — applies to
  *  every cell and to new launches while active. */
@@ -43,16 +43,16 @@ export function EmulationControl({
     <Popover
       onOpenChange={onOverlayOpenChange}
       trigger={
-        <button className={cx(s['pill-button'], active && s['pill-button--active'])} style={noDrag} aria-label="Emulation (device, viewport, location)">
-          <span className={s['pill-button__label']}>Emul</span>
+        <button className={cx('pill-button', active && 'pill-button--active')} style={noDrag} aria-label="Emulation (device, viewport, location)">
+          <span className="pill-button__label">Emul</span>
           {label}
           <ChevronDownIcon size={14} />
         </button>
       }
     >
-      <div className={s['emulation__popover']}>
-        <div className={s['emulation__section']}>
-          <span className={s['view-bar__dim-label']}>Render mode (all cells + new launches)</span>
+      <div className="emulation__popover">
+        <div className="emulation__section">
+          <span className="view-bar__dim-label">Render mode (all cells + new launches)</span>
           <SegmentedControl
             aria-label="Render mode"
             value={emulationMode}
@@ -64,9 +64,9 @@ export function EmulationControl({
             ]}
           />
         </div>
-        <div className={s['emulation__section']}>
-          <span className={s['view-bar__dim-label']}>Viewport width</span>
-          <div className={s['emulation__row']}>
+        <div className="emulation__section">
+          <span className="view-bar__dim-label">Viewport width</span>
+          <div className="emulation__row">
             <Select
               aria-label="Viewport width"
               value={String(viewportWidth)}
@@ -82,15 +82,15 @@ export function EmulationControl({
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && applyCustom()}
-              className={s['emulation__viewport-input']}
+              className="emulation__viewport-input"
             />
             <Button size="sm" variant="subtle" disabled={!custom.trim()} onClick={applyCustom}>
               Set
             </Button>
           </div>
         </div>
-        <div className={s['emulation__section']}>
-          <span className={s['view-bar__dim-label']}>Location (geo + locale spoof)</span>
+        <div className="emulation__section">
+          <span className="view-bar__dim-label">Location (geo + locale spoof)</span>
           <Select
             aria-label="Location"
             value={locationId ?? 'off'}

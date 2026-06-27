@@ -95,6 +95,42 @@ describe('TableView — inline cell editing', () => {
   })
 })
 
+// The # column is a 1-based POSITION (spreadsheet row number), not the slot index:
+// closing a cell renumbers the rest with no gaps.
+describe('TableView — # is positional', () => {
+  it('numbers rows 1..N by position regardless of slot index', () => {
+    const cells: CellInfo[] = [
+      { slotIndex: 3, state: 'live', status: 'live', hasProxy: false, muted: false } as CellInfo,
+      { slotIndex: 7, state: 'live', status: 'live', hasProxy: false, muted: false } as CellInfo,
+    ]
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={8}
+        cells={cells}
+        navStates={new Map([
+          [3, { slotIndex: 3, url: 'https://a.test', canGoBack: false, canGoForward: false, isLoading: false }],
+          [7, { slotIndex: 7, url: 'https://b.test', canGoBack: false, canGoForward: false, isLoading: false }],
+        ])}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+      />,
+    )
+    // Slot indices are 3 and 7, but the # column shows positions 1 and 2.
+    expect(screen.getByText('1')).toBeTruthy()
+    expect(screen.getByText('2')).toBeTruthy()
+    expect(screen.queryByText('4')).toBeNull() // would be slot 3 + 1 under the old scheme
+    expect(screen.queryByText('8')).toBeNull() // would be slot 7 + 1
+  })
+})
+
 // A parked cell lists in the table with a "parked" status and its last-known
 // info (no inline editing — there's no live browser), plus Activate / Delete.
 describe('TableView — parked rows', () => {
@@ -161,10 +197,10 @@ describe('TableView — parked rows', () => {
   })
 })
 
-// With no cells at all, the table collapses to a single "+ Add cell" affordance
-// (no empty-state copy) so the first row is one click away.
+// With no cells at all, the table still renders its chrome — the header + the
+// "+ Add cell" ghost row — just with no data rows (no full-area placeholder).
 describe('TableView — empty table', () => {
-  it('shows a "+ Add cell" affordance instead of empty copy', () => {
+  it('still shows the table header + the "+ Add cell" row', () => {
     const onAddCell = vi.fn()
     render(
       <TableView
@@ -184,10 +220,12 @@ describe('TableView — empty table', () => {
         onAddCell={onAddCell}
       />,
     )
-    const add = screen.getByRole('button', { name: '+ Add cell' })
-    fireEvent.click(add)
+    // The table chrome is present (the table + its column headers render)…
+    expect(screen.getByTestId('table-view').querySelector('thead')).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeTruthy()
+    // …and the "+ Add cell" ghost row creates the first cell on click.
+    fireEvent.click(screen.getByText('+ Add cell'))
     expect(onAddCell).toHaveBeenCalled()
-    expect(screen.queryByText(/No active cells/i)).toBeNull()
   })
 })
 

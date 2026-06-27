@@ -5,7 +5,7 @@ import { Toolbar } from './topbar/Toolbar'
 import { ViewBar } from './viewbar/ViewBar'
 import { matchField, type SearchCellRow, type SearchMatchField } from './searchCells'
 import type { AppShellProps, SearchData } from './AppShell.types'
-import s from './appshell.module.css'
+import './appshell.css'
 
 // Re-export the public prop/menu types so existing importers
 // (`import { AppShell, type MenuId } from './shell/AppShell'`) keep working
@@ -40,7 +40,7 @@ export function AppShell(props: AppShellProps): JSX.Element {
   }
 
   return (
-    <div className={s['app-chrome']} style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
+    <div className="app-chrome" style={{ ...drag, height: CHROME_HEIGHT }} data-testid="toolbar">
       <Toolbar {...props} search={search} />
       <ViewBar {...props} search={search} />
     </div>

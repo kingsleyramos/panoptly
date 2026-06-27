@@ -3,16 +3,16 @@ import { ChevronDownIcon, ChevronRightIcon, EnterIcon } from '../../ui/icons'
 import { IconButton, SectionLabel, Tooltip, cx } from '../../ui'
 import { normalizeUrl } from '../../lib/launchPlan'
 import { cellName } from '../../lib/cellName'
-import s from './inspector.module.css'
+import './inspector.css'
 
 /** The inspector panel frame: the outer `inspector` container (with the stable
  *  `data-testid`) + the "Inspector" header with its collapse control. Every view
  *  renders its body inside this. */
 export function InspectorFrame({ onCollapse, children }: { onCollapse: () => void; children: ReactNode }): JSX.Element {
   return (
-    <div className={s['inspector']} data-testid="inspector">
-      <div className={s['inspector__header']}>
-        <span className={s['inspector__header-title']}>Inspector</span>
+    <div className="inspector" data-testid="inspector">
+      <div className="inspector__header">
+        <span className="inspector__header-title">Inspector</span>
         <IconButton size="sm" aria-label="Collapse inspector" onClick={onCollapse}>
           <ChevronRightIcon size={16} />
         </IconButton>
@@ -25,9 +25,9 @@ export function InspectorFrame({ onCollapse, children }: { onCollapse: () => voi
 /** Collapsed-inspector strip: a 26px rail carrying the expand chevron. */
 export function InspectorReopenButton({ onClick }: { onClick: () => void }): JSX.Element {
   return (
-    <div className={s['inspector__collapsed-strip']}>
-      <button className={s['inspector__collapsed-expand']} onClick={onClick} aria-label="Open inspector">
-        <ChevronRightIcon size={16} className={s['inspector__flip-icon']} />
+    <div className="inspector__collapsed-strip">
+      <button className="inspector__collapsed-expand" onClick={onClick} aria-label="Open inspector">
+        <ChevronRightIcon size={16} className="inspector__flip-icon" />
       </button>
     </div>
   )
@@ -55,9 +55,9 @@ export function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex
   }
   return (
     <>
-      <div className={s['inspector__live-page-row']}>
+      <div className="inspector__live-page-row">
         <input
-          className={s['inspector__live-page-url']}
+          className="inspector__live-page-url"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -76,7 +76,7 @@ export function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex
         <Tooltip content="Load URL (Enter)">
           <button
             type="button"
-            className={cx(s['inspector__live-page-go'], dirty && s['inspector__live-page-go--active'])}
+            className={cx('inspector__live-page-go', dirty && 'inspector__live-page-go--active')}
             aria-label="Load URL"
             disabled={!dirty}
             onClick={submit}
@@ -85,7 +85,7 @@ export function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex
           </button>
         </Tooltip>
       </div>
-      {title && title !== url && <div className={s['inspector__live-page-title']}>{title}</div>}
+      {title && title !== url && <div className="inspector__live-page-title">{title}</div>}
     </>
   )
 }
@@ -105,19 +105,19 @@ export function Section({
 }): JSX.Element {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className={s['inspector__accordion']}>
-      <div className={s['inspector__accordion-head']}>
-        <button type="button" className={s['inspector__accordion-toggle']} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <ChevronDownIcon size={12} className={cx(s['inspector__chevron'], !open && s['inspector__chevron--closed'])} />
+    <div className="inspector__accordion">
+      <div className="inspector__accordion-head">
+        <button type="button" className="inspector__accordion-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <ChevronDownIcon size={12} className={cx('inspector__chevron', !open && 'inspector__chevron--closed')} />
           <SectionLabel>{label}</SectionLabel>
         </button>
         {action && (
-          <button type="button" className={s['inspector__accordion-action']} onClick={action.onClick}>
+          <button type="button" className="inspector__accordion-action" onClick={action.onClick}>
             {action.label}
           </button>
         )}
       </div>
-      {open && <div className={s['inspector__accordion-body']}>{children}</div>}
+      {open && <div className="inspector__accordion-body">{children}</div>}
     </div>
   )
 }
@@ -133,7 +133,7 @@ export function EditableName({ slotIndex, label, mode }: { slotIndex: number; la
   }
   return (
     <input
-      className={s['inspector__name-input']}
+      className="inspector__name-input"
       value={draft}
       placeholder={display}
       onChange={(e) => setDraft(e.target.value)}

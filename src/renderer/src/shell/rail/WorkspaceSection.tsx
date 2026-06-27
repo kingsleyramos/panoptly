@@ -12,7 +12,7 @@ import {
 } from '../../ui'
 import { useWorkspaces } from '../../lib/workspaces'
 import { toast } from '../../toast/Toaster'
-import s from './workspacerail.module.css'
+import './workspacerail.css'
 
 /** The rail's workspace selector: the standard document menu (New / Save / Save
  *  As / Open) + the saved-workspace list, and a "Save current as…" inline field. */
@@ -47,13 +47,13 @@ export function WorkspaceSection({
   }
 
   return (
-    <div className={s['workspace-rail__section']}>
+    <div className="workspace-rail__section">
       <Menu>
         <MenuTrigger asChild>
-          <button className={s['workspace-rail__workspace-button']} aria-label="Workspace menu">
+          <button className="workspace-rail__workspace-button" aria-label="Workspace menu">
             <div>
-              <div className={s['workspace-rail__workspace-name']}>Workspace</div>
-              <div className={s['workspace-rail__workspace-meta']}>{workspaces.length} saved</div>
+              <div className="workspace-rail__workspace-name">Workspace</div>
+              <div className="workspace-rail__workspace-meta">{workspaces.length} saved</div>
             </div>
             <ChevronDownIcon size={15} />
           </button>
@@ -79,7 +79,7 @@ export function WorkspaceSection({
         </MenuContent>
       </Menu>
       {wsNameOpen ? (
-        <div className={s['workspace-rail__save-row']}>
+        <div className="workspace-rail__save-row">
           <Input
             autoFocus
             value={wsName}
@@ -92,7 +92,7 @@ export function WorkspaceSection({
           </Button>
         </div>
       ) : (
-        <button className={s['workspace-rail__add-row']} onClick={() => setWsNameOpen(true)}>
+        <button className="workspace-rail__add-row" onClick={() => setWsNameOpen(true)}>
           <PlusIcon size={14} /> Save current as…
         </button>
       )}

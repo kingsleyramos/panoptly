@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cx } from './cx'
-import s from './filterchip.module.css'
+import './filterchip.css'
 
 export interface FilterChipProps {
   children: ReactNode
@@ -20,7 +20,7 @@ export interface FilterChipProps {
  * otherwise as an inert <span>.
  */
 export function FilterChip({ children, onClick, active, muted, title, className }: FilterChipProps): JSX.Element {
-  const cls = cx(s['filter-chip'], active && s['filter-chip__active'], muted && s['filter-chip__muted'], className)
+  const cls = cx('filter-chip', active && 'filter-chip__active', muted && 'filter-chip__muted', className)
   if (!onClick) {
     return (
       <span className={cls} title={title}>

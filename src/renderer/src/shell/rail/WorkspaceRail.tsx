@@ -2,7 +2,7 @@ import { ChevronLeftIcon } from '../../ui/icons'
 import { IconButton } from '../../ui'
 import { WorkspaceSection } from './WorkspaceSection'
 import { ProxyPoolsSection } from './ProxyPoolsSection'
-import s from './workspacerail.module.css'
+import './workspacerail.css'
 
 export interface WorkspaceRailProps {
   proxyText: string
@@ -22,9 +22,9 @@ export function WorkspaceRail({
   onNewSession,
 }: WorkspaceRailProps): JSX.Element {
   return (
-    <div className={s['workspace-rail']} data-testid="workspace-rail">
-      <div className={s['workspace-rail__header']}>
-        <span className={s['workspace-rail__header-title']}>Workspace</span>
+    <div className="workspace-rail" data-testid="workspace-rail">
+      <div className="workspace-rail__header">
+        <span className="workspace-rail__header-title">Workspace</span>
         <IconButton size="sm" aria-label="Collapse rail" onClick={onCollapse}>
           <ChevronLeftIcon size={16} />
         </IconButton>

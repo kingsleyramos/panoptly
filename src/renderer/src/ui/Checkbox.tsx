@@ -1,7 +1,7 @@
 import * as RCheckbox from '@radix-ui/react-checkbox'
 import { CheckIcon, MinusIcon } from './icons'
 import { cx } from './cx'
-import styles from './forms.module.css'
+import './forms.css'
 
 export interface CheckboxProps {
   checked: boolean | 'indeterminate'
@@ -27,9 +27,9 @@ export function Checkbox({
       onCheckedChange={(c) => onCheckedChange(c === true)}
       disabled={disabled}
       aria-label={ariaLabel}
-      className={cx(styles['checkbox'], className)}
+      className={cx('checkbox', className)}
     >
-      <RCheckbox.Indicator className={styles['checkbox__indicator']}>
+      <RCheckbox.Indicator className="checkbox__indicator">
         {checked === 'indeterminate' ? <MinusIcon size={12} strokeWidth={3} /> : <CheckIcon size={12} strokeWidth={3} />}
       </RCheckbox.Indicator>
     </RCheckbox.Root>

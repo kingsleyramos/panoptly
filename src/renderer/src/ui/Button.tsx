@@ -1,15 +1,15 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { cx } from './cx'
-import styles from './controls.module.css'
+import './controls.css'
 
 export type ButtonVariant = 'default' | 'primary' | 'subtle' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
 const variantClass: Record<ButtonVariant, string> = {
-  default: styles['button--default'],
-  primary: styles['button--primary'],
-  subtle: styles['button--subtle'],
-  danger: styles['button--danger'],
+  default: 'button--default',
+  primary: 'button--primary',
+  subtle: 'button--subtle',
+  danger: 'button--danger',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -27,7 +27,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
-      className={cx(styles['button'], size === 'sm' && styles['button--sm'], variantClass[variant], className)}
+      className={cx('button', size === 'sm' && 'button--sm', variantClass[variant], className)}
       {...rest}
     >
       {iconLeft}

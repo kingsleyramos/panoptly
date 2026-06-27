@@ -3,7 +3,7 @@ import { PlaceholderView } from './PlaceholderView'
 import { ParkedView } from './ParkedView'
 import { LiveView } from './LiveView'
 import type { InspectorProps } from './Inspector.types'
-import s from './inspector.module.css'
+import './inspector.css'
 
 /**
  * The right-hand per-cell inspector. A thin dispatcher: it picks the view for the
@@ -30,7 +30,7 @@ export function Inspector(props: InspectorProps): JSX.Element {
   if (!cell || !cell.isLive) {
     return (
       <InspectorFrame onCollapse={onCollapse}>
-        <div className={s['inspector__empty']}>Click a live cell to inspect its page, proxy, and identity.</div>
+        <div className="inspector__empty">Click a live cell to inspect its page, proxy, and identity.</div>
       </InspectorFrame>
     )
   }

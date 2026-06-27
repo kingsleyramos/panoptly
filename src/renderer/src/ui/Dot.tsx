@@ -1,7 +1,7 @@
 import { type HTMLAttributes } from 'react'
 import { cx } from './cx'
 import { withVars } from './style'
-import styles from './controls.module.css'
+import './controls.css'
 
 export interface DotProps extends HTMLAttributes<HTMLSpanElement> {
   /** Fill colour (any CSS value). Defaults to --dim. */
@@ -15,7 +15,7 @@ export interface DotProps extends HTMLAttributes<HTMLSpanElement> {
 export function Dot({ color, size, pulse, className, style, ...rest }: DotProps): JSX.Element {
   return (
     <span
-      className={cx(styles['dot'], pulse && styles['dot--pulse'], className)}
+      className={cx('dot', pulse && 'dot--pulse', className)}
       style={withVars(style, { '--dot-c': color, '--dot-sz': size ? `${size}px` : undefined })}
       {...rest}
     />

@@ -92,9 +92,10 @@ not arbitrary waits. The running QA history + backlog lives in [docs/qa-log.md](
 
 ## `data-testid` conventions
 
-Generated CSS-module class names are fragile (the app is now Fluent-free — Stage 8 — and styled
-with CSS Modules over design-token CSS vars) — select by `data-testid`, added only where E2E needs
-stable hooks:
+Styling is **plain global CSS with BEM class names** over design-token CSS vars (the app is
+Fluent-free — Stage 8; the former CSS Modules were migrated to global `block__element` classes,
+each component side-effect-importing its own `*.css`). Tests/E2E still **select by `data-testid`**,
+not class names — added only where E2E needs stable hooks:
 - `toolbar` — the top app chrome wrapper ([AppShell.tsx](src/renderer/src/shell/AppShell.tsx)). AppShell is a thin
   composer of two rows: [topbar/Toolbar.tsx](src/renderer/src/shell/topbar/Toolbar.tsx) over [viewbar/ViewBar.tsx](src/renderer/src/shell/viewbar/ViewBar.tsx). The
   shell folder is grouped by area: `topbar/` (Toolbar + SearchBox / EmulationControl /

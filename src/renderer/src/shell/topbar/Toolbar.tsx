@@ -32,7 +32,7 @@ import { SearchBox } from './SearchBox'
 import { EmulationControl } from './EmulationControl'
 import { WindowsControls, MacTrafficLights } from './WindowControls'
 import type { AppShellProps, SearchData } from '../AppShell.types'
-import s from '../appshell.module.css'
+import '../appshell.css'
 
 /** The top app-chrome row (the OS-level toolbar): brand/workspace menu, Launch
  *  split-button, the all-cells batch ops, the search box, emulation, mirror,
@@ -82,16 +82,16 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
   const followers = Math.max(0, liveCount - 1)
 
   return (
-    <div className={s['toolbar']} style={{ height: TOOLBAR_HEIGHT }}>
+    <div className="toolbar" style={{ height: TOOLBAR_HEIGHT }}>
       {isMac && <MacTrafficLights />}
 
       {/* Brand + app menu (workspace / export / view toggles / help / quit) */}
       <Menu onOpenChange={onOverlayOpenChange}>
         <MenuTrigger asChild>
-          <button className={s['toolbar__brand']} style={noDrag} aria-label="Workspace and application menu">
+          <button className="toolbar__brand" style={noDrag} aria-label="Workspace and application menu">
             <Dot color="var(--status-live)" />
             {workspaceName}
-            <span className={s['toolbar__brand-caret']}>
+            <span className="toolbar__brand-caret">
               <ChevronDownIcon size={14} />
             </span>
           </button>
@@ -134,7 +134,7 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
       {/* Launch — opens the Import sheet ("Launch from list"). The Launch
           button is a launch control, not a list manager (that lives in the
           Import overlay). */}
-      <div className={s['toolbar__launch-group']} style={noDrag}>
+      <div className="toolbar__launch-group" style={noDrag}>
         <Tooltip content="Launch cells from a list of URLs + proxies">
           <Button
             variant="primary"
@@ -205,7 +205,7 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
       </Tooltip>
       {/* Span trigger so the tooltip still shows when the button is disabled. */}
       <Tooltip content={liveCount === 0 ? 'No live cells to mute' : anyMuted ? 'Unmute all cells — restore audio in every live cell.' : 'Mute all cells — silence audio in every live cell.'}>
-        <span style={noDrag} className={s['toolbar__mute-wrap']}>
+        <span style={noDrag} className="toolbar__mute-wrap">
           <IconButton
             active={anyMuted}
             disabled={liveCount === 0}
@@ -240,7 +240,7 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
       />
 
       {/* Mirror */}
-      <div style={noDrag} className={s['toolbar__mirror-group']}>
+      <div style={noDrag} className="toolbar__mirror-group">
         <Tooltip
           content={
             mirrorEnabled
@@ -251,7 +251,7 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
           }
         >
           <button
-            className={cx(s['pill-button'], mirrorEnabled && s['pill-button--mirror-active'])}
+            className={cx('pill-button', mirrorEnabled && 'pill-button--mirror-active')}
             disabled={!mirrorEnabled && liveCount < 2}
             onClick={onToggleMirror}
             aria-label="Mirror mode"

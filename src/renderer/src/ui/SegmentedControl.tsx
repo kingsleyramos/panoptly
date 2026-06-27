@@ -1,7 +1,7 @@
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
 import { type ReactNode } from 'react'
 import { cx } from './cx'
-import styles from './controls.module.css'
+import './controls.css'
 
 export interface SegmentOption<T extends string> {
   value: T
@@ -34,14 +34,14 @@ export function SegmentedControl<T extends string>({
       // Radix emits '' when the active item is re-clicked; ignore it so the
       // control always keeps a selection.
       onValueChange={(v) => v && onValueChange(v as T)}
-      className={cx(styles['segmented'], className)}
+      className={cx('segmented', className)}
       aria-label={ariaLabel}
     >
       {options.map((o) => (
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
-          className={styles['segmented__item']}
+          className="segmented__item"
           aria-label={o['aria-label']}
           data-testid={o.testid}
         >
