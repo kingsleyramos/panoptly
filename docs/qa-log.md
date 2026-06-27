@@ -14,6 +14,148 @@ QA branch (never `main`).
 
 ---
 
+## 🧭 START HERE — orientation for engineers AND AI agents (read this first)
+
+**This log is written to be picked up cold by either a human or an AI agent.** If you are an AI
+agent resuming this work, read this whole section, then the [Audit program](#-audit-program-the-maturity-bar-checklist),
+then any in-progress audit section. You should be able to know exactly what to do without asking.
+
+**What this project is (1 paragraph):** Panoptly is an Electron app showing a grid of
+independently-proxied Chromium browsers (one `WebContentsView` on its own `session.fromPartition`
+per cell). The **main process owns all native views/sessions**; the **renderer sends intents over
+IPC** and is **less-trusted**. Its core value is **per-cell privacy / anti-detection**. Architecture
++ conventions live in [CLAUDE.md](../CLAUDE.md); persistent cross-session facts live in the owner's
+memory dir (`.claude/.../memory/MEMORY.md`).
+
+**The working agreement (do not violate):**
+1. **Audits are READ-ONLY.** An audit means: investigate → write findings into this log (or a linked
+   doc) → **stop**. Do **not** implement audit findings, refactors, or fixes until the owner reviews
+   and explicitly greenlights specific items. (Exception: a *live Critical security leak* — surface
+   it loudly for an immediate go-ahead; still don't fix silently.)
+2. **Every feature, check, and security control must be 100% robust** — verify real state, never a
+   config/setting boolean (this is why leak detection compares the real exit IP, not "is a proxy
+   set?"). A check that shows green when its guarantee isn't met is worse than no check.
+3. **Git:** never commit to `main`; branch per unit of work; commit continuously (one commit per
+   finished+verified unit); end commit messages with the `Co-Authored-By` trailer. Run
+   `npm run typecheck` + `npm run test:run` before committing code.
+4. **Track work here:** add a task to this log *before* starting it; move it to **Done** when shipped.
+
+**How to RUN an audit with an AI agent (the repeatable recipe):**
+1. Recon the relevant surface yourself (file tree, sizes, existing tests/docs) so you can brief accurately.
+2. Fan out **parallel read-only agents** (`general-purpose` subagent), one per subsystem/dimension,
+   each told: read-only, do NOT edit, return findings in the template **Where · What & why · Impact/repro
+   · Suggested direction · Confidence**.
+3. **Verify every High/Critical finding yourself** (read the cited code) before recording it — don't
+   trust agent output blind.
+4. Synthesize + de-duplicate into a new `### <NAME> AUDIT — pending review` section in this log, in
+   the same self-contained, pick-up-able style as the existing audit sections (an engineer with no
+   prior context must be able to act on each finding). Severities are estimates; group by priority.
+5. Commit the log. Then **mark that audit ✅ done in the Audit program** and note the next one.
+
+**↩️ RESUMING AFTER A CUTOFF:** the previous AI may have been interrupted (owner's usage cap). To
+continue: (a) `git log --oneline -15` to see the last committed step; (b) read the Audit program
+checklist below — the first ☐ item is the next audit, and a `▶ (in progress)` marker flags a
+half-done one; (c) read the most recent `### … AUDIT` section to see how far it got; (d) continue the
+recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-log.md and continue."*
+
+## 📋 Audit program (the maturity-bar checklist)
+
+> **Goal:** bring Panoptly to a bar where a senior engineer from a top-tier shop (Netflix / NVIDIA /
+> Meta / Microsoft) is impressed by the code and can onboard fast. We run a series of **read-only**
+> audits (see the recipe above); each writes its findings into this log for owner review. **Marking an
+> audit ✅ means its findings are documented — NOT that the findings are fixed.** Findings are acted on
+> only after the owner triages them. UI/UX quality is **out of scope here** (owned separately).
+
+### ✅ Completed audits (findings documented in this log, pending owner triage)
+- **✅ Security / robustness** — see [§ Security/Robustness Audit](#-securityrobustness-audit--pending-your-review-2026-06-27).
+  Found 1 Critical (C-1: restored cells egress on the real IP), 5 High, 13 Medium, 8 Low.
+- **✅ Maintainability** — see [§ Maintainability Audit](#-maintainability-audit--pending-your-review-2026-06-27).
+  Structure (3,387-line main god-file), naming, decomposition, comments, docs, dev-experience.
+- **✅ Test coverage** — see [§ Test-Coverage Audit](#-test-coverage-audit--pending-your-review-2026-06-27).
+  Headline: the E2E suite would NOT have caught C-1. Unit gaps (all 20 hooks), E2E gaps, stale-suite triage.
+
+### ☐ Planned audits (priority order — do top-down; ▶ marks the current one)
+> Each entry: **what it covers** (so any engineer/AI knows the scope) + **how to run with AI**.
+
+1. **▶ ☐ Threat model & privacy architecture** *(in progress — see below)*
+   *What:* a written threat model — the assets we protect (the user's real IP/identity above all,
+   proxy creds, per-cell isolation, the integrity of the "is this private?" signal), the trust
+   boundaries (renderer↔main, the untrusted web page, the untrusted/transparent proxy, the echo
+   service, untrusted workspace files, the supply chain), the adversaries, an asset×adversary threat
+   matrix mapping each threat → the control that defends it → residual risk, and an explicit
+   in-scope/out-of-scope statement. For a privacy tool this is the single most credibility-defining
+   artifact. *Produces a doc, not just a bug list.*
+   *How to run with AI:* synthesize from the security-audit findings already in this log + targeted
+   reads of the proxy/verify/session/CSP/permission code; author `docs/THREAT-MODEL.md`; cross-link
+   each residual-risk row to the relevant security finding (C-1, H-3/H-4, M-5, M-6…). Verify each
+   control claim against the code before asserting it holds.
+
+2. **☐ Observability & error handling**
+   *What:* the app currently has **near-zero observability** (no structured logging — deliberately no
+   `console.*` in main for cred hygiene — no crash reporting, and many `.catch(() => {})` swallows).
+   Audit: a leveled, redaction-aware logging strategy; crash/error reporting (Crashpad/Sentry); a
+   `PANOPTLY_DEBUG` mode; a user-facing "export diagnostics"; and every swallowed error (is it hiding a
+   real failure?). The question a senior asks: "a user reports a leak in the field — how do I debug it?"
+   *How to run with AI:* grep every `catch`/`.catch(`/empty-catch in `src/main` + `src/renderer`;
+   classify swallow-is-fine vs swallow-hides-failure; inventory what'd be needed to diagnose a field
+   bug; write findings + a proposed logging/telemetry design.
+
+3. **☐ Performance & resource efficiency**
+   *What:* most on-point for an Electron app running dozens of proxied Chromium views. Per-cell
+   memory/CPU footprint, startup time, the **memory governor's actual behavior under a 30-cell launch**,
+   IPC chattiness + payload sizes (`pushGridState` fan-out), layout thrashing on resize/scroll,
+   renderer re-render hot spots, and **long-running memory-leak detection** (orphaned views/sessions/
+   listeners — the robustness audit already smelled these). `perf.spec.ts` is a smoke test, not profiling.
+   *How to run with AI:* static pass (find unbounded growth, per-frame work, missing memoization,
+   listener leaks) + propose a profiling harness with budgets (startup ms, MB/cell, IPC msgs/sec).
+
+4. **☐ Concurrency & async correctness**
+   *What:* the main process has ~15 shared mutable module vars touched by ~60 async IPC handlers with
+   no locks. Audit async ordering/idempotency of handlers, event-listener lifecycle, debounce/throttle
+   correctness, the mirror-mode real-time streaming path, and interleaving races (launch/close/park/
+   verify). The robustness audit found several (M-10 launch-after-close, L-8 dispose-race); this is the
+   dedicated pass. *Deeper dive on something already smelled.*
+   *How to run with AI:* enumerate every shared-mutable + every `await` point in main; for each, ask
+   "what if a second handler for this slot interleaves here?"; map races → guard (generation token /
+   re-check `activeCells.get(slot)===cell` / serialize per slot).
+
+5. **☐ Dependency & supply-chain**
+   *What:* `npm audit`, outdated/transitive vulns, **Electron version currency** (security-critical —
+   track advisories), unused deps, and dependency **license** compliance (you ship binaries). Partially
+   touched in the DX audit (Dependabot); this is the deep pass.
+   *How to run with AI:* run/inspect `npm audit` + `npm outdated`; check Electron against known
+   advisories for the pinned major; flag copyleft/again-incompatible licenses; list unused deps.
+
+6. **☐ Build & release engineering**
+   *What:* you ship Windows portable/MSI + macOS DMG/ZIP. Audit: **code-signing + notarization**
+   (an unsigned installer is a red flag), an **auto-update** path, artifact integrity/reproducibility,
+   and version hygiene (stuck at 0.1.0 → filenames collide). *Deeper dive on the packaging work.*
+   *How to run with AI:* read the electron-builder config + `build:*` scripts; check for signing certs/
+   notarization/`publish` config; propose a release pipeline + version/changelog flow.
+
+7. **☐ IPC contract / trust-boundary validation**
+   *What:* type-safety is compile-time-strong, but the privileged boundary is only as safe as its
+   **runtime** validation — main currently trusts renderer-supplied `slotIndex`/`partition`/`url` with
+   TS types but minimal runtime checks (security M-6/M-7). Audit: is every privileged IPC handler
+   validating its inputs, and is the contract self-documenting? *Deeper dive.*
+   *How to run with AI:* enumerate every `ipcMain.handle/on`; for each arg, check for a runtime guard
+   (range/integer/allow-list/scheme); flag the gaps; propose a shared validation layer.
+
+8. **☐ Data / schema migration & versioning**
+   *What:* settings + workspace files are persisted and versioned (`persistenceMigration` test exists).
+   Audit forward/backward compat: what happens when a v1 workspace opens in a v3 app — clean migration
+   or silent data loss? Matters because workspace files are portable artifacts users keep.
+   *How to run with AI:* map every persisted schema + its version field; trace the migration/merge
+   paths; test (read-only reason about) cross-version load; flag drop-silently paths.
+
+9. **☐ Accessibility** — *likely the UI/UX owner's scope; confirm before running here.* `a11y.spec.ts`
+   exists. Keyboard nav, focus management, ARIA, screen-reader labels, contrast.
+
+10. **☐ Internationalization readiness** — *low priority.* Copy is hardcoded (ironic for a locale-spoofing
+    tool). Audit only "is i18n even possible later" (string externalization, RTL, date/number formatting).
+
+---
+
 ## Up next / backlog
 
 > This is an ordered queue: **front (top) = in-progress / next, back (bottom) = newest.**
