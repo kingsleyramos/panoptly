@@ -28,6 +28,7 @@ import {useCellOverlay} from './hooks/useCellOverlay';
 import {useGridKeyboardNav} from './hooks/useGridKeyboardNav';
 import {useWindowChrome} from './hooks/useWindowChrome';
 import {useCellServerState} from './hooks/useCellServerState';
+import {useResourceStats} from './hooks/useResourceStats';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -164,9 +165,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const splitTablePaneHeight = splitOpen
         ? Math.round(splitAvailHeight * splitRatio)
         : 0;
-    const [stats, setStats] = useState<StatsPayload>({cpuPercent: 0, ramMb: 0});
-    // Per-cell RAM/CPU, keyed by slot index (for the optional table stat columns).
-    const [cellStats, setCellStats] = useState<Map<number, {ramMb: number; cpuPercent: number}>>(new Map());
+    // App-wide + per-cell CPU/RAM, streamed from main (see hooks/useResourceStats).
+    const {stats, cellStats} = useResourceStats();
     // Config-table column prefs (visibility/width/order). Owned here so the
     // View ▸ Table menu and the table edit the same state; persisted (debounced).
     const [tableColumns, setTableColumns] = useState<TableColumnPrefs>(() =>
@@ -576,7 +576,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => void window.panoptly.showCells();
     }, [tableOpen]);
 
-    useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
     // RAM-usage alert. The memory governor's auto-park sends the same channel with a flag.
     useEffect(() => window.panoptly.on.memWarning((d) => {
         if (d.autoParked) {
@@ -589,15 +588,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             );
         }
     }), []);
-    useEffect(
-        () =>
-            window.panoptly.on.cellStatsUpdate((d) =>
-                setCellStats(
-                    new Map(d.stats.map((s) => [s.slotIndex, {ramMb: s.ramMb, cpuPercent: s.cpuPercent}])),
-                ),
-            ),
-        [],
-    );
     // After any restore (Open Workspace / Ctrl+O / reopen named / auto-restore),
     // main reports proxies whose password isn't on this machine (a shared file);
     // prompt to re-enter them.
