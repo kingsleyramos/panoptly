@@ -58,12 +58,18 @@ function SearchResultRow({
   field: SearchMatchField
   onPick: () => void
 }): JSX.Element {
+  // When matching by URL, lead with the (highlighted) URL and push the cell's
+  // status + label into the meta line. Otherwise the label leads and the meta
+  // carries status / geo / ip / the matched field's value.
+  const isUrl = field === 'url'
+  const primary = isUrl ? row.url : row.label
   const fieldExtra =
     field === 'proxy' ? row.proxyHost :
-    field === 'url' ? row.url :
     field === 'title' ? row.pageTitle :
     null
-  const secondary = [row.statusLabel, row.geo, row.ip, fieldExtra].filter(Boolean).join(' · ')
+  const secondary = isUrl
+    ? [row.statusLabel, row.label].filter(Boolean).join(' · ')
+    : [row.statusLabel, row.geo, row.ip, fieldExtra].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
@@ -81,7 +87,7 @@ function SearchResultRow({
       />
       <span className="search__row-body">
         <span className="search__row-name">
-          <Highlighted text={row.label} query={query} />
+          <Highlighted text={primary} query={query} />
         </span>
         {secondary && <span className="search__row-meta">{secondary}</span>}
       </span>
