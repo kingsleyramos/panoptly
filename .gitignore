@@ -12,3 +12,8 @@ playwright-report/
 
 # Regenerated QA findings/accumulators from the (deferred) E2E collectors
 qa/
+
+# Personal, uncommitted playbooks / scratch (not shared)
+FIX-PLAYBOOK.md
+FIX-VERIFICATION.md
+docs/FIX-VERIFICATION.md
