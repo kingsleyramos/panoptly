@@ -34,31 +34,25 @@ QA branch (never `main`).
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
 ### Queued fixes (do after the active refactor; newest at the bottom)
-- **Default cell name = position-at-creation (frozen).** When a cell is created without a
-  user label, store its label as its current **#** (position) — and freeze it (it's data
-  now, does NOT keep following the position). Result: after deletes/inserts, default names
-  can duplicate (e.g. two cells labeled `02`), distinguished only by their live `#`; that's
-  intended. Apply to the grid tile name (`cellName`), the table Label fallback, and the
-  inspector; drop the live-position fallbacks once the label is always set. Decide format
-  (`01` padded vs `1`) to match the `#`, and whether the inspector `SLOT NN` should show the
-  live position too. (Resolves the "SLOT NN positional?" decision.)
+- **Default cell name = position-at-creation (frozen). ⏸ DEFERRED — needs your decisions.**
+  When a cell is created without a user label, store its label as its current **#** (position)
+  — and freeze it (it's data now, does NOT keep following the position). Result: after
+  deletes/inserts, default names can duplicate (e.g. two cells labeled `02`), distinguished
+  only by their live `#`; that's intended. Apply to the grid tile name (`cellName`), the table
+  Label fallback, and the inspector; drop the live-position fallbacks once the label is always
+  set. _Held during the autonomous pass (2026-06-26):_ this changes **persisted label data**
+  and diverges subtly from today's `slotIndex+1` default (position-at-creation vs slot
+  identity; behaviour when a new cell fills a freed gap), and can't be verified without live
+  cell create/delete — too risky to ship on guessed semantics while away. **Open decisions:**
+  (a) format `01` (padded) vs `1` — recommend matching the `#` column (padded); (b) does the
+  inspector still show the live position (e.g. a separate `#N` line) alongside the frozen name?
+  (c) does the default freeze at the **append** position or the live packed `#` at creation?
+  (Resolves the "SLOT NN positional?" decision.)
 - **Location should always show (like Exit IP).** Whenever a cell has a URL, the footer +
   inspector should always show the **detected location** — including for **direct / no-proxy**
   cells (the location of the direct IP). Today `footerGeo` falls back to `No proxy`; instead
   show the resolved location (and `Verifying…` until it lands). Depends on the direct-IP
   verify working ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) `footerGeo`, inspector). Pairs with the Exit-IP-direct fix.
-- **Grid Sizing dropdown rows/cols don't match the auto-sized grid.** Launching 11 cells
-  builds a 3×4 grid (Fit mode auto-grows rows to `ceil(N/C)`), but the Grid Sizing & Scroll
-  dropdown's steppers still read **3×3** — the Rows value doesn't reflect the effective grid.
-  Decide: in Fit mode show the *effective* rows (`ceil(N/C)`) in the Rows stepper, and/or
-  update the stored rows/cols on launch so the dropdown matches what's on screen
-  ([GridSizingControl.tsx](src/renderer/src/shell/viewbar/GridSizingControl.tsx) + the launch/`gridForCount` path).
-- **Table Status/Result are wrong for a failed cell.** A cell that errored (e.g. a bogus
-  URL → DNS error) shows Status **"Dead"** and Result **"200"** — both wrong. Status should
-  read **"ERROR"** (not "Dead"); Result must NOT be 200 (no real HTTP response came back —
-  show the error / a dash / the real failure, not a stale 200). Repro: launch a bogus URL,
-  check the table. Trace: [TableView.tsx](src/renderer/src/table/TableView.tsx) `statusLabel` (map dead/error → ERROR) + the
-  `httpStatus`/Result source (looks like a stale navState 200 lingers on a failed load).
 - **Expand (solo) doesn't cover the right area in Split / Table views, and the content
   region is unnamed.** (1) In **Split** mode, expanding a cell/row should cover **both** the
   table pane and the grid pane (the whole content area), not just the grid. (2) In **Table**
@@ -93,6 +87,17 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Grid Sizing dropdown matches the auto-grown grid (2026-06-26).** In Fit mode the grid
+  auto-grows rows to ceil(N/cols) above the stored R, so 11 cells in 3 cols showed a 3×4 grid
+  while the dropdown read 3×3. The Rows stepper now shows that effective count in Fit (floored
+  at the fit requirement; increasing still lifts the window); Pages/Snap-scroll keep the true
+  per-screen R. Threaded `gridCount` App→AppShell→ViewBar→GridSizingControl; no stored-pref
+  mutation. AppShell regression tests added. 409 tests pass.
+- **Table: failed cells read "error", real Result not "Dead"/200 (2026-06-26).** statusLabel
+  maps dead/error → "error" (collapsed the filter's dead/error chips into one). Result derives
+  from `cell.loadError` — the HTTP code for a 4xx/5xx (e.g. 502), a dash for a net-level
+  failure (negative Chromium code) — never the stale nav 200 ([TableView.tsx](src/renderer/src/table/TableView.tsx),
+  [FilterControl.tsx](src/renderer/src/table/FilterControl.tsx)). Regression tests added.
 - **Error UI → Chromium defaults; crash overlay kept (2026-06-26).** Load failures now fall
   through to Chromium's own error page (or the server's 4xx/5xx page) — removed the floating
   `cell-tile__error-badge`, the full-body load-error overlay, and the `setBodyVisible(false)`
