@@ -151,6 +151,49 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
 10. **☐ Internationalization readiness** — *low priority.* Copy is hardcoded (ironic for a locale-spoofing
     tool). Audit only "is i18n even possible later" (string externalization, RTL, date/number formatting).
 
+### 🤖 Model & effort guide for the FIX phase (token-efficient triage)
+
+> When an AI agent **fixes** these findings, match **model capability + reasoning effort** to the
+> **(risk × reasoning-depth)** of the work — **NOT** to file size or finding count. The audits already did the
+> expensive "what to do" thinking (every finding has a *Suggested direction*), so most fixes are "implement the
+> spec," which lets many findings **drop a tier**. Two hard rules: **(1) batch** mechanical fixes into one
+> cheap-model session — don't spin up a session per one-liner (per-session overhead dominates); **(2) never
+> token-optimize the privacy-critical path** — a subtly-wrong fix to a security control (a re-leak) costs far
+> more than the tokens saved, so err toward the stronger model whenever the blast radius is the user's real IP
+> or a security control.
+
+**Models (capability ↑ / cost ↑):** Haiku 4.5 (`claude-haiku-4-5`) · Sonnet 4.6 (`claude-sonnet-4-6`) ·
+Opus 4.8 (`claude-opus-4-8`). *(Fable 5 `claude-fable-5` exists too — slot it wherever you've benchmarked it.)*
+**Effort:** low / med / high / xhigh / max — scales with **reasoning depth, not edit size** (a 1-line race guard
+can need `high`; a 500-line mechanical module-move can be `medium`).
+
+| Tier | Model · Effort | Use for | Example findings |
+|---|---|---|---|
+| **1 · Mechanical** | **Haiku · low-med** — batch many per session | dead-code deletion, comment/rename fixes, config tweaks, pure-function unit tests, one-line guards, doc scaffolding | E-3, B-2, B-6, C-1(comment)/C-3/C-4/C-5/C-6, M-6, L-2/L-3/L-4, DEP-4, TC-U2/U3/U5/U8, D-1/D-7/D-8 |
+| **2 · Workhorse** | **Sonnet · med-high** — the default for most fixes | well-specified builds & refactors, tests needing mocks, docs needing judgment, the perf + observability + IPC-validation work | OBS-* (logger/boundary/invoke/diagnostics), PERF-M1/M2/M3/M4/M5/R1/R2/R5, A-1/A-2/A-3/A-4/B-1/B-3/B-4, TC-U1/U4/U6/U7, TC-E2-E5, audits #6/#7/#8, D-2/D-3/D-4/D-6/D-9, DEP-2/DEP-3 |
+| **3 · Critical** | **Opus · high-xhigh-max** | security-critical, subtle, high-blast-radius, deep Chromium/CDP correctness | **C-1**, CONC-1/2/3/4/5 (the per-slot generation token + atomic claim-slot helper), H-3/H-4/M-2/M-3/M-5/M-13 (WebRTC/timezone/client-hints/geo/echo-integrity/per-cell-identity), THREAT-MODEL §9 #1-3 |
+| **V · Verify** | **Opus or Sonnet · high, adversarial** | an independent "try to **REFUTE** this fix" pass — **ONLY** on Tier-3 / security fixes | after C-1, every CONC-* fix, every fingerprint fix |
+
+**Per-audit quick plan** (so "fix the X audit" maps to a model split):
+- **Security/robustness:** C-1 + all proxy-leak/fingerprint H/M → **Tier 3 (+ Verify)**; the L-* hygiene items → Tier 1.
+- **Maintainability:** refactors (A-*, B-1/B-3/B-4) → Tier 2; comments/dead-code/naming (C-*, B-2/B-6) → Tier 1; docs (D-*) → Tier 1-2.
+- **Test coverage:** pure-fn unit tests → Tier 1; mock/renderHook + most E2E → Tier 2; **TC-E1** (the C-1 regression) → Tier 3, paired with C-1.
+- **Observability:** the whole layer → Tier 2 (well-specified; no subtle correctness — but make logging redaction-aware).
+- **Performance:** all PERF-* → Tier 2 (mechanical once the approach is set; the O(N²)/coalesce/memo fixes are spec'd).
+- **Concurrency:** **Tier 3 + Verify on every one** — the generation-token/claim-slot design is the riskiest work in the repo.
+- **Dependency:** Tier 1 (license, `.npmrc`, monitoring config); the React-19/toolchain bump → Tier 2.
+- **Build/release #6 · IPC #7 · Schema #8:** Tier 2.
+
+**How to run it:** in a Claude Code session, `/model` switches the active model; for orchestrated fixes, pass
+`model` (+ `effort`) per agent on the Agent/Workflow tools. Cost-efficient default loop: **Sonnet for the bulk**,
+drop to **Haiku** for a batched mechanical sweep, escalate to **Opus** for the Tier-3 list, run a **Verify** pass
+on each security fix before committing.
+
+**Token-saving sequence:** fix **C-1 + TC-E1 first** (Opus + Verify — #1 risk, converges across 5 audits) → the
+**concurrency root-cause** (Opus — one generation-token/claim-slot change closes ~6 findings at once) → a single
+**Haiku mechanical sweep** (a dozen Tier-1 items in one session) → **Sonnet** for the perf/observability/refactor
+bulk. Doing the "one fix closes many" items first avoids re-loading the same context repeatedly.
+
 ---
 
 ## Up next / backlog
