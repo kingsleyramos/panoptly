@@ -34,59 +34,26 @@ QA branch (never `main`).
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
 ### Queued fixes (do after the active refactor; newest at the bottom)
-- **Search dropdown: URL match should lead with the URL.** In the toolbar search results
-  ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) `SearchResultRow`), when the match badge is **url**, show the (highlighted)
-  **URL** as the row's primary line (`search__row-name`), and move **status + label** into
-  `search__row-meta` — currently the label leads and the URL sits in the meta.
-- **Search clear button looks missing / not an X.** The `search__clear` affordance in the
-  search field doesn't render as a clean X like the design — latest report: it looks like
-  it's **missing entirely** (invisible icon/button, possibly a regression from the CSS
-  Modules→global sweep — e.g. the `CloseIcon` colour/size or a dropped `.search__clear`
-  rule). Check [SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) + `appshell.css` `.search__clear` / `.search__icon`.
-- **Default cell name = position-at-creation (frozen).** When a cell is created without a
-  user label, store its label as its current **#** (position) — and freeze it (it's data
-  now, does NOT keep following the position). Result: after deletes/inserts, default names
-  can duplicate (e.g. two cells labeled `02`), distinguished only by their live `#`; that's
-  intended. Apply to the grid tile name (`cellName`), the table Label fallback, and the
-  inspector; drop the live-position fallbacks once the label is always set. Decide format
-  (`01` padded vs `1`) to match the `#`, and whether the inspector `SLOT NN` should show the
-  live position too. (Resolves the "SLOT NN positional?" decision.)
-- **Location should always show (like Exit IP).** Whenever a cell has a URL, the footer +
-  inspector should always show the **detected location** — including for **direct / no-proxy**
-  cells (the location of the direct IP). Today `footerGeo` falls back to `No proxy`; instead
-  show the resolved location (and `Verifying…` until it lands). Depends on the direct-IP
-  verify working ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) `footerGeo`, inspector). Pairs with the Exit-IP-direct fix.
-- **Remove `cell-tile__error-badge`.** The red header badge (⚠ + `friendlyLoadError`, e.g.
-  "DNS error") was never in the design. Remove the badge + `cell-tile__error-text`
-  ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) ~187–191) and the now-dead CSS.
-- **Use Chromium's native error pages for cell LOAD errors (remove our custom overlay).**
-  Decision (saves time): keep Chromium's default error pages everywhere for load failures —
-  stop overriding them. Remove the custom `cell-tile__error` "This page can't load" overlay
-  **for the dead/error (failed-navigation) case** and the `setBodyVisible(false)`-on-error
-  hide, so the native page always shows. **Keep the crash overlay** — a crashed renderer has
-  no native page to fall back to, so `crashed` still needs our DOM overlay + recovery UI.
-  Folds in the `cell-tile__error-badge` removal. Net: split `errored` into load-error (native)
-  vs crashed (custom) in [CellTile.tsx](src/renderer/src/cells/CellTile.tsx).
-- **Grid Sizing dropdown rows/cols don't match the auto-sized grid.** Launching 11 cells
-  builds a 3×4 grid (Fit mode auto-grows rows to `ceil(N/C)`), but the Grid Sizing & Scroll
-  dropdown's steppers still read **3×3** — the Rows value doesn't reflect the effective grid.
-  Decide: in Fit mode show the *effective* rows (`ceil(N/C)`) in the Rows stepper, and/or
-  update the stored rows/cols on launch so the dropdown matches what's on screen
-  ([GridSizingControl.tsx](src/renderer/src/shell/viewbar/GridSizingControl.tsx) + the launch/`gridForCount` path).
-- **Table Status/Result are wrong for a failed cell.** A cell that errored (e.g. a bogus
-  URL → DNS error) shows Status **"Dead"** and Result **"200"** — both wrong. Status should
-  read **"ERROR"** (not "Dead"); Result must NOT be 200 (no real HTTP response came back —
-  show the error / a dash / the real failure, not a stale 200). Repro: launch a bogus URL,
-  check the table. Trace: [TableView.tsx](src/renderer/src/table/TableView.tsx) `statusLabel` (map dead/error → ERROR) + the
-  `httpStatus`/Result source (looks like a stale navState 200 lingers on a failed load).
 - **Expand (solo) doesn't cover the right area in Split / Table views, and the content
-  region is unnamed.** (1) In **Split** mode, expanding a cell/row should cover **both** the
-  table pane and the grid pane (the whole content area), not just the grid. (2) In **Table**
-  view the per-cell expand does nothing — it should expand the entire table/view area. (3)
-  The main content host (grid / table / split) has **no wrapper element or identifier** —
-  wrap it in a `div` with an id/class so it's nameable and the solo overlay can target it.
-  Files: [App.tsx](src/renderer/src/App.tsx) content render + `getSoloViewBounds` in [index.ts](src/main/index.ts) (currently sized to the
-  grid area only).
+  region is unnamed. ⏸ DEFERRED — needs visual verification.** (1) In **Split** mode,
+  expanding a cell/row should cover **both** the table pane and the grid pane (the whole
+  content area), not just the grid. (2) In **Table** view the per-cell expand does nothing —
+  it should expand the entire table/view area. (3) The main content host (grid / table /
+  split) has **no wrapper element or identifier** — wrap it in a `div` with an id/class so
+  it's nameable. _Held during the autonomous pass (2026-06-26):_ this is a coordinated,
+  view-mode-dependent **visual** change I can't confirm while away.
+  **What's needed (scoped during the pass):** `getSoloViewBounds` ([index.ts](src/main/index.ts)) currently
+  subtracts `panelHeight`, so the native solo view sits below the table pane (Split) and
+  collapses to ~0 height in Table (= "expand does nothing"). Making it ignore `panelHeight`
+  (treat as 0) makes the native view cover the full content region — BUT that alone misaligns
+  the cell's **DOM chrome tile**, which renders INSIDE the `.grid` div at `top: CHROME_HEIGHT
+  + panelHeight` and is skipped entirely in Table (`{!tableOpen && …}`, [App.tsx](src/renderer/src/App.tsx) ~1401).
+  So the renderer must **hoist the soloed cell into a top-level content-region overlay**
+  (`top: CHROME_HEIGHT … bottom: bottomInset`, rendered in every view incl. Table, with the
+  chrome + a close affordance) whose inset matches the new native bounds — and that overlay
+  div IS the "content region" wrapper from (3). Reverted my exploratory main-only change to
+  avoid shipping a misaligned Split overlay; pick this up together (main + renderer) with the
+  app running.
 
 ### Open decisions (small — pending your call)
 - ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
@@ -104,15 +71,71 @@ QA branch (never `main`).
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
-## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor` (stacked on `…-qa-parking-rework`)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-2` (stacked on `…-qa-refactor`)
 
 Everything below this line is done. Everything above is queued.
+
+**Autonomous pass (2026-06-26, user away):** cleared every actionable queued fix —
+search URL-match, search clear X, error UI → Chromium defaults (+ remove error-badge),
+table status/result, grid-sizing dropdown, location-always-shows. Two items left in the
+queue are **deferred on purpose** (flagged inline above): _default cell name_ (persisted-
+data change + open product decisions) and _solo/content-region_ (coordinated main+renderer
+visual change needing the app running). Also finished the App.tsx hooks decomposition (16
+hooks, 2106→1564) and split `tableRows.ts` out of TableView. All green (typecheck + 409
+tests + clean build), committed + pushed. The App.tsx **render split** (JSX → view
+components) is the remaining refactor — deferred for your review of the component
+boundaries.
 
 ---
 
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Default cell name = frozen position-at-creation; inspector shows live #N (2026-06-26).**
+  An unnamed cell takes its display position (#) AT CREATION as its name, frozen — it no
+  longer follows the live position, so after deletes two cells can share a default name, told
+  apart by their live #. Decisions (yours): **unpadded** format ("1"), inspector shows the
+  **live #N** (the old static "SLOT NN" badge now reads the live position). main captures the
+  position once into `defaultLabelBySlot` and sends it as a separate `CellInfo.defaultName`
+  (kept apart from `label` so **'dash' mode still shows '–'**); `cellName` + the table Label +
+  the inspector use it. **In-memory** like inline renames (labels aren't persisted to the
+  session file today — cross-session persistence would be a separate schema change; flag if you
+  want it). typecheck green, 415 tests pass. _Couldn't exercise live create/delete here —
+  worth a quick manual check of the freeze-after-delete behaviour._
+- **Location always shows, including direct/no-proxy cells (2026-06-26).** A no-proxy cell
+  with a URL showed "No proxy" for its location; now any URL-bearing cell shows the detected
+  location (proxy exit, or the direct IP's location) or "Verifying…" until it lands. "Proxy
+  down" is reserved for an actual dead proxy; an idle cell reads "No location". Inspector Geo
+  row now always lists (like Exit IP) with a Verifying…/dash fallback ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) footerGeo,
+  [LiveView.tsx](src/renderer/src/shell/inspector/LiveView.tsx)). Pairs with the direct-IP Exit-IP fix. _Live no-proxy cell unverified here;
+  standing gap: the re-verify loop still skips no-proxy cells._
+- **Grid Sizing dropdown matches the auto-grown grid (2026-06-26).** In Fit mode the grid
+  auto-grows rows to ceil(N/cols) above the stored R, so 11 cells in 3 cols showed a 3×4 grid
+  while the dropdown read 3×3. The Rows stepper now shows that effective count in Fit (floored
+  at the fit requirement; increasing still lifts the window); Pages/Snap-scroll keep the true
+  per-screen R. Threaded `gridCount` App→AppShell→ViewBar→GridSizingControl; no stored-pref
+  mutation. AppShell regression tests added. 409 tests pass.
+- **Table: failed cells read "error", real Result not "Dead"/200 (2026-06-26).** statusLabel
+  maps dead/error → "error" (collapsed the filter's dead/error chips into one). Result derives
+  from `cell.loadError` — the HTTP code for a 4xx/5xx (e.g. 502), a dash for a net-level
+  failure (negative Chromium code) — never the stale nav 200 ([TableView.tsx](src/renderer/src/table/TableView.tsx),
+  [FilterControl.tsx](src/renderer/src/table/FilterControl.tsx)). Regression tests added.
+- **Error UI → Chromium defaults; crash overlay kept (2026-06-26).** Load failures now fall
+  through to Chromium's own error page (or the server's 4xx/5xx page) — removed the floating
+  `cell-tile__error-badge`, the full-body load-error overlay, and the `setBodyVisible(false)`
+  hide for load errors; the body is hidden ONLY on a crashed renderer, which still gets the
+  DOM overlay + recovery UI. main: dropped `showCellErrorPage`/`removeCellErrorPage` (the
+  injected in-cell "can't be reached" page) for both net-level and HTTP-error finishes, plus
+  the dead `describeLoadError` import + error-badge/`error-icon-dead` CSS. Status bookkeeping
+  unchanged. CellTile 4b tests updated to the new contract. typecheck green, 405 tests pass.
+  _Couldn't run a live failed-load here — confirm Chromium's native page shows in an embedded
+  cell (the old code claimed it's "often blank for proxy failures inside an embedded view")._
+- **Search clear (X) button now visible (2026-06-26).** `.search__clear` used `var(--faint)`,
+  near-invisible against the field ("looks missing"). Bumped to a dim 13px X (brightening on
+  hover) on an 18px circle ([appshell.css](src/renderer/src/shell/appshell.css)).
+- **Search dropdown: URL match leads with the URL (2026-06-26).** In `SearchResultRow`, a
+  url-badge row now shows the highlighted URL as its primary line with status + label in the
+  meta (was label-leads, url-in-meta) ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx)).
 - **Bug: empty table now keeps its chrome (2026-06-26).** With no active cells the table
   used to collapse to a full-area `+ Add cell` button; it now **always renders** — header
   + the bottom **+ Add cell** ghost row, no data rows. Removed `table-view__add-cell-blank`
@@ -128,12 +151,15 @@ Everything below this line is done. Everything above is queued.
   ([ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx)) skips no-proxy cells (`!rawProxy → continue`), so a direct cell
   that fails its one launch-time verify never self-heals; revisit if the UA fix isn't
   enough.
-- **App.tsx decomposition — underway (2026-06-26).** Extracting App.tsx's state/effects
-  into focused `hooks/`, one safe slice per commit (typecheck + 404 tests green each):
-  `useGridKeyboardNav` (roving focus + arrow/Alt/Esc nav), `useWindowChrome`
-  (maximize/full-screen), `useCellServerState` (grid + nav + proxy-verify + parked, with
-  their IPC subscriptions). App.tsx 2106 → 2023 lines so far. _Continuing_ — next: stats,
-  settings/overlay open-state, selection, persistence effects, then the render → views.
+- **App.tsx decomposition — hooks phase done (2026-06-26).** Extracted App.tsx's
+  state/effects into 16 focused `hooks/`, one safe pure-move slice per commit (typecheck +
+  tests green each): `useGridKeyboardNav`, `useWindowChrome`, `useCellServerState`,
+  `useResourceStats`, `useSettingsHelpDialogs`, `useMirrorState`, `useSidePanels`,
+  `useViewToggles`, `useEmulationState`, `useGridSizing`, `useSoloState`, `useGridSearch`,
+  `useExportDialogs`, `useProxyCredentials`, `useGridSelection`, `useSplitDivider`,
+  `useTableColumns`. **App.tsx 2106 → 1564 lines (−26%).** Remaining state is coupled
+  (`appSettings`↔onboarding, `viewMode`↔inspector) or trivial — left in place. _Next phase
+  (deferred for review):_ the render split (JSX → view components, content-region wrapper).
 - **CSS Modules → global BEM (2026-06-26).** Migrated **all 28** `*.module.css` to plain
   global `*.css` with literal BEM class names (`className="block__el"`), starting with a
   CellChrome pilot then a scripted sweep of the rest. Each component side-effect-imports

@@ -41,19 +41,27 @@ describe('CellTile keyboard nav (C12)', () => {
   })
 })
 
-// 4b — a dead/crashed cell shows a designed full-body error and asks main to
-// hide the native body so the DOM error can cover it.
+// 4b — load failures now fall through to Chromium's own error page (no DOM
+// overlay, body stays visible); only a crashed renderer gets our overlay + the
+// native body hidden so the recovery UI can cover it.
 describe('CellTile error state (4b)', () => {
-  it('shows the error overlay and hides the native body on a dead cell', () => {
+  it('does NOT overlay a dead (load-failure) cell — keeps the native body visible', () => {
     renderTile({ isLive: true, browserStatus: 'dead', loadError: { code: -105, description: 'NAME_NOT_RESOLVED' } })
-    expect(screen.getByText("This page can't load")).toBeTruthy()
-    expect(screen.getByText('Reload')).toBeTruthy() // the error-body button (text), not the icon-only header reload
+    expect(screen.queryByText("This page can't load")).toBeNull()
+    expect(screen.queryByText('This cell crashed')).toBeNull()
+    expect(mockPanoptly.cell.setBodyVisible).toHaveBeenCalledWith(0, true)
+  })
+
+  it('shows the crash overlay and hides the native body on a crashed cell', () => {
+    renderTile({ isLive: true, browserStatus: 'crashed' })
+    expect(screen.getByText('This cell crashed')).toBeTruthy()
+    expect(screen.getByText('Reload')).toBeTruthy() // the recovery button (text), not the icon-only header reload
     expect(mockPanoptly.cell.setBodyVisible).toHaveBeenCalledWith(0, false)
   })
 
   it('keeps the native body visible for a healthy live cell', () => {
     renderTile({ isLive: true, browserStatus: 'live' })
-    expect(screen.queryByText("This page can't load")).toBeNull()
+    expect(screen.queryByText('This cell crashed')).toBeNull()
     expect(mockPanoptly.cell.setBodyVisible).toHaveBeenCalledWith(0, true)
   })
 })

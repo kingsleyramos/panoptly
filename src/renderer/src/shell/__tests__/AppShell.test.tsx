@@ -14,6 +14,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
   return {
     rows: 2,
     cols: 3,
+    gridCount: 6,
     setGridSize: vi.fn(),
     gridSizing: { mode: 'fit', dir: 'vertical' },
     onSetGridSizing: vi.fn(),
@@ -361,5 +362,26 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
     expect(setGridSize).toHaveBeenCalledWith(2, 1)
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  // Fit auto-grows rows to ceil(N/C); the Rows stepper must reflect that effective
+  // value (not the stored R) so the dropdown matches the on-screen grid, and floor
+  // the decrement there — you can't show fewer rows than it takes to fit all cells.
+  it('shows the effective (auto-grown) rows in Fit, floored at the fit requirement', () => {
+    const setGridSize = vi.fn()
+    render(<AppShell {...makeProps({ setGridSize, cols: 3, rows: 3, gridCount: 11, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    // 11 cells / 3 cols → 4 rows on screen; the decrement is floored at 4.
+    expect((screen.getByRole('button', { name: 'Decrease Rows' }) as HTMLButtonElement).disabled).toBe(true)
+    // Increasing lifts the window above the fit floor (displayed 4 → sets 5).
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Rows' }))
+    expect(setGridSize).toHaveBeenCalledWith(5, 3)
+  })
+
+  it('shows the stored rows window (not effective) in Pages mode', () => {
+    render(<AppShell {...makeProps({ cols: 3, rows: 3, gridCount: 11, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    // Per-screen window stays 3×3 (overflow goes to pages), so Rows can still go down.
+    expect((screen.getByRole('button', { name: 'Decrease Rows' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

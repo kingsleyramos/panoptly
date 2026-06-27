@@ -34,43 +34,37 @@ import {useMirrorState} from './hooks/useMirrorState';
 import {useSidePanels} from './hooks/useSidePanels';
 import {useViewToggles} from './hooks/useViewToggles';
 import {useEmulationState} from './hooks/useEmulationState';
+import {useGridSizing} from './hooks/useGridSizing';
+import {useSoloState} from './hooks/useSoloState';
+import {useGridSearch} from './hooks/useGridSearch';
+import {useExportDialogs} from './hooks/useExportDialogs';
+import {useProxyCredentials} from './hooks/useProxyCredentials';
+import {useGridSelection} from './hooks/useGridSelection';
+import {useSplitDivider} from './hooks/useSplitDivider';
+import {useTableColumns} from './hooks/useTableColumns';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
     getViewMode,
     setViewMode as persistViewMode,
-    getSplitRatio,
-    setSplitRatio as persistSplitRatio,
-    clampSplitRatio,
     SPLIT_RATIO_MIN,
     SPLIT_RATIO_MAX,
     RAIL_WIDTH_MIN,
     RAIL_WIDTH_MAX,
     INSPECTOR_WIDTH_MIN,
     INSPECTOR_WIDTH_MAX,
-    getGridSizing,
-    setGridSizing as persistGridSizing,
-    type GridSizingPref,
     type ViewMode,
     getPanelHeight,
     setPanelHeight as persistPanelHeight,
     getLastGrid,
     setLastGrid,
     pushRecentUrl,
-    getTableColumns,
-    setTableColumns as persistTableColumns,
     getSavedProxyText,
     persistProxyText,
     type TableColumnPrefs,
 } from './lib/uiState';
-import {
-    seedTableColumnPrefs,
-    defaultTableColumnPrefs,
-} from './config/tableColumns';
-import { TABLE_COL_DEFS } from './table/TableView';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
-import {startupNoticeToasts} from './lib/startupNotices';
 import {ImportSheet} from './surfaces/ImportSheet';
 import {StarterDialog} from './surfaces/StarterDialog';
 import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
@@ -78,7 +72,6 @@ import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
 import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
-import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/rail';
 import {Inspector, InspectorReopenButton} from './shell/inspector';
@@ -147,7 +140,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // also pins grid, so a fresh, onboarding-seen profile never opens on the empty
     // table.
     const [viewMode, setViewMode] = useState<ViewMode>(() => getViewMode('grid'));
-    const [splitRatio, setSplitRatio] = useState<number>(() => getSplitRatio());
+    // Split-view divider (table-pane share) + its drag/keyboard resize, owned by the hook.
+    const {splitRatio, startSplitDrag, nudgeSplit} = useSplitDivider(height);
     const tableOpen = viewMode === 'table';
     const splitOpen = viewMode === 'split';
     // The table pane (the panel inset) is rendered in both Table and Split modes.
@@ -162,45 +156,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         : 0;
     // App-wide + per-cell CPU/RAM, streamed from main (see hooks/useResourceStats).
     const {stats, cellStats} = useResourceStats();
-    // Config-table column prefs (visibility/width/order). Owned here so the
-    // View ▸ Table menu and the table edit the same state; persisted (debounced).
-    const [tableColumns, setTableColumns] = useState<TableColumnPrefs>(() =>
-        seedTableColumnPrefs(getTableColumns()),
-    );
-    useEffect(() => {
-        const t = setTimeout(() => persistTableColumns(tableColumns), 200);
-        return () => clearTimeout(t);
-    }, [tableColumns]);
-    // Column toggles for the Columns modal — derived from TABLE_COL_DEFS. Every
-    // column is listed/hideable/reorderable EXCEPT the pinned `#` anchor (sticky,
-    // always-leftmost, kept out of the modal). Actions is included.
-    const [hiddenTableCols, setHiddenTableCols] = useState<string[]>(
-        () => TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id)
-    );
-    const [tableColOrder, setTableColOrder] = useState<string[]>(
-        () => TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id)
-    );
-    const columnToggles = useMemo(
-        () =>
-            (tableColOrder
-                .map((id) => TABLE_COL_DEFS.find((c) => c.id === id))
-                .filter(Boolean) as typeof TABLE_COL_DEFS).map((c) => ({
-                id: c.id,
-                label: c.label,
-                visible: !hiddenTableCols.includes(c.id),
-            })),
-        [hiddenTableCols, tableColOrder],
-    );
-    const toggleTableColumn = useCallback((id: string): void => {
-        setHiddenTableCols((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]);
-    }, []);
-    const reorderTableColumns = useCallback((order: string[]): void => {
-        setTableColOrder(order);
-    }, []);
-    const resetTableColumns = useCallback((): void => {
-        setHiddenTableCols(TABLE_COL_DEFS.filter((c) => c.defaultHidden).map((c) => c.id));
-        setTableColOrder(TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id));
-    }, []);
+    // Config-table column prefs (visibility/width/order) shared by the Columns modal
+    // and the table, owned by the hook (widths persisted; # anchor stays unlisted).
+    const {
+        tableColumns, setTableColumns, hiddenTableCols, tableColOrder,
+        columnToggles, toggleTableColumn, reorderTableColumns, resetTableColumns,
+    } = useTableColumns();
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
     // Window maximize / full-screen state (synced from main via a hook).
     const {isMaximized, isFullScreen} = useWindowChrome();
@@ -213,7 +174,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // main owns the truth, the hook reflects + persists and forwards on-set to main.
     const {emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, locationId, onSetLocation} =
         useEmulationState();
-    const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
+    // Expanded (solo) cell — main-owned, reflected via the hook (+ Esc to exit).
+    const soloedSlot = useSoloState();
     // Roving grid focus + keyboard navigation (arrows / Home / End / Alt+1–9),
     // extracted into a hook (it owns the focus state + its keydown effects).
     const {focusedSlot, setFocusedSlot, handleCellKeyDown} = useGridKeyboardNav(
@@ -222,24 +184,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
     // Mirror / Co-pilot mode — transient mode state mirrored from main.
     const mirror = useMirrorState();
-    // A new grid window (C×R) can leave the page/scroll out of range — reset both
-    // (main resets in lock-step on GRID_SET_SIZE). Cells are never orphaned by a
-    // smaller grid; they just re-page / re-scroll.
-    useEffect(() => {
-        setGridPage(0);
-        setGridScroll({left: 0, top: 0});
-    }, [gridState.cols, gridState.rows]);
     // Settings + Help modal open-state (hide cells while open; show-Settings/Help IPC).
     const {settingsOpen, settingsTab, openSettings, closeSettings, helpOpen, openHelp, closeHelp} =
         useSettingsHelpDialogs();
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
-    const [exportWsOpen, setExportWsOpen] = useState(false);
-    const [exportResultsOpen, setExportResultsOpen] = useState(false);
-    const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
-    // No OS credential store on this machine; surfaced in the missing-creds
-    // dialog (where re-entered passwords would otherwise silently fail to persist).
-    const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
+    // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
+    const {exportWorkspaceOpen, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
+        useExportDialogs();
+    // Proxy-credential availability (missing passwords after a restore + whether the
+    // OS credential store exists) — feeds the missing-creds dialog.
+    const {credNeeds, clearCredNeeds, credStoreUnavailable} = useProxyCredentials();
     // Left rail + right inspector: collapse state + drag-resizable widths (clamped +
     // persisted), all owned by the hook. Collapsed overrides to the 26px strip.
     const {
@@ -248,29 +203,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         railSize, inspectorSize, railWidth, inspectorWidth,
         startRailDrag, startInspectorDrag, nudgeRail, nudgeInspector,
     } = useSidePanels();
-    // Grid sizing mode + direction (the ▦ Fit ▾ menu). page (Pages) + scroll
-    // (Snap-scroll) are transient — not persisted; reset on mode/grid change.
-    const [gridSizing, setGridSizingState] = useState<GridSizingPref>(() => getGridSizing());
-    const [gridPage, setGridPage] = useState(0);
-    const [gridScroll, setGridScroll] = useState<{left: number; top: number}>({left: 0, top: 0});
-    // Push the persisted sizing to main once on mount so native bounds match.
-    useEffect(() => {
-        void window.panoptly.grid.setSizing(gridSizing.mode, gridSizing.dir);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    const applyGridSizing = useCallback((next: GridSizingPref): void => {
-        setGridSizingState(next);
-        persistGridSizing(next);
-        setGridPage(0);
-        setGridScroll({left: 0, top: 0});
-        void window.panoptly.grid.setSizing(next.mode, next.dir);
-        void window.panoptly.grid.setPage(0);
-        void window.panoptly.grid.setScroll(0, 0);
-    }, []);
-    const changeGridPage = useCallback((p: number): void => {
-        setGridPage(Math.max(0, p));
-        void window.panoptly.grid.setPage(Math.max(0, p));
-    }, []);
+    // Grid sizing mode + direction (the ▦ Fit ▾ menu) + transient page / scroll,
+    // owned by the hook (pushes to main; resets on mode or grid-window change).
+    const {gridSizing, applyGridSizing, gridPage, changeGridPage, gridScroll, setGridScroll} =
+        useGridSizing(gridState.cols, gridState.rows);
     // Throttles the Snap-scroll wheel so one flick steps one whole line, not many.
     const wheelTsRef = useRef(0);
     // Latest grid keyboard handler (paging / snap-stepping); a stable window
@@ -286,13 +222,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [govExpanded, setGovExpanded] = useState(false);
     // Grid select mode (▤ Select): multi-select cells (accent ring, no checkbox)
     // + the bulk-action bar. Grid-view only; the table has its own row selection.
-    const [selectMode, setSelectMode] = useState(false);
-    const [selectedSlots, setSelectedSlots] = useState<Set<number>>(new Set());
-    const [selectPick, setSelectPick] = useState<SelectPick | null>(null);
-    const selectModeRef = useRef(false);
-    useEffect(() => {
-        selectModeRef.current = selectMode;
-    }, [selectMode]);
+    // Grid select mode (bulk actions) — selection set, quick-picks, per-cell toggle,
+    // and the bulk ops, all owned by the hook. A cell-body press focuses the cell
+    // (via setFocusedSlot) unless we're selecting.
+    const {
+        selectMode, selectedSlots, selectPick,
+        toggleSelectMode, exitSelectMode, toggleSelectSlot, setSelectSlots, applySelectPick,
+        bulkReload, bulkMute, bulkVerify, bulkPark, bulkClose,
+    } = useGridSelection(gridState.cells, setFocusedSlot);
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
@@ -300,18 +237,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.layout.setSideInsets({left: railWidth, right: inspectorWidth, bottom});
     }, [railWidth, inspectorWidth, selectMode, govExpanded]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
-    const [filterText, setFilterText] = useState('');
-    // The live-search query has been committed (Enter) → the scope bar shows a
-    // `⌕ N of M` chip. Editing the text to empty (or clearing) drops the chip.
-    const [searchCommitted, setSearchCommitted] = useState(false);
-    const onFilterText = useCallback((v: string): void => {
-        setFilterText(v);
-        if (v.trim() === '') setSearchCommitted(false);
-    }, []);
-    const clearSearch = useCallback((): void => {
-        setFilterText('');
-        setSearchCommitted(false);
-    }, []);
+    // Toolbar live-search query + committed-chip state, owned by the hook.
+    const {filterText, setFilterText, searchCommitted, onFilterText, commitSearch, clearSearch} =
+        useGridSearch();
     // Select a search result: focus the cell (drives the inspector) and scroll
     // its grid tile into view (no-op when the tile isn't rendered, e.g. Table).
     const onSearchSelect = useCallback((slot: number): void => {
@@ -386,24 +314,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.mirror.setLeader(slot);
     }, []);
 
-    useEffect(
-        () =>
-            window.panoptly.on.cellSoloState((d) =>
-                setSoloedSlot(d.slotIndex),
-            ),
-        [],
-    );
-
-    // Esc exits the expanded (solo) cell, so you don't have to hunt the ⋯
-    // overflow menu for "Exit expanded view".
-    useEffect(() => {
-        if (soloedSlot === null) return;
-        const onKey = (e: KeyboardEvent): void => {
-            if (e.key === 'Escape') void window.panoptly.cell.solo(null);
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [soloedSlot]);
 
     useEffect(
         () => window.panoptly.on.cellHover((d) => setHoveredSlot(d.slotIndex)),
@@ -419,27 +329,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => { void window.panoptly.showCells(); };
     }, [anyMenuOpen]);
 
-    // A press anywhere in a cell (incl. its native body, reported by the cell
-    // agent) selects that cell for the inspector.
-    // A cell-body click arrives via the agent. In select mode it toggles the
-    // cell's selection; otherwise it focuses the cell for the inspector.
-    useEffect(
-        () =>
-            window.panoptly.on.cellSelected((slot) => {
-                if (selectModeRef.current) {
-                    setSelectPick(null);
-                    setSelectedSlots((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(slot)) next.delete(slot);
-                        else next.add(slot);
-                        return next;
-                    });
-                } else {
-                    setFocusedSlot(slot);
-                }
-            }),
-        [],
-    );
 
     // Keep the main process's cell inset in sync. Table: full-height panel (native
     // cells pushed off-screen and detached). Split: panel = the table pane height,
@@ -480,32 +369,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             );
         }
     }), []);
-    // After any restore (Open Workspace / Ctrl+O / reopen named / auto-restore),
-    // main reports proxies whose password isn't on this machine (a shared file);
-    // prompt to re-enter them.
-    useEffect(
-        () => window.panoptly.on.proxyMissingCreds((needs) => setCredNeeds(needs)),
-        [],
-    );
-
-    // Surface otherwise-silent boot conditions: a settings file that was
-    // reset because it couldn't be read (a one-time startup toast), and a missing
-    // OS credential store (held in state and shown contextually in the
-    // missing-creds dialog, not as a blocking startup toast).
-    useEffect(() => {
-        window.panoptly
-            .getStartupNotices()
-            .then((n) => {
-                setCredStoreUnavailable(n.credStoreUnavailable);
-                for (const t of startupNoticeToasts(n))
-                    toast[t.kind](
-                        t.message,
-                        t.description ? {description: t.description} : undefined,
-                    );
-            })
-            .catch(() => {});
-    }, []);
-
     // ── Derived state ──────────────────────────────────────────────────────
 
     // Memoized — gridState.cells only changes on GRID_STATE_UPDATE, not on hover/resize
@@ -685,72 +548,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => window.removeEventListener('keydown', onKey);
     }, [addCell, addRow]);
 
-    // ── Grid select mode (bulk actions) ─────────────────────────────────────
-    const exitSelectMode = useCallback((): void => {
-        setSelectMode(false);
-        setSelectedSlots(new Set());
-        setSelectPick(null);
-    }, []);
-
-    const toggleSelectMode = useCallback((): void => {
-        setSelectMode((on) => {
-            if (on) {
-                setSelectedSlots(new Set());
-                setSelectPick(null);
-            }
-            return !on;
-        });
-    }, []);
-
-    const toggleSelectSlot = useCallback((i: number): void => {
-        setSelectPick(null);
-        setSelectedSlots((prev) => {
-            const next = new Set(prev);
-            if (next.has(i)) next.delete(i);
-            else next.add(i);
-            return next;
-        });
-    }, []);
-    const setSelectSlots = useCallback((slots: Set<number>): void => {
-        setSelectPick(null);
-        setSelectedSlots(slots);
-    }, []);
-
-    const applySelectPick = useCallback(
-        (key: SelectPick): void => {
-            const sel = new Set<number>();
-            for (const c of gridState.cells) {
-                const ok =
-                    key === 'all'
-                        ? c.state !== 'empty'
-                        : key === 'live'
-                          ? c.status === 'live'
-                          : key === 'dead'
-                            ? c.status === 'dead' || c.status === 'error'
-                            : key === 'crashed'
-                              ? c.status === 'crashed'
-                              : !!c.muted;
-                if (ok) sel.add(c.slotIndex);
-            }
-            setSelectedSlots(sel);
-            setSelectPick(key);
-        },
-        [gridState.cells],
-    );
-
-    const bulkSelected = useCallback((fn: (i: number) => void): void => selectedSlots.forEach(fn), [selectedSlots]);
-    const bulkReload = useCallback(() => bulkSelected((i) => void window.panoptly.cell.reload(i, 'normal')), [bulkSelected]);
-    const bulkMute = useCallback(() => bulkSelected((i) => void window.panoptly.cell.setMuted(i, true)), [bulkSelected]);
-    const bulkVerify = useCallback(() => bulkSelected((i) => void window.panoptly.cell.verify(i)), [bulkSelected]);
-    const bulkPark = useCallback(() => {
-        bulkSelected((i) => void window.panoptly.cell.park(i));
-        exitSelectMode();
-    }, [bulkSelected, exitSelectMode]);
-    const bulkClose = useCallback(() => {
-        bulkSelected((i) => void window.panoptly.cell.close(i));
-        exitSelectMode();
-    }, [bulkSelected, exitSelectMode]);
-
     // Select mode acts on grid tiles (Grid + Split); entering Table exits it
     // (the table has its own row-checkbox selection).
     useEffect(() => {
@@ -902,8 +699,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
 
     // Native File menu → open the export modals (mirrors the renderer File menu).
-    useEffect(() => window.panoptly.on.openExportWorkspace(() => setExportWsOpen(true)), []);
-    useEffect(() => window.panoptly.on.openExportResults(() => setExportResultsOpen(true)), []);
 
     const saveSettings = useCallback((next: AppSettings): void => {
         setAppSettings(next);
@@ -919,55 +714,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // Cell inset is synced by the panel-height effect above.
     }, []);
 
-    // Split divider: drag to set splitRatio (the table pane's share of the
-    // content area). Resends panel.setHeight live so the native grid tracks the
-    // cursor; the panel-height effect reconciles after commit. Persist on release.
-    const splitDragRef = useRef<{startY: number; startRatio: number} | null>(null);
-    const startSplitDrag = useCallback(
-        (e: React.MouseEvent): void => {
-            e.preventDefault();
-            const avail = Math.max(1, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT);
-            splitDragRef.current = {startY: e.clientY, startRatio: splitRatio};
-            let last = splitRatio;
-            const onMove = (ev: MouseEvent): void => {
-                if (!splitDragRef.current) return;
-                const dy = ev.clientY - splitDragRef.current.startY;
-                const r = clampSplitRatio(splitDragRef.current.startRatio + dy / avail);
-                last = r;
-                setSplitRatio(r);
-                window.panoptly.panel.setHeight(Math.round(avail * r));
-            };
-            const onUp = (): void => {
-                splitDragRef.current = null;
-                persistSplitRatio(last);
-                document.removeEventListener('mousemove', onMove);
-                document.removeEventListener('mouseup', onUp);
-            };
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup', onUp);
-        },
-        [height, splitRatio],
-    );
-    // Keyboard resize for the split divider (role="separator").
-    const nudgeSplit = useCallback(
-        (e: React.KeyboardEvent): void => {
-            const STEP = 0.02;
-            const PAGE = 0.08;
-            let next: number | null = null;
-            if (e.key === 'ArrowUp') next = splitRatio - STEP;
-            else if (e.key === 'ArrowDown') next = splitRatio + STEP;
-            else if (e.key === 'PageUp') next = splitRatio - PAGE;
-            else if (e.key === 'PageDown') next = splitRatio + PAGE;
-            else if (e.key === 'Home') next = SPLIT_RATIO_MIN;
-            else if (e.key === 'End') next = SPLIT_RATIO_MAX;
-            if (next === null) return;
-            e.preventDefault();
-            const clamped = clampSplitRatio(next);
-            setSplitRatio(clamped);
-            persistSplitRatio(clamped);
-        },
-        [splitRatio],
-    );
 
 
     const startDrag = useCallback(
@@ -1121,6 +867,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // The right inspector reflects the focused (last-clicked) cell.
     const fInfo = cellMap.get(focusedSlot);
+    // Live 1-based display position (#) — packed order, matches the table #.
+    const fPos = fInfo ? gridState.cells.findIndex((c) => c.slotIndex === focusedSlot) + 1 : 0;
     const inspectorCell =
         fInfo && fInfo.state === 'live'
             ? {
@@ -1137,6 +885,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   isLeader: mirror.leaderSlot === focusedSlot,
                   persistent: fInfo.persistent ?? false,
                   override: fInfo.override,
+                  label: fInfo.label,
+                  defaultName: fInfo.defaultName,
+                  pos: fPos,
               }
             : fInfo && fInfo.state === 'placeholder'
             ? {
@@ -1151,6 +902,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   soloed: false,
                   isLeader: false,
                   label: fInfo.label,
+                  defaultName: fInfo.defaultName,
+                  pos: fPos,
               }
             : fInfo && fInfo.state === 'parked'
             ? {
@@ -1167,6 +920,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   soloed: false,
                   isLeader: false,
                   label: fInfo.label,
+                  defaultName: fInfo.defaultName,
+                  pos: fPos,
               }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
@@ -1233,6 +988,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 chromeVisible={chromeVisible}
                 muted={info?.muted ?? false}
                 label={info?.label}
+                defaultName={info?.defaultName}
                 hasProxy={!!info?.proxy?.raw}
                 proxyRaw={info?.proxy?.raw}
                 navState={navStates.get(i)}
@@ -1313,6 +1069,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 <AppShell
                     rows={gridState.rows}
                     cols={gridState.cols}
+                    gridCount={gridState.cells.length}
                     setGridSize={setGridSize}
                     gridSizing={gridSizing}
                     onSetGridSizing={applyGridSizing}
@@ -1322,7 +1079,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     searchCells={searchCells}
                     onSearchSelect={onSearchSelect}
                     searchCommitted={searchCommitted}
-                    onCommitSearch={() => setSearchCommitted(true)}
+                    onCommitSearch={commitSearch}
                     onClearSearch={clearSearch}
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
@@ -1370,8 +1127,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onMenuOpenChange={onMenuOpenChange}
                     switchMenu={switchMenu}
                     onOverlayOpenChange={overlayPresets}
-                    onExportWorkspace={() => setExportWsOpen(true)}
-                    onExportResults={() => setExportResultsOpen(true)}
+                    onExportWorkspace={openExportWorkspace}
+                    onExportResults={openExportResults}
                     onCopyIps={handleCopyIps}
                     openSettings={() => {
                         void openSettings();
@@ -1774,10 +1531,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onClose={() => setResetConfirmOpen(false)}
                 />
 
-                <ExportWorkspaceDialog open={exportWsOpen} onClose={() => setExportWsOpen(false)} />
+                <ExportWorkspaceDialog open={exportWorkspaceOpen} onClose={closeExportWorkspace} />
                 <ExportResultsDialog
                     open={exportResultsOpen}
-                    onClose={() => setExportResultsOpen(false)}
+                    onClose={closeExportResults}
                     onExport={handleExportResults}
                 />
 
@@ -1785,7 +1542,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
 
                 {/* ── Re-enter proxy passwords after a shared-workspace open ── */}
-                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={() => setCredNeeds([])} />
+                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={clearCredNeeds} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
                 <ImportSheet

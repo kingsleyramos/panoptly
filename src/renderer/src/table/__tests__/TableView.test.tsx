@@ -131,6 +131,51 @@ describe('TableView — # is positional', () => {
   })
 })
 
+// A failed navigation reads as "error" (not "dead"), and Result reflects the real
+// outcome — the HTTP code for a 4xx/5xx, a dash for a net-level failure — never a
+// stale 200.
+describe('TableView — failed cell status + result', () => {
+  function renderOne(cell: CellInfo, nav: CellNavStatePayload): void {
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={1}
+        cells={[cell]}
+        navStates={new Map([[0, nav]])}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+      />,
+    )
+  }
+
+  it('labels a net-level failure "error" and shows a dash for Result (no stale 200)', () => {
+    renderOne(
+      { slotIndex: 0, state: 'live', status: 'dead', hasProxy: false, muted: false, loadError: { code: -105, description: 'NAME_NOT_RESOLVED' } } as CellInfo,
+      { slotIndex: 0, url: 'http://bogus.invalid', canGoBack: false, canGoForward: false, isLoading: false, httpStatus: 200 },
+    )
+    expect(screen.getByText('error')).toBeTruthy()
+    expect(screen.queryByText('dead')).toBeNull()
+    expect(screen.queryByText('200')).toBeNull() // the stale nav status must not show
+  })
+
+  it('shows the real HTTP code as Result for a 4xx/5xx failure', () => {
+    renderOne(
+      { slotIndex: 0, state: 'live', status: 'dead', hasProxy: false, muted: false, loadError: { code: 502, description: 'HTTP 502' } } as CellInfo,
+      { slotIndex: 0, url: 'https://example.com', canGoBack: false, canGoForward: false, isLoading: false, httpStatus: 200 },
+    )
+    expect(screen.getByText('error')).toBeTruthy()
+    expect(screen.getByText('502')).toBeTruthy()
+    expect(screen.queryByText('200')).toBeNull()
+  })
+})
+
 // A parked cell lists in the table with a "parked" status and its last-known
 // info (no inline editing — there's no live browser), plus Activate / Delete.
 describe('TableView — parked rows', () => {

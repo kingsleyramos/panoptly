@@ -24,6 +24,8 @@ export interface CellChromeProps {
   proxyEnforce?: boolean
   /** Controls the fallback name when the cell has no user-set label. */
   newCellLabelMode?: 'number' | 'dash'
+  /** Frozen default name (position # at creation) — the 'number'-mode fallback. */
+  defaultName?: string
   /** This cell is parked (suspended): the status dot becomes a ⏸ pause icon, the
    *  leak badges + the live action row are suppressed (the parked card carries
    *  Activate / Delete). */
@@ -39,7 +41,7 @@ export interface CellChromeProps {
  */
 
 export default function CellChrome(props: CellChromeProps): JSX.Element {
-  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce, newCellLabelMode, parked } = props
+  const { slotIndex, navState, proxyVerified, browserStatus, muted, hasProxy, soloed, mirroring, isLeader, label, proxyEnforce, newCellLabelMode, defaultName, parked } = props
   const cell = window.panoptly.cell
   const reload = (mode: ReloadMode): void => void cell.reload(slotIndex, mode)
 
@@ -80,7 +82,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
         />
       )}
       <span className="cell-chrome__name" title={navState?.url}>
-        {cellName(slotIndex, label, newCellLabelMode)}
+        {cellName(slotIndex, label, newCellLabelMode, defaultName)}
       </span>
 
       {mirroring && (

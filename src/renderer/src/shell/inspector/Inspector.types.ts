@@ -22,6 +22,10 @@ export interface InspectorCell {
   partition?: string
   /** Label / persona (used for the placeholder header). */
   label?: string
+  /** Frozen default name (position # at creation) — the 'number'-mode fallback. */
+  defaultName?: string
+  /** Live display position (1-based #) — shown alongside the name in the inspector. */
+  pos?: number
   status?: CellStatus
   url?: string
   navState?: CellNavStatePayload

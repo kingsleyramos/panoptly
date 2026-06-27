@@ -96,10 +96,6 @@
 .cell-tile__error--crashed {
   background: color-mix(in srgb, var(--status-crashed) 7%, var(--cell));
 }
-.cell-tile__error-icon-dead {
-  color: var(--status-dead);
-  margin-bottom: 2px;
-}
 .cell-tile__error-icon--crashed {
   color: var(--status-crashed);
   margin-bottom: 2px;
@@ -372,35 +368,4 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
-}
-
-/* Load-failure chip — visible in the chrome strip even though the web view (which
-   shows Chromium's own error page) covers the body. */
-.cell-tile__error-badge {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  z-index: 12;
-  max-width: 40%; /* center zone (left/center/right no longer collide) */
-  pointer-events: none;
-  padding: 1px 7px;
-  border-radius: 9999px;
-  font-size: 10px; /* deliberate 10px, not 9px */
-  font-weight: 600;
-  color: #fff;
-  background-color: var(--status-dead);
-  user-select: none;
-}
-.cell-tile__error-badge-icon {
-  font-size: 11px;
-  flex-shrink: 0;
-}
-.cell-tile__error-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

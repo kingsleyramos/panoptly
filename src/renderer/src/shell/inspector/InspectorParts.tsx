@@ -123,8 +123,8 @@ export function Section({
 }
 
 /** Inline-editable cell name for a no-URL placeholder. Press Enter or blur to commit. */
-export function EditableName({ slotIndex, label, mode }: { slotIndex: number; label?: string; mode?: 'number' | 'dash' }): JSX.Element {
-  const display = cellName(slotIndex, label, mode)
+export function EditableName({ slotIndex, label, mode, defaultName }: { slotIndex: number; label?: string; mode?: 'number' | 'dash'; defaultName?: string }): JSX.Element {
+  const display = cellName(slotIndex, label, mode, defaultName)
   const [draft, setDraft] = useState(label ?? '')
   useEffect(() => setDraft(label ?? ''), [label])
   const commit = (): void => {

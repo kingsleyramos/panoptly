@@ -24,7 +24,6 @@ import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl} from '../shared/urlSafety';
-import {describeLoadError} from '../shared/loadErrorCatalog';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
@@ -663,18 +662,17 @@ function buildGridState(): GridStatePayload {
         const a = activeCells.get(i);
         const p = a ? undefined : placeholderCells.get(i);
         const pk = a || p ? undefined : parkedBySlot.get(i);
+        // 1-based display position — matches the table # and seeds the frozen default name.
+        const pos = cells.length + 1;
+        const proxyLabel = a ? a.proxy?.label : p ? (p.label ?? p.proxy?.label) : pk ? pk.proxy?.label : undefined;
         cells.push({
             slotIndex: i,
             state: a ? 'live' : p ? 'placeholder' : pk ? 'parked' : 'empty',
             status: a?.status ?? 'idle',
-            // Inline rename wins over the proxy-derived label (active / placeholder / parked).
-            label: a
-                ? (labelBySlot.get(i) ?? a.proxy?.label)
-                : p
-                ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label)
-                : pk
-                ? (labelBySlot.get(i) ?? pk.proxy?.label)
-                : undefined,
+            // Real name: inline rename > proxy label. The frozen default (defaultName)
+            // is the number-mode fallback, kept separate so 'dash' mode can show '–'.
+            label: labelBySlot.get(i) ?? proxyLabel,
+            defaultName: frozenDefaultName(i, pos),
             // The renderer never receives the password/cred-bearing raw; it gets
             // host:port (+ username/label) and round-trips that, while main keeps
             // the secret in the keychain.
@@ -710,11 +708,11 @@ function pushGridState(): void {
 // path's existing status wiring.
 function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
     const clear = (): void => {
-        // Tear down the in-cell error overlay the moment a load (re)starts or
+        // Reset the load-failure bookkeeping the moment a load (re)starts or
         // succeeds, so it can never linger out of sync with the table (which
         // reads cell.loadError). A flaky proxy that fails-then-recovers must end
-        // up consistent: page shown, no error, status live.
-        removeCellErrorPage(wc);
+        // up consistent: page shown, no error, status live. (Load failures show
+        // Chromium's own error page — we no longer inject a DOM overlay.)
         cell.mainFrameStatus = undefined;
         cell.navFailed = false;
         if (cell.loadError) {
@@ -748,7 +746,7 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
                 cellId: `cell-${cell.slotIndex}`,
                 status: 'dead',
             } as CellStatusUpdatePayload);
-            showCellErrorPage(wc, wc.getURL(), s, `HTTP ${s}`);
+            // The server's own 4xx/5xx page is left visible (Chromium default).
         } else if (cell.navFailed) {
             // A net-level failure already fired did-fail-load (loadError + 'dead' +
             // the error page). The error document Chromium committed fires this event
@@ -775,7 +773,7 @@ function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
         cell.navFailed = true; // keep this through the error document's did-finish-load
         cell.status = 'dead'; // shows as "error" in the UI
         pushGridState();
-        showCellErrorPage(wc, failedUrl, errorCode, description);
+        // Chromium commits its own error document for the failure — leave it visible.
     });
 }
 
@@ -831,67 +829,6 @@ function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
     wc.on('unresponsive', markCrashed);
 }
 
-// Render an in-cell "can't be reached" page so a failed load shows immediate,
-// readable feedback instead of a blank white view (Chromium's own error page is
-// often blank for proxy failures inside an embedded view). Injected as an overlay
-// so it doesn't navigate — the URL stays, and a reload simply retries it.
-function showCellErrorPage(
-    wc: WebContents,
-    url: string,
-    code: number,
-    description: string,
-): void {
-    if (wc.isDestroyed()) return;
-    const info = describeLoadError(code, description, url);
-    const overlay = {
-        url,
-        headline: info.headline,
-        detail: info.detail,
-        // Always show the exact Chromium/HTTP code so a failure is never opaque.
-        code: description || (code ? `Error ${code}` : ''),
-    };
-    const js = `(function(o){try{
-      var id='__panoptly_error__';
-      var ex=document.getElementById(id); if(ex) ex.remove();
-      var host=document.body||document.documentElement; if(!host) return;
-      var el=document.createElement('div'); el.id=id;
-      el.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;'+
-        'flex-direction:column;align-items:center;justify-content:center;gap:13px;'+
-        'padding:24px;box-sizing:border-box;text-align:center;font-family:Segoe UI,'+
-        'system-ui,sans-serif;background:#1b1b1b;color:#e6e6e6;';
-      function mk(t,c,x){var n=document.createElement(t);n.style.cssText=c;if(x!=null)n.textContent=x;return n;}
-      var ic=document.createElement('div');
-      ic.innerHTML='<svg width="50" height="50" viewBox="0 0 24 24" fill="none" '+
-        'stroke="#8a8a8a" stroke-width="1.5"><circle cx="12" cy="12" r="9"/>'+
-        '<line x1="8" y1="8" x2="16" y2="16"/></svg>';
-      el.appendChild(ic);
-      el.appendChild(mk('div','font-size:17px;font-weight:600;color:#ededed;',o.headline));
-      el.appendChild(mk('div','font-size:13px;color:#9a9a9a;max-width:460px;line-height:1.5;',o.detail));
-      el.appendChild(mk('div','font-size:12px;color:#7c7c7c;max-width:460px;word-break:break-all;',o.url));
-      el.appendChild(mk('code','font-size:12px;color:#e89a9a;background:#2a2020;padding:3px 9px;'+
-        'border-radius:6px;font-family:Consolas,monospace;',o.code));
-      var btn=mk('button','margin-top:4px;font-size:13px;color:#e6e6e6;background:#333;'+
-        'border:1px solid #555;border-radius:6px;padding:6px 18px;cursor:pointer;','Reload');
-      btn.onmouseover=function(){btn.style.background='#3d3d3d';};
-      btn.onmouseout=function(){btn.style.background='#333';};
-      btn.onclick=function(){try{if(o.url)location.href=o.url;else location.reload();}catch(e){location.reload();}};
-      el.appendChild(btn);
-      host.appendChild(el);
-    }catch(e){}})(${JSON.stringify(overlay)});`;
-    wc.executeJavaScript(js, true).catch(() => {
-        /* no committed document to inject into — Chromium shows its own error page */
-    });
-}
-
-/** Remove the in-cell error overlay (if present) — paired with showCellErrorPage. */
-function removeCellErrorPage(wc: WebContents): void {
-    if (wc.isDestroyed()) return;
-    wc.executeJavaScript(
-        `(function(){var e=document.getElementById('__panoptly_error__');if(e)e.remove();})();`,
-        true,
-    ).catch(() => {});
-}
-
 function pushParkedTray(): void {
     const cells: ParkedCellInfo[] = Array.from(parkedCells.values()).map(
         (p) => ({
@@ -917,6 +854,26 @@ const httpStatusBySlot = new Map<number, number>();
 // so a cell can be renamed even without a proxy; survives a proxy-edit relaunch
 // and a park/remount, and is cleared only when the slot is closed.
 const labelBySlot = new Map<number, string>();
+
+// Frozen default cell name: a cell's display position (#) AT CREATION, captured once
+// per slot and then held (it does NOT keep following the live position). After
+// deletes the live # moves on while this name stays put, so two cells can share a
+// default name, told apart by their live #. Kept SEPARATE from `label` (real
+// rename/proxy names) so the renderer can still honour 'dash' mode (show '–' for an
+// unnamed cell) instead of the number. In-memory like labelBySlot (labels aren't
+// persisted to the session file today); cleared when the slot is closed.
+const defaultLabelBySlot = new Map<number, string>();
+
+/** The frozen position-at-creation default name for a slot — captured the first time
+ *  the slot is seen, at its current display position `pos`, then returned as-is. */
+function frozenDefaultName(slot: number, pos: number): string {
+    let d = defaultLabelBySlot.get(slot);
+    if (d === undefined) {
+        d = String(pos);
+        defaultLabelBySlot.set(slot, d);
+    }
+    return d;
+}
 
 /** did-navigate handler: record the main-frame HTTP status, then push nav state.
  *  Electron supplies code ≤ 0 when it has none (e.g. about:blank) — ignore those
@@ -2420,6 +2377,7 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     // per-slot side state, so the grid is truly empty (no gap cells left behind).
     placeholderCells.clear();
     labelBySlot.clear();
+    defaultLabelBySlot.clear();
     cellOverrides.clear();
     crashRetries.clear();
     errorHiddenSlots.clear();
@@ -3033,6 +2991,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
         // A not-yet-launched placeholder has no browser to tear down.
         if (placeholderCells.delete(a.slotIndex)) {
             labelBySlot.delete(a.slotIndex);
+            defaultLabelBySlot.delete(a.slotIndex);
             layoutAllCells(); // cells pack forward to fill the gap
             pushGridState();
             return;
@@ -3043,6 +3002,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
         if (pk) {
             parkedCells.delete(pk.partition);
             labelBySlot.delete(a.slotIndex);
+            defaultLabelBySlot.delete(a.slotIndex);
             sessionCredentials.delete(pk.partition);
             disposeCellSession(pk.partition, pk.persistent);
             layoutAllCells();
@@ -3056,6 +3016,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     disposeCellSession(cell.partition, cell.persistent);
     activeCells.delete(a.slotIndex);
     labelBySlot.delete(a.slotIndex);
+    defaultLabelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
     // Closing a middle cell shifts the rest forward — reposition every remaining
@@ -3091,6 +3052,7 @@ ipcMain.handle(IPC.PARKED_DESTROY, (_e, a: ParkedDestroyArgs): void => {
     if (!pk) return;
     parkedCells.delete(a.partition);
     labelBySlot.delete(pk.originalSlotIndex);
+    defaultLabelBySlot.delete(pk.originalSlotIndex);
     sessionCredentials.delete(a.partition);
     // Free the (non-persistent) session's cache/storage on disk, mirroring CELL_CLOSE.
     disposeCellSession(a.partition, pk.persistent);

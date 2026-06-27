@@ -18,10 +18,10 @@ export function PlaceholderView({
     <InspectorFrame onCollapse={onCollapse}>
       <div className="inspector__section">
         <div className="inspector__section-head">
-          <span className="inspector__slot">SLOT {String(cell.slotIndex + 1).padStart(2, '0')}</span>
+          <span className="inspector__slot">#{cell.pos ?? cell.slotIndex + 1}</span>
           <Pill variant="soft" color="var(--status-idle)">NO URL</Pill>
         </div>
-        <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} />
+        <EditableName slotIndex={cell.slotIndex} label={cell.label} mode={newCellLabelMode} defaultName={cell.defaultName} />
       </div>
       <Section label="Live page">
         <LivePage slotIndex={cell.slotIndex} url={cell.url ?? ''} title="New tab — no page loaded" placeholderMode />

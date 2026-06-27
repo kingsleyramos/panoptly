@@ -90,7 +90,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       {/* Identity + nav */}
       <div className="inspector__section">
         <div className="inspector__section-head">
-          <span className="inspector__slot">SLOT {String(slotIndex + 1).padStart(2, '0')}</span>
+          <span className="inspector__slot">#{cell.pos ?? slotIndex + 1}</span>
           <Pill variant="solid" color={st.color}>
             {st.label}
           </Pill>
@@ -102,7 +102,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         </div>
         <div className="inspector__name">{cell.url
           ? (activeCellNameMode === 'title' && cell.navState?.pageTitle ? cell.navState.pageTitle : safeHost(cell.url))
-          : cellName(slotIndex, cell.label, newCellLabelMode)
+          : cellName(slotIndex, cell.label, newCellLabelMode, cell.defaultName)
         }</div>
         {/* Nav + cell actions — icon-only with tooltips. Order: ← → ↻▾ | solo mute park close */}
         <div className="inspector__nav-row">
@@ -214,7 +214,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             {pv?.ip || (isDead ? '—' : 'Verifying…')}
           </button>
         </KeyValueRow>
-        {pv?.geo && <KeyValueRow label="Geo" value={pv.geo} />}
+        {/* Location always lists (like Exit IP) — resolved geo once it lands, else a
+            pending/dash placeholder — for proxied AND direct/no-proxy cells. */}
+        <KeyValueRow label="Geo" value={pv?.geo || (isDead ? '—' : 'Verifying…')} />
         {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
         <div className="inspector__spacer-sm">
           {checks.map((ch) => (
