@@ -170,13 +170,14 @@ can need `high`; a 500-line mechanical module-move can be `medium`).
 | Tier | Model · Effort | Use for | Example findings |
 |---|---|---|---|
 | **1 · Mechanical** | **Haiku · low-med** — batch many per session | dead-code deletion, comment/rename fixes, config tweaks, pure-function unit tests, one-line guards, doc scaffolding | E-3, B-2, B-6, C-1(comment)/C-3/C-4/C-5/C-6, M-6, L-2/L-3/L-4, DEP-4, TC-U2/U3/U5/U8, D-1/D-7/D-8 |
-| **2 · Workhorse** | **Sonnet · med-high** — the default for most fixes | well-specified builds & refactors, tests needing mocks, docs needing judgment, the perf + observability + IPC-validation work | OBS-* (logger/boundary/invoke/diagnostics), PERF-M1/M2/M3/M4/M5/R1/R2/R5, A-1/A-2/A-3/A-4/B-1/B-3/B-4, TC-U1/U4/U6/U7, TC-E2-E5, audits #6/#7/#8, D-2/D-3/D-4/D-6/D-9, DEP-2/DEP-3 |
-| **3 · Critical** | **Opus · high-xhigh-max** | security-critical, subtle, high-blast-radius, deep Chromium/CDP correctness | **C-1**, CONC-1/2/3/4/5 (the per-slot generation token + atomic claim-slot helper), H-3/H-4/M-2/M-3/M-5/M-13 (WebRTC/timezone/client-hints/geo/echo-integrity/per-cell-identity), THREAT-MODEL §9 #1-3 |
+| **2 · Workhorse** | **Sonnet · med-high** — the default for most fixes | well-specified builds, tests needing mocks, docs needing judgment, the perf + observability + IPC-validation work | OBS-* (logger/boundary/invoke/diagnostics), PERF-M1/M2/M3/M4/M5/R1/R2/R5, TC-U1/U4/U6/U7, TC-E2-E5, audits #6/#7/#8, D-2/D-3/D-4/D-6/D-9, DEP-2/DEP-3 |
+| **3 · Critical** | **Opus · high-xhigh-max** | security-critical, subtle, high-blast-radius, deep Chromium/CDP correctness | **C-1**, CONC-1/2/3/4/5 (the per-slot generation token + atomic claim-slot helper; incl. **A-2** launch unify), H-3/H-4/M-2/M-3/M-5/M-13 (WebRTC/timezone/client-hints/geo/echo-integrity/per-cell-identity), THREAT-MODEL §9 #1-3 |
+| **4 · Structural refactor** *(optional, LAST)* | **Sonnet · high** — move-only; tests green before+after each | large maintainability moves that change structure, not behavior — do AFTER correctness fixes land, one module per PR | A-1/A-3/A-4 (main god-file split + pure-logic→shared), B-1/B-3/B-4/B-5 (App.tsx decompose, types split, inspector builder, path aliases) |
 | **V · Verify** | **Opus or Sonnet · high, adversarial** | an independent "try to **REFUTE** this fix" pass — **ONLY** on Tier-3 / security fixes | after C-1, every CONC-* fix, every fingerprint fix |
 
 **Per-audit quick plan** (so "fix the X audit" maps to a model split):
 - **Security/robustness:** C-1 + all proxy-leak/fingerprint H/M → **Tier 3 (+ Verify)**; the L-* hygiene items → Tier 1.
-- **Maintainability:** refactors (A-*, B-1/B-3/B-4) → Tier 2; comments/dead-code/naming (C-*, B-2/B-6) → Tier 1; docs (D-*) → Tier 1-2.
+- **Maintainability:** the big structural refactors (A-1/A-3/A-4 main split, B-1/B-3/B-4/B-5) → **Tier 4** (optional, last); the launch-body unify (A-2) rides with the concurrency fix in Tier 3; comments/dead-code/naming (C-*, B-2/B-6) → Tier 1; docs (D-*) → Tier 1-2.
 - **Test coverage:** pure-fn unit tests → Tier 1; mock/renderHook + most E2E → Tier 2; **TC-E1** (the C-1 regression) → Tier 3, paired with C-1.
 - **Observability:** the whole layer → Tier 2 (well-specified; no subtle correctness — but make logging redaction-aware).
 - **Performance:** all PERF-* → Tier 2 (mechanical once the approach is set; the O(N²)/coalesce/memo fixes are spec'd).
