@@ -37,6 +37,7 @@ import {useEmulationState} from './hooks/useEmulationState';
 import {useGridSizing} from './hooks/useGridSizing';
 import {useSoloState} from './hooks/useSoloState';
 import {useGridSearch} from './hooks/useGridSearch';
+import {useExportDialogs} from './hooks/useExportDialogs';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -228,8 +229,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         useSettingsHelpDialogs();
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
-    const [exportWsOpen, setExportWsOpen] = useState(false);
-    const [exportResultsOpen, setExportResultsOpen] = useState(false);
+    // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
+    const {exportWorkspaceOpen, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
+        useExportDialogs();
     const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
     // No OS credential store on this machine; surfaced in the missing-creds
     // dialog (where re-entered passwords would otherwise silently fail to persist).
@@ -850,8 +852,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     );
 
     // Native File menu → open the export modals (mirrors the renderer File menu).
-    useEffect(() => window.panoptly.on.openExportWorkspace(() => setExportWsOpen(true)), []);
-    useEffect(() => window.panoptly.on.openExportResults(() => setExportResultsOpen(true)), []);
 
     const saveSettings = useCallback((next: AppSettings): void => {
         setAppSettings(next);
@@ -1318,8 +1318,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onMenuOpenChange={onMenuOpenChange}
                     switchMenu={switchMenu}
                     onOverlayOpenChange={overlayPresets}
-                    onExportWorkspace={() => setExportWsOpen(true)}
-                    onExportResults={() => setExportResultsOpen(true)}
+                    onExportWorkspace={openExportWorkspace}
+                    onExportResults={openExportResults}
                     onCopyIps={handleCopyIps}
                     openSettings={() => {
                         void openSettings();
@@ -1722,10 +1722,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onClose={() => setResetConfirmOpen(false)}
                 />
 
-                <ExportWorkspaceDialog open={exportWsOpen} onClose={() => setExportWsOpen(false)} />
+                <ExportWorkspaceDialog open={exportWorkspaceOpen} onClose={closeExportWorkspace} />
                 <ExportResultsDialog
                     open={exportResultsOpen}
-                    onClose={() => setExportResultsOpen(false)}
+                    onClose={closeExportResults}
                     onExport={handleExportResults}
                 />
 
