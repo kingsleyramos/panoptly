@@ -107,17 +107,16 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
    the 2 s idle stats tick) re-renders all N tiles + table + inspector (PERF-R1); inline closures defeat memo
    (R2); table not virtualized (R5). Includes a profiling-harness + budget table to make the fan-out assertable.
 
-4. **▶ ☐ Concurrency & async correctness** *(NEXT)*
-   *What:* the main process has ~15 shared mutable module vars touched by ~60 async IPC handlers with
-   no locks. Audit async ordering/idempotency of handlers, event-listener lifecycle, debounce/throttle
-   correctness, the mirror-mode real-time streaming path, and interleaving races (launch/close/park/
-   verify). The robustness audit found several (M-10 launch-after-close, L-8 dispose-race); this is the
-   dedicated pass. *Deeper dive on something already smelled.*
-   *How to run with AI:* enumerate every shared-mutable + every `await` point in main; for each, ask
-   "what if a second handler for this slot interleaves here?"; map races → guard (generation token /
-   re-check `activeCells.get(slot)===cell` / serialize per slot).
+4. **✅ Concurrency & async correctness** — **DONE 2026-06-27** → [§ Concurrency Audit](#-concurrency--async-correctness-audit--2026-06-27).
+   *Outcome:* a systematic pass found ~12 races, all reducing to **4 root-cause patterns**: (1) no per-slot
+   serialization / no re-validation across awaits (the `wc !== ...` idiom exists but only in event listeners,
+   never after handler awaits); (2) `activeCells.set` not uniformly preceded by teardown; (3) async results
+   delivered by slot *index* not *identity* (CONC-4: a 12 s `verifyProxy` can paint a relaunched slot with the
+   old proxy's IP + green badge — security-relevant); (4) inconsistent quit-flush (CONC-6: **settings is never
+   flushed on quit**, verified — a sub-250 ms change is lost). Curable mostly by a per-slot generation token +
+   one atomic "claim slot" helper.
 
-5. **☐ Dependency & supply-chain**
+5. **▶ ☐ Dependency & supply-chain** *(NEXT)*
    *What:* `npm audit`, outdated/transitive vulns, **Electron version currency** (security-critical —
    track advisories), unused deps, and dependency **license** compliance (you ship binaries). Partially
    touched in the DX audit (Dependabot); this is the deep pass.
@@ -1112,6 +1111,119 @@ wrapper, and IPC send; read via `electronApp.evaluate(() => global.__perf)`. Pro
 | Per-slot map size after launch/close ×100 | returns to ~0; today `httpStatusBySlot` grows | **M6** |
 
 The fan-out counters convert M1/M2/M3/M5 from "read the code" into regression gates, offline on the existing fixtures.
+
+### 🔀 CONCURRENCY & ASYNC-CORRECTNESS AUDIT — 2026-06-27
+
+> **Status: documented, NOT acted on.** Audit #4 — the systematic pass behind the two races the security
+> audit smelled (M-10, L-8). Findings **CONC-#**. Everything is single-threaded JS, so **synchronous**
+> handlers (`CELL_CLOSE`, `CELL_PARK`, `CELLS_CLOSE_ALL`, grid setters) are atomic; **all** hazards are
+> between an **async** handler that has yielded at an `await` and any handler that fires in that window.
+
+**★ Root causes (the senior takeaway — fix these patterns, not just the instances):**
+1. **No per-slot serialization, and registry mutations aren't re-validated across `await`s.** Every High
+   finding is the same shape: an async handler captures `cell`/`wc`/`ses`/`slot`, yields at an await
+   (`setProxy`, `maybeClearCookies`, `clearStorageData`, the 12 s verify fetch, `launchOneCell`), and
+   resumes assuming the slot still holds the same occupant. The codebase **already has the correct idiom** —
+   `if (cell.view.webContents !== wc) return` — but applies it only inside **event listeners**, never after
+   **handler awaits**. *Mechanical fix:* capture a per-slot generation token (or the `cell` ref) at entry,
+   re-check `activeCells.get(slot) === cell && !wc.isDestroyed()` after every await, tear down what you built
+   if superseded. A small per-slot in-flight-promise map makes launch/close/park/remount mutually exclusive
+   and kills the whole class.
+2. **`activeCells.set` is not uniformly preceded by occupant teardown.** Launch tears down `existing` first;
+   `remountCell` doesn't (security H-1), and a launch race defeats even the existing teardown. *Fix:* one
+   "claim slot" helper that always evicts+disposes the prior occupant atomically.
+3. **Async results are delivered by slot *index*, not slot *identity*.** `verifyProxy` and `directIpCache`
+   key on the bare integer with no check the slot still holds the producing session, and no network-change
+   invalidation. *Fix:* validate `session ===` before `safeSend`; invalidate TTL caches on network change.
+4. **Quit-time flush is inconsistent across the debounced stores** — window-state + creds flush on quit,
+   **settings does not**. *Fix:* one place flushes all debounced stores on the first of `before-quit`/
+   `window-all-closed`.
+
+#### High
+
+**CONC-1 · Launch awaits after `activeCells.set` — close/park during the await operates on a doomed cell** — Priority: High.
+  **Where:** `launchOneCell` ([index.ts:2596](src/main/index.ts:2596)) + `CELL_LAUNCH` ([:3208](src/main/index.ts:3208)).
+  Two windows: (a) the pre-`set` `await ses.setProxy` — a `CELL_CLOSE` here finds no occupant → **the close
+  silently no-ops, then the launch goes live anyway** (the user's close "succeeded" with no effect); (b) the
+  post-`set` `await maybeClearCookies` — a `CELL_CLOSE` tears the cell down, then the launch resumes and runs
+  `pushStatus`/`loadURL`/`verifyProxy` on the **closed** webContents. *Guard:* re-check `activeCells.get(slot)===cell && !wc.isDestroyed()` after each await.
+
+**CONC-2 · Two concurrent same-slot launches orphan a WebContentsView** — Priority: High.
+  **Where:** the `activeCells.set` in both launch paths. Launch A yields on `setProxy` before its `set`;
+  Launch B (double-click, or a restore wave racing a user launch, or placeholder→launch) sees no occupant,
+  builds + `addChildView` + `set`s cell-B; A resumes and `set`s cell-A, **overwriting cell-B in the map** →
+  view-B is parented but never in `activeCells`, never laid out, never closed → leaked view+session+process.
+  *Guard:* serialize per-slot launches (in-flight promise map) or re-check occupancy before `set`.
+
+**CONC-3 · `remountCell` overwrites an active occupant without teardown** — Priority: High (= security **H-1**, confirmed + extended).
+  **Where:** [index.ts:1079](src/main/index.ts:1079) `activeCells.set(targetSlotIndex, cell)` with no prior
+  `get`/teardown — the one slot-claiming path that doesn't evict first. Triggers: remount onto an occupied
+  slot, two `PARKED_REMOUNT` racing the same slot, a restore wave racing a launch, or a malformed file with
+  **duplicate `originalSlotIndex`** (`isValidSessionFile` doesn't dedupe). *Guard:* mirror the launch teardown
+  block before `set`; dedupe slot indices on import.
+
+**CONC-4 · `verifyProxy` result (up to 12 s await) is delivered by slot index, not identity → cross-cell IP mislabel** — Priority: Med-High (security-relevant — threat-model A2).
+  **Where:** `verifyProxy` ([index.ts ~382](src/main/index.ts:382)); the `await Promise.race([fetch, 12s])` +
+  `await getRealPublicIp()` open a long window; every `safeSend(CELL_PROXY_VERIFIED, {…, slotIndex})` keys on
+  the bare integer with **no slot-identity re-check**. If the slot is closed+relaunched (or a parked cell
+  remounted there) during the fetch, the renderer paints **cell-B's footer with cell-A's exit IP + a green
+  "verified" badge** — the user trusts the wrong IP. `configuredDirect` is also computed at entry from a cell
+  that can be replaced mid-await. *Guard:* capture the cell/session at entry; before each `safeSend`, re-check
+  `activeCells.get(slot)?.view.webContents.session === ses`.
+
+#### Medium
+
+**CONC-5 · `directIpCache`/`realIpInFlight` cross-network staleness → false leak/no-leak verdicts** — Priority: Medium.
+  The real IP is TTL-cached (60 s) and coalesced; a real IP fetched on network-A is compared against exit IPs
+  on network-B for up to a minute after a proxy/VPN/network flip — **nothing watches the network** despite the
+  comment claiming "re-fetched if the network changes." Can produce a hard "LEAK" (or false "no-leak") on a
+  stale comparison. *Guard:* invalidate on `powerMonitor`/network-change; or shorten the TTL; don't render a
+  hard LEAK on a possibly-stale comparison.
+
+**CONC-6 · Settings is NOT flushed on quit (sub-250 ms change before quit is lost)** — *verified* — Priority: Medium.
+  **Where:** `settingsStore.schedulePersist` (250 ms `setTimeout`) has **no `flushSettings`**; `before-quit`
+  ([index.ts:3382](src/main/index.ts:3382)) + `window-all-closed` flush **creds**, window-close flushes
+  **window-state**, but **nothing flushes settings**. A `SETTINGS_SET` < 250 ms before quit (e.g. just changed
+  the governor cap or IP-echo URL) is silently dropped. *Guard:* add a synchronous `flushSettings()` (mirror
+  `flushWindowState`'s `writeFileSync`) called from the quit handlers.
+
+**CONC-7 · `CELLS_RELOAD_ALL`/`CELL_RELOAD` await `clearStorageData`, then reload a possibly-closed wc (uncaught throw)** — Priority: Medium.
+  **Where:** `CELL_RELOAD` ([index.ts ~3333](src/main/index.ts:3333)), `CELLS_RELOAD_ALL` ([~2442](src/main/index.ts:2442)).
+  The reload-all loop `await`s `clearStorageData` per cell without snapshotting or re-checking; a `CELL_CLOSE`
+  during the await leaves `reloadIgnoringCache()` running on a destroyed wc → **uncaught throw** (no try/catch,
+  unlike the rest of the file). *Guard:* snapshot `Array.from(activeCells.values())`; re-check identity +
+  `!isDestroyed()` after each await; wrap the reload in try/catch.
+
+**CONC-8 · `CELL_PLACEHOLDER_SET` holds a captured placeholder ref across the `launchOneCell` await** — Priority: Medium.
+  A concurrent second edit/close for the same slot during the await finds the placeholder already deleted (or
+  mutates a now-orphaned object) → **the second edit is silently dropped**. *Guard:* re-read
+  `placeholderCells.get(slot)` after the await; treat placeholder→launch as one atomic, serialized transition.
+
+**CONC-9 · Mirror leader reconcile is coupled to `pushGridState`, not to the close itself** — Priority: Medium (low blast radius).
+  `parkCell`/`closeCell` rely on callers running `pushGridState` (→ `reconcileMirrorLeader`); an agent
+  IPC message in flight when the leader closes can have its samples silently dropped (cosmetic, not corrupting).
+  *Guard:* call `reconcileMirrorLeader()` directly inside `parkCell`/`closeCell`.
+
+**CONC-10 · `persistLastSession` (window-close) serializes a cell mid-launch with empty `getURL()`** — Priority: Medium (best-effort).
+  A cell whose async launch is between `activeCells.set` and `loadURL` at quit time gets `getURL()===''`, so
+  its URL is lost from the auto-restore snapshot → reopens blank. *Guard:* prefer the launch-arg `url` over a
+  live `getURL()` for cells still in `loading`.
+
+#### Low
+
+**CONC-11 · `flushCreds` vs an in-flight credentialed launch at quit** — Low. A password entered/launched in the
+  final < 1 tick before quit can be re-armed after `flushCreds` already wrote → not persisted (fine for the
+  dying session). Acceptable as documented best-effort; tighten via a final `will-quit` re-flush if desired.
+
+**CONC-12 · Idempotency** — Low. The close/park/destroy/remount family **is** idempotent (guards on
+  `get`/`has`/`!pk`, and `remountCell`'s synchronous `parkedCells.delete` before its first await blocks a
+  double remount). Only the **launch** family is non-idempotent (double-click → CONC-2) — covered by the
+  per-slot serialization in root-cause #1.
+
+> **Already correct (no action):** the registries that mutate-during-iterate use the snapshot-then-iterate
+> idiom (`[...activeCells.keys()]`, `Array.from(...)` in `enforceMemGovernor`/`CELLS_CLOSE_ALL`); the stats/
+> hover polls don't yield mid-tick; `proxyPoolStore`/`workspaceStore` write synchronously (no debounce race).
+> The fix surface is concentrated in the **launch/remount/verify** async paths, all curable by root-cause #1+#2.
 
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
