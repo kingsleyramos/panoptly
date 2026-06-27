@@ -59,14 +59,20 @@ QA branch (never `main`).
 - **Remove `cell-tile__error-badge`.** The red header badge (⚠ + `friendlyLoadError`, e.g.
   "DNS error") was never in the design. Remove the badge + `cell-tile__error-text`
   ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) ~187–191) and the now-dead CSS.
-- **Unify the cell load-error UI on the "This page can't load" design.** Two different error
-  looks appear: our **custom DOM overlay** (`cell-tile__error` — "This page can't load",
-  shown when `errored = isLive && status dead/error/crashed`, with `setBodyVisible(false)`
-  hiding the native body) **vs the native Chromium error page** ("This site can't be reached")
-  showing through when `errored` is false (some failure paths don't flip status → dead). Make
-  ALL main-frame load errors reliably use the custom overlay (the design); i.e. ensure every
-  real load failure sets status → dead so the native page is always covered. (User prefers
-  the custom design; the native "This site can't be reached" is Chromium's default, not ours.)
+- **Use Chromium's native error pages for cell LOAD errors (remove our custom overlay).**
+  Decision (saves time): keep Chromium's default error pages everywhere for load failures —
+  stop overriding them. Remove the custom `cell-tile__error` "This page can't load" overlay
+  **for the dead/error (failed-navigation) case** and the `setBodyVisible(false)`-on-error
+  hide, so the native page always shows. **Keep the crash overlay** — a crashed renderer has
+  no native page to fall back to, so `crashed` still needs our DOM overlay + recovery UI.
+  Folds in the `cell-tile__error-badge` removal. Net: split `errored` into load-error (native)
+  vs crashed (custom) in [CellTile.tsx](src/renderer/src/cells/CellTile.tsx).
+- **Grid Sizing dropdown rows/cols don't match the auto-sized grid.** Launching 11 cells
+  builds a 3×4 grid (Fit mode auto-grows rows to `ceil(N/C)`), but the Grid Sizing & Scroll
+  dropdown's steppers still read **3×3** — the Rows value doesn't reflect the effective grid.
+  Decide: in Fit mode show the *effective* rows (`ceil(N/C)`) in the Rows stepper, and/or
+  update the stored rows/cols on launch so the dropdown matches what's on screen
+  ([GridSizingControl.tsx](src/renderer/src/shell/viewbar/GridSizingControl.tsx) + the launch/`gridForCount` path).
 
 ### Open decisions (small — pending your call)
 - ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
