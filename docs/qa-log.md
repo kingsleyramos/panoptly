@@ -90,17 +90,15 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
    **C-1** (restore-path real-IP leak), followed by the A5 fingerprint cluster (H-3/H-4/M-1..M-4/M-13)
    and echo integrity (M-5). The doc's §9 is the prioritized "what to fix to meet the model" list.
 
-2. **▶ ☐ Observability & error handling** *(NEXT)*
-   *What:* the app currently has **near-zero observability** (no structured logging — deliberately no
-   `console.*` in main for cred hygiene — no crash reporting, and many `.catch(() => {})` swallows).
-   Audit: a leveled, redaction-aware logging strategy; crash/error reporting (Crashpad/Sentry); a
-   `PANOPTLY_DEBUG` mode; a user-facing "export diagnostics"; and every swallowed error (is it hiding a
-   real failure?). The question a senior asks: "a user reports a leak in the field — how do I debug it?"
-   *How to run with AI:* grep every `catch`/`.catch(`/empty-catch in `src/main` + `src/renderer`;
-   classify swallow-is-fine vs swallow-hides-failure; inventory what'd be needed to diagnose a field
-   bug; write findings + a proposed logging/telemetry design.
+2. **✅ Observability & error handling** — **DONE 2026-06-27** → [§ Observability Audit](#-observability--error-handling-audit--2026-06-27).
+   *Outcome:* confirmed near-zero observability (0 `console.*`, no logger/crash-reporter/global handlers/
+   error-boundary). Classified the swallows: ~20 cleanup ones are fine; the dangerous ones cluster in
+   **verify/leak** (OBS-M1 realip-fail silently downgrades leak detection, M4/M6) and **persistence I/O**
+   (M2 silent write failures, M3 silent corrupt-resets). Renderer: no error boundary → white-screen on any
+   throw (OBS-R1), silent/false-success on save/restore (OBS-R2). Includes a full proposed design (redaction-
+   aware leveled logger + ring buffer + global handlers + ErrorBoundary + `invoke()` wrapper + Export diagnostics).
 
-3. **☐ Performance & resource efficiency**
+3. **▶ ☐ Performance & resource efficiency** *(NEXT)*
    *What:* most on-point for an Electron app running dozens of proxied Chromium views. Per-cell
    memory/CPU footprint, startup time, the **memory governor's actual behavior under a 30-cell launch**,
    IPC chattiness + payload sizes (`pushGridState` fan-out), layout thrashing on resize/scroll,
@@ -854,6 +852,130 @@ user trusts to log, ISP seeing proxy-use, perfect fingerprint indistinguishabili
 - **New framing this audit adds:** the fingerprint gaps (previously scattered Mediums) are now grouped as a
   single coherent "make the non-IP identity consistent with the proxy" workstream (residual-risk #2) — how
   a senior reviewer would want them prioritized, not as isolated bugs.
+
+### 🔭 OBSERVABILITY & ERROR-HANDLING AUDIT — 2026-06-27
+
+> **Status: documented, NOT acted on.** Audit #2 of the program. The question a senior asks: *"a user
+> reports a leak (or a lost workspace) in the field — how do I debug it?"* Today's answer: **you can't.**
+> Same template (Where · What & why · Suggested direction). Findings prefixed **OBS-M** (main) / **OBS-R**
+> (renderer). The constructive **proposed design** at the end is the part that earns the senior's respect.
+
+**★ Headline:** the app has **near-zero observability** — **0 `console.*` in all of `src`**, no logger, no
+crash reporting, no global `uncaughtException`/`unhandledRejection`, no React error boundary. In a
+**packaged build there is effectively no error surface at all** — an unhandled error either silently
+no-ops or silently kills the app, and every verify/leak result is computed and thrown away at point of
+use. The deliberate no-`console.*` rule (for credential hygiene — a real constraint, since proxy passwords
+flow through main) is *correct*, but it was never replaced with a **redaction-aware** alternative, leaving
+a vacuum.
+
+#### Main process
+
+**OBS-M1 · `getRealPublicIp` swallows its error and returns `null` → silently downgrades leak detection** — *verified*
+- **Priority:** High (security-relevant). **Where:** `getRealPublicIp` catch [index.ts](src/main/index.ts) (`catch { return null }`).
+- **What & why:** `null` makes `evaluateEgress` return `leakChecked:false` ("can't prove a leak either way").
+  So a flaky echo / transient network error **silently weakens the core privacy check**, and the thrown
+  error (timeout vs DNS vs 5xx) — the single most useful datum for a "my real IP leaked" report — is
+  discarded. Ties to threat-model A2 / **M-5**.
+- **Suggested direction:** `log.warn('leak.realip.fail', {err})` before `return null` so a downgraded check is explained.
+
+**OBS-M2 · Every persistent write fails silently** — Priority: High. **Where:** the `persist()`/`flush()`
+  catches in `settingsStore`, `windowStateStore`, `workspaceStore`, `proxyPoolStore`, `credStore`, and
+  `persistLastSession` ([index.ts](src/main/index.ts)). A read-only/full disk or permission error means
+  settings / window geometry / **named workspaces** / **proxy pools** / **the encrypted credential blob** /
+  the auto-restore snapshot are not written, and the user is **never told**. "Must not crash the launch" is
+  right; "must be invisible" is not — this is half the root cause of "the app won't restore my workspace."
+  *Direction:* `log.error('store.write.fail', {file, err})` in each catch.
+
+**OBS-M3 · Corrupt file silently resets to empty for 5 of 6 stores** — Priority: High (= security **L-5**,
+  generalized). **Where:** the `load()` catches. Only `settingsStore` is a good citizen (sets
+  `settingsWasReset`, surfaced once via `wasSettingsReset()`). `credStore` / `workspaceStore` /
+  `proxyPoolStore` / `windowStateStore` / `readLastSession` reset with **no flag, no surface** — a corrupt
+  `proxy-credentials.enc` silently loses every saved password; a corrupt `last-session.json` silently
+  abandons restore. *Direction:* generalize the `settingsWasReset` pattern to all stores → a startup notice.
+
+**OBS-M4 · `loadURL` rejections dropped at launch/remount/redirect-deny** — Priority: Medium. **Where:**
+  `index.ts` launch (`.catch(() => pushStatus('dead'))`), `remountCell` (`.catch(() => {})`), the
+  redirect-deny reloads. The *reason* a page never loaded (proxy/cert/DNS detail in the rejection) is thrown
+  away — only a 'dead' status remains. `wireLoadErrorCapture` partly compensates via `did-fail-load`, but the
+  `loadURL` rejection itself is lost, and this is the **leak-investigation path** (a proxy that failed/fell
+  back has its only error string here). *Direction:* `log.warn('cell.load.fail', {slot, host, err})`.
+
+**OBS-M5 · No global safety net; startup `whenReady().then(...)` has no `.catch`** — *verified* — Priority: High.
+  **Where:** [index.ts:3367](src/main/index.ts:3367) `app.whenReady().then(() => { loadSettings(); createWindow(); … })`
+  with no `.catch`; no `process.on('uncaughtException'|'unhandledRejection')` anywhere. **If `loadSettings()`
+  or `createWindow()` throws, the app silently fails to start** with zero diagnostics (no terminal in a
+  packaged build). An unhandled rejection inside a handler rejects the renderer's `invoke` (only surfaces if
+  the renderer awaited it) or vanishes. *Direction:* add the three handlers + the missing startup `.catch`,
+  all routed to the logger; `crashReporter.start({uploadToServer:false})` for native minidumps.
+
+**OBS-M6 · Verify/leak results are never retained** — Priority: High. Each `CELL_PROXY_VERIFIED`
+  (`direct`/`leakChecked`/`errorType`/exit IP/latency) is pushed to the renderer and dropped — there's no
+  history, no timestamp, no "which proxy, which exit IP, vs which real IP." This is the exact record needed
+  to action a "leaked my IP" report. *Direction:* `log.info('cell.verify', {...})` per result → the verify history.
+
+> **Swallows that are FINE (do NOT "fix"):** the ~20 best-effort cleanup/teardown catches — `safeSend` to a
+> torn-down window, `disposeCellSession` cache/storage clears, mirror-deliver to a torn-down view,
+> `setWebRTCIPHandlingPolicy` "unsupported build", `setZoomFactor`, geo-injection `executeJavaScript`. A logger
+> would only ever emit these at `debug`. The dangerous swallows cluster in exactly two areas the field reports
+> name: **verify/leak** (M1, M4, M6) and **persistence I/O** (M2, M3).
+
+#### Renderer
+
+**OBS-R1 · No error boundary anywhere → any render throw is a full white screen** — *verified* — Priority: High.
+  **Where:** [main.tsx:66](src/renderer/src/main.tsx:66) `createRoot(...).render(<StrictMode>…)` with no boundary;
+  `App.tsx` is one ~1,500-line component (blast radius = the whole app, not one cell). Triggers run on
+  server-pushed IPC data with no shape validation (e.g. `memWarning` does `(d.ramMb/1024).toFixed(1)` on the
+  raw payload; the inspector/grid read deeply into `pv`/`proxy`/`navState`). React unmounts the entire root on
+  an uncaught throw → blank window, no recovery. *Direction:* a **root** `ErrorBoundary` (recoverable "Reload"
+  fallback) + **region** boundaries around `CellTile` (per-cell isolation), `Inspector`, `TableView`,
+  `AppOverlays`; `componentDidCatch` forwards to main (R3).
+
+**OBS-R2 · User-initiated launch/save/restore/cred failures are silently swallowed — and several falsely toast success** — *verified* — Priority: High.
+  **Where:** `void window.panoptly.cell.launch(...)` (App/LiveView/CellTile/TableView), the auto-restore IIFE
+  (`App.tsx:433`, no try/catch), `WorkspaceSection.tsx:41-46` (`await snapshot()` then **unconditional**
+  `toast.success("Saved workspace")` — verified), `restoreWorkspace` ("Opened …" regardless), the document-menu
+  one-liners, `MissingCredsDialog` cred-save (closes as if it worked). `ipcMain.handle` rejections become
+  unhandled renderer rejections with no UI feedback; the **false-success** cases are data-loss-adjacent (the
+  user believes a save succeeded). *Direction:* route the `void window.panoptly.*` family through one `invoke()`
+  wrapper that catches, toasts user-initiated failures, and logs the rest; move success toasts **after** the
+  awaited op resolves (and have main resolve only on real completion).
+
+**OBS-R3 · No global renderer error handler → main has zero visibility into renderer crashes** — Priority: High.
+  **Where:** `main.tsx` has no `window.onerror`/`onunhandledrejection`. Every render throw / rejected
+  `void window.panoptly.*` terminates in a console that doesn't exist in a packaged build. *Direction:*
+  register both, forward `{message, stack, source}` to main over a new one-way `RENDERER_ERROR` IPC → the main
+  logger; the root boundary's `componentDidCatch` uses the same channel.
+
+**OBS-R4 · Toast coverage is ad hoc — IPC rejections are reliably the silent ones** — Priority: Medium.
+  Client-side validation + success confirmation surface well (empty export, no IPs, no proxy, mem-governor,
+  startup notices); **not one** `await window.panoptly.*` rejection surfaces to a toast. No shared convention —
+  each call site decides, and most chose silence. *Direction:* adopt explicitly — **user-initiated failure →
+  `toast.error`; everything else → log to main** — enforced by the `invoke()` wrapper (R2), not per-call discipline.
+
+**OBS-R5 · Mount-time reads degrade silently to defaults** — Priority: Medium. `settings.getAll().then(...)`
+  (App mount) and `getGridState().then(setGridState)` ([useCellServerState.ts:33](src/renderer/src/hooks/useCellServerState.ts:33))
+  have **no `.catch`**; on rejection the app silently proceeds with `DEFAULT_APP_SETTINGS` / no grid. The
+  settings one is the most consequential. *Direction:* add `.catch` (log + optional toast) to the mount reads.
+
+#### Proposed observability design (the constructive deliverable — do NOT implement yet)
+1. **`src/main/log.ts` — leveled, redaction-aware logger.** `debug|info|warn|error`; default threshold `warn`,
+   lowered to `debug` by a `PANOPTLY_DEBUG=1` env gate (mirroring the existing `PANOPTLY_DEVTOOLS`). Structured
+   `{ts, level, scope, msg, data}` records. **Mandatory redaction:** never accepts a raw proxy line/`ProxyConfig`
+   — reuses `redactProxy`/`redactRaw` + a key denylist (`password`,`raw`). This is what makes logging safe given
+   creds flow through main, and fills the vacuum the no-`console.*` rule left.
+2. **In-memory ring buffer (always-on, ~2-5k records) + optional file** under `userData/logs/` when
+   `PANOPTLY_DEBUG`. The ring buffer is what "Export diagnostics" reads — today a field report arrives with zero history.
+3. **Wire only the dangerous swallows** (M1 realip-fail, M6 verify history, M2/M3 persistence) + lifecycle
+   transitions at `debug`. Leave Bucket-A cleanup swallows alone.
+4. **Global safety net:** the three handlers + the startup `.catch` (M5) + `crashReporter` for native crashes.
+5. **Renderer:** root + region `ErrorBoundary` (R1); `window.onerror`/`onunhandledrejection` → `RENDERER_ERROR`
+   IPC → main logger (R3); one `invoke()` wrapper enforcing the toast-vs-log convention (R2/R4).
+6. **User-facing "Export diagnostics"** — a menu/Settings action serializing the redacted ring buffer + a
+   redacted settings snapshot + recent verify/leak history to one JSON via the existing save dialog. It is
+   currently the **only** way a developer could get *any* data off a field machine, and that path doesn't exist.
+> **Build order (when greenlit):** logger+ring buffer → wire M1/M6 (leak history) + M2/M3 (persistence) →
+> global handlers + startup `.catch` → root `ErrorBoundary` + `invoke()` wrapper → Export diagnostics → crashReporter.
+> The first three close the two exact gaps the named field reports fall into.
 
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
