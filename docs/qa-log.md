@@ -40,12 +40,20 @@ v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow)
   bounds, restoreOnStartup, onboardingSeen). On Open, file (Tier-1) cascades over app
   defaults; Tier-2 stays local. **TODO (Phase 3):** add a UI note (Settings ▸ governor
   section) that these machine-resource limits aren't saved in workspace files.
-- **Phase 1 (restart fidelity, renderer/localStorage) — IN PROGRESS:** persist the in-memory
-  UI toggles — rail/inspector **collapsed**, chrome visibility, proxy-label visibility.
-- **Phase 2 (portable snapshot):** the versioned `WorkspaceSnapshot` schema + renderer↔main
-  UI-state bridge + per-cell additions (label, defaultName, muted, overrides); Save / Save As
-  / Open carry + apply the full snapshot; `last-session.json` adopts the same schema (so a
-  plain restart restores the main-side cell state too).
+- **Phase 1 (restart fidelity, renderer/localStorage) — ✅ DONE:** rail/inspector **collapsed**,
+  chrome visibility, proxy-label visibility now persist (localStorage; chrome re-pushes to main
+  on mount). [useSidePanels](src/renderer/src/hooks/useSidePanels.ts) / [useViewToggles](src/renderer/src/hooks/useViewToggles.ts) / [uiState.ts](src/renderer/src/lib/uiState.ts).
+- **Phase 2a (per-cell main-side state in the workspace file) — ✅ DONE:** SessionFile is now a
+  versioned **v2** snapshot; each cell carries label (rename) + defaultName (frozen #) + muted +
+  per-cell emulation override, captured in `buildSessionFile` and restored in `restoreSessionFile`
+  (overrides + names re-seed slot maps; mute rides the ParkedCell entry → applied on remount).
+  Validator accepts v1 + v2. So Save/Open AND a plain restart now keep all per-cell state.
+- **Phase 2b (view/table/emulation state — the renderer↔main bridge) — NEXT (the big piece):**
+  viewMode, splitRatio, gridSizing, grid cols/rows, rail/inspector width+collapsed, panelHeight,
+  chromeVisible, showProxyLabels, table columns (hidden/order/widths), emulation (viewport/location)
+  all live in the renderer (localStorage) but the workspace file is written by main. Add a
+  renderer→main UI-state push (debounced, on change) so main can fold it into every save, and a
+  main→renderer apply on load. Then the workspace file is portable-complete for UI state too.
 - **Phase 3 (settings + migration):** Tier-1 settings in the snapshot, applied on Open; v1→v2
   migration; the governor "not saved in workspaces" UI note; refresh Export/Open dialog copy.
 
@@ -105,8 +113,12 @@ v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow)
 `AppOverlays` (first piece). The remaining render-split pieces (the grid / table /
 split **content region**) overlap with the content-region wrapper that's part of the
 on-hold **#9 (solo)** — so they wait on that discussion. The **frozen default cell
-name (#3)** shipped with your decisions (unpadded, inspector live #N). Only #9 remains
-queued (held for discussion).
+name (#3)** shipped with your decisions (unpadded, inspector live #N).
+
+**Workspace persistence epic (2026-06-26):** Phase 1 (UI toggles) + Phase 2a (per-cell
+state — names/mute/overrides in a versioned v2 SessionFile) shipped. **Phase 2b (the
+view/table UI-state bridge) is the next + biggest piece** — see the epic above. Also
+still queued/held: **#9 (solo)** and **#9's content-region** render split.
 
 
 Everything below this line is done. Everything above is queued.
