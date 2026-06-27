@@ -100,7 +100,15 @@ export function CellTile(props: CellTileProps): JSX.Element {
   // on it gets the loud red treatment (ring here, red label in the chrome).
   const leakAlert = isLive && hasProxy && proxyVerified?.direct === true && !isProxyDead && !!proxyEnforce
   const footerIp = proxyVerified && !isProxyDead ? proxyVerified.ip : ''
-  const footerGeo = isProxyDead ? 'Proxy down' : proxyVerified?.geo || (isParked ? 'Parked' : hasProxy ? 'Verifying…' : 'No proxy')
+  // A cell with a URL (anything past 'idle') resolves a location — its proxy exit
+  // for a proxied cell, the real/direct IP for a no-proxy cell. So show the detected
+  // location (or "Verifying…" until it lands) for BOTH, never "No proxy". Only an
+  // actual proxy can be "Proxy down"; an idle cell (no URL) has no location.
+  const hasUrl = browserStatus != null && browserStatus !== 'idle'
+  const footerGeo =
+    hasProxy && isProxyDead
+      ? 'Proxy down'
+      : proxyVerified?.geo || (isParked ? 'Parked' : hasProxy || hasUrl ? 'Verifying…' : 'No location')
   // A parked cell's host line shows the URL host (its last-loaded page), not the
   // proxy — its last URL arrives via the same prop as a placeholder's URL.
   const parkedHost = ((): string => {

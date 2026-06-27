@@ -214,7 +214,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             {pv?.ip || (isDead ? '—' : 'Verifying…')}
           </button>
         </KeyValueRow>
-        {pv?.geo && <KeyValueRow label="Geo" value={pv.geo} />}
+        {/* Location always lists (like Exit IP) — resolved geo once it lands, else a
+            pending/dash placeholder — for proxied AND direct/no-proxy cells. */}
+        <KeyValueRow label="Geo" value={pv?.geo || (isDead ? '—' : 'Verifying…')} />
         {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
         <div className="inspector__spacer-sm">
           {checks.map((ch) => (
