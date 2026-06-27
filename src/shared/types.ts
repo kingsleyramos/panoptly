@@ -230,9 +230,18 @@ export interface CellProxyVerifiedPayload {
   /** Round-trip ms of the verification fetch (proxy responsiveness). */
   latencyMs?: number
   dead: boolean
-  /** True when this cell has NO proxy, so `ip` is the user's REAL (direct) IP,
-   *  not a proxy exit IP. The UI marks it distinctly. */
+  /** True when the cell's traffic is egressing on the user's REAL public IP, i.e.
+   *  `ip` is NOT masked. Two cases: (a) no proxy configured (intentional direct),
+   *  distinguished by the consumer's `hasProxy`; (b) a proxy IS configured but the
+   *  verified exit IP equals the real IP — a LEAK (proxy not actually masking).
+   *  Determined by comparing the exit IP against the machine's real IP, not by
+   *  config alone. The UI marks (a) as a caution and (b) as a security failure. */
   direct?: boolean
+  /** Whether the exit-IP-vs-real-IP leak comparison was actually performed. False
+   *  when the real IP couldn't be fetched (offline / echo down): a proxied cell
+   *  then can't be *proven* leak-free, so the UI shows "could not verify" rather
+   *  than a confident pass. Always true for a no-proxy cell (real IP by definition). */
+  leakChecked?: boolean
   /** Categorised error type — only present when dead: true */
   errorType?:   ProxyErrorType
   /** Raw detail string (e.g. HTTP status, error message) */

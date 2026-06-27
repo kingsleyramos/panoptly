@@ -16,6 +16,9 @@ export function StatusLegend({ counts }: { counts: AppShellProps['statusCounts']
     { n: counts.dead, label: 'Dead', c: 'var(--status-dead)', pulse: false, always: true },
     { n: counts.crashed, label: 'Crashed', c: 'var(--status-crashed)', pulse: false, always: true },
     { n: counts.proxyDead, label: 'Proxy fail', c: 'var(--status-dead)', pulse: false, always: false },
+    // A leak looks "verified" but exposes the real IP — surface it loudly (pulsing)
+    // whenever non-zero so it can't hide behind a green-looking grid.
+    { n: counts.proxyLeak, label: 'Leak', c: 'var(--status-dead)', pulse: true, always: false },
   ].filter((i) => i.always || i.n > 0)
   return (
     <div className="status-legend" role="status" aria-live="polite">

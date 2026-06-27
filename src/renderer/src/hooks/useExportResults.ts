@@ -56,15 +56,19 @@ export function useExportResults(
                         : c.state === 'parked'
                           ? 'parked'
                           : 'empty',
+                    // A leak (proxy set but exit IP == real IP) must not export as
+                    // 'verified' — it's a real-IP exposure, recorded distinctly.
                     proxyStatusKey: !rawProxy
                         ? 'none'
                         : ver?.dead
                           ? 'unreachable'
-                          : ver
-                            ? 'verified'
-                            : live
-                              ? 'checking'
-                              : 'none',
+                          : ver?.direct
+                            ? 'leak'
+                            : ver
+                              ? 'verified'
+                              : live
+                                ? 'checking'
+                                : 'none',
                 }
             })
 

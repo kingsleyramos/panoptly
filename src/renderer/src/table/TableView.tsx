@@ -84,6 +84,8 @@ const SELECT_W = 40
 
 const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
   verified: { label: 'VERIFIED', color: 'var(--status-live)' },
+  // Proxy configured but exit IP equals the real IP — the real IP is exposed.
+  leak: { label: 'LEAK', color: 'var(--status-dead)' },
   down: { label: 'DOWN', color: 'var(--status-dead)' },
   checking: { label: 'CHECKING', color: 'var(--status-loading)' },
   none: { label: 'DIRECT', color: 'var(--faint)' },

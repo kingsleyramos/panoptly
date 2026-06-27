@@ -86,6 +86,17 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
   ([echoFetch.ts](../src/shared/echoFetch.ts)); default restored to ipapi.co. Proven by
   `npm run probe:echo` (committed integration probe) + a unit guard against a browser-UA regression.
   **Done.**
+- **True real-IP leak detection (security)** — previously `direct` was a config-only check
+  (no proxy line = direct), so a *configured* proxy that silently fell back to direct / wasn't
+  carrying traffic still read green "WORKING" — a real-IP leak the UI couldn't see. Now main
+  fetches the machine's real IP independently (direct `net.fetch`, coalesced + cached) and
+  **compares it to each proxied cell's verified exit IP**; equal ⇒ leak. Pure comparison in
+  [leakCheck.ts](../src/shared/leakCheck.ts) (`evaluateEgress`, unit-tested). Surfaced on every
+  proxy-status surface so a leak can't read as all-clear: inspector (red "REAL IP EXPOSED" + ⓘ),
+  cell chrome (amber/loud-red leak badge, now reachable), table (`LEAK` proxy-status), status
+  legend (pulsing "Leak" count), and Export Results (`leak` proxy status). When the real IP can't
+  be fetched, a proxied cell is marked `leakChecked:false` (shown as "could not verify", not a
+  confident pass). **Done.**
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-3` (stacked on `…-qa-refactor-2`)
 

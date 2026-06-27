@@ -62,7 +62,7 @@ import {
     type TableColumnPrefs,
 } from './lib/uiState';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
-import {countProxyDead, countCrashed} from './lib/cellStatus';
+import {countProxyDead, countProxyLeak, countCrashed} from './lib/cellStatus';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN, type ExportFormat} from '../../shared/menuCommands';
 import {useAutoVerify} from './hooks/useAutoVerify';
@@ -396,6 +396,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         crashed: countCrashed(liveCells),
         // Proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
+        // A leak (proxy set but real IP exposed) headlines separately — it looks
+        // "verified" but is a security failure, so it must never read as all-clear.
+        proxyLeak: countProxyLeak(liveCells, proxyVerified),
         // Dormant cells set aside in the rail (design's "⏸ N parked").
         parked: parkedCells.length,
     };

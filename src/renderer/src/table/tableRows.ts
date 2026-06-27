@@ -36,7 +36,7 @@ export interface Row {
   cc: string
   city: string
   latencyMs: number | null
-  pstatus: 'verified' | 'down' | 'checking' | 'none' | 'unknown'
+  pstatus: 'verified' | 'leak' | 'down' | 'checking' | 'none' | 'unknown'
   label: string
   ram: number | null
   cpu: number | null
@@ -84,15 +84,19 @@ export function buildTableRows(
       !!url
     if (!active) continue
     const pv = proxyVerified.get(i)
+    // A proxied cell whose exit IP equals the real IP (direct === true) is leaking —
+    // it must not read VERIFIED. Leak takes priority over the plain verified state.
     const pstatus: Row['pstatus'] = !hasProxy
       ? 'none'
       : pv?.dead
         ? 'down'
-        : pv
-          ? 'verified'
-          : parked
-            ? 'unknown'
-            : 'checking'
+        : pv?.direct
+          ? 'leak'
+          : pv
+            ? 'verified'
+            : parked
+              ? 'unknown'
+              : 'checking'
     const stat = cellStats.get(i)
     out.push({
       i,

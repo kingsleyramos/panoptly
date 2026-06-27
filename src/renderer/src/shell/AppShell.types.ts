@@ -74,7 +74,7 @@ export interface AppShellProps {
   onSetLocation: (locationId: string | null) => void
   isMaximized: boolean
   isFullScreen: boolean
-  statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; parked: number }
+  statusCounts: { live: number; loading: number; idle: number; dead: number; crashed: number; proxyDead: number; proxyLeak: number; parked: number }
   openMenu: MenuId | null
   onMenuOpenChange: (id: MenuId, open: boolean) => void
   switchMenu: (id: MenuId) => void

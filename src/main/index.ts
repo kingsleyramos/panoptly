@@ -25,6 +25,7 @@ import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {parseEchoResponse} from '../shared/echoParse';
 import {ECHO_HEADERS} from '../shared/echoFetch';
+import {evaluateEgress} from '../shared/leakCheck';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
@@ -329,20 +330,63 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 
 // ── Proxy verification ────────────────────────────────────────────────────
 
-// Direct (no-proxy) cells all exit on the machine's one real IP, so fetch the
-// echo once and reuse it across direct cells. Hitting the echo service N times
-// from a single IP rate-limits it (a no-proxy cell's Exit IP then comes back
-// blank); a short TTL keeps it fresh if the network changes.
+// The machine's real (unmasked) public IP, fetched DIRECTLY (no proxy) via the
+// echo service. It's the reference for leak detection AND the answer for no-proxy
+// cells (they all exit on this one IP). Hitting the echo per-cell rate-limits it,
+// so it's cached with a short TTL (re-fetched if the network changes).
 let directIpCache: {result: CellProxyVerifiedPayload; at: number} | null = null;
+let realIpInFlight: Promise<string | null> | null = null;
 const DIRECT_IP_TTL_MS = 60_000;
+
+/** Fetch (or reuse) the machine's real public IP — a DIRECT echo fetch over
+ *  net.fetch, never through a cell's proxy. Concurrent callers share one in-flight
+ *  request so N proxied cells verifying at once don't each hit the echo. Returns
+ *  null if the real IP can't be determined (offline / echo down), in which case a
+ *  leak can't be proven either way. */
+async function getRealPublicIp(): Promise<string | null> {
+    if (
+        directIpCache &&
+        Date.now() - directIpCache.at < DIRECT_IP_TTL_MS &&
+        directIpCache.result.ip
+    ) {
+        return directIpCache.result.ip;
+    }
+    if (realIpInFlight) return realIpInFlight;
+    realIpInFlight = (async () => {
+        try {
+            const res = await Promise.race([
+                net.fetch(getSettings().ipEchoUrl, {headers: ECHO_HEADERS}),
+                new Promise<never>((_, rej) =>
+                    setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
+                ),
+            ]);
+            if (!res.ok) return null;
+            const data = (await res.json()) as Record<string, unknown>;
+            const parsed = parseEchoResponse(data);
+            if (!parsed.ip) return null;
+            // Seed the direct cache so no-proxy cells reuse this real IP too.
+            directIpCache = {
+                result: {slotIndex: -1, ...parsed, dead: false, direct: true, leakChecked: true},
+                at: Date.now(),
+            };
+            return parsed.ip;
+        } catch {
+            return null;
+        } finally {
+            realIpInFlight = null;
+        }
+    })();
+    return realIpInFlight;
+}
 
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     let result: CellProxyVerifiedPayload;
-    // With no proxy configured, the session fetches the echo DIRECTLY, so a
-    // successful result is the user's REAL IP. Flag it so the UI can mark it.
-    const direct = !activeCells.get(slotIndex)?.proxy?.raw;
+    // Configuration: does this cell have a proxy line at all? A no-proxy cell
+    // fetches the echo DIRECTLY, so its result IS the user's REAL IP. A proxied
+    // cell's exit IP is compared against the real IP below to detect a leak.
+    const configuredDirect = !activeCells.get(slotIndex)?.proxy?.raw;
 
-    if (direct && directIpCache && Date.now() - directIpCache.at < DIRECT_IP_TTL_MS) {
+    if (configuredDirect && directIpCache && Date.now() - directIpCache.at < DIRECT_IP_TTL_MS) {
         safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
         return;
     }
@@ -354,7 +398,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     // by ipapi.co, which is what left the Exit IP blank. The proxied fetch must still
     // traverse the proxy, so the header override rides on ses.fetch — it changes only
     // the UA, not the route (the exit IP still reflects the proxy).
-    const fetchFn = direct
+    const fetchFn = configuredDirect
         ? (url: string) => net.fetch(url, { headers: ECHO_HEADERS })
         : (url: string) => ses.fetch(url, { headers: ECHO_HEADERS });
 
@@ -371,7 +415,7 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         if (!res.ok) {
             // For direct cells a failing echo service doesn't mean the connection
             // is broken — return the stale cache so the exit IP stays visible.
-            if (direct && directIpCache) {
+            if (configuredDirect && directIpCache) {
                 safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
                 return;
             }
@@ -388,14 +432,25 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         } else {
             const data = (await res.json()) as Record<string, unknown>;
             const {ip, geo, countryCode, city} = parseEchoResponse(data);
-            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct};
+            // Leak detection: compare the cell's exit IP against the machine's real
+            // IP. For a no-proxy cell it's direct by definition (and IS the real IP).
+            // For a proxied cell, fetch the real IP independently and compare — equal
+            // means the proxy isn't masking (leak). `direct` reflects actual egress,
+            // not config; `hasProxy` (renderer) tells intentional-direct from leak.
+            const realIp = configuredDirect ? ip : await getRealPublicIp();
+            const {direct, leakChecked} = evaluateEgress({
+                hasProxy: !configuredDirect,
+                exitIp: ip,
+                realIp,
+            });
+            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct, leakChecked};
             // Cache a successful direct result so sibling direct cells reuse it.
-            if (direct && ip) directIpCache = {result, at: Date.now()};
+            if (configuredDirect && ip) directIpCache = {result, at: Date.now()};
         }
     } catch (err) {
         // For direct cells a transient network error doesn't mean the IP changed —
         // return the stale cache so the exit IP stays visible during the blip.
-        if (direct && directIpCache) {
+        if (configuredDirect && directIpCache) {
             safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
             return;
         }

@@ -70,6 +70,22 @@ export function countProxyDead(
 }
 
 /**
+ * Count of live cells that are LEAKING: a proxy is configured but the verified
+ * exit IP equals the real IP, so traffic isn't masked. Distinct from proxy-dead
+ * (the proxy failed outright) — a leak looks "verified" but exposes the real IP,
+ * so it must headline separately and never read as all-clear.
+ */
+export function countProxyLeak(
+  liveCells: ReadonlyArray<{ slotIndex: number; proxy?: { raw?: string } }>,
+  proxyVerified: ReadonlyMap<number, { dead: boolean; direct?: boolean }>,
+): number {
+  return liveCells.filter((c) => {
+    const pv = proxyVerified.get(c.slotIndex)
+    return !!c.proxy?.raw && pv?.dead !== true && pv?.direct === true
+  }).length
+}
+
+/**
  * Count of live cells whose renderer crashed. A crashed cell keeps
  * `state === 'live'` (the WebContentsView stays mounted) but its `status` flips
  * to 'crashed'; without a toolbar headline this is invisible in a 20–30-cell
