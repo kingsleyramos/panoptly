@@ -24,6 +24,7 @@ import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {parseEchoResponse} from '../shared/echoParse';
+import {ECHO_HEADERS} from '../shared/echoFetch';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
@@ -348,15 +349,14 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     // For direct cells use net.fetch (main-process privileged network) rather than
     // the cell's partitioned session — ses.fetch on a freshly-created partition is
     // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
-    // through Electron's own stack and reliably returns the machine's real IP.
-    // BUT net.fetch sends a non-browser User-Agent by default, and IP-echo services
-    // (ipapi.co in particular) reject that with a 403 / a non-JSON body — so a
-    // direct cell's Exit IP came back blank. A proxied cell's ses.fetch already
-    // carries the cell's browser UA; give the direct fetch the same so both work.
+    // through Electron's own stack and reliably returns the machine's real IP. Both
+    // paths send the API-client UA (ECHO_HEADERS): a browser UA gets Cloudflare-403'd
+    // by ipapi.co, which is what left the Exit IP blank. The proxied fetch must still
+    // traverse the proxy, so the header override rides on ses.fetch — it changes only
+    // the UA, not the route (the exit IP still reflects the proxy).
     const fetchFn = direct
-        ? (url: string) =>
-              net.fetch(url, { headers: { 'User-Agent': DESKTOP_UA, Accept: 'application/json' } })
-        : (url: string) => ses.fetch(url);
+        ? (url: string) => net.fetch(url, { headers: ECHO_HEADERS })
+        : (url: string) => ses.fetch(url, { headers: ECHO_HEADERS });
 
     try {
         const started = Date.now();
@@ -433,7 +433,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
 
         const started = Date.now();
         const res = await Promise.race([
-            ses.fetch(getSettings().ipEchoUrl),
+            ses.fetch(getSettings().ipEchoUrl, {headers: ECHO_HEADERS}),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),

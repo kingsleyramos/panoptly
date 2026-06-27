@@ -79,6 +79,13 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
 - **Exit IP for no-proxy cells** — IP disappeared on re-verify failure (stale-cache fallback);
   inspector showed "NO PROXY" / pending state even after IP was known; table showed "—" instead
   of "Verifying…" while the first verify was in-flight. **Done.**
+- **Exit IP stuck on "Verifying…" (ROOT CAUSE)** — the real bug: the persisted `ipEchoUrl` is
+  `https://ipapi.co/json/`, which sits behind Cloudflare. The echo fetch sent a *browser* UA
+  (DESKTOP_UA), which Cloudflare 403s ("Just a moment…") → blank Exit IP forever. Fix: echo fetch
+  (direct + proxied + health-test) now sends an API-client UA via `ECHO_HEADERS`
+  ([echoFetch.ts](../src/shared/echoFetch.ts)); default restored to ipapi.co. Proven by
+  `npm run probe:echo` (committed integration probe) + a unit guard against a browser-UA regression.
+  **Done.**
 
 ## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-3` (stacked on `…-qa-refactor-2`)
 

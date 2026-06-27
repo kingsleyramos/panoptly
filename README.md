@@ -192,7 +192,7 @@ Proxy health (verified / down / latency) lives in the right **inspector**, not o
 
 ## Proxy verification
 
-On launch, each cell automatically fetches the **Proxy verification URL** (default: `https://ip.kingsleyramos.dev/json`) through its own session to confirm the proxy works and reveal the real exit IP. **No-proxy (direct) cells fetch it too** — so you always see your real exit IP and that traffic is leaving on it. Verification re-runs whenever a cell's proxy changes (table/inspector edit relaunches it), and direct cells keep re-pinging to stay fresh / self-heal a failed ping.
+On launch, each cell automatically fetches the **Proxy verification URL** (default: `https://ipapi.co/json/`) through its own session to confirm the proxy works and reveal the real exit IP. The fetch uses an API-client User-Agent, not a browser one (ipapi.co is behind Cloudflare, which blocks browser UAs on the echo endpoint). **No-proxy (direct) cells fetch it too** — so you always see your real exit IP and that traffic is leaving on it. Verification re-runs whenever a cell's proxy changes (table/inspector edit relaunches it), and direct cells keep re-pinging to stay fresh / self-heal a failed ping.
 
 If verification fails, the error is categorised:
 

@@ -71,10 +71,12 @@ export const GRID_DRAG_HANDLE_HEIGHT = 10;
 /** Vertical padding above the first row of cells, after any resize handle (px). */
 export const GRID_TOP_PAD = GRID_OUTER_PAD;
 
-// IP-echo endpoint for proxy/direct verification. This one doesn't gate on
-// User-Agent (ipapi.co rejected the direct net.fetch UA → blank direct Exit IP) and
-// returns {ip, city, region, country(2-letter), latitude, longitude, timezone}.
-export const DEFAULT_IP_ECHO_URL = 'https://ip.kingsleyramos.dev/json';
+// IP-echo endpoint for proxy/direct verification. Returns
+// {ip, city, region, country(2-letter), country_code, …}, normalized by
+// parseEchoResponse. ipapi.co is behind Cloudflare and 403s browser-like
+// User-Agents — the echo fetch must use the API-client UA (ECHO_CLIENT_UA in
+// main/index.ts), never a browser UA, or the direct Exit IP comes back blank.
+export const DEFAULT_IP_ECHO_URL = 'https://ipapi.co/json/';
 
 // ── App settings defaults ──────────────────────────────────────────────────
 // Single source of truth for launch/grid defaults, consumed by the settings

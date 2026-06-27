@@ -21,6 +21,7 @@
     "dev:devtools": "cross-env PANOPTLY_DEVTOOLS=1 electron-vite dev",
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",
+    "probe:echo": "electron scripts/probe-echo.js",
     "build:win": "npm run generate-icon && npm run build && electron-builder --win",
     "build:mac": "npm run generate-icon && npm run build && electron-builder --mac",
     "preview": "electron-vite preview"
