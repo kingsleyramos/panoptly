@@ -6,7 +6,9 @@ per-cell `Session`; the renderer sends intents over IPC only (channels in
 [src/shared/ipc.ts](src/shared/ipc.ts), bridged in [src/preload/index.ts](src/preload/index.ts)
 as `window.panoptly`). A cell is a `WebContentsView` on `session.fromPartition(...)`;
 launch/navigate go through `IPC.CELL_LAUNCH` / `CELL_LOAD_URL`. Proxy verification fetches
-the IP-echo URL (default `https://ipapi.co/json/`, override via `settings.setIpEchoUrl`).
+the IP-echo URL (default `https://ip.kingsleyramos.dev/json`, override via `settings.setIpEchoUrl`);
+the response is normalized by [echoParse.ts](src/shared/echoParse.ts) (`parseEchoResponse`),
+tolerant of the kingsleyramos / ipapi.co / ip-api.com shapes (direct cells echo the real exit IP).
 
 ## Tests
 

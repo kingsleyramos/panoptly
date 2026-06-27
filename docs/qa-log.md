@@ -40,19 +40,6 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
 ### Queued fixes (newest at the bottom)
-- **Exit IP blank for no-proxy cells — switch the IP-echo to `https://ip.kingsleyramos.dev/json`.**
-  Owner-provided endpoint (2026-06-26) that should robustly fix the direct-cell blank Exit IP:
-  unlike ipapi.co it doesn't gate on User-Agent (the root cause of the earlier blank — the direct
-  `net.fetch` path sends a non-browser UA). Returns
-  `{"ip","city","region","country","latitude","longitude","timezone"}` — e.g.
-  `{"ip":"76.171.211.119","city":"Los Angeles","region":"sfo1","country":"US",…}`.
-  **To do:** set `DEFAULT_IP_ECHO_URL` ([constants.ts](src/shared/constants.ts):74) to it, and
-  reconcile the parser ([index.ts](src/main/index.ts) verifyProxy ~382–407 + the proxy-test block
-  ~462–477). **Watch out:** `country` here is a **2-letter code** ("US"), not a full name, and
-  `region` is a **deployment region** ("sfo1"), NOT geographic — so don't fold `region` into the
-  geo string (it'd show "Los Angeles, sfo1, US"); use `city` + country code (and maybe `timezone`)
-  for the geo label, and map `country`→`countryCode`. Confirm proxied cells still resolve too
-  (the echo just reports the requester's exit IP, so it works through a proxy as well).
 - **Expand (solo) doesn't cover the right area in Split / Table views, and the content
   region is unnamed. ⏸ DEFERRED — needs visual verification + a "discuss first" (owner).** (1) In
   **Split** mode, expanding a cell/row should cover **both** the table pane and the grid pane (the
@@ -126,6 +113,14 @@ boundaries.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Exit IP fixed for no-proxy cells; verification robust (2026-06-26).** Switched the default
+  IP-echo to `https://ip.kingsleyramos.dev/json` (no User-Agent gating, unlike ipapi.co — the
+  root cause of the blank direct Exit IP via `net.fetch`). New shared [echoParse.ts](src/shared/echoParse.ts)
+  (`parseEchoResponse`) tolerant of the kingsleyramos / ipapi.co / ip-api.com shapes, dropping a
+  datacenter region code ("sfo1") from the geo string + handling `country` as code-or-name;
+  replaces the two duplicated inline parsers. ConfigPanel re-verify loop now includes **direct
+  cells** (retry a blank ping @30s, refresh @3m; re-verify on a proxy→direct change). Proxy edits
+  in the table/inspector already re-verify via relaunch. echoParse tests added. 431 tests pass.
 - **Default cell name = frozen position-at-creation; inspector shows live #N (2026-06-26).**
   An unnamed cell takes its display position (#) AT CREATION as its name, frozen — it no
   longer follows the live position, so after deletes two cells can share a default name, told
