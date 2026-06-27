@@ -46,9 +46,8 @@ QA branch (never `main`).
 - **Grid/inspector "SLOT NN" positional?** — the table # is now positional; the grid tile
   default name + inspector "SLOT NN" still show the stable slot identity. Make them
   positional too, or leave as identity?
-- **Parked cell header actions** — the parked tile's header currently hides the
-  reload/solo/mute/park/close row (no live browser; Activate/Delete live on the card).
-  Keep hidden, or restore some (e.g. Close)?
+- ~~Parked cell header actions~~ — **resolved: keep hidden** (the current behavior). No
+  code change.
 
 ### Standing
 - **E2E reconciliation** — the Playwright suite still reflects the pre-redesign UI; needs a
