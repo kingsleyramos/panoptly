@@ -19,6 +19,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
     rows,
     cols,
     setGridSize,
+    gridCount,
     gridSizing,
     onSetGridSizing,
     searchCommitted,
@@ -79,6 +80,7 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
             onOverlayOpenChange={onOverlayOpenChange}
             rows={rows}
             cols={cols}
+            gridCount={gridCount}
             setGridSize={setGridSize}
           />
         </>

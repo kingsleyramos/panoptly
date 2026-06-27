@@ -1059,6 +1059,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 <AppShell
                     rows={gridState.rows}
                     cols={gridState.cols}
+                    gridCount={gridState.cells.length}
                     setGridSize={setGridSize}
                     gridSizing={gridSizing}
                     onSetGridSizing={applyGridSizing}

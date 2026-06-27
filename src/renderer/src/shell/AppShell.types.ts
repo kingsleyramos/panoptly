@@ -11,6 +11,9 @@ export interface AppShellProps {
   rows: number
   cols: number
   setGridSize: (rows: number, cols: number) => void
+  /** Active cells placed in the grid — Fit mode auto-grows rows to ceil(count/cols),
+   *  so the Rows stepper shows that effective value instead of the stored R window. */
+  gridCount: number
   /** Grid sizing mode + direction (the ▦ Fit ▾ menu). */
   gridSizing: GridSizingPref
   onSetGridSizing: (next: GridSizingPref) => void

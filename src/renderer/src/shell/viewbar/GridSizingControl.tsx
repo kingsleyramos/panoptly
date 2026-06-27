@@ -61,6 +61,7 @@ export function GridSizingControl({
   onOverlayOpenChange,
   rows,
   cols,
+  gridCount,
   setGridSize,
 }: {
   sizing: GridSizingPref
@@ -68,6 +69,7 @@ export function GridSizingControl({
   onOverlayOpenChange: (open: boolean) => void
   rows: number
   cols: number
+  gridCount: number
   setGridSize: (rows: number, cols: number) => void
 }): JSX.Element {
   const active = SIZING_MODES.find((m) => m.value === sizing.mode) ?? SIZING_MODES[0]
@@ -81,6 +83,15 @@ export function GridSizingControl({
   const pickMode = (mode: GridSizingPref['mode']): void => {
     onChange({ ...sizing, mode })
   }
+  // In Fit mode every cell is on one screen, so the rows auto-grow to ceil(N/C)
+  // above the stored R window. Show that EFFECTIVE row count (so the stepper
+  // matches what's on screen) and floor the decrement there — you can't have fewer
+  // rows than it takes to fit all cells. Pages/Snap-scroll keep the true R window
+  // (overflow goes to pages/scroll), so they show the stored value as-is.
+  const naturalRows = Math.max(1, Math.ceil(gridCount / Math.max(1, cols)))
+  const isFit = sizing.mode === 'fit'
+  const rowsValue = isFit ? Math.max(rows, naturalRows) : rows
+  const rowsMin = isFit ? naturalRows : 1
   return (
     <Popover
       onOpenChange={(o) => { onOverlayOpenChange(o) }}
@@ -97,7 +108,7 @@ export function GridSizingControl({
         {/* The cols × rows steppers are the only way to change the grid window. */}
         <div className="grid-sizing__steppers">
           <DimStepper label="Columns" value={cols} min={1} max={30} onChange={(c) => trySetGrid(rows, c)} />
-          <DimStepper label="Rows" value={rows} min={1} max={20} onChange={(r) => trySetGrid(r, cols)} />
+          <DimStepper label="Rows" value={rowsValue} min={rowsMin} max={20} onChange={(r) => trySetGrid(r, cols)} />
         </div>
         <div className="grid-sizing__modes">
           {SIZING_MODES.map((m) => {
