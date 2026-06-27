@@ -30,6 +30,7 @@ import {useWindowChrome} from './hooks/useWindowChrome';
 import {useCellServerState} from './hooks/useCellServerState';
 import {useResourceStats} from './hooks/useResourceStats';
 import {useSettingsHelpDialogs} from './hooks/useSettingsHelpDialogs';
+import {useMirrorState} from './hooks/useMirrorState';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -229,10 +230,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         gridState.cols,
     );
     // Mirror / Co-pilot mode — transient mode state mirrored from main.
-    const [mirror, setMirror] = useState<MirrorStatePayload>({
-        enabled: false,
-        leaderSlot: null,
-    });
+    const mirror = useMirrorState();
     // A new grid window (C×R) can leave the page/scroll out of range — reset both
     // (main resets in lock-step on GRID_SET_SIZE). Cells are never orphaned by a
     // smaller grid; they just re-page / re-scroll.
@@ -441,11 +439,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // back on next launch (alongside the grid auto-restore).
     useEffect(() => persistProxyText(proxyText), [proxyText]);
 
-    // Mirror / Co-pilot mode: main owns the truth; we reflect it.
-    useEffect(
-        () => window.panoptly.on.mirrorState((d) => setMirror(d)),
-        [],
-    );
     const onToggleMirror = useCallback((): void => {
         void window.panoptly.mirror.setMode(!mirror.enabled);
     }, [mirror.enabled]);
