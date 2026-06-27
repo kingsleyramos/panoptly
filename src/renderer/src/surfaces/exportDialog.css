@@ -66,3 +66,23 @@
   color: var(--faint);
   cursor: help;
 }
+
+/* Cleartext-passwords warning (Export Workspace) — shown while the Passwords field
+   is ticked. Amber/danger tint to match the security weight. */
+.export-dialog__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--status-dead) 35%, transparent);
+  background: color-mix(in srgb, var(--status-dead) 10%, transparent);
+  color: var(--text);
+  font: 12px/1.5 var(--font-ui);
+}
+.export-dialog__warning-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--status-dead);
+}

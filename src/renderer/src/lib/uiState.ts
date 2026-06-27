@@ -7,6 +7,7 @@
 import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
 import { type LayoutMode, type GridDir } from '../../../shared/layout'
 import type { WorkspaceUiState } from '../../../shared/types'
+import type { WorkspaceExportSelection } from '../../../shared/workspaceExport'
 
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
@@ -311,6 +312,20 @@ export function applyWorkspaceUiState(ui: WorkspaceUiState | undefined): void {
     if (typeof ui.emulation.viewportWidth === 'number') setViewportWidth(ui.emulation.viewportWidth)
     setLocationId(ui.emulation.locationId ?? null)
   }
+}
+
+/**
+ * The workspace-save field selection (which fields travel in an exported file),
+ * remembered across sessions. Merged over the passed default so a newly-added field
+ * defaults on rather than silently off.
+ */
+export function getExportSelection(fallback: WorkspaceExportSelection): WorkspaceExportSelection {
+  const v = read<unknown>('panoptly.exportSelection', null)
+  if (v && typeof v === 'object') return { ...fallback, ...(v as Partial<WorkspaceExportSelection>) }
+  return fallback
+}
+export function setExportSelection(sel: WorkspaceExportSelection): void {
+  write('panoptly.exportSelection', sel)
 }
 
 export function getRecentUrls(): string[] {

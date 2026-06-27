@@ -1484,7 +1484,23 @@ function startStatsPolling(): void {
 
 // Serialize the current grid + cells into a SessionFile. Shared by file-based
 // Save (saveSession) and the in-app named workspaces.
-function buildSessionFile(): SessionFile {
+// A proxy serialized WITH its password (re-hydrated from the keychain) for the
+// "include passwords" export option — the raw line carries `user:pass@host:port` so
+// the file opens elsewhere with no re-entry. SECURITY: writes the secret in cleartext.
+function proxyWithPassword(proxy: ProxyConfig | undefined): ProxyConfig | undefined {
+    if (!proxy) return proxy;
+    const p: ProxyConfig = {...proxy};
+    resolveProxyCreds(p); // fill p.password from the keychain (mutates p)
+    if (!p.username) return p; // credential-less proxy — nothing to embed
+    const scheme = p.scheme ? `${p.scheme}://` : '';
+    const auth = `${p.username}${p.password ? ':' + p.password : ''}@`;
+    return {...p, raw: `${scheme}${auth}${p.host}:${p.port}`};
+}
+
+function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
+    // Passwords are stripped (keychain-only) by default; the export-with-selection
+    // path opts in. serialize() picks the right proxy shape per cell.
+    const serializeProxy = opts?.includePasswords ? proxyWithPassword : redactProxy;
     const cells: SessionFile['cells'] = [
         ...Array.from(activeCells.values()).map((c) => ({
             id: `cell-${c.slotIndex}`,
@@ -1494,7 +1510,7 @@ function buildSessionFile(): SessionFile {
             persistent: c.persistent,
             // Never write the password/cred-bearing raw to disk; the secret lives
             // in the OS keychain, re-hydrated by host:port:user on restore.
-            proxy: redactProxy(c.proxy),
+            proxy: serializeProxy(c.proxy),
             url: c.view.webContents.getURL() || undefined,
             // Per-cell display name (inline rename + frozen position default) so the
             // grid/table names survive save/restore.
@@ -1509,7 +1525,7 @@ function buildSessionFile(): SessionFile {
             state: 'parked' as CellState,
             partition: p.partition,
             persistent: p.persistent,
-            proxy: redactProxy(p.proxy),
+            proxy: serializeProxy(p.proxy),
             url: p.lastUrl,
             // Persist WHY it was parked so a manually-parked cell comes back parked
             // (with its reason); live cells carry no reason and reopen live.
@@ -1814,7 +1830,10 @@ async function exportWorkspace(preset: ExportPreset): Promise<void> {
 }
 
 async function exportWorkspaceSelection(selection: WorkspaceExportSelection): Promise<void> {
-    await writeWorkspaceExport(applyWorkspaceSelection(buildSessionFile(), selection));
+    // Passwords are gated at build time (re-hydrated from the keychain only when the
+    // user opted in); applyWorkspaceSelection then strips the other unticked fields.
+    const file = buildSessionFile({includePasswords: selection.passwords});
+    await writeWorkspaceExport(applyWorkspaceSelection(file, selection));
 }
 
 async function loadSession(): Promise<void> {
