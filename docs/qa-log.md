@@ -559,6 +559,128 @@ no `console.*` anywhere in `src/main` (no credential-to-log path).
 
 > **Net DX assessment:** type-safety is genuinely strong (`strict` on in both tsconfigs, IPC typed end-to-end, ~11 `any`/`as` sites total). The real gap is **enforcement & automation** — no lint, formatter, CI, or pre-commit — so the good type discipline can silently regress. Highest-leverage move: **E-1 + E-2 + E-6 together** (lint + CI + pre-commit).
 
+### 🧪 TEST-COVERAGE AUDIT — pending your review (2026-06-27)
+
+> **Status: documented, NOT acted on.** "What tests are we missing." Current state: **43 unit
+> (Vitest)** + **41 E2E (Playwright)** — good breadth and the existing tests are assertion-rich, not
+> smoke. The gaps cluster in (1) the **restore/remount path** (which is exactly why security **C-1**
+> shipped uncaught), (2) the **leak-detection UI surfaces** (the pure `evaluateEgress` is unit-tested
+> but nothing tests how the inspector/export interpret it), (3) **all 20 hooks** + a few pure
+> `lib/`/`shared` modules, and (4) the **stale, partly-broken E2E suite**. NOTE: real coverage % is
+> currently unreliable — the Vitest `coverage.include` points at deleted/moved files (see DX **E-3**).
+
+**★ Headline: the E2E suite would NOT have caught C-1 (the restore-path real-IP leak).** Verified:
+the only restore specs (`auto-restore.spec.ts`, `workspace-roundtrip.spec.ts`) assert cells
+*reappear* (parked, right URL) and that the proxy *endpoint* survives the file round-trip — but
+neither launches a restored cell through a **tagging proxy** and re-asserts the **exit IP**. The leak
+is invisible to them by construction. The single highest-value test to add is **TC-E1** below.
+
+#### Missing UNIT tests
+
+**TC-U1 · Inspector verify-state machine + privacy "checks" — `shell/inspector/LiveView.tsx` (~58-132)**
+- **Priority:** High. **Why it matters:** this is the *human-facing leak indicator*; a regression could
+  render a leaking proxy as green "WORKING" — the exact failure leak detection exists to prevent.
+  `evaluateEgress` is tested, but the inspector's interpretation of `direct`/`leakChecked`/`hasProxy`
+  into leak/warn/ok/bad + the checks list is not.
+- **What to test:** `verifyState` resolution order (dead→leak→intentional-direct→ok→pending);
+  `leaking = direct && hasProxy` vs `intentionalDirect = direct && !hasProxy`; "Real IP hidden" passes
+  ONLY when `verified && !direct && leakChecked===true`; `VERIFY_UI` titles ("REAL IP EXPOSED" vs
+  "DIRECT" vs "WORKING").
+- **Testability:** **needs extraction first** — pull the inline machine into a pure
+  `deriveVerifyState(cell, {disableWebRtc})` (sibling to `inspectorHelpers.ts`) and unit-test directly
+  (overlaps maintainability **B-4**). Without extraction it needs a brittle full component render.
+
+**TC-U2 · `lib/loadErrors.ts` (`browserStatusTip`, `proxyStatusTip`)** — Priority: High. Pure/trivial,
+  zero coverage today. Test the `proxyStatusTip` precedence (no-proxy → dead/`failMessage` → verified
+  ip·geo join + "reachable" fallback → checking) and the dead/error tip composition. Drives the Table
+  column tooltips. **Pure, no mocks.**
+
+**TC-U3 · `shared/loadErrorCatalog.ts` (`describeLoadError`)** — Priority: High. Pure/trivial. Test the
+  HTTP path (mapped 404/500; unmapped 4xx vs 5xx; both string-`"HTTP 404"` and numeric entry points),
+  net-error path (`ERR_NAME_NOT_RESOLVED`→DNS), the **unknown fallback never returns blank** (the
+  "never a blank error screen" invariant), and `{host}` substitution. **Pure, no mocks.**
+
+**TC-U4 · `useExportResults.ts` — `proxyStatusKey` leak classification** — Priority: High
+  (security-relevant). A leak must export as `'leak'`, never `'verified'` (mirrors the table fix). Test
+  the filter predicate + the status ladder (none/unreachable/**leak**/verified/checking) + empty→toast.
+  **Mockable; better: extract `buildResultRows(...)` as a pure fn and test that.**
+
+**TC-U5 · `lib/cellName.ts`** — Priority: Medium. The shared name source for CellChrome + Inspector
+  ("so the two never drift"). Test: label trumps all (trimmed); `dash` mode → "–"; `number` mode →
+  `defaultName` else `slot+1`; whitespace fallbacks. **Pure, no mocks** — a one-file lock on the contract.
+
+**TC-U6 · `useGridSelection.ts` (`applySelectPick`)** — Priority: Medium. Quick-pick → slot-set mapping
+  (all excludes empty; dead folds 'dead'+'error'; live/crashed/muted); bulk-park/close exit select mode.
+  Destructive ops over a stale selection are the risk. **renderHook + spies.**
+
+**TC-U7 · `useAutoVerify.ts` re-verify cadence** — Priority: Medium. This is the cadence that catches a
+  proxy that *starts* leaking after going live. Test the live-only filter, the 30s-dead / 3min-healthy
+  intervals, no-proxy retry/recheck, and the `!pv`-in-flight skip. **renderHook + `vi.useFakeTimers()`.**
+
+**TC-U8 · Lower-value:** `useTableColumns` (toggle/reset/persist), `shared/density.ts` (unknown→cozy
+  fallback + the CSS-var key contract that drives native view sizing — one snapshot assertion), the
+  side-panel/split nudge-clamp hooks (or just extend the existing `uiState` clamp tests). The remaining
+  ~12 hooks are thin IPC-subscription wrappers — better covered by E2E than mock-heavy renderHook tests;
+  not worth isolating. `shared/proxyPools`/`workspaces` are already covered transitively via the `lib/` re-export tests.
+
+#### Missing E2E / integration tests
+
+**TC-E1 · Restore preserves proxy egress (would catch C-1)** — Priority: **High (do this first).**
+  Build on `auto-restore.spec.ts`'s own two-launch lifecycle + the existing harness primitives
+  (`startProxy('ok')`, `nonLoopbackHost()` guard, `getVerified()`): launch a live proxied cell → restart
+  / restore → **remount** → assert the exit IP matches the stub AND `proxy.requests` saw the
+  post-restore call. **Today this fails — that's the point.** Pair with the C-1 fix as its regression test.
+
+**TC-E2 · `evaluateEgress` leak surfaced in the UI** — Priority: High. The leak signal is unit-tested but
+  never end-to-end. Add a **transparent/passthrough** tagging-proxy variant (echo returns the machine's
+  real IP) and assert the cell reads `direct===true, leakChecked===true` (and the inspector shows
+  "REAL IP EXPOSED"); plus a clean-proxy case asserting `direct===false`. Requires extending the
+  verified-capture sinks (`installVerifiedSink`) to record `direct`/`leakChecked` (they currently don't).
+
+**TC-E3 · Settings toggle applies to live cells (security H-5)** — Priority: Medium. No spec proves that
+  flipping `proxyFallbackDirect` (or the WebRTC guard) re-applies to *already-live* cells vs only new
+  launches. Drive a live proxied cell, kill the proxy, toggle the setting via IPC, force fresh traffic,
+  assert the *new* setting governs the *existing* cell. Harness-mockable.
+
+**TC-E4 · Remount into an occupied slot (security H-1)** — Priority: Medium. `parked.spec.ts` only
+  remounts into an *empty* slot. Add: launch into slot 0, remount a parked cell targeting slot 0, assert
+  the prior cell is cleanly torn down (no orphaned CDP page, partition disposed) or the remount is
+  rejected. IPC + CDP page-enumeration.
+
+**TC-E5 · Stale-verified after relaunch/restore (security H-2)** — Priority: Medium. `proxy-status-health`
+  covers the *edit* case ("Edited — relaunch to apply") but not the restore case: a remounted cell keeps
+  its old verified badge. After TC-E1, assert a restored cell reads **unverified** (not a carried-over
+  green "Verified · IP") until actually re-launched/re-checked.
+
+**TC-E6 · WebRTC actual-leak probe** — Priority: Low. `outbound-traffic.spec.ts` flags non-loopback
+  *hosts* but doesn't force a STUN/ICE candidate-gathering path that would reveal the real IP out-of-band.
+  Add an in-cell (CDP) `RTCPeerConnection` ICE probe asserting no real/private candidate egresses outside
+  the proxy. (Ties to security **H-3**.) More involved; lower priority but a real privacy surface.
+
+#### Stale-suite triage (the E2E reconciliation, security/maint. standing item)
+- **Skip mechanism is clean for environment, absent for staleness.** Intentional guards use
+  `test.skip(cond, 'reason')` — only the `nonLoopbackHost() === null` offline guard (in `real-ip-leak`,
+  `proxy-launch`, `proxy-status-health`, `proxy-health`, `resilience`, `credential-safety`). There is **no**
+  "stale-but-should-pass" marker — a redesign-broken spec just **fails** (selector/timeout). So a red run
+  is the only staleness signal.
+- **Likely-green (trust these):** specs driven purely via `window.panoptly.*` IPC + CDP —
+  `session-isolation`, `session-leak`, `outbound-traffic`, `real-ip-leak`, `resilience`, `auto-restore`,
+  `workspace-roundtrip`, `teardown-safety`. These encode the load-bearing security guarantees.
+- **Likely-red (selector-coupled to the churned advanced-table UI):** `credential-safety`
+  (`advanced-toggle`, `[aria-label="Proxy slots"]`), `proxy-status-health`, `proxy-launch`/`helpers.ts`
+  (`getByPlaceholder('host:port')`, `'Launch all'`). No dead `ConfigPanel` references remain (the specs
+  that drove it were deleted with it); the residual risk is placeholder/testid coupling. Visual baselines
+  (`visual.spec.ts`) are explicitly stale (CLAUDE.md §15.9 regen pending).
+- **Suggested direction:** triage each likely-red spec → fix selectors or `test.skip(true, 'stale: …')`
+  with a reason so red means red; then the green set is trustworthy as a CI gate (DX **E-2**). Track as the
+  standing "E2E reconciliation" item.
+
+> **Coverage map of the privacy/security behaviors:** covered today — network-path no-leak/fail-closed
+> (`real-ip-leak`), session/cookie/cache isolation (`session-isolation`/`session-leak`), credential never
+> leaks (`credential-safety`), no call-home (`outbound-traffic`). **NOT covered** — restore-preserves-proxy
+> (C-1 / TC-E1), leak-comparison-in-UI (TC-E2), settings-to-live-cells (TC-E3), remount-occupied-slot
+> (TC-E4), stale-verified-on-restore (TC-E5), real WebRTC leak (TC-E6). The first three are the priority.
+
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
   split **started** (`AppOverlays` extracted). _Remaining:_ the rest of the render split (grid /
