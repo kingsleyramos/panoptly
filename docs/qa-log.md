@@ -27,6 +27,128 @@ complete portable snapshot (per-cell state + view/table layout + Tier-1 settings
 settings model), Save As / Export share one rebuilt field-selection dialog (all fields on by
 default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 tests, clean build.
 
+### 🔒 SECURITY/ROBUSTNESS AUDIT — pending your review (2026-06-27)
+
+> Read-only audit triggered after the real-IP leak bug. Findings are **not yet acted on**
+> (per owner: "do a full audit but don't act until I review"). Each has a plain-English
+> explanation + location + suggested direction. Severity is my estimate. **C-1 is a live
+> real-IP leak in the same class as the one just fixed — recommend fixing immediately on your
+> OK.** The leak-comparison feature itself (`evaluateEgress`) was audited and is sound.
+
+**CRITICAL**
+- **C-1 · Restored/remounted cells lose their proxy → real-IP leak.**
+  [remountCell, index.ts:1049](src/main/index.ts:1049) creates the cell's session and copies the
+  proxy into the cell *metadata* but **never calls `ses.setProxy(...)`** (and never `verifyProxy`).
+  `setProxy` is runtime-only (not persisted), so on **auto-restore at app startup** and **opening a
+  workspace** (both go `relaunchRestoredCells` → `remountCell`), a cell the UI shows as proxied
+  egresses on your **real IP**. In-run "Activate parked" usually dodges it only because Electron
+  hands back the same in-memory session that was proxied at launch. Same bug class as the one just
+  fixed, different path — and my new leak detection can't see it because `remountCell` skips verify.
+  _Fix:_ re-apply `proxyRulesFor()` (or `FAILCLOSED_PROXY`) in `remountCell` before load, then
+  `verifyProxy`. **(Verified by me, not just the auditor.)**
+
+**HIGH**
+- **H-1 · `remountCell` overwrites an occupied slot.** [index.ts:1079](src/main/index.ts:1079) does
+  `activeCells.set(targetSlotIndex, cell)` with no teardown of an existing occupant (every other
+  slot-claiming path tears down first) → a dangling, still-composited `WebContentsView` + leaked
+  session on a double-activate / slot race.
+- **H-2 · Stale "VERIFIED/WORKING" survives relaunch, proxy-edit, and death.** `proxyVerified` is
+  only ever set, never cleared ([useCellServerState.ts:43](src/renderer/src/hooks/useCellServerState.ts:43)).
+  A relaunch/proxy-edit keeps showing the *previous* proxy's green badge + exit IP while the new one
+  loads; a proxy that dies mid-window stays green up to ~3 min (`RECHECK_OK_MS`). _Fix:_ emit a
+  `pending` clear at launch start, delete the entry on close.
+- **H-3 · "WebRTC no leak" check is green from a setting, not a measurement.**
+  [LiveView.tsx:95](src/renderer/src/shell/inspector/LiveView.tsx:95) is literally `{ok: disableWebRtc}`.
+  The underlying `setWebRTCIPHandlingPolicy('disable_non_proxied_udp')` is best-effort (failure
+  swallowed), only constrains UDP routing (not a full WebRTC disable), and isn't re-applied if the
+  user toggles the guard on after cells are live. Green ≠ actually leak-free.
+- **H-4 · Timezone is never spoofed.** Geo coordinates + `Accept-Language` are spoofed, but
+  `Intl…timeZone` / `getTimezoneOffset()` still report the host zone. A Tokyo-proxied cell with
+  Location "Tokyo" reports e.g. America/New_York — a textbook IP-vs-timezone fingerprint mismatch —
+  while "Geo matches proxy" shows green. _Fix:_ CDP `Page.setTimeZoneOverride` per the chosen city.
+- **H-5 · Security toggles only apply at launch, never re-applied to live cells.** Both the
+  fail-closed `proxyFallbackDirect` and the WebRTC guard are baked in at `setProxy`/hardening time;
+  the `SETTINGS_SET` handler ([index.ts](src/main/index.ts)) doesn't re-apply them. A user who turns
+  fail-closed **on** mid-session still has every live cell carrying the `,direct` fallback rule.
+
+**MEDIUM**
+- **M-1 · "Geo matches proxy" never compares geo to the proxy.** [LiveView.tsx:96](src/renderer/src/shell/inspector/LiveView.tsx:96)
+  is `verified && !direct && !!pv?.geo` — green whenever *any* geo exists. Location "London" + a
+  Brazil proxy still passes. Either compare configured Location vs `pv.countryCode`/geo, or relabel.
+- **M-2 · Geo spoof injected at `dom-ready`, after early page scripts.** Scripts that grab
+  `navigator.geolocation` at parse time see the real API; the override also isn't hardened against
+  detection/iframe recovery. _Fix:_ inject at document-start.
+- **M-3 · UA override sets no client-hint metadata.** `setUserAgent` is called without
+  `userAgentMetadata`, so `Sec-CH-UA*` and `navigator.userAgentData` still report the real platform
+  while the UA string claims another — an obvious fingerprint contradiction.
+- **M-4 · `navigator.language`/`languages` not overridden** (only the `Accept-Language` header is) →
+  JS-readable locale still leaks the real region and contradicts the header. (The `locations.ts`
+  comment overstates that it's set.)
+- **M-5 · Echo parser trusts the proxy-controllable `ip` field with no IP-shape validation.**
+  [echoParse.ts:30](src/shared/echoParse.ts:30) → a transparent/hostile proxy (the exact adversary
+  this defends against) can forge an exit IP so it never equals the real IP, defeating the leak
+  comparison and faking geo. _Fix:_ validate the value is a real IPv4/IPv6 literal; prefer a pinned
+  HTTPS echo. (Mitigated by the HTTPS default, but `ipEchoUrl` is user-overridable.)
+- **M-6 · Imported `persist:` partition name trusted verbatim.** [restoreSessionFile, index.ts:1645](src/main/index.ts:1645)
+  accepts a persistent cell's partition string as-is from an untrusted workspace file → possible
+  cross-cell persistent-store collision (two cells sharing one cookie jar) or odd on-disk paths.
+  _Fix:_ allow-list the pattern, remint anything else.
+- **M-7 · Renderer-supplied `slotIndex` is unbounded at the IPC boundary.** Live cell handlers take
+  `slotIndex` without the integer/range check that `restoreSessionFile` already uses → `cell-NaN` /
+  `cell--5` are creatable. First-party renderer limits impact, but it's a real trust-boundary gap.
+- **M-8 · `CELL_LAUNCH` diverged from `launchOneCell`.** The single-cell launch wires `did-navigate`
+  to `nav` instead of `onCellNavigated` ([index.ts:3284](src/main/index.ts:3284)), so HTTP status is
+  never recorded for those cells (blank Result column). _Fix:_ collapse the two launch bodies into one.
+- **M-9 · Weak popup-URL re-check + no `will-navigate` guard on cells.** `setWindowOpenHandler`
+  re-navigates via an inline `^https?://` regex instead of `sanitizeWebUrl`, and there's no
+  `will-navigate` listener, so a loaded page's own top-level navigations aren't re-checked against
+  the scheme allow-list. (Sandbox + contextIsolation limit impact.)
+- **M-10 · Launch has `await` points after `activeCells.set`/`addChildView` with no concurrent-close
+  guard.** A `CELL_CLOSE` arriving during `await setProxy`/`maybeClearCookies` lets the in-flight
+  launch keep operating on a closing webContents. _Fix:_ re-check `activeCells.get(slot) === cell`
+  after each await, or a per-slot generation token.
+- **M-11 · `WORKSPACE_RESTORE`/auto-restore bypass `restorableSettings`.** Only the file-dialog
+  `loadSession` strips Tier-2 settings; the other two restore entry points drop the embedded
+  settings block wholesale. Not a live Tier-2 leak today, but the inconsistency is a latent hole.
+- **M-12 · Direct-cell stale-cache fallback can show a wrong real IP as current.** On an echo
+  failure, a no-proxy cell shows the cached IP with `dead:false`; if the network/VPN changed inside
+  the 60s TTL, the displayed "real IP" is wrong but looks authoritative. _Fix:_ flag last-known/stale.
+- **M-13 · Identity emulation (geo/locale) is global-only.** A single `locationId` drives geo +
+  `Accept-Language` for *every* cell, but the inspector implies per-cell identity — so a London-proxy
+  and a Tokyo-proxy cell claim the same browser location. Undercuts the per-cell privacy model.
+
+**LOW**
+- **L-1 · `proxyAuth`/`app.on('login')` keyed by `host:port` only** (drops username) → two cells on
+  the same endpoint with different creds cross-wire; last-written wins. (Keychain itself is keyed
+  correctly; this is the in-memory auth-answering map. Acknowledged trade-off for the null-webContents
+  fetch path — prefer per-partition `sessionCredentials` where a webContents exists.)
+- **L-2 · IPv6 proxy endpoints parse as invalid** ([proxyParser.ts:42](src/shared/proxyParser.ts:42))
+  → fail-closed (safe) but a legitimate `[2001:db8::1]:8080` is unusable with no "bad format" signal.
+- **L-3 · Empty-password colon proxy (`host:port:user`) ambiguous with "needs credentials"** → a
+  deliberately password-free authenticated proxy prompts for a password and may get overwritten from
+  a stale keychain entry.
+- **L-4 · "Clear all storage" reload omits the HTTP cache + some buckets** ([index.ts](src/main/index.ts))
+  — narrower than the teardown path → ETag/cache fingerprinting survives a user-requested "clear all".
+- **L-5 · Corrupt credential blob fails open silently** ([credStore.ts:43](src/main/credStore.ts:43))
+  — keychain resets to empty with no startup notice (settings reset gets one); combined with C-1 a
+  restored cell could fall to direct egress with zero warning. _Fix:_ surface a "creds reset" notice.
+- **L-6 · Defense-in-depth redaction gaps:** `saveWorkspace`/`readLastSession` trust the caller's
+  redaction rather than re-redacting/-validating on the main side. Safe today (callers feed redacted
+  data); rots if a future caller doesn't.
+- **L-7 · Imported per-cell `override` stored without range validation** (zoom/viewport/device) —
+  the live IPC setter clamps these, the import path doesn't.
+- **L-8 · Minor races/swallows:** `parkCell` mid-verify can flash a verified badge on a parked cell;
+  `CELL_LOAD_URL` swallows a `loadURL` rejection (no error surfaced); `disposeCellSession`'s
+  un-awaited storage clears can race a fast same-slot relaunch.
+
+**Audited and found sound (no action):** the new `evaluateEgress` leak logic (`leakChecked:false`
+is correctly *not* a pass; blank IPs never match); settings merge/sanitize is a strict whitelist (no
+prototype-pollution); `restorableSettings` strips all 7 Tier-2 keys; passwords are keychain-only and
+redacted on every disk/IPC exit; `passwords:false` export redacts both the field and the embedded
+`raw`; Electron baseline is solid (contextIsolation on, nodeIntegration off, sandbox, tight renderer
+CSP, broad permission deny-list); `isValidSessionFile` validates before mutating live state;
+crash auto-recovery is bounded; grid/size IPC inputs are clamped; no `console.*` in main (no cred-to-log).
+
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
   split **started** (`AppOverlays` extracted). _Remaining:_ the rest of the render split (grid /
