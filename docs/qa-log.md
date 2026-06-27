@@ -20,12 +20,6 @@ QA branch (never `main`).
 > each moves down to **Done** once it ships. **Always add a task here before starting
 > it** — the backlog is the queue, not an afterthought.
 
-### Bugs
-- **Empty table should still show the table chrome.** With no active cells the table
-  collapses to a full-area `table-view__add-cell-blank` button. Instead the table should
-  **always render** — header + the bottom **+ Add cell** ghost row — just with no data
-  rows. Remove `table-view__add-cell-blank` entirely.
-
 ### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
 - **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
   hooks and its render into smaller view pieces. Highest maintainability win; do it
@@ -65,6 +59,11 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Bug: empty table now keeps its chrome (2026-06-26).** With no active cells the table
+  used to collapse to a full-area `+ Add cell` button; it now **always renders** — header
+  + the bottom **+ Add cell** ghost row, no data rows. Removed `table-view__add-cell-blank`
+  + the orphaned `table-view__empty`. A no-match filter shows a "No cells match" row inside
+  the body (inline Clear filter) instead of replacing the table. ([TableView.tsx](src/renderer/src/table/TableView.tsx)). 404 tests pass.
 - **Bug: Exit IP blank for no-proxy (direct) cells (2026-06-26).** Direct cells resolve
   their Exit IP via `net.fetch` (main), which sends a non-browser User-Agent; ipapi.co
   (the default echo) rejects that (403 / non-JSON) → blank IP in the table, footer, and
