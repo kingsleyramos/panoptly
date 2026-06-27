@@ -73,6 +73,20 @@ QA branch (never `main`).
   Decide: in Fit mode show the *effective* rows (`ceil(N/C)`) in the Rows stepper, and/or
   update the stored rows/cols on launch so the dropdown matches what's on screen
   ([GridSizingControl.tsx](src/renderer/src/shell/viewbar/GridSizingControl.tsx) + the launch/`gridForCount` path).
+- **Table Status/Result are wrong for a failed cell.** A cell that errored (e.g. a bogus
+  URL → DNS error) shows Status **"Dead"** and Result **"200"** — both wrong. Status should
+  read **"ERROR"** (not "Dead"); Result must NOT be 200 (no real HTTP response came back —
+  show the error / a dash / the real failure, not a stale 200). Repro: launch a bogus URL,
+  check the table. Trace: [TableView.tsx](src/renderer/src/table/TableView.tsx) `statusLabel` (map dead/error → ERROR) + the
+  `httpStatus`/Result source (looks like a stale navState 200 lingers on a failed load).
+- **Expand (solo) doesn't cover the right area in Split / Table views, and the content
+  region is unnamed.** (1) In **Split** mode, expanding a cell/row should cover **both** the
+  table pane and the grid pane (the whole content area), not just the grid. (2) In **Table**
+  view the per-cell expand does nothing — it should expand the entire table/view area. (3)
+  The main content host (grid / table / split) has **no wrapper element or identifier** —
+  wrap it in a `div` with an id/class so it's nameable and the solo overlay can target it.
+  Files: [App.tsx](src/renderer/src/App.tsx) content render + `getSoloViewBounds` in [index.ts](src/main/index.ts) (currently sized to the
+  grid area only).
 
 ### Open decisions (small — pending your call)
 - ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
