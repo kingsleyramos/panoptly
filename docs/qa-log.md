@@ -51,6 +51,22 @@ QA branch (never `main`).
   inspector; drop the live-position fallbacks once the label is always set. Decide format
   (`01` padded vs `1`) to match the `#`, and whether the inspector `SLOT NN` should show the
   live position too. (Resolves the "SLOT NN positional?" decision.)
+- **Location should always show (like Exit IP).** Whenever a cell has a URL, the footer +
+  inspector should always show the **detected location** — including for **direct / no-proxy**
+  cells (the location of the direct IP). Today `footerGeo` falls back to `No proxy`; instead
+  show the resolved location (and `Verifying…` until it lands). Depends on the direct-IP
+  verify working ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) `footerGeo`, inspector). Pairs with the Exit-IP-direct fix.
+- **Remove `cell-tile__error-badge`.** The red header badge (⚠ + `friendlyLoadError`, e.g.
+  "DNS error") was never in the design. Remove the badge + `cell-tile__error-text`
+  ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) ~187–191) and the now-dead CSS.
+- **Unify the cell load-error UI on the "This page can't load" design.** Two different error
+  looks appear: our **custom DOM overlay** (`cell-tile__error` — "This page can't load",
+  shown when `errored = isLive && status dead/error/crashed`, with `setBodyVisible(false)`
+  hiding the native body) **vs the native Chromium error page** ("This site can't be reached")
+  showing through when `errored` is false (some failure paths don't flip status → dead). Make
+  ALL main-frame load errors reliably use the custom overlay (the design); i.e. ensure every
+  real load failure sets status → dead so the native page is always covered. (User prefers
+  the custom design; the native "This site can't be reached" is Chromium's default, not ours.)
 
 ### Open decisions (small — pending your call)
 - ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
