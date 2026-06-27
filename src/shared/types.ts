@@ -116,6 +116,16 @@ export interface Cell {
   /** Set only when `state === 'parked'` by an auto-park: the governor condition
    *  that triggered it, persisted alongside `parkReason`. */
   parkDetail?: string
+  // ── Persisted per-cell state (workspace snapshot v2) ──────────────────────────
+  /** Inline rename (the user's custom display name), if set. */
+  label?: string
+  /** Frozen default name (position # at creation), so it survives save/restore. */
+  defaultName?: string
+  /** Audio-mute state. */
+  muted?: boolean
+  /** Per-cell emulation override (viewport width / zoom / device), if it diverges
+   *  from the global default. */
+  override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
 
 export interface GridLayout {
@@ -125,10 +135,18 @@ export interface GridLayout {
 }
 
 export interface SessionFile {
-  version: 1
+  /** 1 = original; 2 = workspace snapshot (per-cell label/name/mute/override + the
+   *  view/table/emulation state). Readers accept both; writers emit 2. */
+  version: 1 | 2
   layout: GridLayout
   mobileEmulation: boolean
-  cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url' | 'parkReason' | 'parkDetail'>>
+  cells: Array<
+    Pick<
+      Cell,
+      | 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'
+      | 'parkReason' | 'parkDetail' | 'label' | 'defaultName' | 'muted' | 'override'
+    >
+  >
 }
 
 /** Restore a named workspace from a previously-snapshotted SessionFile. */

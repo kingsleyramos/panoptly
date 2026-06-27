@@ -1489,6 +1489,10 @@ function buildSessionFile(): SessionFile {
             // in the OS keychain, re-hydrated by host:port:user on restore.
             proxy: redactProxy(c.proxy),
             url: c.view.webContents.getURL() || undefined,
+            // Per-cell display name (inline rename + frozen position default) so the
+            // grid/table names survive save/restore.
+            label: labelBySlot.get(c.slotIndex),
+            defaultName: defaultLabelBySlot.get(c.slotIndex),
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
             id: `cell-${p.originalSlotIndex}`,
@@ -1502,10 +1506,12 @@ function buildSessionFile(): SessionFile {
             // (with its reason); live cells carry no reason and reopen live.
             parkReason: p.reason,
             parkDetail: p.detail,
+            label: labelBySlot.get(p.originalSlotIndex),
+            defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
         })),
     ];
     return {
-        version: 1,
+        version: 2,
         layout: {columnWeights, rowWeights, gap},
         mobileEmulation: emulationMode === 'mobile',
         cells,
@@ -1519,7 +1525,7 @@ function buildSessionFile(): SessionFile {
 function isValidSessionFile(file: unknown): file is SessionFile {
     if (!file || typeof file !== 'object') return false;
     const f = file as Record<string, unknown>;
-    if (f.version !== 1) return false;
+    if (f.version !== 1 && f.version !== 2) return false;
     const layout = f.layout as Record<string, unknown> | null;
     if (!layout || typeof layout !== 'object') return false;
     const positiveFiniteArray = (v: unknown): boolean =>
@@ -1551,6 +1557,10 @@ function restoreSessionFile(file: SessionFile): boolean {
     destroyAllActive();
     parkedCells.clear();
     sessionCredentials.clear();
+    // Per-slot name maps aren't tied to a view, so clear them explicitly before the
+    // restore re-seeds them from the file (else a stale name lingers on a reused slot).
+    labelBySlot.clear();
+    defaultLabelBySlot.clear();
 
     gridCols = file.layout.columnWeights.length;
     gridRows = file.layout.rowWeights.length;
@@ -1593,6 +1603,11 @@ function restoreSessionFile(file: SessionFile): boolean {
             detail: wasParked ? c.parkDetail : undefined,
         };
         rememberProxyCreds(partition, c.proxy);
+        // Re-seed the per-slot display names (inline rename + frozen position default)
+        // so restored cells keep their names. Trimmed-empty → leave unset.
+        if (typeof c.label === 'string' && c.label.trim()) labelBySlot.set(c.slotIndex, c.label);
+        if (typeof c.defaultName === 'string' && c.defaultName.trim())
+            defaultLabelBySlot.set(c.slotIndex, c.defaultName);
         if (wasParked) parkedCells.set(partition, entry);
         else toRelaunch.push(entry);
     }
