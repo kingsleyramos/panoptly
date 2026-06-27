@@ -85,9 +85,20 @@ QA branch (never `main`).
 - **macOS packaging** — the app runs on macOS, but there's no `mac` electron-builder target /
   signing pipeline yet.
 
-## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor` (stacked on `…-qa-parking-rework`)
+## ▶ YOU ARE HERE — 2026-06 · `design-refresh/10.0-qa-refactor-2` (stacked on `…-qa-refactor`)
 
 Everything below this line is done. Everything above is queued.
+
+**Autonomous pass (2026-06-26, user away):** cleared every actionable queued fix —
+search URL-match, search clear X, error UI → Chromium defaults (+ remove error-badge),
+table status/result, grid-sizing dropdown, location-always-shows. Two items left in the
+queue are **deferred on purpose** (flagged inline above): _default cell name_ (persisted-
+data change + open product decisions) and _solo/content-region_ (coordinated main+renderer
+visual change needing the app running). Also finished the App.tsx hooks decomposition (16
+hooks, 2106→1564) and split `tableRows.ts` out of TableView. All green (typecheck + 409
+tests + clean build), committed + pushed. The App.tsx **render split** (JSX → view
+components) is the remaining refactor — deferred for your review of the component
+boundaries.
 
 ---
 
