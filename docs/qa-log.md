@@ -400,6 +400,165 @@ with backoff + stale-wc guards; grid size/weights/page IPC inputs are clamped; `
 names held by active/parked cells; `PANOPTLY_USER_DATA` is test-only and set before settings load; and there is
 no `console.*` anywhere in `src/main` (no credential-to-log path).
 
+### 🧹 MAINTAINABILITY AUDIT — pending your review (2026-06-27)
+
+> **Status: documented, NOT acted on.** A read-only audit of structure, naming, file decomposition,
+> comment quality, docs, and developer experience — requested to make the codebase easier for
+> engineers (incl. juniors) to navigate and work on in parallel without merge conflicts. Same
+> template as the security audit (Where · What & why · Suggested direction). Grouped A-E; priorities
+> are my estimate. A few items overlap the security audit (noted) — fixing them once covers both.
+
+#### A · Main-process structure (`src/main/index.ts` is 3,387 lines — the #1 maintainability issue)
+
+**A-1 · `src/main/index.ts` is a god-file: ~15 module-level mutable vars + ~10 registries shared by every concern**
+- **Priority:** High. **Where:** [src/main/index.ts](src/main/index.ts) (whole file; 17 `// ──` section banners mark seams that are organizational fiction since everything shares one module scope).
+- **What & why:** Proxy/verify/leak, sessions, cell lifecycle, grid layout, the app Menu, ~60 IPC handlers, the memory governor, emulation, workspace save/restore, and mirror mode all live in one file mutating the same file-local `let`s (`activeCells`, `directIpCache`, `panelHeight`, `soloedSlot`, …). Any two features collide on merge; a reader can't find "all per-slot state" (the maps are scattered across 700 lines). This single file blocks every other split.
+- **Suggested direction:** Land the **keystone first** — extract a `cellRegistry.ts` (the per-slot maps + their interfaces + read helpers) and a `gridState.ts` (grid/inset scalars behind get/set accessors), since nothing else can move until shared state has a home. Then peel off cohesive subsystems with little shared-state coupling. Proposed layout:
+  ```
+  src/main/
+    index.ts          # slim bootstrap: whenReady → loadSettings, createWindow, register*Ipc(deps)
+    window.ts         # createWindow, BrowserWindow setup, resize/move, hover polling
+    appMenu.ts        # buildAppMenu(deps) — File/Cells/Layout/View/Help template
+    cellRegistry.ts   # ActiveCell/Parked/Placeholder types + all per-slot maps + readers
+    gridState.ts      # grid/inset scalars behind accessors
+    cellLifecycle.ts  # launchCell (unified, see A-2), close/park/remount/dispose + wireCell* helpers
+    memoryGovernor.ts # enforceMemGovernor, governorPressureTick, breach/cooldown state
+    proxyVerify.ts    # getRealPublicIp, verifyProxy, testProxyLine, directIpCache, app.on('login')
+    gridLayout.ts     # gridLayout/getCellViewBounds/getSoloViewBounds/layoutAllCells
+    rendererPush.ts   # safeSend, buildGridState, push{Grid,Nav,Parked,Mirror,Solo}State
+    cellEmulation.ts  # emulation params/UA/viewport + injectGeo + frame/device WeakSets
+    mirror.ts · stats.ts · sessionRestore.ts · workspaceIo.ts
+    ipc/register{Cell,Grid,Workspace,Emulation,Mirror,Window}Ipc.ts   # ~60 handlers grouped by domain
+  ```
+  Sequence: registry/gridState → pure-logic moves (A-3) → cohesive subsystems → lifecycle unification (A-2) → IPC regroup (highest churn) last. Keep the E2E/visual suite green before+after each extraction — the teardown-race and destroyed-window guards (`safeSend`, stale-listener `wc !==` checks) must survive the move.
+
+**A-2 · Two near-identical 100-line launch bodies have silently diverged (`launchOneCell` vs `CELL_LAUNCH`)**
+- **Priority:** High. **Where:** `launchOneCell` [index.ts:2596](src/main/index.ts:2596) and the `CELL_LAUNCH` handler [index.ts:3208](src/main/index.ts:3208); `remountCell` [index.ts:1049](src/main/index.ts:1049) shares the same view-creation + event-wiring block.
+- **What & why:** ~95% duplicated (teardown, partition choice, `setProxy`, `WebContentsView` creation, ~12 `wc.on(...)` wirings, hardening, load+verify). They've already drifted: `CELL_LAUNCH` wires `did-navigate → nav` while `launchOneCell` uses `onCellNavigated` (records HTTP status) — an accidental divergence (this is security **M-8**). Every fix must be made 2-3× and one copy rots. (`remountCell` missing `setProxy` is security **C-1** — the same "three copies" problem.)
+- **Suggested direction:** Collapse to one `launchCell(item)` + shared `createCellView(partition, slot, opts)` and `wireCellEvents(wc, cell)` helpers used by launch, batch, and remount. Pick `onCellNavigated` as the single nav handler. This single fix also resolves C-1 and M-8.
+
+**A-3 · Pure logic stranded in the god-file that belongs in `src/shared` (and would gain unit tests)**
+- **Priority:** Medium. **Where:** `proxyRulesFor` [index.ts:142](src/main/index.ts:142), `FAILCLOSED_PROXY` [:159](src/main/index.ts:159), `isValidSessionFile` [:1582](src/main/index.ts:1582), `normalizeParkReason` [:1603](src/main/index.ts:1603), `DENIED_CELL_PERMISSIONS` [:2533](src/main/index.ts:2533), `MOBILE_UA`/`DESKTOP_UA` [:131](src/main/index.ts:131).
+- **What & why:** These are pure functions/data with no Electron coupling, but they're stranded where they can't be unit-tested without booting Electron — against the repo's own documented pattern ("validation lives in `src/shared` pure + co-located `__tests__`; `*Store.ts` owns IO"). `isValidSessionFile` guards against data loss and *should* have tests.
+- **Suggested direction:** Move to `src/shared/proxyRules.ts`, `src/shared/sessionFile.ts` (+ `__tests__`), and `src/shared/constants.ts`. Lowest-risk split; do it early to add coverage.
+
+**A-4 · ~60 IPC handlers interleaved through the back half of the file (top merge-conflict surface)**
+- **Priority:** Medium (folds into A-1). **Where:** `ipcMain.handle/on` calls sprinkled [index.ts:2354-3365](src/main/index.ts:2354).
+- **What & why:** Registered as bare top-level side-effects interleaved with the functions they call, so the file reads as a stream of unrelated concerns and any two people adding a handler touch the same region.
+- **Suggested direction:** One `register{Domain}Ipc(deps)` per domain (see A-1 tree), called from the slim bootstrap; pass dependencies explicitly.
+
+#### B · Renderer + shared structure
+
+**B-1 · `App.tsx` (1,510 lines) still holds several independent, extractable concerns (renderer merge-conflict epicenter)**
+- **Priority:** High. **Where:** [src/renderer/src/App.tsx](src/renderer/src/App.tsx).
+- **What & why:** The hooks phase extracted *state* but App.tsx kept the *behavior + JSX* for ≥5 unrelated features: the grid geometry/scroll engine (~757-1042 + the grid `<div>` render ~1364-1461: pager, custom scrollbars, wheel/keyboard nav), the `inspectorCell` view-model builder (~846-905, see B-4), the cell-tile/empty-pad render closures (~948-1019), the panel-resize drag/keyboard (~697-755, partly vestigial), and parked-cell bulk actions. Two engineers on the grid scroller vs the inspector mapping collide here every time.
+- **Suggested direction:** Extract `cells/CellGrid.tsx` (grid render + geometry + pager + scrollbars), move the inspector-cell builder out (B-4), pull the cell-tile closures into the grid component, and delete/relocate the vestigial panel-drag. Target App.tsx as a ~400-line composition root.
+
+**B-2 · Dead `config/tableColumns.ts` parallels the live column defs (a genuinely misleading second system)** — *verified*
+- **Priority:** High (low-risk, high-clarity win). **Where:** [config/tableColumns.ts](src/renderer/src/config/tableColumns.ts) vs the live `TABLE_COL_DEFS` declared **inside** [TableView.tsx:61](src/renderer/src/table/TableView.tsx:61); `useTableColumns.ts` imports an array *from the component*.
+- **What & why:** Verified: only `seedTableColumnPrefs` is used externally; `TABLE_COLUMNS`, `OPTIONAL_*`, `DEFAULT_HIDDEN_IDS`, `defaultTableColumnPrefs`, `ColId`, `SortCol/Dir` have zero external references and the file's comment cites a deleted "ProxyTable". A reader will wrongly believe `TABLE_COLUMNS` drives the table.
+- **Suggested direction:** Delete the dead exports; move the live `TABLE_COL_DEFS` + `TableColDef` out of `TableView.tsx` into `table/tableColumns.ts` (so the hook imports from a module, not a component); dissolve the near-empty `config/` folder (B-6 below).
+
+**B-3 · `shared/types.ts` (529 lines) is one dumping ground mixing ~6 unrelated domains**
+- **Priority:** Medium. **Where:** [src/shared/types.ts](src/shared/types.ts).
+- **What & why:** Settings, core cell/grid models, workspace/persistence, ~30 IPC payload shapes, stats, emulation, and a ~90-line Mirror block all in one flat file. The high-churn IPC-args sit next to the stable domain models, so unrelated PRs collide.
+- **Suggested direction:** Split into `shared/types/{cell,settings,workspace,ipc,stats,emulation,mirror}.ts` with an `index.ts` barrel re-exporting all (call sites unchanged). The self-contained Mirror block is the cleanest first cut.
+
+**B-4 · The `inspectorCell` view-model is built inline in App.tsx, far from the inspector folder it feeds**
+- **Priority:** Medium. **Where:** App.tsx ~846-905 vs [shell/inspector/](src/renderer/src/shell/inspector/) (which owns the `InspectorCell` type + all the views).
+- **What & why:** A 60-line, 3-state (live/placeholder/parked) pure mapping lives in the composition root, splitting one cohesive concern across two files and bloating App.tsx.
+- **Suggested direction:** Move to `shell/inspector/buildInspectorCell.ts` as a pure, unit-tested function exported from the inspector barrel.
+
+**B-5 · No `shared/` barrel or path aliases → fragile `../../../shared/...` import chains**
+- **Priority:** Low. **Where:** 22 modules in `src/shared/` with no `index.ts`; e.g. `shell/inspector/LiveView.tsx` reaches `'../../../../shared/emulation'` (four levels).
+- **What & why:** Import depth varies by nesting, so moving a file is a multi-import rewrite. (Note: the same-named `lib/proxyPools.ts` ↔ `shared/proxyPools.ts` pairs are an intentional "hook + pure re-export" pattern, not a defect.)
+- **Suggested direction:** Add tsconfig + Vite path aliases (`@shared/*`, `@renderer/*`, `@ui`) so imports are depth-independent; this also flattens the `../../../` renderer-internal paths.
+
+**B-6 · Minor: near-empty `config/` folder; inconsistent CSS file naming**
+- **Priority:** Low. **Where:** `config/` (one file, mostly dead after B-2); CSS files are lowercased-no-separator and sometimes abbreviated (`celltile.css`, but `settings.css` for `SettingsDialog`, `bulkbar.css` for `BulkActionBar`).
+- **Suggested direction:** Delete `config/` after B-2; adopt one CSS rule (kebab-case matching the component, e.g. `cell-tile.css`) applied opportunistically when a component is already being touched — not a standalone churn PR.
+
+#### C · Comments & readability
+
+**C-1 · STALE comment: `echoParse.ts` labels `ip.kingsleyramos.dev` as "(default)" — the real default is ipapi.co** — *verified*
+- **Priority:** High (doc-correctness; the heavily-commented style means stale comments mislead). **Where:** [echoParse.ts:4](src/shared/echoParse.ts:4).
+- **What & why:** The actual default is `https://ipapi.co/json/` ([constants.ts:79](src/shared/constants.ts:79), asserted by `echoFetch.test.ts`). The "(default)" tag is on the wrong endpoint — and `constants.ts`/`echoFetch.ts` correctly call ipapi.co the default, so the codebase contradicts itself. (CLAUDE.md on-disk is already correct.)
+- **Suggested direction:** Move the "(default)" tag to the ipapi.co line; describe kingsleyramos as a tolerated alternate shape.
+
+**C-2 · Likely BUG masked by a "crude bound check" comment: hover check compares X-distance to window HEIGHT** — *verified*
+- **Priority:** Medium (possible real bug — needs a maintainer's call). **Where:** `startCellHoverPolling` [index.ts:1972](src/main/index.ts:1972): `if (relX < 0 || relY < 0 || cursor.x - wx > wh)`.
+- **What & why:** `wh` is the window **height** (`const [, wh] = getSize()`), but it's compared against the cursor's **X** distance; there's no width check and no Y-vs-height check. Reads like a copy/paste error, and the "crude bound check" comment hand-waves over it so nobody looks twice.
+- **Suggested direction:** Confirm intent; likely should bound X by width and Y by height (`relX > ww || relY > availH`). Flagging as a probable bug, not just a comment.
+
+**C-3 · "vestigial" / converged-stub comments tell readers to ignore code that's still live**
+- **Priority:** Medium. **Where:** App.tsx ~764 ("`panelHeightOverride` … now vestigial" — but it still has a `useState` + `startDrag` + `nudgePanel` feeding it); App.tsx ~612 (`starterSameUrl` and `starterUrlList` now have byte-identical bodies but are commented as two distinct cards).
+- **Suggested direction:** Say "superseded by X; legacy path still runs" rather than "vestigial," or delete the dead path; collapse the two identical starter handlers or note "currently identical (same-URL broadcast not yet wired)".
+
+**C-4 · Jargon-dense comments a junior can't follow (lead with intent, then the Electron internals)**
+- **Priority:** Medium. **Where:** `wireLoadErrorCapture` onCompleted/onBeforeRedirect block [index.ts:757](src/main/index.ts:757); `FAILCLOSED_PROXY`'s `<-loopback>` token [index.ts:153](src/main/index.ts:153) (raw Chromium proxy-bypass syntax, unglossed).
+- **Suggested direction:** One plain-language lead sentence (the goal) before the API detail; gloss `<-loopback>` as "Chromium syntax for *remove* loopback from the default bypass set."
+
+**C-5 · Cryptic two-letter locals cluster in hot paths**
+- **Priority:** Medium (readability). **Where:** `LiveView.tsx` ~58-118 (`pv`, `st`, `vui`, `ov`, `c`, `ch` in one ~120-line fn — `vui`/`st` are the worst); `cch`/`cfh` in the layout bounds math [index.ts:621](src/main/index.ts:621); `dm` in `CellTile.tsx`.
+- **Suggested direction:** Rename the opaque ones (`vui→verifyUi`, `st→statusLabel`, `cch→chromeH`, `cfh→footerH`); `pv`/`c`/`dm` are idiomatic enough to keep.
+
+**C-6 · Magic numbers without rationale**
+- **Priority:** Low. **Where:** App.tsx ~835 (`< 70` ms wheel throttle), ~934 (`i * 90` ms parked-remount stagger).
+- **Suggested direction:** Note they're empirical pacing values ("~one wheel notch", "spread native-view spawns") so a future editor knows they're tunable, not load-bearing.
+
+> Note (positive): the heavy-comment style is mostly *high-value WHY* commenting (`safeSend` teardown, `freshCellPartition` leak rationale, fail-closed proxy). Over-commented trivia is rare; the dominant risk is **staleness (C-1/C-3)**, not verbosity.
+
+#### D · Documentation gaps
+
+**D-1 · No LICENSE file (and no `license` field in package.json)** — Priority: High. Without a license the code is "all rights reserved" — no one can legally fork/redistribute/contribute, conspicuous for a project that ships distributable installers. _Add a root `LICENSE` + matching `package.json` field._
+
+**D-2 · No CONTRIBUTING.md — the (strong) branch/commit conventions live only in AI/tribal memory** — Priority: High. Stacked `design-refresh/NN` branches, never-commit-to-main, one-commit-per-unit, the `Co-Authored-By` trailer, add-to-qa-log-before-starting — a human contributor would violate these immediately. _Write CONTRIBUTING.md capturing them + the test gates (`typecheck`/`test:run`/`test:e2e`/`test:visual`)._
+
+**D-3 · No ARCHITECTURE.md — the main/renderer/IPC mental model is duplicated in CLAUDE.md + README** — Priority: Medium. The "main owns WebContentsViews; renderer sends IPC; one session per cell; contextIsolation+CSP" model and the shell folder tree are split across an AI-onboarding doc and a user README, with the IPC surface discoverable only by reading `ipc.ts`. _Extract one ARCHITECTURE.md; have README + CLAUDE.md link to it._
+
+**D-4 · No browsable user manual — the in-app HelpDialog (F1) is the only guide** — Priority: Medium. Thorough but only reachable by launching the app; a GitHub evaluator or pre-launch troubleshooter has no reference, and the deepest Settings (memory governor, crash backoff, DANGER allow-direct-fallback) are explained only via in-dialog tooltips. _Derive a `docs/user-guide.md` from HelpDialog content + a Settings reference._
+
+**D-5 · README has no screenshots** — Priority: Medium. An inherently visual product (grid of live browsers, table/split/mirror) described entirely in text; committed visual baselines could seed a hero image. _Add a hero shot + 2-3 supporting shots near the top._
+
+**D-6 · Install/run is dev-only; no download path; macOS build undocumented** — Priority: Medium. README only covers run-from-source / `build:win`; no Releases link for the non-developer target audience, and `build:mac` / DMG output isn't mentioned at all. _Add a Download section (Releases) + document the macOS build alongside Windows._
+
+**D-7 · No CHANGELOG; version stuck at 0.1.0 while M1-M19 + Mirror shipped** — Priority: Low. Artifact filenames embed `${version}`, so every build collides on `Panoptly-0.1.0-*`. _Start a CHANGELOG (ROADMAP "Shipped" tables are ready-made source); bump versions per release._
+
+**D-8 · No `.github/` (issue/PR templates) and no `docs/` index** — Priority: Low. External bug reports won't capture the OS/proxy-mode/leak context this app needs; the top-level `docs/` folder has no index. _Add minimal issue/PR templates + a `docs/README.md` index._
+
+**D-9 · README accuracy drift** — Priority: Low-Medium. The README still documents a **"Config panel (Ctrl+`)"** that was *deleted* (commit `62664ae`); the tech-stack table says **"Electron 36"** (actually `^42.5.0`) and **"CSS Modules"** (actually global BEM per CLAUDE.md); a ROADMAP Phase-0 "tidy" item outlived its own fix. _Audit the README against the current shell (toolbar/view-bar/rail/inspector/table); align to HelpDialog._
+
+#### E · Developer experience / tooling
+
+**E-1 · (MUST) No lint tooling at all** — no ESLint/typescript-eslint/`react-hooks`/electron-security anywhere. With a multi-context Electron app + a hand-maintained `contextBridge` + CSP invariants, `react-hooks` exhaustive-deps bugs and missing-cleanup effects ship silently, and nothing guards the security invariants the E2E suite exists to protect. _Flat-config `eslint.config.js` (typescript-eslint `recommended`, `react-hooks`, `react-refresh`, `import`), per-area overrides for the node/web tsconfig split, land disabled-then-`--fix` to keep the diff mechanical. **Effort: M.**_
+
+**E-2 · (MUST) No CI + no aggregate `verify` script** — no `.github/workflows/`; `typecheck`/`test`/`build` are separate invocations nobody runs on a PR. _Add `"verify": "typecheck && lint && test:run && build"` and a `ci.yml` running it on `windows-latest`; keep visual/E2E out of the default job (display constraint, E-10). **Effort: M.**_
+
+**E-3 · (MUST, concrete bug) Stale Vitest coverage paths** — *verified* — [vitest.config.ts:19-20](vitest.config.ts) `coverage.include` lists `src/renderer/src/CellChrome.tsx` (moved to `cells/`) and `ConfigPanel.tsx` (deleted), so coverage silently under-reports. _Replace the hand-listed files with directory globs matching the current layout. **Effort: S.**_
+
+**E-4 · (SHOULD) Renderer not type-checked in the build** — `electron-vite build` runs no `tsc`, so a renderer type error only surfaces at runtime (the documented footgun). _Fold `typecheck` into `verify`/CI before `build`, and/or add `vite-plugin-checker` for inline `dev` errors. **Effort: S.**_
+
+**E-5 · (SHOULD) Dual IPC type source can drift** — `preload/index.ts` exports `PanoptlyAPI = typeof api` (auto-accurate) while `preload/index.d.ts` hand-redeclares the same interface (already structurally diverging for `createPlaceholder`); the renderer consumes the hand-written one. _Make `index.d.ts` `import type { PanoptlyAPI } from './index'` and only carry the `declare global` block. **Effort: S.**_
+
+**E-6 · (SHOULD) No pre-commit hook** — nothing stops an unformatted/lint-broken commit; commit discipline is manual. _`simple-git-hooks` + `lint-staged` running `eslint --fix`/format on staged `*.{ts,tsx}`; keep whole-project typecheck in pre-push/CI. **Effort: S.**_
+
+**E-7 · (SHOULD) No formatter + no `.editorconfig`** — no Prettier/Biome; cross-editor whitespace/line-ending drift is unguarded (notable on this Windows box). The strong hand-style means a naive `prettier --write` is a huge diff. _Add `.editorconfig` now (10-line, zero-churn); introduce Prettier tuned to the existing style in one isolated "format everything" commit, or adopt Biome (lint+format in one). **Effort: S/M.**_
+
+**E-8 · (SHOULD) No Node / package-manager pinning** — no `engines`/`.nvmrc`/`packageManager`; a contributor on the wrong Node major can hit `net.fetch`/native-module surprises, and CI needs a pin anyway. _Add `engines.node` + `.nvmrc`. **Effort: S.**_
+
+**E-9 · (SHOULD) No `.vscode/` debug configs** — an Electron app with separate main/preload/renderer processes is painful to debug without launch configs, and the harness gotchas (`ELECTRON_RUN_AS_NODE` strip, stale `electron/dist/path.txt`) could be encoded once. _Add `.vscode/launch.json` (compound main+renderer + "Debug Vitest current file"), `settings.json`, `extensions.json`. **Effort: S.**_
+
+**E-10 · (NICE-TO-HAVE) cluster** —
+  (a) **Coverage thresholds** in `vitest.config.ts` (start below current, ratchet up) once E-3 is fixed.
+  (b) **`tsc --build` incremental typecheck** — both tsconfigs are `composite:true` with `.tsbuildinfo` on disk, but `typecheck` runs two independent `tsc -p` passes that don't reap the cache; switch to `tsc --build`.
+  (c) **Encode the visual-regression display constraint** (needs ≥~1040px-tall display; this box auto-reverts) in a `playwright.config.ts` comment + keep visual on a manual-dispatch CI job.
+  (d) **Track the stale-E2E reconciliation** as a qa-log task; convert known-stale specs to `test.skip(reason)` so red means red.
+  (e) **Dependency hygiene** — non-blocking `npm audit` step or Dependabot/Renovate, with Electron pinned to its own PR.
+  (f) **`PANOPTLY_DEBUG` logging toggle** for verbose main-process logging, documented next to the existing `PANOPTLY_*` env vars.
+  (g) **CHANGELOG/release script** tied to electron-builder `publish` (pairs with D-7).
+
+> **Net DX assessment:** type-safety is genuinely strong (`strict` on in both tsconfigs, IPC typed end-to-end, ~11 `any`/`as` sites total). The real gap is **enforcement & automation** — no lint, formatter, CI, or pre-commit — so the good type discipline can silently regress. Highest-leverage move: **E-1 + E-2 + E-6 together** (lint + CI + pre-commit).
+
 ### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
 - **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
   split **started** (`AppOverlays` extracted). _Remaining:_ the rest of the render split (grid /
