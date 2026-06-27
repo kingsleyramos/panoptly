@@ -38,9 +38,11 @@ QA branch (never `main`).
   ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) `SearchResultRow`), when the match badge is **url**, show the (highlighted)
   **URL** as the row's primary line (`search__row-name`), and move **status + label** into
   `search__row-meta` — currently the label leads and the URL sits in the meta.
-- **Search clear button doesn't look like an X.** The `search__clear` affordance in the
-  search field doesn't render as a clean X like the design. Check the icon/size/styling
-  ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) + `appshell.css` `.search__clear`).
+- **Search clear button looks missing / not an X.** The `search__clear` affordance in the
+  search field doesn't render as a clean X like the design — latest report: it looks like
+  it's **missing entirely** (invisible icon/button, possibly a regression from the CSS
+  Modules→global sweep — e.g. the `CloseIcon` colour/size or a dropped `.search__clear`
+  rule). Check [SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) + `appshell.css` `.search__clear` / `.search__icon`.
 - **Default cell name = position-at-creation (frozen).** When a cell is created without a
   user label, store its label as its current **#** (position) — and freeze it (it's data
   now, does NOT keep following the position). Result: after deletes/inserts, default names
