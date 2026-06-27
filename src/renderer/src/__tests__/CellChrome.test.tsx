@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import CellChrome from '../CellChrome'
+import CellChrome from '../cells/CellChrome'
 import { mockPanoptly } from '../../../test-setup'
 import type { CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'
 
@@ -64,14 +64,16 @@ describe('CellChrome (realigned to the design)', () => {
   })
 
   it('flags a real-IP leak: amber by default, loud red under proxy enforcement', () => {
+    // No proxy configured → quiet amber, "no proxy" copy (intentional direct).
     const { rerender } = render(<CellChrome {...base({ hasProxy: false, proxyVerified: directVerified })} />)
     expect(screen.getByTitle(/no proxy/i)).toBeTruthy()
-    // Configured-but-direct, enforcement off → quiet amber ("real IP exposed").
+    // Proxy configured but exit IP == real IP (direct) → quiet amber LEAK,
+    // enforcement off: copy points the user at enabling enforcement.
     rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified })} />)
-    expect(screen.getByTitle(/real ip exposed/i)).toBeTruthy()
-    // Enforcement on → loud red "leaking your real IP".
+    expect(screen.getByTitle(/enable proxy enforcement/i)).toBeTruthy()
+    // Enforcement on → loud red leak: copy states traffic is not being masked.
     rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified, proxyEnforce: true })} />)
-    expect(screen.getByTitle(/leaking your real ip/i)).toBeTruthy()
+    expect(screen.getByTitle(/not being masked/i)).toBeTruthy()
   })
 
   it('does not render a session (PERSIST/EPHEMERAL) badge — it lives in Settings + the inspector', () => {

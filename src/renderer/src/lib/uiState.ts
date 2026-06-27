@@ -6,6 +6,8 @@
 
 import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
 import { type LayoutMode, type GridDir } from '../../../shared/layout'
+import type { WorkspaceUiState } from '../../../shared/types'
+import type { WorkspaceExportSelection } from '../../../shared/workspaceExport'
 
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
@@ -20,6 +22,10 @@ const KEY = {
   railWidth: 'panoptly.railWidth',
   inspectorWidth: 'panoptly.inspectorWidth',
   gridSizing: 'panoptly.gridSizing',
+  railCollapsed: 'panoptly.railCollapsed',
+  inspectorCollapsed: 'panoptly.inspectorCollapsed',
+  chromeVisible: 'panoptly.chromeVisible',
+  showProxyLabels: 'panoptly.showProxyLabels',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -39,12 +45,47 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export function getPanelOpen(fallback: boolean): boolean {
-  const v = read<unknown>(KEY.panelOpen, fallback)
+function getBool(key: string, fallback: boolean): boolean {
+  const v = read<unknown>(key, fallback)
   return typeof v === 'boolean' ? v : fallback
+}
+
+export function getPanelOpen(fallback: boolean): boolean {
+  return getBool(KEY.panelOpen, fallback)
 }
 export function setPanelOpen(v: boolean): void {
   write(KEY.panelOpen, v)
+}
+
+/**
+ * Persisted view toggles + side-panel collapse (restart fidelity). The rail /
+ * inspector collapse state, the per-cell chrome visibility, and the proxy-label
+ * emphasis all survive a restart now. (Chrome visibility is also pushed to main on
+ * load so the native cell views inset to match.)
+ */
+export function getRailCollapsed(): boolean {
+  return getBool(KEY.railCollapsed, false)
+}
+export function setRailCollapsed(v: boolean): void {
+  write(KEY.railCollapsed, v)
+}
+export function getInspectorCollapsed(): boolean {
+  return getBool(KEY.inspectorCollapsed, false)
+}
+export function setInspectorCollapsed(v: boolean): void {
+  write(KEY.inspectorCollapsed, v)
+}
+export function getChromeVisible(): boolean {
+  return getBool(KEY.chromeVisible, true)
+}
+export function setChromeVisible(v: boolean): void {
+  write(KEY.chromeVisible, v)
+}
+export function getShowProxyLabels(): boolean {
+  return getBool(KEY.showProxyLabels, false)
+}
+export function setShowProxyLabels(v: boolean): void {
+  write(KEY.showProxyLabels, v)
 }
 
 /** The three main view modes (scope-bar Grid / Split / Table segmented control). */
@@ -218,6 +259,73 @@ export function getSavedProxyText(): string {
 }
 export function persistProxyText(v: string): void {
   write(KEY.proxyText, v)
+}
+
+/**
+ * Collect the current view/table UI state from localStorage (the persisted truth)
+ * into a WorkspaceUiState for a workspace save. App also pushes its live values, but
+ * this is the canonical shape.
+ */
+export function collectWorkspaceUiState(): WorkspaceUiState {
+  const grid = getLastGrid()
+  const cols = getTableColumns()
+  return {
+    viewMode: getViewMode('grid'),
+    splitRatio: getSplitRatio(),
+    gridSizing: getGridSizing(),
+    cols: grid?.cols,
+    rows: grid?.rows,
+    railWidth: getRailWidth(),
+    railCollapsed: getRailCollapsed(),
+    inspectorWidth: getInspectorWidth(),
+    inspectorCollapsed: getInspectorCollapsed(),
+    panelHeight: getPanelHeight(),
+    chromeVisible: getChromeVisible(),
+    showProxyLabels: getShowProxyLabels(),
+    table: { hidden: cols.hidden, order: cols.order, widths: cols.widths },
+    emulation: { viewportWidth: getViewportWidth(), locationId: getLocationId() },
+  }
+}
+
+/**
+ * Apply a restored workspace's UI state to localStorage (so the next read/init
+ * reflects it). Each field is optional — an absent field keeps the current value.
+ * The caller reloads the renderer afterward to re-init the hooks from this state.
+ */
+export function applyWorkspaceUiState(ui: WorkspaceUiState | undefined): void {
+  if (!ui || typeof ui !== 'object') return
+  if (ui.viewMode === 'grid' || ui.viewMode === 'split' || ui.viewMode === 'table') setViewMode(ui.viewMode)
+  if (typeof ui.splitRatio === 'number') setSplitRatio(ui.splitRatio)
+  if (ui.gridSizing) setGridSizing(ui.gridSizing)
+  if (typeof ui.cols === 'number' && typeof ui.rows === 'number') setLastGrid(ui.rows, ui.cols)
+  if (typeof ui.railWidth === 'number') setRailWidth(ui.railWidth)
+  if (typeof ui.railCollapsed === 'boolean') setRailCollapsed(ui.railCollapsed)
+  if (typeof ui.inspectorWidth === 'number') setInspectorWidth(ui.inspectorWidth)
+  if (typeof ui.inspectorCollapsed === 'boolean') setInspectorCollapsed(ui.inspectorCollapsed)
+  if (typeof ui.panelHeight === 'number') setPanelHeight(ui.panelHeight)
+  if (typeof ui.chromeVisible === 'boolean') setChromeVisible(ui.chromeVisible)
+  if (typeof ui.showProxyLabels === 'boolean') setShowProxyLabels(ui.showProxyLabels)
+  if (ui.table && typeof ui.table === 'object') {
+    setTableColumns({ hidden: ui.table.hidden ?? [], widths: ui.table.widths ?? {}, order: ui.table.order })
+  }
+  if (ui.emulation && typeof ui.emulation === 'object') {
+    if (typeof ui.emulation.viewportWidth === 'number') setViewportWidth(ui.emulation.viewportWidth)
+    setLocationId(ui.emulation.locationId ?? null)
+  }
+}
+
+/**
+ * The workspace-save field selection (which fields travel in an exported file),
+ * remembered across sessions. Merged over the passed default so a newly-added field
+ * defaults on rather than silently off.
+ */
+export function getExportSelection(fallback: WorkspaceExportSelection): WorkspaceExportSelection {
+  const v = read<unknown>('panoptly.exportSelection', null)
+  if (v && typeof v === 'object') return { ...fallback, ...(v as Partial<WorkspaceExportSelection>) }
+  return fallback
+}
+export function setExportSelection(sel: WorkspaceExportSelection): void {
+  write('panoptly.exportSelection', sel)
 }
 
 export function getRecentUrls(): string[] {

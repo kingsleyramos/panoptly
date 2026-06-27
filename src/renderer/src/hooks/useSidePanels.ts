@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getRailWidth,
   setRailWidth as persistRailWidth,
@@ -10,6 +10,10 @@ import {
   clampInspectorWidth,
   INSPECTOR_WIDTH_MIN,
   INSPECTOR_WIDTH_MAX,
+  getRailCollapsed,
+  setRailCollapsed as persistRailCollapsed,
+  getInspectorCollapsed,
+  setInspectorCollapsed as persistInspectorCollapsed,
 } from '../lib/uiState'
 import { SIDEBAR_COLLAPSED_WIDTH } from '../../../shared/constants'
 
@@ -38,10 +42,16 @@ export interface SidePanels {
  * edge or by arrow-key nudge on the focused `role="separator"`.
  */
 export function useSidePanels(): SidePanels {
-  const [railCollapsed, setRailCollapsed] = useState(false)
-  const [inspectorCollapsed, setInspectorCollapsed] = useState(false)
+  const [railCollapsed, setRailCollapsed] = useState<boolean>(() => getRailCollapsed())
+  const [inspectorCollapsed, setInspectorCollapsed] = useState<boolean>(() => getInspectorCollapsed())
   const [railSize, setRailSize] = useState<number>(() => getRailWidth())
   const [inspectorSize, setInspectorSize] = useState<number>(() => getInspectorWidth())
+
+  // Persist collapse state on change (restart fidelity). The setters are exposed raw
+  // (App flips them directly, e.g. picking Grid re-opens the inspector), so a value
+  // effect catches every path.
+  useEffect(() => persistRailCollapsed(railCollapsed), [railCollapsed])
+  useEffect(() => persistInspectorCollapsed(inspectorCollapsed), [inspectorCollapsed])
 
   const railDragRef = useRef<{ startX: number; startW: number } | null>(null)
   const startRailDrag = useCallback(

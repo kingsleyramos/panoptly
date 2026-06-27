@@ -16,7 +16,7 @@ import type {
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs, CellSetLabelArgs,
   CellCreatePlaceholderArgs, CellPlaceholderSetArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
-  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs,
+  SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs, WorkspaceUiState,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
   PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
   ProxyCredNeed, ProxySetCredArgs, StartupNotices,
@@ -60,6 +60,9 @@ const api = {
   // Cell chrome strip visibility
   setCellChromeVisible: (visible: boolean): Promise<void> =>
     ipcRenderer.invoke(IPC.SET_CELL_CHROME_VISIBLE, { visible }),
+
+  // Push the current view/table UI state so main can fold it into any workspace save.
+  pushUiState: (ui: WorkspaceUiState): void => ipcRenderer.send(IPC.UI_STATE_PUSH, ui),
 
   // Audio mute controls
   muteAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_MUTE_ALL),
@@ -168,6 +171,9 @@ const api = {
     // Export the workspace with the per-field selection from the modal
     exportWorkspaceSelection: (selection: WorkspaceExportSelection): Promise<void> =>
       ipcRenderer.invoke(IPC.WORKSPACE_EXPORT_SELECTION, { selection } as WorkspaceExportSelectionArgs),
+    // Save As with the per-field selection (prompts for a path + binds it)
+    saveWorkspaceAsSelection: (selection: WorkspaceExportSelection): Promise<void> =>
+      ipcRenderer.invoke(IPC.WORKSPACE_SAVE_AS_SELECTION, { selection } as WorkspaceExportSelectionArgs),
     // Auto-restore: the last auto-saved session, or null
     getLast: (): Promise<SessionFile | null> => ipcRenderer.invoke(IPC.SESSION_GET_LAST),
   },
@@ -280,6 +286,10 @@ const api = {
       const l = (): void => cb()
       ipcRenderer.on(IPC.OPEN_EXPORT_WORKSPACE, l); return () => ipcRenderer.removeListener(IPC.OPEN_EXPORT_WORKSPACE, l)
     },
+    openSaveWorkspaceAs: (cb: () => void): (() => void) => {
+      const l = (): void => cb()
+      ipcRenderer.on(IPC.OPEN_SAVE_WORKSPACE_AS, l); return () => ipcRenderer.removeListener(IPC.OPEN_SAVE_WORKSPACE_AS, l)
+    },
     openExportResults: (cb: () => void): (() => void) => {
       const l = (): void => cb()
       ipcRenderer.on(IPC.OPEN_EXPORT_RESULTS, l); return () => ipcRenderer.removeListener(IPC.OPEN_EXPORT_RESULTS, l)
@@ -303,6 +313,10 @@ const api = {
     chromeVisibleChange: (cb: (d: { visible: boolean }) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: { visible: boolean }): void => cb(d)
       ipcRenderer.on(IPC.CHROME_VISIBLE_CHANGE, l); return () => ipcRenderer.removeListener(IPC.CHROME_VISIBLE_CHANGE, l)
+    },
+    applyUiState: (cb: (ui: WorkspaceUiState) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, ui: WorkspaceUiState): void => cb(ui)
+      ipcRenderer.on(IPC.UI_STATE_APPLY, l); return () => ipcRenderer.removeListener(IPC.UI_STATE_APPLY, l)
     },
     triggerExport: (cb: (format: string) => void): (() => void) => {
       const l = (_: IpcRendererEvent, format: string): void => cb(format)

@@ -84,6 +84,8 @@ const SELECT_W = 40
 
 const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
   verified: { label: 'VERIFIED', color: 'var(--status-live)' },
+  // Proxy configured but exit IP equals the real IP — the real IP is exposed.
+  leak: { label: 'LEAK', color: 'var(--status-dead)' },
   down: { label: 'DOWN', color: 'var(--status-dead)' },
   checking: { label: 'CHECKING', color: 'var(--status-loading)' },
   none: { label: 'DIRECT', color: 'var(--faint)' },
@@ -481,7 +483,9 @@ export function TableView(props: TableViewProps): JSX.Element {
                           <td key="ip" className={cx('table-view__td', 'table-view__td--mono')}>
                             {r.ip
                               ? <button className="table-view__ip-btn" title="Copy" onClick={(e) => { e.stopPropagation(); copy(r.ip) }}>{r.ip}</button>
-                              : '—'}
+                              : r.ipPending
+                                ? <span className="table-view__verifying">Verifying…</span>
+                                : '—'}
                           </td>
                         )
                         case 'geo': return <td key="geo" className="table-view__td" title={r.geo}>{r.cc ? <span className="table-view__geo-country-code">{r.cc}</span> : '—'}</td>

@@ -23,9 +23,12 @@ import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation'
 import {findLocation, buildGeoInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
+import {parseEchoResponse} from '../shared/echoParse';
+import {ECHO_HEADERS} from '../shared/echoFetch';
+import {evaluateEgress} from '../shared/leakCheck';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
-import {applyExportPreset, applyWorkspaceSelection, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
+import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
@@ -76,6 +79,7 @@ import type {
     ParkedRemountArgs,
     ParkedDestroyArgs,
     SessionFile,
+    WorkspaceUiState,
     WorkspaceRestoreArgs,
     CellState,
     StatsPayload,
@@ -180,6 +184,9 @@ let sideInsetLeft = 0; // px reserved on the left for the workspace rail
 let sideInsetRight = 0; // px reserved on the right for the inspector
 let sideInsetBottom = 0; // px reserved at the bottom for the select-mode bulk-action bar
 let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
+// Latest view/table UI state pushed by the renderer (debounced), folded into any
+// workspace save so the file reproduces the layout on another machine.
+let latestUiState: WorkspaceUiState = {};
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
 let locationId: string | null = null; // spoof geolocation + locale to a built-in city; null = off
@@ -230,6 +237,8 @@ interface ParkedCell {
     /** The specific governor condition that triggered an auto-park (cap value /
      *  breached RAM-system threshold). Absent for a manual park. */
     detail?: string;
+    /** Restored audio-mute state, applied when the cell (re)mounts. */
+    muted?: boolean;
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -321,35 +330,77 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 
 // ── Proxy verification ────────────────────────────────────────────────────
 
-// Direct (no-proxy) cells all exit on the machine's one real IP, so fetch the
-// echo once and reuse it across direct cells. Hitting the echo service N times
-// from a single IP rate-limits it (a no-proxy cell's Exit IP then comes back
-// blank); a short TTL keeps it fresh if the network changes.
+// The machine's real (unmasked) public IP, fetched DIRECTLY (no proxy) via the
+// echo service. It's the reference for leak detection AND the answer for no-proxy
+// cells (they all exit on this one IP). Hitting the echo per-cell rate-limits it,
+// so it's cached with a short TTL (re-fetched if the network changes).
 let directIpCache: {result: CellProxyVerifiedPayload; at: number} | null = null;
+let realIpInFlight: Promise<string | null> | null = null;
 const DIRECT_IP_TTL_MS = 60_000;
+
+/** Fetch (or reuse) the machine's real public IP — a DIRECT echo fetch over
+ *  net.fetch, never through a cell's proxy. Concurrent callers share one in-flight
+ *  request so N proxied cells verifying at once don't each hit the echo. Returns
+ *  null if the real IP can't be determined (offline / echo down), in which case a
+ *  leak can't be proven either way. */
+async function getRealPublicIp(): Promise<string | null> {
+    if (
+        directIpCache &&
+        Date.now() - directIpCache.at < DIRECT_IP_TTL_MS &&
+        directIpCache.result.ip
+    ) {
+        return directIpCache.result.ip;
+    }
+    if (realIpInFlight) return realIpInFlight;
+    realIpInFlight = (async () => {
+        try {
+            const res = await Promise.race([
+                net.fetch(getSettings().ipEchoUrl, {headers: ECHO_HEADERS}),
+                new Promise<never>((_, rej) =>
+                    setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
+                ),
+            ]);
+            if (!res.ok) return null;
+            const data = (await res.json()) as Record<string, unknown>;
+            const parsed = parseEchoResponse(data);
+            if (!parsed.ip) return null;
+            // Seed the direct cache so no-proxy cells reuse this real IP too.
+            directIpCache = {
+                result: {slotIndex: -1, ...parsed, dead: false, direct: true, leakChecked: true},
+                at: Date.now(),
+            };
+            return parsed.ip;
+        } catch {
+            return null;
+        } finally {
+            realIpInFlight = null;
+        }
+    })();
+    return realIpInFlight;
+}
 
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     let result: CellProxyVerifiedPayload;
-    // With no proxy configured, the session fetches the echo DIRECTLY, so a
-    // successful result is the user's REAL IP. Flag it so the UI can mark it.
-    const direct = !activeCells.get(slotIndex)?.proxy?.raw;
+    // Configuration: does this cell have a proxy line at all? A no-proxy cell
+    // fetches the echo DIRECTLY, so its result IS the user's REAL IP. A proxied
+    // cell's exit IP is compared against the real IP below to detect a leak.
+    const configuredDirect = !activeCells.get(slotIndex)?.proxy?.raw;
 
-    if (direct && directIpCache && Date.now() - directIpCache.at < DIRECT_IP_TTL_MS) {
+    if (configuredDirect && directIpCache && Date.now() - directIpCache.at < DIRECT_IP_TTL_MS) {
         safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
         return;
     }
     // For direct cells use net.fetch (main-process privileged network) rather than
     // the cell's partitioned session — ses.fetch on a freshly-created partition is
     // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
-    // through Electron's own stack and reliably returns the machine's real IP.
-    // BUT net.fetch sends a non-browser User-Agent by default, and IP-echo services
-    // (ipapi.co in particular) reject that with a 403 / a non-JSON body — so a
-    // direct cell's Exit IP came back blank. A proxied cell's ses.fetch already
-    // carries the cell's browser UA; give the direct fetch the same so both work.
-    const fetchFn = direct
-        ? (url: string) =>
-              net.fetch(url, { headers: { 'User-Agent': DESKTOP_UA, Accept: 'application/json' } })
-        : (url: string) => ses.fetch(url);
+    // through Electron's own stack and reliably returns the machine's real IP. Both
+    // paths send the API-client UA (ECHO_HEADERS): a browser UA gets Cloudflare-403'd
+    // by ipapi.co, which is what left the Exit IP blank. The proxied fetch must still
+    // traverse the proxy, so the header override rides on ses.fetch — it changes only
+    // the UA, not the route (the exit IP still reflects the proxy).
+    const fetchFn = configuredDirect
+        ? (url: string) => net.fetch(url, { headers: ECHO_HEADERS })
+        : (url: string) => ses.fetch(url, { headers: ECHO_HEADERS });
 
     try {
         const started = Date.now();
@@ -362,6 +413,12 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         const latencyMs = Date.now() - started;
 
         if (!res.ok) {
+            // For direct cells a failing echo service doesn't mean the connection
+            // is broken — return the stale cache so the exit IP stays visible.
+            if (configuredDirect && directIpCache) {
+                safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+                return;
+            }
             // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
             const isAuthError = res.status === 407 || res.status === 403;
             result = {
@@ -374,35 +431,29 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
             };
         } else {
             const data = (await res.json()) as Record<string, unknown>;
-            const ip = (data['ip'] ??
-                data['query'] ??
-                data['ipAddress'] ??
-                '') as string;
-            const country = (data['country_name'] ??
-                data['country'] ??
-                data['countryCode'] ??
-                data['country_code'] ??
-                '') as string;
-            const region = (data['region'] ??
-                data['regionName'] ??
-                '') as string;
-            const city = (data['city'] ?? '') as string;
-            const geo = [city, region, country].filter(Boolean).join(', ');
-            // 2-letter ISO code for the compact footer/table badge. ipapi.co
-            // exposes it as `country_code` (also a 2-char `country`); guard so a
-            // full country *name* never leaks in as a "code".
-            const ccRaw = (data['country_code'] ??
-                data['countryCode'] ??
-                data['country'] ??
-                '') as string;
-            const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
-                ? ccRaw.toUpperCase()
-                : '';
-            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct};
+            const {ip, geo, countryCode, city} = parseEchoResponse(data);
+            // Leak detection: compare the cell's exit IP against the machine's real
+            // IP. For a no-proxy cell it's direct by definition (and IS the real IP).
+            // For a proxied cell, fetch the real IP independently and compare — equal
+            // means the proxy isn't masking (leak). `direct` reflects actual egress,
+            // not config; `hasProxy` (renderer) tells intentional-direct from leak.
+            const realIp = configuredDirect ? ip : await getRealPublicIp();
+            const {direct, leakChecked} = evaluateEgress({
+                hasProxy: !configuredDirect,
+                exitIp: ip,
+                realIp,
+            });
+            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct, leakChecked};
             // Cache a successful direct result so sibling direct cells reuse it.
-            if (direct && ip) directIpCache = {result, at: Date.now()};
+            if (configuredDirect && ip) directIpCache = {result, at: Date.now()};
         }
     } catch (err) {
+        // For direct cells a transient network error doesn't mean the IP changed —
+        // return the stale cache so the exit IP stays visible during the blip.
+        if (configuredDirect && directIpCache) {
+            safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+            return;
+        }
         const msg = err instanceof Error ? err.message : String(err);
         const isTimeout = msg === '__TIMEOUT__';
         result = {
@@ -437,7 +488,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
 
         const started = Date.now();
         const res = await Promise.race([
-            ses.fetch(getSettings().ipEchoUrl),
+            ses.fetch(getSettings().ipEchoUrl, {headers: ECHO_HEADERS}),
             new Promise<never>((_, rej) =>
                 setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
             ),
@@ -449,25 +500,7 @@ async function testProxyLine(line: string): Promise<ProxyTestResult> {
             return {line, ok: false, error: isAuth ? 'auth' : 'http', latencyMs};
         }
         const data = (await res.json()) as Record<string, unknown>;
-        const ip = (data['ip'] ??
-            data['query'] ??
-            data['ipAddress'] ??
-            '') as string;
-        const country = (data['country_name'] ??
-            data['country'] ??
-            data['countryCode'] ??
-            data['country_code'] ??
-            '') as string;
-        const region = (data['region'] ?? data['regionName'] ?? '') as string;
-        const city = (data['city'] ?? '') as string;
-        const geo = [city, region, country].filter(Boolean).join(', ');
-        const ccRaw = (data['country_code'] ??
-            data['countryCode'] ??
-            data['country'] ??
-            '') as string;
-        const countryCode = /^[A-Za-z]{2}$/.test(ccRaw)
-            ? ccRaw.toUpperCase()
-            : '';
+        const {ip, geo, countryCode} = parseEchoResponse(data);
         return {line, ok: true, ip, geo, countryCode, latencyMs};
     } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -1041,12 +1074,13 @@ async function remountCell(
         slotIndex: targetSlotIndex,
         status: 'loading',
         proxy: parked.proxy,
-        muted: false,
+        muted: parked.muted ?? false,
     };
     activeCells.set(targetSlotIndex, cell);
     parkedCells.delete(partition);
 
     const wc = view.webContents;
+    if (cell.muted) wc.setAudioMuted(true); // restore a saved mute on (re)mount
     const nav = (): void => pushNavState(targetSlotIndex, wc);
     wc.on('did-start-loading', nav);
     wc.on('did-stop-loading', nav); // needed: wc.isLoading() only becomes false here, not at did-finish-load
@@ -1477,7 +1511,23 @@ function startStatsPolling(): void {
 
 // Serialize the current grid + cells into a SessionFile. Shared by file-based
 // Save (saveSession) and the in-app named workspaces.
-function buildSessionFile(): SessionFile {
+// A proxy serialized WITH its password (re-hydrated from the keychain) for the
+// "include passwords" export option — the raw line carries `user:pass@host:port` so
+// the file opens elsewhere with no re-entry. SECURITY: writes the secret in cleartext.
+function proxyWithPassword(proxy: ProxyConfig | undefined): ProxyConfig | undefined {
+    if (!proxy) return proxy;
+    const p: ProxyConfig = {...proxy};
+    resolveProxyCreds(p); // fill p.password from the keychain (mutates p)
+    if (!p.username) return p; // credential-less proxy — nothing to embed
+    const scheme = p.scheme ? `${p.scheme}://` : '';
+    const auth = `${p.username}${p.password ? ':' + p.password : ''}@`;
+    return {...p, raw: `${scheme}${auth}${p.host}:${p.port}`};
+}
+
+function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
+    // Passwords are stripped (keychain-only) by default; the export-with-selection
+    // path opts in. serialize() picks the right proxy shape per cell.
+    const serializeProxy = opts?.includePasswords ? proxyWithPassword : redactProxy;
     const cells: SessionFile['cells'] = [
         ...Array.from(activeCells.values()).map((c) => ({
             id: `cell-${c.slotIndex}`,
@@ -1487,8 +1537,14 @@ function buildSessionFile(): SessionFile {
             persistent: c.persistent,
             // Never write the password/cred-bearing raw to disk; the secret lives
             // in the OS keychain, re-hydrated by host:port:user on restore.
-            proxy: redactProxy(c.proxy),
+            proxy: serializeProxy(c.proxy),
             url: c.view.webContents.getURL() || undefined,
+            // Per-cell display name (inline rename + frozen position default) so the
+            // grid/table names survive save/restore.
+            label: labelBySlot.get(c.slotIndex),
+            defaultName: defaultLabelBySlot.get(c.slotIndex),
+            muted: c.muted || undefined,
+            override: cellOverrides.get(c.slotIndex),
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
             id: `cell-${p.originalSlotIndex}`,
@@ -1496,18 +1552,25 @@ function buildSessionFile(): SessionFile {
             state: 'parked' as CellState,
             partition: p.partition,
             persistent: p.persistent,
-            proxy: redactProxy(p.proxy),
+            proxy: serializeProxy(p.proxy),
             url: p.lastUrl,
             // Persist WHY it was parked so a manually-parked cell comes back parked
             // (with its reason); live cells carry no reason and reopen live.
             parkReason: p.reason,
             parkDetail: p.detail,
+            label: labelBySlot.get(p.originalSlotIndex),
+            defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
+            override: cellOverrides.get(p.originalSlotIndex),
         })),
     ];
     return {
-        version: 1,
+        version: 2,
         layout: {columnWeights, rowWeights, gap},
         mobileEmulation: emulationMode === 'mobile',
+        // The view/table chrome state, so opening this file reproduces the layout.
+        ui: latestUiState,
+        // Tier-1 (behavioral) settings travel; machine-resource settings stay local.
+        settings: tier1Settings(getSettings()),
         cells,
     };
 }
@@ -1519,7 +1582,7 @@ function buildSessionFile(): SessionFile {
 function isValidSessionFile(file: unknown): file is SessionFile {
     if (!file || typeof file !== 'object') return false;
     const f = file as Record<string, unknown>;
-    if (f.version !== 1) return false;
+    if (f.version !== 1 && f.version !== 2) return false;
     const layout = f.layout as Record<string, unknown> | null;
     if (!layout || typeof layout !== 'object') return false;
     const positiveFiniteArray = (v: unknown): boolean =>
@@ -1551,6 +1614,11 @@ function restoreSessionFile(file: SessionFile): boolean {
     destroyAllActive();
     parkedCells.clear();
     sessionCredentials.clear();
+    // Per-slot maps aren't tied to a view, so clear them explicitly before the restore
+    // re-seeds them from the file (else stale state lingers on a reused slot).
+    labelBySlot.clear();
+    defaultLabelBySlot.clear();
+    cellOverrides.clear();
 
     gridCols = file.layout.columnWeights.length;
     gridRows = file.layout.rowWeights.length;
@@ -1593,6 +1661,15 @@ function restoreSessionFile(file: SessionFile): boolean {
             detail: wasParked ? c.parkDetail : undefined,
         };
         rememberProxyCreds(partition, c.proxy);
+        // Re-seed the per-slot display names (inline rename + frozen position default)
+        // so restored cells keep their names. Trimmed-empty → leave unset.
+        if (typeof c.label === 'string' && c.label.trim()) labelBySlot.set(c.slotIndex, c.label);
+        if (typeof c.defaultName === 'string' && c.defaultName.trim())
+            defaultLabelBySlot.set(c.slotIndex, c.defaultName);
+        // Per-cell emulation override is a slot map remountCell reads on mount.
+        if (c.override && typeof c.override === 'object') cellOverrides.set(c.slotIndex, c.override);
+        // Mute rides on the entry; remountCell applies it once the webContents exists.
+        if (c.muted === true) entry.muted = true;
         if (wasParked) parkedCells.set(partition, entry);
         else toRelaunch.push(entry);
     }
@@ -1689,12 +1766,12 @@ function readLastSession(): SessionFile | null {
 // session clears it (so the next Save prompts).
 let currentWorkspacePath: string | null = null;
 
-// Save (Ctrl+S): write the whole workspace to the current file, or fall through
-// to Save As the first time (no bound file yet).
+// Save (Ctrl+S): write the whole workspace to the bound file (full, lossless). The
+// first time (no bound file yet) it routes to the Save As field-selection dialog.
 async function saveSession(): Promise<void> {
     if (!mainWindow) return;
     if (!currentWorkspacePath) {
-        await saveSessionAs();
+        safeSend(IPC.OPEN_SAVE_WORKSPACE_AS);
         return;
     }
     // Surface write failures (disk full / read-only / bad path) instead of letting
@@ -1750,6 +1827,41 @@ async function saveSessionAs(): Promise<void> {
     }
 }
 
+// Save As with the per-field selection from the dialog: same path-binding as Save As,
+// but only the ticked fields travel (and passwords are embedded only when opted in).
+async function saveSessionAsSelection(selection: WorkspaceExportSelection): Promise<void> {
+    if (!mainWindow) return;
+    if (parkedCells.size > 0) {
+        const n = parkedCells.size;
+        const resp = dialog.showMessageBoxSync(mainWindow, {
+            type: 'question',
+            message: `${n} parked cell${n !== 1 ? 's' : ''} will be saved as parked. Continue?`,
+            buttons: ['Continue', 'Cancel'],
+            defaultId: 0,
+            cancelId: 1,
+        });
+        if (resp === 1) return;
+    }
+    const dir = sessionsDir();
+    await mkdir(dir, {recursive: true});
+    const {filePath} = await dialog.showSaveDialog(mainWindow, {
+        title: 'Save Workspace As',
+        defaultPath: currentWorkspacePath ?? join(dir, 'workspace.json'),
+        filters: [{name: 'Panoptly Workspace', extensions: ['json']}],
+    });
+    if (!filePath) return;
+    try {
+        const file = applyWorkspaceSelection(buildSessionFile({includePasswords: selection.passwords}), selection);
+        await writeFile(filePath, JSON.stringify(file, null, 2), 'utf-8');
+        currentWorkspacePath = filePath;
+    } catch (err) {
+        dialog.showErrorBox(
+            'Save failed',
+            `Could not save the workspace file:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+}
+
 // Export the current arrangement as a shareable *.panoptly-workspace.json file.
 // Proxy passwords were already stripped upstream, so no export carries a secret.
 // Same surfaced-error handling as saveSession. Two entry points: a legacy `preset`
@@ -1780,7 +1892,10 @@ async function exportWorkspace(preset: ExportPreset): Promise<void> {
 }
 
 async function exportWorkspaceSelection(selection: WorkspaceExportSelection): Promise<void> {
-    await writeWorkspaceExport(applyWorkspaceSelection(buildSessionFile(), selection));
+    // Passwords are gated at build time (re-hydrated from the keychain only when the
+    // user opted in); applyWorkspaceSelection then strips the other unticked fields.
+    const file = buildSessionFile({includePasswords: selection.passwords});
+    await writeWorkspaceExport(applyWorkspaceSelection(file, selection));
 }
 
 async function loadSession(): Promise<void> {
@@ -1809,6 +1924,19 @@ async function loadSession(): Promise<void> {
     }
     // Bind the opened file so a subsequent Save (Ctrl+S) writes back to it.
     currentWorkspacePath = filePaths[0];
+    // Cascade the file's Tier-1 (behavioral) settings over the app defaults; the
+    // machine-resource settings (governor RAM limits, restore-on-startup, onboarding)
+    // are stripped, so they stay local. Apply BEFORE the UI reload so it picks them up.
+    const incoming = restorableSettings(file.settings);
+    if (Object.keys(incoming).length > 0) {
+        setSettings(incoming);
+        enforceMemGovernor();
+        layoutAllCells(); // density may have changed the chrome/footer insets
+    }
+    // Apply the opened file's view/table layout — the renderer writes it into its UI
+    // state so the window reproduces how the workspace was left. (Auto-restore on
+    // startup doesn't need this: the renderer's own localStorage already holds it.)
+    if (file.ui && typeof file.ui === 'object') safeSend(IPC.UI_STATE_APPLY, file.ui);
 }
 
 // ── Window ────────────────────────────────────────────────────────────────
@@ -2057,7 +2185,9 @@ function createWindow(): void {
                 {
                     label: FILE_MENU.saveAs,
                     accelerator: FILE_MENU.saveAsAccelerator,
-                    click: () => saveSessionAs(),
+                    // Open the field-selection dialog (renderer) in Save As mode; the
+                    // dialog calls back saveWorkspaceAsSelection to prompt + write.
+                    click: () => safeSend(IPC.OPEN_SAVE_WORKSPACE_AS),
                 },
                 {
                     label: FILE_MENU.exportWorkspace,
@@ -2694,6 +2824,12 @@ ipcMain.handle(
     },
 );
 
+// Renderer pushes its current view/table UI state (debounced) so a workspace save
+// (incl. the auto-save on close, when the renderer may already be gone) captures it.
+ipcMain.on(IPC.UI_STATE_PUSH, (_e, ui: WorkspaceUiState): void => {
+    if (ui && typeof ui === 'object') latestUiState = ui;
+});
+
 ipcMain.handle(IPC.CELLS_MUTE_ALL, (): void => {
     for (const cell of activeCells.values()) {
         cell.view.webContents.setAudioMuted(true);
@@ -2827,6 +2963,11 @@ ipcMain.handle(
     IPC.WORKSPACE_EXPORT_SELECTION,
     async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
         exportWorkspaceSelection(a.selection),
+);
+ipcMain.handle(
+    IPC.WORKSPACE_SAVE_AS_SELECTION,
+    async (_e, a: WorkspaceExportSelectionArgs): Promise<void> =>
+        saveSessionAsSelection(a.selection),
 );
 // Main-owned named-workspace store (userData/workspaces.json).
 ipcMain.handle(IPC.WORKSPACE_LIST, (): Workspace[] => listWorkspaces());

@@ -76,6 +76,7 @@ const mockPanoptly = {
     restore: vi.fn().mockResolvedValue(true),
     exportWorkspace: vi.fn().mockResolvedValue(undefined),
     exportWorkspaceSelection: vi.fn().mockResolvedValue(undefined),
+    saveWorkspaceAsSelection: vi.fn().mockResolvedValue(undefined),
     getLast: vi.fn().mockResolvedValue(null),
   },
 
@@ -123,6 +124,7 @@ const mockPanoptly = {
     mirrorState:         vi.fn().mockReturnValue(vi.fn()),
     triggerExport:       vi.fn().mockReturnValue(vi.fn()),
     openExportWorkspace: vi.fn().mockReturnValue(vi.fn()),
+    openSaveWorkspaceAs:  vi.fn().mockReturnValue(vi.fn()),
     openExportResults:   vi.fn().mockReturnValue(vi.fn()),
   },
 }

@@ -1,8 +1,8 @@
-import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from './ui/icons'
-import { Tooltip, cx } from './ui'
-import { STATUS_VAR } from './lib/cellStatus'
-import { cellName } from './lib/cellName'
-import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
+import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from '../ui/icons'
+import { Tooltip, cx } from '../ui'
+import { STATUS_VAR } from '../lib/cellStatus'
+import { cellName } from '../lib/cellName'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../../shared/types'
 import './cellchrome.css'
 
 export interface CellChromeProps {
@@ -63,8 +63,8 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
   const leakLoud = !parked && configuredLeak && !!proxyEnforce
   const leakQuiet = !parked && ((configuredLeak && !proxyEnforce) || (!hasProxy && direct))
   const leakQuietTitle = configuredLeak
-    ? 'Direct connection — real IP exposed. Enable proxy enforcement to flag it loudly.'
-    : 'No proxy — connecting via your real IP'
+    ? 'Proxy leak: this cell has a proxy but is exposing your real IP. Enable proxy enforcement to flag it loudly.'
+    : 'No proxy on this cell. Connecting via your real IP.'
 
   return (
     <div className={cx('cell-chrome', leakLoud && 'cell-chrome__chrome-alert')} onContextMenu={(e) => e.preventDefault()}>
@@ -95,7 +95,7 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       )}
 
       {leakLoud && (
-        <span className="cell-chrome__leak--loud" title="Proxy not in use — leaking your real IP">
+        <span className="cell-chrome__leak--loud" title="Proxy leak: exit IP equals your real IP. Traffic is not being masked.">
           <WarningIcon size={9} /> {realIp}
         </span>
       )}

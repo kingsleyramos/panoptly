@@ -21,7 +21,9 @@
     "dev:devtools": "cross-env PANOPTLY_DEVTOOLS=1 electron-vite dev",
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",
-    "build:win": "npm run generate-icon && npm run build && electron-builder --win portable",
+    "probe:echo": "electron scripts/probe-echo.js",
+    "build:win": "npm run generate-icon && npm run build && electron-builder --win",
+    "build:mac": "npm run generate-icon && npm run build && electron-builder --mac",
     "preview": "electron-vite preview"
   },
   "dependencies": {
@@ -69,26 +71,42 @@
     "directories": {
       "output": "dist"
     },
-    "win": {
-      "icon": "build/icon.ico",
-      "artifactName": "Panoptly-${version}-portable.exe",
-      "target": [
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "portable": {
-      "requestExecutionLevel": "user"
-    },
     "files": [
       "out/**/*",
       "!node_modules",
       "!src",
       "!scripts"
-    ]
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "msi",      "arch": ["x64"] }
+      ]
+    },
+    "portable": {
+      "requestExecutionLevel": "user",
+      "artifactName": "Panoptly-${version}-portable.exe"
+    },
+    "msi": {
+      "artifactName": "Panoptly-${version}-setup.msi",
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] },
+        { "target": "zip", "arch": ["x64", "arm64"] }
+      ]
+    },
+    "dmg": {
+      "artifactName": "Panoptly-${version}-mac-${arch}.dmg"
+    }
   }
 }

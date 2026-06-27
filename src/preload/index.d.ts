@@ -21,6 +21,7 @@ import type {
   AppSettings,
   AppSettingsPatch,
   SessionFile,
+  WorkspaceUiState,
 } from '../shared/types'
 
 export interface PanoptlyAPI {
@@ -34,6 +35,7 @@ export interface PanoptlyAPI {
   getStartupNotices: () => Promise<import('../shared/types').StartupNotices>
   testProxies: (lines: string[]) => Promise<ProxyTestResult[]>
   setCellChromeVisible: (visible: boolean) => Promise<void>
+  pushUiState: (ui: WorkspaceUiState) => void
   launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>
   muteAll: () => Promise<void>
   unmuteAll: () => Promise<void>
@@ -102,6 +104,7 @@ export interface PanoptlyAPI {
     restore: (file: SessionFile) => Promise<boolean>
     exportWorkspace: (preset: import('../shared/workspaceExport').ExportPreset) => Promise<void>
     exportWorkspaceSelection: (selection: import('../shared/workspaceExport').WorkspaceExportSelection) => Promise<void>
+    saveWorkspaceAsSelection: (selection: import('../shared/workspaceExport').WorkspaceExportSelection) => Promise<void>
     getLast: () => Promise<SessionFile | null>
   }
   workspace: {
@@ -142,12 +145,14 @@ export interface PanoptlyAPI {
     showHelp: (cb: () => void) => () => void
     showSettings: (cb: () => void) => () => void
     openExportWorkspace: (cb: () => void) => () => void
+    openSaveWorkspaceAs: (cb: () => void) => () => void
     openExportResults: (cb: () => void) => () => void
     toggleProxyLabels: (cb: () => void) => () => void
     cellHover: (cb: (d: { slotIndex: number | null }) => void) => () => void
     windowMaximizedChange: (cb: (maximized: boolean) => void) => () => void
     windowFullScreenChange: (cb: (fullscreen: boolean) => void) => () => void
     chromeVisibleChange: (cb: (d: { visible: boolean }) => void) => () => void
+    applyUiState: (cb: (ui: WorkspaceUiState) => void) => () => void
     triggerExport: (cb: (format: string) => void) => () => void
   }
 }

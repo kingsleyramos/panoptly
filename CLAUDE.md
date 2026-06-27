@@ -6,7 +6,12 @@ per-cell `Session`; the renderer sends intents over IPC only (channels in
 [src/shared/ipc.ts](src/shared/ipc.ts), bridged in [src/preload/index.ts](src/preload/index.ts)
 as `window.panoptly`). A cell is a `WebContentsView` on `session.fromPartition(...)`;
 launch/navigate go through `IPC.CELL_LAUNCH` / `CELL_LOAD_URL`. Proxy verification fetches
-the IP-echo URL (default `https://ipapi.co/json/`, override via `settings.setIpEchoUrl`).
+the IP-echo URL (default `https://ipapi.co/json/`, override via `settings.setIpEchoUrl`) with the
+API-client headers in [echoFetch.ts](src/shared/echoFetch.ts) (`ECHO_HEADERS`) — **never a browser
+UA**: ipapi.co sits behind Cloudflare, which 403s browser-like UAs on the echo endpoint and left the
+direct Exit IP blank. The response is normalized by [echoParse.ts](src/shared/echoParse.ts)
+(`parseEchoResponse`), tolerant of the ipapi.co / kingsleyramos / ip-api.com shapes (direct cells echo
+the real exit IP). `npm run probe:echo` empirically checks the live endpoint against the app's headers.
 
 ## Tests
 

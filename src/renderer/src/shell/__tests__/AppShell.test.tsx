@@ -58,7 +58,7 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onSetLocation: vi.fn(),
     isMaximized: false,
     stats: { cpuPercent: 0, ramMb: 0 },
-    statusCounts: { live: 0, loading: 0, idle: 0, dead: 0, crashed: 0, proxyDead: 0, parked: 0 },
+    statusCounts: { live: 0, loading: 0, idle: 0, dead: 0, crashed: 0, proxyDead: 0, proxyLeak: 0, parked: 0 },
     openMenu: null,
     onMenuOpenChange: vi.fn(),
     switchMenu: vi.fn(),
@@ -127,7 +127,7 @@ describe('AppShell — batch ops', () => {
 // a crashed renderer is headlined in the view-bar status legend.
 describe('AppShell — status legend (M4)', () => {
   it('headlines crashed cells', () => {
-    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, idle: 0, dead: 0, crashed: 3, proxyDead: 0, parked: 0 } })} />)
+    render(<AppShell {...makeProps({ statusCounts: { live: 2, loading: 0, idle: 0, dead: 0, crashed: 3, proxyDead: 0, proxyLeak: 0, parked: 0 } })} />)
     expect(screen.getByText('Crashed')).toBeTruthy()
     expect(screen.getByTitle('3 Crashed')).toBeTruthy()
     expect(screen.getByText('Live')).toBeTruthy()

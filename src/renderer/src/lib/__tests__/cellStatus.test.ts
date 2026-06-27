@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as cellStatus from '../cellStatus'
-import { STATUS_VAR, countProxyDead, countCrashed } from '../cellStatus'
+import { STATUS_VAR, countProxyDead, countProxyLeak, countCrashed } from '../cellStatus'
 
 describe('cellStatus palette', () => {
   // STATUS_COLOR / STATUS_BG were a dead parallel palette; the redesign also
@@ -35,6 +35,33 @@ describe('countProxyDead (#14 — proxy-health is a separate headline count)', (
   it('is 0 when nothing is dead or unverified', () => {
     expect(countProxyDead([{ slotIndex: 0 }], new Map([[0, { dead: false }]]))).toBe(0)
     expect(countProxyDead([{ slotIndex: 0 }], new Map())).toBe(0)
+  })
+})
+
+describe('countProxyLeak (leak = proxy configured but real IP exposed)', () => {
+  const withProxy = (slotIndex: number): { slotIndex: number; proxy: { raw: string } } => ({
+    slotIndex,
+    proxy: { raw: 'gw:8080' },
+  })
+
+  it('counts only proxied live cells whose verified result is direct (leaking)', () => {
+    const live = [withProxy(0), withProxy(1), withProxy(2)]
+    const pv = new Map([
+      [0, { dead: false, direct: true }],   // leak
+      [1, { dead: false, direct: false }],  // properly masked
+      [2, { dead: true, direct: true }],    // dead — counted by proxyDead, not leak
+    ])
+    expect(countProxyLeak(live, pv)).toBe(1)
+  })
+
+  it('does NOT count a no-proxy (intentional direct) cell as a leak', () => {
+    const noProxy = [{ slotIndex: 0 }]
+    expect(countProxyLeak(noProxy, new Map([[0, { dead: false, direct: true }]]))).toBe(0)
+  })
+
+  it('is 0 when masked, unverified, or unknown', () => {
+    expect(countProxyLeak([withProxy(0)], new Map([[0, { dead: false, direct: false }]]))).toBe(0)
+    expect(countProxyLeak([withProxy(0)], new Map())).toBe(0)
   })
 })
 

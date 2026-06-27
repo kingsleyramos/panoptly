@@ -1,9 +1,6 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
 import './app.css';
-import {toast, PanoptlyToaster} from './toast/Toaster';
-import {SettingsDialog} from './surfaces/SettingsDialog';
-import {HelpDialog} from './surfaces/HelpDialog';
-import {ResetGridDialog} from './surfaces/ResetGridDialog';
+import {toast} from './toast/Toaster';
 import {type ThemeMode} from './theme/tokens';
 import {computeGridLayout, scrollGutter} from '../../shared/layout';
 import {densityVars} from '../../shared/density';
@@ -17,7 +14,6 @@ import {
     GRID_PAGER_THICKNESS,
     GRID_SCROLLBAR_THICKNESS,
     GRID_SCROLL_GAP,
-    DEFAULT_IP_ECHO_URL,
     DEFAULT_APP_SETTINGS,
     SIDEBAR_COLLAPSED_WIDTH,
     STATUS_BAR_HEIGHT,
@@ -42,6 +38,7 @@ import {useProxyCredentials} from './hooks/useProxyCredentials';
 import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
 import {useTableColumns} from './hooks/useTableColumns';
+import {AppOverlays} from './AppOverlays';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -61,18 +58,15 @@ import {
     pushRecentUrl,
     getSavedProxyText,
     persistProxyText,
+    applyWorkspaceUiState,
     type TableColumnPrefs,
 } from './lib/uiState';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
-import {countProxyDead, countCrashed} from './lib/cellStatus';
-import {ImportSheet} from './surfaces/ImportSheet';
-import {StarterDialog} from './surfaces/StarterDialog';
-import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
-import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
-import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
+import {countProxyDead, countProxyLeak, countCrashed} from './lib/cellStatus';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
-import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
-import ConfigPanel from './ConfigPanel';
+import {COPY_IPS_TOKEN, type ExportFormat} from '../../shared/menuCommands';
+import {useAutoVerify} from './hooks/useAutoVerify';
+import {useExportResults} from './hooks/useExportResults';
 import {WorkspaceRail, RailReopenButton} from './shell/rail';
 import {Inspector, InspectorReopenButton} from './shell/inspector';
 import {BottomStatusBar} from './shell/statusbar/BottomStatusBar';
@@ -82,7 +76,6 @@ import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
 import {AppShell, type MenuId} from './shell/AppShell';
 import {buildSearchRows} from './shell/searchCells';
-import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
     GridStatePayload,
     CellInfo,
@@ -94,6 +87,7 @@ import type {
     EmulationMode,
     MirrorStatePayload,
     CellLabelMode,
+    WorkspaceUiState,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 2;
@@ -190,7 +184,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
     const [starterOpen, setStarterOpen] = useState(false);
     // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
-    const {exportWorkspaceOpen, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
+    const {exportWorkspaceOpen, workspaceDialogMode, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
         useExportDialogs();
     // Proxy-credential availability (missing passwords after a restore + whether the
     // OS credential store exists) — feeds the missing-creds dialog.
@@ -402,6 +396,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         crashed: countCrashed(liveCells),
         // Proxy-health is its own signal, not folded into browser-load.
         proxyDead: countProxyDead(liveCells, proxyVerified),
+        // A leak (proxy set but real IP exposed) headlines separately — it looks
+        // "verified" but is a security failure, so it must never read as all-clear.
+        proxyLeak: countProxyLeak(liveCells, proxyVerified),
         // Dormant cells set aside in the rail (design's "⏸ N parked").
         parked: parkedCells.length,
     };
@@ -447,6 +444,46 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Push the current view/table UI state to main (debounced) so any workspace save
+    // — including the auto-save on close — folds in "where you left off". Collected
+    // from the live hook values so the file is byte-accurate to the screen.
+    useEffect(() => {
+        const ui: WorkspaceUiState = {
+            viewMode,
+            splitRatio,
+            gridSizing,
+            cols: gridState.cols,
+            rows: gridState.rows,
+            railWidth: railSize,
+            railCollapsed,
+            inspectorWidth: inspectorSize,
+            inspectorCollapsed,
+            chromeVisible,
+            showProxyLabels,
+            table: {hidden: hiddenTableCols, order: tableColOrder, widths: tableColumns.widths},
+            emulation: {viewportWidth, locationId},
+        };
+        const t = setTimeout(() => window.panoptly.pushUiState(ui), 300);
+        return () => clearTimeout(t);
+    }, [
+        viewMode, splitRatio, gridSizing, gridState.cols, gridState.rows,
+        railSize, railCollapsed, inspectorSize, inspectorCollapsed,
+        chromeVisible, showProxyLabels, hiddenTableCols, tableColOrder, tableColumns,
+        viewportWidth, locationId,
+    ]);
+
+    // Opening a workspace (main → UI_STATE_APPLY): write its view/table layout to
+    // localStorage and reload, so every hook re-inits from it. Open is already a full
+    // context switch (main has rebuilt the cells, which survive a renderer reload).
+    useEffect(
+        () =>
+            window.panoptly.on.applyUiState((ui) => {
+                applyWorkspaceUiState(ui);
+                window.location.reload();
+            }),
+        [],
+    );
 
     // Apply the Cells sheet. The reconciliation (edit-in-place + append, never
     // delete, untouched proxy keeps its creds) is the pure planGridEdits planner
@@ -594,68 +631,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         toast.info('Create a proxy pool in the left sidebar: Proxy Pools, then New pool');
     }, [dismissStarter]);
 
-    // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
-    const handleApply = useCallback(
-        (rows: RowEntry[]): void => {
-            const toLaunch: {
-                slotIndex: number;
-                proxyLine: string;
-                url: string;
-            }[] = [];
-
-            for (const row of rows) {
-                if (row.proxy?.valid) {
-                    toLaunch.push({
-                        slotIndex: row.slotIndex,
-                        proxyLine: row.proxy.raw,
-                        url: row.url || 'about:blank',
-                    });
-                } else if (row.url) {
-                    const state = cellMap.get(row.slotIndex)?.state;
-                    if (!state || state === 'empty')
-                        toLaunch.push({
-                            slotIndex: row.slotIndex,
-                            proxyLine: '',
-                            url: row.url,
-                        });
-                    else window.panoptly.cell.loadUrl(row.slotIndex, row.url);
-                }
-            }
-
-            if (toLaunch.length > 0) {
-                window.panoptly.launchBatch({
-                    items: toLaunch,
-                    concurrency: appSettings.launchConcurrency,
-                    delayMs: appSettings.launchDelayMs,
-                });
-            }
-        },
-        [cellMap, appSettings],
-    );
-
-    // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
-
-    // The Export Results write is owned by ConfigPanel (it holds the row data);
-    // it registers a spec-based handler here, which the Export Results modal and
-    // the legacy `export:trigger` IPC both drive.
-    const exportHandlerRef = useRef<((spec: ResultsExportSpec) => void) | null>(
-        null,
-    );
-
-    const registerExport = useCallback(
-        (fn: ((spec: ResultsExportSpec) => void) | null): void => {
-            exportHandlerRef.current = fn;
-        },
-        [],
-    );
-
-    const handleExportResults = useCallback((spec: ResultsExportSpec): void => {
-        if (!exportHandlerRef.current) {
-            toast.error('Open the Config panel (Advanced) to export results');
-            return;
-        }
-        exportHandlerRef.current(spec);
-    }, []);
+    // ── Export Results + auto-verify (extracted from the former ConfigPanel) ──
+    const handleExportResults = useExportResults(gridState.cells, navStates, proxyVerified)
+    useAutoVerify(gridState.cells, proxyVerified)
 
     // "Copy exit IPs" quick action — small (IPs only), so clipboard is fine even
     // though the full results table is save-to-file only. Read through a ref so the
@@ -695,7 +673,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 const format = fmt.startsWith('json') ? 'json' : fmt.startsWith('tsv') ? 'tsv' : 'csv';
                 handleExportResults({ columns: ALL_RESULT_COLUMNS, format, liveOnly: fmt === 'csv-live' });
             }),
-        [handleExportResults, handleCopyIps],
+        [handleCopyIps],
     );
 
     // Native File menu → open the export modals (mirrors the renderer File menu).
@@ -1305,31 +1283,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             hiddenCols={hiddenTableCols}
                             colOrder={tableColOrder}
                         />
-                        {/* ConfigPanel kept mounted but hidden purely for its side
-                            effects (Export registration + the periodic re-verify
-                            loop) until that logic is extracted and it can be deleted. */}
-                        <div style={{display: 'none'}} aria-hidden>
-                            <ConfigPanel
-                                totalSlots={gridState.rows * gridState.cols}
-                                cells={gridState.cells}
-                                navStates={navStates}
-                                proxyVerified={proxyVerified}
-                                hoveredSlot={hoveredSlot}
-                                onHoverSlot={setHoveredSlot}
-                                onApply={handleApply}
-                                onCloseCell={(slotIndex) =>
-                                    window.panoptly.cell.close(slotIndex)
-                                }
-                                showProxyLabels={showProxyLabels}
-                                soloedSlot={soloedSlot}
-                                cellStats={cellStats}
-                                tableColumns={tableColumns}
-                                onTableColumnsChange={setTableColumns}
-                                launchConcurrency={appSettings.launchConcurrency}
-                                launchDelayMs={appSettings.launchDelayMs}
-                                onRegisterExport={registerExport}
-                            />
-                        </div>
                     </div>
                 )}
 
@@ -1509,66 +1462,48 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
                 {/* Parked cells now live in the left workspace rail. */}
 
-                {/* ── Settings ─────────────────────────────────────────────── */}
-                <SettingsDialog
-                    open={settingsOpen}
-                    initial={appSettings}
-                    defaultIpEchoUrl={DEFAULT_IP_ECHO_URL}
-                    onSave={saveSettings}
-                    onClose={closeSettings}
-                    initialTab={settingsTab}
+                {/* ── Modals / overlays + toasts ───────────────────────────── */}
+                <AppOverlays
+                    settingsOpen={settingsOpen}
+                    appSettings={appSettings}
+                    settingsTab={settingsTab}
+                    onSaveSettings={saveSettings}
+                    onCloseSettings={closeSettings}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
                     credStoreUnavailable={credStoreUnavailable}
                     onOpenUserGuide={() => void openHelp()}
-                />
-
-                {/* ── Reset-grid confirmation ──────────────────────────────── */}
-                <ResetGridDialog
-                    open={resetConfirmOpen}
-                    cellCount={gridState.cells.length}
-                    onConfirm={doResetGrid}
-                    onClose={() => setResetConfirmOpen(false)}
-                />
-
-                <ExportWorkspaceDialog open={exportWorkspaceOpen} onClose={closeExportWorkspace} />
-                <ExportResultsDialog
-                    open={exportResultsOpen}
-                    onClose={closeExportResults}
-                    onExport={handleExportResults}
-                />
-
-                {/* ── User guide ───────────────────────────────────────────── */}
-                <HelpDialog open={helpOpen} onClose={closeHelp} />
-
-                {/* ── Re-enter proxy passwords after a shared-workspace open ── */}
-                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={clearCredNeeds} />
-
-                {/* ── Open a list of URLs ──────────────────────────────────── */}
-                <ImportSheet
-                    open={importOpen}
-                    onClose={closeImport}
+                    resetConfirmOpen={resetConfirmOpen}
+                    resetCellCount={gridState.cells.length}
+                    onConfirmReset={doResetGrid}
+                    onCloseReset={() => setResetConfirmOpen(false)}
+                    exportWorkspaceOpen={exportWorkspaceOpen}
+                    workspaceDialogMode={workspaceDialogMode}
+                    workspaceCellCount={gridState.cells.length}
+                    onCloseExportWorkspace={closeExportWorkspace}
+                    exportResultsOpen={exportResultsOpen}
+                    onCloseExportResults={closeExportResults}
+                    onExportResults={handleExportResults}
+                    helpOpen={helpOpen}
+                    onCloseHelp={closeHelp}
+                    credNeeds={credNeeds}
+                    onClearCredNeeds={clearCredNeeds}
+                    importOpen={importOpen}
+                    onCloseImport={closeImport}
                     gridRows={gridState.rows}
                     gridCols={gridState.cols}
-                    existingCells={gridState.cells.map((c) => ({
+                    importExistingCells={gridState.cells.map((c) => ({
                         label: c.label ?? '',
                         proxyLine: c.proxy?.raw ?? '',
                         url: navStates.get(c.slotIndex)?.url ?? c.url ?? '',
                     }))}
-                    onApply={handleApplyGrid}
+                    onApplyImport={handleApplyGrid}
+                    starterOpen={starterOpen}
+                    onDismissStarter={dismissStarter}
+                    onStarterSameUrl={starterSameUrl}
+                    onStarterImportList={starterUrlList}
+                    onStarterSetupProxies={starterSetupProxies}
                 />
-
-                {/* ── First-run starter ────────────────────────────────────── */}
-                <StarterDialog
-                    open={starterOpen}
-                    onDismiss={dismissStarter}
-                    onSameUrl={starterSameUrl}
-                    onImportList={starterUrlList}
-                    onSetupProxies={starterSetupProxies}
-                />
-
-                {/* ── Toasts — bottom-right stack ──────────────────────────── */}
-                <PanoptlyToaster />
         </div>
     );
 }

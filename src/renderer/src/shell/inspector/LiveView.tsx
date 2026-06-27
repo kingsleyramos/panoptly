@@ -5,6 +5,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
+  InfoIcon,
   MirrorLeaderIcon,
   MuteIcon,
   OverrideMarkIcon,
@@ -58,6 +59,16 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const st = STATUS_LABEL[status === 'dead' ? 'error' : status ?? 'idle'] ?? STATUS_LABEL.idle
   const isDead = pv?.dead === true
   const verified = !!pv && !isDead
+  // `direct` (from main) means the cell is egressing on the REAL IP — determined by
+  // comparing the exit IP to the machine's real IP, not by config. Split it by intent:
+  //   leaking = proxy configured BUT real IP exposed  → security failure (red)
+  //   intentionalDirect = no proxy, real IP by choice → caution (amber)
+  const direct = verified && pv?.direct === true
+  const leaking = direct && hasProxy
+  const intentionalDirect = direct && !hasProxy
+  // A proxied cell we couldn't compare against the real IP (offline / echo down):
+  // not provably leak-free, so don't claim a confident pass.
+  const leakUnverified = verified && hasProxy && !direct && pv?.leakChecked === false
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
@@ -76,14 +87,49 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
   const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
 
-  const checks: Array<{ label: string; ok: boolean }> = [
-    { label: 'Traffic proxied', ok: hasProxy && verified },
-    { label: 'WebRTC no leak', ok: disableWebRtc },
-    { label: 'Geo matches proxy', ok: verified && !!pv?.geo },
-    { label: 'Real IP hidden', ok: hasProxy && verified && !pv?.direct },
-  ]
+  const checks: Array<{ label: string; ok: boolean }> = hasProxy
+    ? [
+        // A leak (direct === true) fails the proxy checks even though the fetch
+        // succeeded — the traffic isn't actually masked.
+        { label: 'Traffic proxied', ok: verified && !direct },
+        { label: 'WebRTC no leak', ok: disableWebRtc },
+        { label: 'Geo matches proxy', ok: verified && !direct && !!pv?.geo },
+        // Only a verified, real-IP-compared, non-leak result passes "Real IP hidden".
+        { label: 'Real IP hidden', ok: verified && !direct && pv?.leakChecked === true },
+      ]
+    : [
+        { label: 'Exit IP detected', ok: verified && !!pv?.ip },
+        { label: 'WebRTC no leak', ok: disableWebRtc },
+      ]
 
-  const verifyState = !hasProxy ? 'pending' : isDead ? 'bad' : verified ? 'ok' : 'pending'
+  // Verify-box state. Drives the box color, title, and ⓘ help. leak (red) is a
+  // proxied-but-exposed security failure; warn (amber) is an intentional no-proxy
+  // direct; ok (green) is a masked proxy; bad (red) is a down proxy.
+  type VerifyState = 'ok' | 'warn' | 'leak' | 'bad' | 'pending'
+  const verifyState: VerifyState =
+    isDead ? 'bad' : leaking ? 'leak' : intentionalDirect ? 'warn' : verified ? 'ok' : 'pending'
+  const VERIFY_UI: Record<VerifyState, { cls: string; color: string; title: string }> = {
+    ok:      { cls: 'inspector__verify--ok',      color: 'var(--status-live)',    title: 'WORKING' },
+    warn:    { cls: 'inspector__verify--warn',    color: 'var(--status-loading)', title: 'DIRECT' },
+    leak:    { cls: 'inspector__verify--bad',     color: 'var(--status-dead)',    title: 'REAL IP EXPOSED' },
+    bad:     { cls: 'inspector__verify--bad',     color: 'var(--status-dead)',    title: 'DOWN' },
+    pending: { cls: 'inspector__verify--pending', color: 'var(--dim)',            title: 'VERIFYING…' },
+  }
+  const vui = VERIFY_UI[verifyState]
+  // Plain-language explanation, shown via the ⓘ tooltip. "Direct" is about actual
+  // egress, not config: the exit IP equals the real IP, so traffic is unmasked.
+  const verifyHelp =
+    verifyState === 'leak'
+      ? 'This cell has a proxy configured, but its exit IP equals your real public IP, so traffic is NOT being masked. Your real IP is exposed to every site opened here. The proxy is down, misconfigured, or not carrying traffic. Fix or remove the proxy.'
+      : verifyState === 'warn'
+        ? 'No proxy on this cell, so it connects through your real network. The address below is your actual public IP, visible to every site you open in this cell. Add a proxy to mask it.'
+        : verifyState === 'ok'
+          ? leakUnverified
+            ? 'Traffic exits through the proxy, but your real IP could not be fetched just now, so a leak could not be ruled out. It will re-check automatically.'
+            : "Traffic exits through the proxy and its exit IP differs from your real IP, so your real IP stays hidden."
+          : verifyState === 'bad'
+            ? 'The proxy is not responding, so this cell has no verified exit. Check the proxy details below.'
+            : "Checking this cell's exit IP."
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -197,12 +243,17 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       {/* PROXY VERIFICATION */}
       <Section
         label="Proxy verification"
-        action={hasProxy ? { label: 'Re-test', onClick: () => void c.verify(slotIndex) } : undefined}
+        action={{ label: 'Re-test', onClick: () => void c.verify(slotIndex) }}
       >
-        <div className={cx('inspector__verify-box', verifyState === 'ok' ? 'inspector__verify--ok' : verifyState === 'bad' ? 'inspector__verify--bad' : 'inspector__verify--pending')}>
+        <div className={cx('inspector__verify-box', vui.cls)}>
           <div>
-            <div className="inspector__verify-title" style={{ color: verifyState === 'ok' ? 'var(--status-live)' : verifyState === 'bad' ? 'var(--status-dead)' : 'var(--dim)' }}>
-              {!hasProxy ? 'NO PROXY' : isDead ? 'DOWN' : verified ? 'WORKING' : 'VERIFYING…'}
+            <div className="inspector__verify-title" style={{ color: vui.color }}>
+              {vui.title}
+              <Tooltip content={verifyHelp}>
+                <button type="button" className="inspector__verify-info" aria-label={`What does "${vui.title}" mean?`}>
+                  <InfoIcon size={12} />
+                </button>
+              </Tooltip>
             </div>
             {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
           </div>

@@ -55,6 +55,10 @@ describe('buildTableRows', () => {
 
     // Proxied, no verification yet → checking.
     expect(buildTableRows([proxied({})], NAV, PV, STAT)[0].pstatus).toBe('checking')
+
+    // Proxied but exit IP == real IP (direct: true) → LEAK, never 'verified'.
+    const pvLeak = new Map([[0, { slotIndex: 0, ip: '1.2.3.4', geo: 'X', dead: false, direct: true } as CellProxyVerifiedPayload]])
+    expect(buildTableRows([proxied({})], NAV, pvLeak, STAT)[0].pstatus).toBe('leak')
   })
 
   it('reports the real Result and "error" label for a failed load, never a stale 200', () => {

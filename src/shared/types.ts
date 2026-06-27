@@ -116,6 +116,16 @@ export interface Cell {
   /** Set only when `state === 'parked'` by an auto-park: the governor condition
    *  that triggered it, persisted alongside `parkReason`. */
   parkDetail?: string
+  // ── Persisted per-cell state (workspace snapshot v2) ──────────────────────────
+  /** Inline rename (the user's custom display name), if set. */
+  label?: string
+  /** Frozen default name (position # at creation), so it survives save/restore. */
+  defaultName?: string
+  /** Audio-mute state. */
+  muted?: boolean
+  /** Per-cell emulation override (viewport width / zoom / device), if it diverges
+   *  from the global default. */
+  override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
 }
 
 export interface GridLayout {
@@ -124,11 +134,48 @@ export interface GridLayout {
   gap: number
 }
 
+/** The view/table/layout chrome state — "where you left off" — carried in the
+ *  workspace snapshot so opening a file on another machine reproduces the layout.
+ *  All fields optional: a partial/old file just leaves those at the app default. */
+export interface WorkspaceUiState {
+  viewMode?: 'grid' | 'split' | 'table'
+  splitRatio?: number
+  gridSizing?: { mode: import('./layout').LayoutMode; dir: import('./layout').GridDir }
+  cols?: number
+  rows?: number
+  railWidth?: number
+  railCollapsed?: boolean
+  inspectorWidth?: number
+  inspectorCollapsed?: boolean
+  panelHeight?: number | null
+  chromeVisible?: boolean
+  showProxyLabels?: boolean
+  /** Config-table column prefs (hidden / order / widths). */
+  table?: { hidden: string[]; order?: string[]; widths: Record<string, number> }
+  /** Global emulation viewport width (0 = auto) + location-override id. */
+  emulation?: { viewportWidth?: number; locationId?: string | null }
+}
+
 export interface SessionFile {
-  version: 1
+  /** 1 = original; 2 = workspace snapshot (per-cell label/name/mute/override + the
+   *  view/table/emulation state). Readers accept both; writers emit 2. */
+  version: 1 | 2
   layout: GridLayout
   mobileEmulation: boolean
-  cells: Array<Pick<Cell, 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url' | 'parkReason' | 'parkDetail'>>
+  /** The view/table chrome state (snapshot v2). Absent in v1 / partial saves. */
+  ui?: WorkspaceUiState
+  /** Tier-1 (behavioral) app settings that travel with the workspace, applied on
+   *  Open (cascade over app defaults). Machine-resource settings (governor RAM
+   *  limits, restore-on-startup, onboarding) are deliberately excluded — see
+   *  TIER2_SETTING_KEYS. Absent when the user unticks "App settings" on save. */
+  settings?: Partial<AppSettings>
+  cells: Array<
+    Pick<
+      Cell,
+      | 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'
+      | 'parkReason' | 'parkDetail' | 'label' | 'defaultName' | 'muted' | 'override'
+    >
+  >
 }
 
 /** Restore a named workspace from a previously-snapshotted SessionFile. */
@@ -183,9 +230,18 @@ export interface CellProxyVerifiedPayload {
   /** Round-trip ms of the verification fetch (proxy responsiveness). */
   latencyMs?: number
   dead: boolean
-  /** True when this cell has NO proxy, so `ip` is the user's REAL (direct) IP,
-   *  not a proxy exit IP. The UI marks it distinctly. */
+  /** True when the cell's traffic is egressing on the user's REAL public IP, i.e.
+   *  `ip` is NOT masked. Two cases: (a) no proxy configured (intentional direct),
+   *  distinguished by the consumer's `hasProxy`; (b) a proxy IS configured but the
+   *  verified exit IP equals the real IP — a LEAK (proxy not actually masking).
+   *  Determined by comparing the exit IP against the machine's real IP, not by
+   *  config alone. The UI marks (a) as a caution and (b) as a security failure. */
   direct?: boolean
+  /** Whether the exit-IP-vs-real-IP leak comparison was actually performed. False
+   *  when the real IP couldn't be fetched (offline / echo down): a proxied cell
+   *  then can't be *proven* leak-free, so the UI shows "could not verify" rather
+   *  than a confident pass. Always true for a no-proxy cell (real IP by definition). */
+  leakChecked?: boolean
   /** Categorised error type — only present when dead: true */
   errorType?:   ProxyErrorType
   /** Raw detail string (e.g. HTTP status, error message) */

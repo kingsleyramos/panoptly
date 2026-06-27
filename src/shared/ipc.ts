@@ -79,6 +79,11 @@ export const IPC = {
   // When hidden: WebContentsViews fill the full cell height (no 32px chrome offset)
   SET_CELL_CHROME_VISIBLE: 'cell-chrome:set-visible',
 
+  // Renderer pushes its current view/table UI state (debounced) so main can fold it
+  // into any workspace save. Main applies a restored file's UI back on Open.
+  UI_STATE_PUSH:  'ui-state:push',   // renderer → main (send)
+  UI_STATE_APPLY: 'ui-state:apply',  // main → renderer (send): apply this UI snapshot
+
   // Per-cell audio mute (renderer → main, invoke)
   CELL_SET_MUTED:   'cell:set-muted',
   // Per-cell label / nickname override (renderer → main, invoke). Independent of
@@ -129,9 +134,13 @@ export const IPC = {
   // (back-compat) or a per-field selection from the Export Workspace modal.
   WORKSPACE_EXPORT: 'workspace:export',
   WORKSPACE_EXPORT_SELECTION: 'workspace:export-selection',
+  // Save As with the same field selection (binds the workspace path), renderer → main.
+  WORKSPACE_SAVE_AS_SELECTION: 'workspace:save-as-selection',
   // main → renderer: open the Export Workspace / Export Results modals (from the
   // native menu), so both menus reach the same dialogs.
   OPEN_EXPORT_WORKSPACE: 'workspace:open-export',
+  // main → renderer: open the same dialog in Save As mode (Ctrl+Shift+S).
+  OPEN_SAVE_WORKSPACE_AS: 'workspace:open-save-as',
   OPEN_EXPORT_RESULTS: 'export:open-results',
   // Named-workspace store: userData/workspaces.json, main-owned
   WORKSPACE_LIST: 'workspace:list',

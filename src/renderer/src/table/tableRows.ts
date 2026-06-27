@@ -29,11 +29,14 @@ export interface Row {
   hasProxy: boolean
   muted: boolean
   ip: string
+  /** True when this is a live no-proxy cell that hasn't been verified yet —
+   *  callers render a "Verifying…" placeholder instead of a blank dash. */
+  ipPending: boolean
   geo: string
   cc: string
   city: string
   latencyMs: number | null
-  pstatus: 'verified' | 'down' | 'checking' | 'none' | 'unknown'
+  pstatus: 'verified' | 'leak' | 'down' | 'checking' | 'none' | 'unknown'
   label: string
   ram: number | null
   cpu: number | null
@@ -81,15 +84,19 @@ export function buildTableRows(
       !!url
     if (!active) continue
     const pv = proxyVerified.get(i)
+    // A proxied cell whose exit IP equals the real IP (direct === true) is leaking —
+    // it must not read VERIFIED. Leak takes priority over the plain verified state.
     const pstatus: Row['pstatus'] = !hasProxy
       ? 'none'
       : pv?.dead
         ? 'down'
-        : pv
-          ? 'verified'
-          : parked
-            ? 'unknown'
-            : 'checking'
+        : pv?.direct
+          ? 'leak'
+          : pv
+            ? 'verified'
+            : parked
+              ? 'unknown'
+              : 'checking'
     const stat = cellStats.get(i)
     out.push({
       i,
@@ -120,11 +127,16 @@ export function buildTableRows(
           : (nav?.httpStatus ?? null),
       url,
       host: url ? host(url) : '',
-      proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',
+      // The redacted proxy line — `[scheme://][user@]host:port` (password kept in the
+      // keychain). Using `raw` (not bare host:port) means the Proxy column shows the
+      // username/scheme and an inline edit round-trips them; committing an unchanged
+      // line re-attaches the password from the keychain, so credentials aren't lost.
+      proxyText: hasProxy ? (proxy?.raw || `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}`) : '',
       proxyType: hasProxy ? (proxy?.scheme ?? 'http') : '—',
       hasProxy,
       muted: cell.muted ?? false,
       ip: pv && !pv.dead ? (pv.ip ?? '') : '',
+      ipPending: !hasProxy && live && !pv?.ip,
       geo: pv && !pv.dead ? (pv.geo ?? '') : '',
       cc: pv && !pv.dead ? (pv.countryCode ?? '') : '',
       city: pv && !pv.dead ? (pv.city ?? '') : '',

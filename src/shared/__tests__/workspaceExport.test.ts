@@ -6,7 +6,11 @@ import {
   EXPORT_FIELDS,
   DEFAULT_EXPORT_SELECTION,
   WORKSPACE_EXT,
+  tier1Settings,
+  restorableSettings,
+  TIER2_SETTING_KEYS,
 } from '../workspaceExport'
+import { DEFAULT_APP_SETTINGS } from '../constants'
 import type { SessionFile } from '../types'
 
 const file: SessionFile = {
@@ -55,11 +59,42 @@ describe('applyExportPreset', () => {
 // the Export Workspace modal's per-field selection. Layout + cells always
 // travel; unticked fields are stripped; passwords never appear (redacted upstream).
 describe('applyWorkspaceSelection', () => {
-  it('defaults to everything on, and offers a checkbox per toggleable field', () => {
-    expect(DEFAULT_EXPORT_SELECTION).toEqual({ urls: true, proxies: true, emulation: true })
-    expect(EXPORT_FIELDS.map((f) => f.key).sort()).toEqual(['emulation', 'proxies', 'urls'])
-    // Every field carries a tooltip for the modal.
+  it('defaults to everything on (incl. passwords), and offers a checkbox per field', () => {
+    expect(DEFAULT_EXPORT_SELECTION).toEqual({
+      nicknames: true, urls: true, proxies: true, passwords: true,
+      emulation: true, sessionMode: true, settings: true,
+    })
+    expect(EXPORT_FIELDS.map((f) => f.key).sort()).toEqual(
+      ['emulation', 'nicknames', 'passwords', 'proxies', 'sessionMode', 'settings', 'urls'],
+    )
+    // Every field carries a tooltip; passwords is flagged danger.
     expect(EXPORT_FIELDS.every((f) => f.tooltip.length > 0)).toBe(true)
+    expect(EXPORT_FIELDS.find((f) => f.key === 'passwords')?.danger).toBe(true)
+  })
+
+  it('strips nicknames, session mode and settings when unticked', () => {
+    const f: SessionFile = {
+      ...file,
+      settings: { disableWebRtc: false },
+      cells: [{ ...file.cells[0], label: 'NYC', defaultName: '1', persistent: true }],
+    }
+    const sel = { ...DEFAULT_EXPORT_SELECTION, nicknames: false, sessionMode: false, settings: false }
+    const out = applyWorkspaceSelection(f, sel)
+    expect(out.cells[0].label).toBeUndefined()
+    expect(out.cells[0].defaultName).toBeUndefined()
+    expect(out.cells[0].persistent).toBe(false)
+    expect(out.settings).toBeUndefined()
+  })
+
+  it('keeps the proxy password only when both proxies and passwords are ticked', () => {
+    const withPw: SessionFile = {
+      ...file,
+      cells: [{ ...file.cells[0], proxy: { host: 'h', port: 1, username: 'u', password: 'secret', raw: 'u:secret@h:1', valid: true } }],
+    }
+    // passwords on → kept; off → stripped; proxies off → whole proxy gone.
+    expect(applyWorkspaceSelection(withPw, { ...DEFAULT_EXPORT_SELECTION }).cells[0].proxy?.password).toBe('secret')
+    expect(applyWorkspaceSelection(withPw, { ...DEFAULT_EXPORT_SELECTION, passwords: false }).cells[0].proxy?.password).toBeUndefined()
+    expect(applyWorkspaceSelection(withPw, { ...DEFAULT_EXPORT_SELECTION, proxies: false }).cells[0].proxy).toBeUndefined()
   })
 
   it('with everything on, keeps layout, URLs and proxy endpoints', () => {
@@ -88,9 +123,40 @@ describe('applyWorkspaceSelection', () => {
     expect(applyWorkspaceSelection(on, { urls: true, proxies: true, emulation: true }).mobileEmulation).toBe(true)
   })
 
-  it('never emits a password regardless of selection', () => {
-    for (const sel of [DEFAULT_EXPORT_SELECTION, { urls: false, proxies: true, emulation: false }]) {
-      expect(JSON.stringify(applyWorkspaceSelection(file, sel))).not.toMatch(/password/)
+  it('emits no password when passwords is unticked, even on a password-bearing file', () => {
+    const withPw: SessionFile = {
+      ...file,
+      cells: [{ ...file.cells[0], proxy: { host: 'h', port: 1, username: 'u', password: 'secret', raw: 'u:secret@h:1', valid: true } }],
     }
+    const out = applyWorkspaceSelection(withPw, { ...DEFAULT_EXPORT_SELECTION, passwords: false })
+    expect(JSON.stringify(out)).not.toMatch(/secret/)
+  })
+})
+
+describe('settings tiering (two-tier portability)', () => {
+  it('tier1Settings keeps behavioral settings and drops every machine-resource key', () => {
+    const t1 = tier1Settings(DEFAULT_APP_SETTINGS)
+    for (const k of TIER2_SETTING_KEYS) expect(k in t1).toBe(false)
+    // A representative behavioral setting survives.
+    expect('disableWebRtc' in t1).toBe(true)
+    expect('newCellLabelMode' in t1).toBe(true)
+    expect('cellDensity' in t1).toBe(true)
+  })
+
+  it('restorableSettings strips machine-resource keys from an untrusted file', () => {
+    const hostile = {
+      disableWebRtc: false,
+      memMaxAwakeCells: 999, // machine-resource — must NOT be applied
+      restoreOnStartup: true, // machine — must NOT be applied
+      onboardingSeen: false,
+    }
+    const safe = restorableSettings(hostile)
+    expect(safe.disableWebRtc).toBe(false) // behavioral applies
+    for (const k of TIER2_SETTING_KEYS) expect(k in safe).toBe(false)
+  })
+
+  it('restorableSettings tolerates missing / non-object input', () => {
+    expect(restorableSettings(undefined)).toEqual({})
+    expect(restorableSettings(null as never)).toEqual({})
   })
 })
