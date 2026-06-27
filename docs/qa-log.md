@@ -20,14 +20,6 @@ QA branch (never `main`).
 > each moves down to **Done** once it ships. **Always add a task here before starting
 > it** — the backlog is the queue, not an afterthought.
 
-### Bugs
-- **Exit IP doesn't show for a no-proxy (direct) cell.** A cell with no proxy connects
-  via the user's real IP, which is its Exit IP — but it still shows blank/"—" instead of
-  the direct IP. Despite an earlier "reliable direct-cell Exit IP" pass, it's still not
-  appearing. Affects the table **Exit IP** column, the cell-tile footer IP, and the
-  inspector **Exit IP** row. Trace: is the direct IP being fetched + pushed for no-proxy
-  cells (`proxyVerified.direct` / `.ip`), and does each surface render it when `!hasProxy`?
-
 ### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
 - **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
   hooks and its render into smaller view pieces. Highest maintainability win; do it
@@ -67,6 +59,16 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Bug: Exit IP blank for no-proxy (direct) cells (2026-06-26).** Direct cells resolve
+  their Exit IP via `net.fetch` (main), which sends a non-browser User-Agent; ipapi.co
+  (the default echo) rejects that (403 / non-JSON) → blank IP in the table, footer, and
+  inspector. Proxied cells use `ses.fetch` (browser UA) and were fine. Gave the direct
+  fetch `DESKTOP_UA` + `Accept: application/json` ([index.ts](src/main/index.ts) `verifyProxy`). typecheck
+  green, 404 tests pass. _Couldn't run a live no-proxy cell here — confirm with a repro._
+  _Related gap noted (not yet fixed):_ the renderer's periodic re-verify loop
+  ([ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx)) skips no-proxy cells (`!rawProxy → continue`), so a direct cell
+  that fails its one launch-time verify never self-heals; revisit if the UA fix isn't
+  enough.
 - **App.tsx decomposition — underway (2026-06-26).** Extracting App.tsx's state/effects
   into focused `hooks/`, one safe slice per commit (typecheck + 404 tests green each):
   `useGridKeyboardNav` (roving focus + arrow/Alt/Esc nav), `useWindowChrome`
