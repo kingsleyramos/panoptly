@@ -21,6 +21,34 @@ QA branch (never `main`).
 > current task first, don't context-switch to the newest thing. Each item moves to
 > **Done** once it ships.
 
+### Comprehensive workspace persistence (EPIC — in progress, `…-qa-refactor-3`/later)
+Goal: **everything a user can change persists** both (a) across restart on this machine and
+(b) inside a **portable workspace file**, so they can carry a workspace to another computer
+and resume exactly. Audit done (see below). Design: one **versioned `WorkspaceSnapshot`**
+schema used for BOTH the named workspace file and auto-saved `last-session.json`, holding
+meta(name, theme) · settings(Tier-1 only) · view(viewMode, splitRatio, rail/inspector width
+**+ collapsed**, panelHeight, gridSizing, cols/rows, chromeVisible, showProxyLabels) ·
+table(hidden/order/widths) · emulation(mode/viewport/location) · cells[] (today's fields **+
+label, defaultName, muted, per-cell overrides**). UI state lives in the renderer, the file in
+main → add a renderer↔main UI-state bridge (push-on-change; apply-on-load). Versioned for
+v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow).
+- **Settings tiering (agreed, two-tier — the VS Code / JetBrains standard):** *behavioral*
+  settings travel in the file (default URL/session-mode/grid, density, launch concurrency/
+  delay, WebRTC, proxy fallback/enforce, cookie-clear, image-block, crash recovery, label/
+  name modes, ipEchoUrl); *machine-resource* settings stay per-machine and are NOT in the
+  file (memory-governor RAM thresholds: maxAwakeCells / RAM budget MB / system %, window
+  bounds, restoreOnStartup, onboardingSeen). On Open, file (Tier-1) cascades over app
+  defaults; Tier-2 stays local. **TODO (Phase 3):** add a UI note (Settings ▸ governor
+  section) that these machine-resource limits aren't saved in workspace files.
+- **Phase 1 (restart fidelity, renderer/localStorage) — IN PROGRESS:** persist the in-memory
+  UI toggles — rail/inspector **collapsed**, chrome visibility, proxy-label visibility.
+- **Phase 2 (portable snapshot):** the versioned `WorkspaceSnapshot` schema + renderer↔main
+  UI-state bridge + per-cell additions (label, defaultName, muted, overrides); Save / Save As
+  / Open carry + apply the full snapshot; `last-session.json` adopts the same schema (so a
+  plain restart restores the main-side cell state too).
+- **Phase 3 (settings + migration):** Tier-1 settings in the snapshot, applied on Open; v1→v2
+  migration; the governor "not saved in workspaces" UI note; refresh Export/Open dialog copy.
+
 ### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
 - **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
   hooks and its render into smaller view pieces. Highest maintainability win; do it
