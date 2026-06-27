@@ -21,66 +21,25 @@ QA branch (never `main`).
 > current task first, don't context-switch to the newest thing. Each item moves to
 > **Done** once it ships.
 
-### Comprehensive workspace persistence (EPIC — in progress, `…-qa-refactor-3`/later)
-Goal: **everything a user can change persists** both (a) across restart on this machine and
-(b) inside a **portable workspace file**, so they can carry a workspace to another computer
-and resume exactly. Audit done (see below). Design: one **versioned `WorkspaceSnapshot`**
-schema used for BOTH the named workspace file and auto-saved `last-session.json`, holding
-meta(name, theme) · settings(Tier-1 only) · view(viewMode, splitRatio, rail/inspector width
-**+ collapsed**, panelHeight, gridSizing, cols/rows, chromeVisible, showProxyLabels) ·
-table(hidden/order/widths) · emulation(mode/viewport/location) · cells[] (today's fields **+
-label, defaultName, muted, per-cell overrides**). UI state lives in the renderer, the file in
-main → add a renderer↔main UI-state bridge (push-on-change; apply-on-load). Versioned for
-v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow).
-- **Settings tiering (agreed, two-tier — the VS Code / JetBrains standard):** *behavioral*
-  settings travel in the file (default URL/session-mode/grid, density, launch concurrency/
-  delay, WebRTC, proxy fallback/enforce, cookie-clear, image-block, crash recovery, label/
-  name modes, ipEchoUrl); *machine-resource* settings stay per-machine and are NOT in the
-  file (memory-governor RAM thresholds: maxAwakeCells / RAM budget MB / system %, window
-  bounds, restoreOnStartup, onboardingSeen). On Open, file (Tier-1) cascades over app
-  defaults; Tier-2 stays local. **TODO (Phase 3):** add a UI note (Settings ▸ governor
-  section) that these machine-resource limits aren't saved in workspace files.
-- **Phase 1 (restart fidelity, renderer/localStorage) — ✅ DONE:** rail/inspector **collapsed**,
-  chrome visibility, proxy-label visibility now persist (localStorage; chrome re-pushes to main
-  on mount). [useSidePanels](src/renderer/src/hooks/useSidePanels.ts) / [useViewToggles](src/renderer/src/hooks/useViewToggles.ts) / [uiState.ts](src/renderer/src/lib/uiState.ts).
-- **Phase 2a (per-cell main-side state in the workspace file) — ✅ DONE:** SessionFile is now a
-  versioned **v2** snapshot; each cell carries label (rename) + defaultName (frozen #) + muted +
-  per-cell emulation override, captured in `buildSessionFile` and restored in `restoreSessionFile`
-  (overrides + names re-seed slot maps; mute rides the ParkedCell entry → applied on remount).
-  Validator accepts v1 + v2. So Save/Open AND a plain restart now keep all per-cell state.
-- **Phase 2b (view/table/emulation state — the renderer↔main bridge) — ✅ DONE:** the view/table
-  layout (viewMode, splitRatio, gridSizing, cols/rows, rail/inspector width+collapsed, chrome/
-  proxy-label toggles, table columns, emulation viewport/location) rides in the v2 snapshot via a
-  renderer→main push (UI_STATE_PUSH, debounced) folded into every save; menu Open applies it
-  (UI_STATE_APPLY → localStorage + reload). Auto-restore needs no apply (localStorage is the source).
-- **Phase 3 (Tier-1 settings + tiering) — ✅ DONE:** behavioral settings travel + cascade on Open;
-  machine-resource keys stripped on write (tier1Settings) and read (restorableSettings). Settings▸
-  governor section now notes "not saved in workspaces". Tier tests added.
-- **Save-options + passwords — ✅ DONE:** Export Workspace expanded to 7 fields (nicknames / urls /
-  proxies / passwords / emulation / sessionMode / settings), ALL on by default, **selection
-  remembered**; the **Proxy passwords** option embeds cleartext secrets (keychain re-hydrated) with
-  a UI warning; unticking redacts the raw line (a test caught the embedded-secret leak). _Note:_
-  this lives on the **Export** flow AND **Save As…** (owner's call) — both share one rebuilt
-  field-selection dialog (grouped *Cells & layout* / *App settings* chips + live preview +
-  cleartext-passwords warning). Save As prompts + binds the path; bound-file **Ctrl+S** stays a
-  full lossless silent re-save; first-ever Save routes to the dialog. Passwords default **on**
-  (owner's call). IPC: WORKSPACE_SAVE_AS_SELECTION + OPEN_SAVE_WORKSPACE_AS.
-- **Phase 3 (settings + migration):** Tier-1 settings in the snapshot, applied on Open; v1→v2
-  migration; the governor "not saved in workspaces" UI note; refresh Export/Open dialog copy.
+### ✅ Comprehensive workspace persistence (EPIC — DONE, `…-qa-refactor-3`)
+Shipped in full — see the per-phase entries in **Done** below. A v2 workspace file is now a
+complete portable snapshot (per-cell state + view/table layout + Tier-1 settings, two-tier
+settings model), Save As / Export share one rebuilt field-selection dialog (all fields on by
+default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 tests, clean build.
 
-### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
-- **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
-  hooks and its render into smaller view pieces. Highest maintainability win; do it
-  carefully with typecheck/tests green per step. ← _starting now._
-- **Split other large components** — anything that can sensibly become its own file:
-  [ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx) (708; it's the hidden legacy panel kept only for side effects — consider
-  deleting once its Export/re-verify logic is extracted), [TableView.tsx](src/renderer/src/table/TableView.tsx) (688), the
-  surfaces dialogs ([HelpDialog](src/renderer/src/surfaces/HelpDialog.tsx) 394 / [SettingsDialog](src/renderer/src/surfaces/SettingsDialog.tsx) 388 / [ImportSheet](src/renderer/src/surfaces/ImportSheet.tsx) 384),
-  [CellTile.tsx](src/renderer/src/cells/CellTile.tsx) (382).
+### Maintainability refactor (mostly done — `design-refresh/10.0-qa-refactor…-3`)
+- **Decompose `App.tsx`** — ✅ **hooks phase done** (16 hooks, 2106 → ~1560 lines) + the render
+  split **started** (`AppOverlays` extracted). _Remaining:_ the rest of the render split (grid /
+  table / split view components) — overlaps the **content-region wrapper** that's part of the
+  on-hold **solo/#9** item, so it waits on that.
+- **Split other large components** — ✅ `TableView` row-builder → `tableRows.ts`. _Remaining:_
+  [ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx) (hidden legacy panel — **delete** once its Export/re-verify side effects are
+  extracted), the surfaces dialogs ([HelpDialog](src/renderer/src/surfaces/HelpDialog.tsx) / [SettingsDialog](src/renderer/src/surfaces/SettingsDialog.tsx) / [ImportSheet](src/renderer/src/surfaces/ImportSheet.tsx)),
+  [CellTile.tsx](src/renderer/src/cells/CellTile.tsx).
 - **Better component folder structure (whole renderer)** — beyond `shell/` (already grouped):
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
-### Queued fixes (do after the active refactor; newest at the bottom)
+### Queued fixes (newest at the bottom)
 - **Exit IP blank for no-proxy cells — switch the IP-echo to `https://ip.kingsleyramos.dev/json`.**
   Owner-provided endpoint (2026-06-26) that should robustly fix the direct-cell blank Exit IP:
   unlike ipapi.co it doesn't gate on User-Agent (the root cause of the earlier blank — the direct
