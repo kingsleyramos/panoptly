@@ -60,9 +60,11 @@ v1→v2 migration. Proxy passwords stay in the keychain (existing re-enter flow)
   proxies / passwords / emulation / sessionMode / settings), ALL on by default, **selection
   remembered**; the **Proxy passwords** option embeds cleartext secrets (keychain re-hydrated) with
   a UI warning; unticking redacts the raw line (a test caught the embedded-secret leak). _Note:_
-  this lives on the **Export** flow (the design's "save a shareable copy with choices"); the quick
-  **Save / Ctrl+S** still writes the full redacted local snapshot — flag if Save As should also
-  route through the options dialog.
+  this lives on the **Export** flow AND **Save As…** (owner's call) — both share one rebuilt
+  field-selection dialog (grouped *Cells & layout* / *App settings* chips + live preview +
+  cleartext-passwords warning). Save As prompts + binds the path; bound-file **Ctrl+S** stays a
+  full lossless silent re-save; first-ever Save routes to the dialog. Passwords default **on**
+  (owner's call). IPC: WORKSPACE_SAVE_AS_SELECTION + OPEN_SAVE_WORKSPACE_AS.
 - **Phase 3 (settings + migration):** Tier-1 settings in the snapshot, applied on Open; v1→v2
   migration; the governor "not saved in workspaces" UI note; refresh Export/Open dialog copy.
 

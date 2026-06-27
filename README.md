@@ -463,9 +463,9 @@ standard document commands, reopen it, or export a tailored copy to share.
 
 | Command | Shortcut | Action |
 |---------|----------|--------|
-| **Save** | `Ctrl+S` | Write the whole workspace to the current file — prompts the first time, then re-saves silently (like any editor) |
-| **Save As…** | `Ctrl+Shift+S` | Write the whole workspace to a new file |
-| **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells that were **live** reopen **live** (relaunched immediately); only cells you had **parked** come back parked |
+| **Save** | `Ctrl+S` | Re-save the whole workspace to the bound file — full and lossless, silent (like any editor). The **first** save (no bound file) opens the Save As dialog |
+| **Save As…** | `Ctrl+Shift+S` | Opens the **field-selection dialog** (see below) — pick what to include, then choose a path; the workspace binds to it |
+| **Open Workspace…** | `Ctrl+O` | Open a workspace file — cells that were **live** reopen **live** (relaunched immediately); only cells you had **parked** come back parked. The view/table layout + Tier-1 settings are applied too |
 
 A saved workspace is a **complete, portable snapshot** (schema **v2**) — open it on
 another machine and you resume exactly where you left off. It contains:
@@ -485,9 +485,11 @@ another machine and you resume exactly where you left off. It contains:
 
 Old **v1** files still open (the new fields just take their defaults).
 
-**File → Export Workspace…** opens a dialog to write a *tailored* shareable copy —
-tick exactly which fields travel (each has a tooltip). **All are on by default, and
-your choice is remembered:**
+**Save As…** and **File → Export Workspace…** share one **field-selection dialog**
+(grouped *Cells & layout* / *App settings* chips, with a live "N cells × M fields"
+preview). Save As writes a workspace file and binds it; Export writes a *tailored*
+shareable copy. Tick exactly which fields travel (each has a tooltip). **All are on by
+default, and your choice is remembered:**
 
 | Field | Default |
 |-------|---------|

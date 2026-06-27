@@ -138,11 +138,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             <ul className="help__list">
               <li>
                 <B>Workspace</B>: the one saved-arrangement concept. <B>Save</B>{' '}
-                (<K>Ctrl+S</K>) writes the whole workspace; <B>Save As…</B>{' '}
-                (<K>Ctrl+Shift+S</K>) writes a copy; <B>Open Workspace…</B> (<K>Ctrl+O</K>)
-                reads one back. Saved workspaces also reopen by name
-                in one click. A failed save / bad file shows an error and never wipes your
-                current grid.
+                (<K>Ctrl+S</K>) re-saves the whole workspace to its file; <B>Save As…</B>{' '}
+                (<K>Ctrl+Shift+S</K>) opens a dialog to <B>pick what to include</B> then write
+                a new file; <B>Open Workspace…</B> (<K>Ctrl+O</K>) reads one back. Saved
+                workspaces also reopen by name in one click. A failed save / bad file shows an
+                error and never wipes your current grid.
               </li>
               <li>
                 <B>A workspace remembers everything</B> — your cells (URLs, proxies, names,
