@@ -59,6 +59,12 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **App.tsx decomposition — underway (2026-06-26).** Extracting App.tsx's state/effects
+  into focused `hooks/`, one safe slice per commit (typecheck + 404 tests green each):
+  `useGridKeyboardNav` (roving focus + arrow/Alt/Esc nav), `useWindowChrome`
+  (maximize/full-screen), `useCellServerState` (grid + nav + proxy-verify + parked, with
+  their IPC subscriptions). App.tsx 2106 → 2023 lines so far. _Continuing_ — next: stats,
+  settings/overlay open-state, selection, persistence effects, then the render → views.
 - **CSS Modules → global BEM (2026-06-26).** Migrated **all 28** `*.module.css` to plain
   global `*.css` with literal BEM class names (`className="block__el"`), starting with a
   CellChrome pilot then a scripted sweep of the rest. Each component side-effect-imports
