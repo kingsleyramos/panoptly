@@ -34,20 +34,6 @@ QA branch (never `main`).
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
 ### Queued fixes (do after the active refactor; newest at the bottom)
-- **Default cell name = position-at-creation (frozen). ⏸ DEFERRED — needs your decisions.**
-  When a cell is created without a user label, store its label as its current **#** (position)
-  — and freeze it (it's data now, does NOT keep following the position). Result: after
-  deletes/inserts, default names can duplicate (e.g. two cells labeled `02`), distinguished
-  only by their live `#`; that's intended. Apply to the grid tile name (`cellName`), the table
-  Label fallback, and the inspector; drop the live-position fallbacks once the label is always
-  set. _Held during the autonomous pass (2026-06-26):_ this changes **persisted label data**
-  and diverges subtly from today's `slotIndex+1` default (position-at-creation vs slot
-  identity; behaviour when a new cell fills a freed gap), and can't be verified without live
-  cell create/delete — too risky to ship on guessed semantics while away. **Open decisions:**
-  (a) format `01` (padded) vs `1` — recommend matching the `#` column (padded); (b) does the
-  inspector still show the live position (e.g. a separate `#N` line) alongside the frozen name?
-  (c) does the default freeze at the **append** position or the live packed `#` at creation?
-  (Resolves the "SLOT NN positional?" decision.)
 - **Expand (solo) doesn't cover the right area in Split / Table views, and the content
   region is unnamed. ⏸ DEFERRED — needs visual verification.** (1) In **Split** mode,
   expanding a cell/row should cover **both** the table pane and the grid pane (the whole
@@ -105,6 +91,17 @@ boundaries.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Default cell name = frozen position-at-creation; inspector shows live #N (2026-06-26).**
+  An unnamed cell takes its display position (#) AT CREATION as its name, frozen — it no
+  longer follows the live position, so after deletes two cells can share a default name, told
+  apart by their live #. Decisions (yours): **unpadded** format ("1"), inspector shows the
+  **live #N** (the old static "SLOT NN" badge now reads the live position). main captures the
+  position once into `defaultLabelBySlot` and sends it as a separate `CellInfo.defaultName`
+  (kept apart from `label` so **'dash' mode still shows '–'**); `cellName` + the table Label +
+  the inspector use it. **In-memory** like inline renames (labels aren't persisted to the
+  session file today — cross-session persistence would be a separate schema change; flag if you
+  want it). typecheck green, 415 tests pass. _Couldn't exercise live create/delete here —
+  worth a quick manual check of the freeze-after-delete behaviour._
 - **Location always shows, including direct/no-proxy cells (2026-06-26).** A no-proxy cell
   with a URL showed "No proxy" for its location; now any URL-bearing cell shows the detected
   location (proxy exit, or the direct IP's location) or "Verifying…" until it lands. "Proxy
