@@ -31,6 +31,7 @@ import {useCellServerState} from './hooks/useCellServerState';
 import {useResourceStats} from './hooks/useResourceStats';
 import {useSettingsHelpDialogs} from './hooks/useSettingsHelpDialogs';
 import {useMirrorState} from './hooks/useMirrorState';
+import {useSidePanels} from './hooks/useSidePanels';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -41,14 +42,8 @@ import {
     clampSplitRatio,
     SPLIT_RATIO_MIN,
     SPLIT_RATIO_MAX,
-    getRailWidth,
-    setRailWidth as persistRailWidth,
-    clampRailWidth,
     RAIL_WIDTH_MIN,
     RAIL_WIDTH_MAX,
-    getInspectorWidth,
-    setInspectorWidth as persistInspectorWidth,
-    clampInspectorWidth,
     INSPECTOR_WIDTH_MIN,
     INSPECTOR_WIDTH_MAX,
     getGridSizing,
@@ -249,12 +244,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // No OS credential store on this machine; surfaced in the missing-creds
     // dialog (where re-entered passwords would otherwise silently fail to persist).
     const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
-    const [railCollapsed, setRailCollapsed] = useState(false);
-    const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
-    // Drag-resizable side-panel widths (owner request; the design fixes them, so we
-    // clamp + persist). Collapsed overrides these to the 26px strip.
-    const [railSize, setRailSize] = useState<number>(() => getRailWidth());
-    const [inspectorSize, setInspectorSize] = useState<number>(() => getInspectorWidth());
+    // Left rail + right inspector: collapse state + drag-resizable widths (clamped +
+    // persisted), all owned by the hook. Collapsed overrides to the 26px strip.
+    const {
+        railCollapsed, setRailCollapsed,
+        inspectorCollapsed, setInspectorCollapsed,
+        railSize, inspectorSize, railWidth, inspectorWidth,
+        startRailDrag, startInspectorDrag, nudgeRail, nudgeInspector,
+    } = useSidePanels();
     // Grid sizing mode + direction (the ▦ Fit ▾ menu). page (Pages) + scroll
     // (Snap-scroll) are transient — not persisted; reset on mode/grid change.
     const [gridSizing, setGridSizingState] = useState<GridSizingPref>(() => getGridSizing());
@@ -303,11 +300,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
-        const left = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : railSize;
-        const right = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : inspectorSize;
         const bottom = (selectMode ? BULK_BAR_HEIGHT : 0) + (govExpanded ? GOV_PANEL_HEIGHT : 0);
-        void window.panoptly.layout.setSideInsets({left, right, bottom});
-    }, [railCollapsed, inspectorCollapsed, railSize, inspectorSize, selectMode, govExpanded]);
+        void window.panoptly.layout.setSideInsets({left: railWidth, right: inspectorWidth, bottom});
+    }, [railWidth, inspectorWidth, selectMode, govExpanded]);
     const [workspaceName, setWorkspaceName] = useState('Untitled');
     const [filterText, setFilterText] = useState('');
     // The live-search query has been committed (Enter) → the scope bar shows a
@@ -1037,85 +1032,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [splitRatio],
     );
 
-    // ── Rail / inspector horizontal resize (drag the inner edge) ────────────
-    const railDragRef = useRef<{startX: number; startW: number} | null>(null);
-    const startRailDrag = useCallback(
-        (e: React.MouseEvent): void => {
-            e.preventDefault();
-            railDragRef.current = {startX: e.clientX, startW: railSize};
-            let last = railSize;
-            const onMove = (ev: MouseEvent): void => {
-                if (!railDragRef.current) return;
-                last = clampRailWidth(railDragRef.current.startW + (ev.clientX - railDragRef.current.startX));
-                setRailSize(last);
-            };
-            const onUp = (): void => {
-                railDragRef.current = null;
-                persistRailWidth(last);
-                document.removeEventListener('mousemove', onMove);
-                document.removeEventListener('mouseup', onUp);
-            };
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup', onUp);
-        },
-        [railSize],
-    );
-    const inspectorDragRef = useRef<{startX: number; startW: number} | null>(null);
-    const startInspectorDrag = useCallback(
-        (e: React.MouseEvent): void => {
-            e.preventDefault();
-            inspectorDragRef.current = {startX: e.clientX, startW: inspectorSize};
-            let last = inspectorSize;
-            const onMove = (ev: MouseEvent): void => {
-                if (!inspectorDragRef.current) return;
-                // Inspector hugs the right edge: dragging its handle left grows it.
-                last = clampInspectorWidth(inspectorDragRef.current.startW - (ev.clientX - inspectorDragRef.current.startX));
-                setInspectorSize(last);
-            };
-            const onUp = (): void => {
-                inspectorDragRef.current = null;
-                persistInspectorWidth(last);
-                document.removeEventListener('mousemove', onMove);
-                document.removeEventListener('mouseup', onUp);
-            };
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup', onUp);
-        },
-        [inspectorSize],
-    );
-    const nudgeRail = useCallback(
-        (e: React.KeyboardEvent): void => {
-            const STEP = 8;
-            let next: number | null = null;
-            if (e.key === 'ArrowLeft') next = railSize - STEP;
-            else if (e.key === 'ArrowRight') next = railSize + STEP;
-            else if (e.key === 'Home') next = RAIL_WIDTH_MIN;
-            else if (e.key === 'End') next = RAIL_WIDTH_MAX;
-            if (next === null) return;
-            e.preventDefault();
-            const w = clampRailWidth(next);
-            setRailSize(w);
-            persistRailWidth(w);
-        },
-        [railSize],
-    );
-    const nudgeInspector = useCallback(
-        (e: React.KeyboardEvent): void => {
-            const STEP = 8;
-            let next: number | null = null;
-            // Left grows the right-hugging inspector; right shrinks it.
-            if (e.key === 'ArrowLeft') next = inspectorSize + STEP;
-            else if (e.key === 'ArrowRight') next = inspectorSize - STEP;
-            else if (e.key === 'Home') next = INSPECTOR_WIDTH_MIN;
-            else if (e.key === 'End') next = INSPECTOR_WIDTH_MAX;
-            if (next === null) return;
-            e.preventDefault();
-            const w = clampInspectorWidth(next);
-            setInspectorSize(w);
-            persistInspectorWidth(w);
-        },
-        [inspectorSize],
-    );
 
     const startDrag = useCallback(
         (e: React.MouseEvent): void => {
@@ -1196,8 +1112,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const gridTopOffset =
         (panelVisible ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
 
-    const railWidth = railCollapsed ? SIDEBAR_COLLAPSED_WIDTH : railSize;
-    const inspectorWidth = inspectorCollapsed ? SIDEBAR_COLLAPSED_WIDTH : inspectorSize;
     // Cells that exist (active + placeholders), packed in display order (main
     // emits them sorted, gaps removed). C×R is just the window; the tail is pads.
     const cellCount = gridState.cells.length;
