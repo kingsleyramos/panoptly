@@ -32,6 +32,7 @@ import {useResourceStats} from './hooks/useResourceStats';
 import {useSettingsHelpDialogs} from './hooks/useSettingsHelpDialogs';
 import {useMirrorState} from './hooks/useMirrorState';
 import {useSidePanels} from './hooks/useSidePanels';
+import {useViewToggles} from './hooks/useViewToggles';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -204,10 +205,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         setTableColOrder(TABLE_COL_DEFS.filter((c) => !c.pinned).map((c) => c.id));
     }, []);
     const [hoveredSlot, setHoveredSlot] = useState<number | null>(null);
-    const [chromeVisible, setChromeVisible] = useState(true);
     // Window maximize / full-screen state (synced from main via a hook).
     const {isMaximized, isFullScreen} = useWindowChrome();
-    const [showProxyLabels, setShowProxyLabels] = useState(false);
+    // Cell-chrome visibility + proxy-label toggles (two-way with main for chrome).
+    const {chromeVisible, toggleChrome, showProxyLabels, toggleProxyLabels} = useViewToggles();
     // What each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
     // like Proxy Labels; 'both' is the zero-config default.
     const [cellLabel, setCellLabel] = useState<CellLabelMode>('both');
@@ -381,14 +382,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     useEffect(
         () =>
-            window.panoptly.on.chromeVisibleChange((d) =>
-                setChromeVisible(d.visible),
-            ),
-        [],
-    );
-
-    useEffect(
-        () =>
             window.panoptly.on.emulationMode((d) =>
                 setEmulationMode(d.mode),
             ),
@@ -473,14 +466,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.hideCells();
         return () => { void window.panoptly.showCells(); };
     }, [anyMenuOpen]);
-
-    useEffect(
-        () =>
-            window.panoptly.on.toggleProxyLabels(() =>
-                setShowProxyLabels((show) => !show),
-            ),
-        [],
-    );
 
     // A press anywhere in a cell (incl. its native body, reported by the cell
     // agent) selects that cell for the inspector.
@@ -1399,13 +1384,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     viewMode={viewMode}
                     onViewModeChange={changeViewMode}
                     showProxyLabels={showProxyLabels}
-                    onToggleProxyLabels={() => setShowProxyLabels((s) => !s)}
+                    onToggleProxyLabels={toggleProxyLabels}
                     chromeVisible={chromeVisible}
-                    onToggleChrome={() => {
-                        const next = !chromeVisible;
-                        setChromeVisible(next);
-                        void window.panoptly.setCellChromeVisible(next);
-                    }}
+                    onToggleChrome={toggleChrome}
                     columnToggles={columnToggles}
                     onToggleColumn={toggleTableColumn}
                     onReorderColumns={reorderTableColumns}
