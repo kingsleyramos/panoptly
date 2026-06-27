@@ -16,9 +16,10 @@ QA branch (never `main`).
 
 ## Up next / backlog
 
-> New QA items land here as they're handed over (newest at the top of this list);
-> each moves down to **Done** once it ships. **Always add a task here before starting
-> it** — the backlog is the queue, not an afterthought.
+> This is an ordered queue: **front (top) = in-progress / next, back (bottom) = newest.**
+> A handed-over item is appended to the **back** (under "Queued fixes") — finish the
+> current task first, don't context-switch to the newest thing. Each item moves to
+> **Done** once it ships.
 
 ### Maintainability refactor (active — `design-refresh/10.0-qa-refactor`)
 - **Decompose `App.tsx` (2106 lines)** — extract its state/effects/IPC wiring into custom
@@ -31,6 +32,15 @@ QA branch (never `main`).
   [CellTile.tsx](src/renderer/src/cells/CellTile.tsx) (382).
 - **Better component folder structure (whole renderer)** — beyond `shell/` (already grouped):
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
+
+### Queued fixes (do after the active refactor; newest at the bottom)
+- **Search dropdown: URL match should lead with the URL.** In the toolbar search results
+  ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) `SearchResultRow`), when the match badge is **url**, show the (highlighted)
+  **URL** as the row's primary line (`search__row-name`), and move **status + label** into
+  `search__row-meta` — currently the label leads and the URL sits in the meta.
+- **Search clear button doesn't look like an X.** The `search__clear` affordance in the
+  search field doesn't render as a clean X like the design. Check the icon/size/styling
+  ([SearchBox.tsx](src/renderer/src/shell/topbar/SearchBox.tsx) + `appshell.css` `.search__clear`).
 
 ### Open decisions (small — pending your call)
 - **Grid/inspector "SLOT NN" positional?** — the table # is now positional; the grid tile
