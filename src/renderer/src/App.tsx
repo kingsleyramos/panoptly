@@ -38,6 +38,7 @@ import {useGridSizing} from './hooks/useGridSizing';
 import {useSoloState} from './hooks/useSoloState';
 import {useGridSearch} from './hooks/useGridSearch';
 import {useExportDialogs} from './hooks/useExportDialogs';
+import {useProxyCredentials} from './hooks/useProxyCredentials';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -71,7 +72,6 @@ import {
 import { TABLE_COL_DEFS } from './table/TableView';
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
-import {startupNoticeToasts} from './lib/startupNotices';
 import {ImportSheet} from './surfaces/ImportSheet';
 import {StarterDialog} from './surfaces/StarterDialog';
 import {MissingCredsDialog} from './surfaces/MissingCredsDialog';
@@ -79,7 +79,6 @@ import {ExportWorkspaceDialog} from './surfaces/ExportWorkspaceDialog';
 import {ExportResultsDialog} from './surfaces/ExportResultsDialog';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
 import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
-import type {ProxyCredNeed} from '../../shared/types';
 import ConfigPanel from './ConfigPanel';
 import {WorkspaceRail, RailReopenButton} from './shell/rail';
 import {Inspector, InspectorReopenButton} from './shell/inspector';
@@ -232,10 +231,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
     const {exportWorkspaceOpen, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
         useExportDialogs();
-    const [credNeeds, setCredNeeds] = useState<ProxyCredNeed[]>([]);
-    // No OS credential store on this machine; surfaced in the missing-creds
-    // dialog (where re-entered passwords would otherwise silently fail to persist).
-    const [credStoreUnavailable, setCredStoreUnavailable] = useState(false);
+    // Proxy-credential availability (missing passwords after a restore + whether the
+    // OS credential store exists) — feeds the missing-creds dialog.
+    const {credNeeds, clearCredNeeds, credStoreUnavailable} = useProxyCredentials();
     // Left rail + right inspector: collapse state + drag-resizable widths (clamped +
     // persisted), all owned by the hook. Collapsed overrides to the 26px strip.
     const {
@@ -430,32 +428,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             );
         }
     }), []);
-    // After any restore (Open Workspace / Ctrl+O / reopen named / auto-restore),
-    // main reports proxies whose password isn't on this machine (a shared file);
-    // prompt to re-enter them.
-    useEffect(
-        () => window.panoptly.on.proxyMissingCreds((needs) => setCredNeeds(needs)),
-        [],
-    );
-
-    // Surface otherwise-silent boot conditions: a settings file that was
-    // reset because it couldn't be read (a one-time startup toast), and a missing
-    // OS credential store (held in state and shown contextually in the
-    // missing-creds dialog, not as a blocking startup toast).
-    useEffect(() => {
-        window.panoptly
-            .getStartupNotices()
-            .then((n) => {
-                setCredStoreUnavailable(n.credStoreUnavailable);
-                for (const t of startupNoticeToasts(n))
-                    toast[t.kind](
-                        t.message,
-                        t.description ? {description: t.description} : undefined,
-                    );
-            })
-            .catch(() => {});
-    }, []);
-
     // ── Derived state ──────────────────────────────────────────────────────
 
     // Memoized — gridState.cells only changes on GRID_STATE_UPDATE, not on hover/resize
@@ -1733,7 +1705,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 <HelpDialog open={helpOpen} onClose={closeHelp} />
 
                 {/* ── Re-enter proxy passwords after a shared-workspace open ── */}
-                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={() => setCredNeeds([])} />
+                <MissingCredsDialog needs={credNeeds} credStoreUnavailable={credStoreUnavailable} onClose={clearCredNeeds} />
 
                 {/* ── Open a list of URLs ──────────────────────────────────── */}
                 <ImportSheet
