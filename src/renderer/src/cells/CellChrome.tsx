@@ -1,8 +1,8 @@
-import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from './ui/icons'
-import { Tooltip, cx } from './ui'
-import { STATUS_VAR } from './lib/cellStatus'
-import { cellName } from './lib/cellName'
-import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../shared/types'
+import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from '../ui/icons'
+import { Tooltip, cx } from '../ui'
+import { STATUS_VAR } from '../lib/cellStatus'
+import { cellName } from '../lib/cellName'
+import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ReloadMode } from '../../../shared/types'
 import './cellchrome.css'
 
 export interface CellChromeProps {

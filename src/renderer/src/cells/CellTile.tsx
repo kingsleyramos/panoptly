@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { BlockedIcon, LiveIcon } from '../ui/icons'
-import CellChrome from '../CellChrome'
+import CellChrome from './CellChrome'
 import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
@@ -80,6 +80,58 @@ export interface CellTileProps {
   selecting?: boolean
   isBulkSelected?: boolean
   onToggleSelect?: () => void
+}
+
+interface FooterProps {
+  height: number
+  leakAlert: boolean
+  hasGeoSplit: boolean
+  footerCC: string
+  footerCity: string
+  proxyGeo?: string
+  footerGeo: string
+  muted?: boolean
+  footerIp: string
+  hasProxy: boolean
+  mobile?: boolean
+  stopPropagation?: boolean
+}
+
+function CellTileFooter({
+  height, leakAlert, hasGeoSplit, footerCC, footerCity, proxyGeo, footerGeo,
+  muted, footerIp, hasProxy, mobile, stopPropagation,
+}: FooterProps): JSX.Element {
+  return (
+    <div className={cx('cell-tile__footer', leakAlert && 'cell-tile__footer-alert')} style={{ left: 0, height }}>
+      {hasGeoSplit ? (
+        <span className="cell-tile__geo-wrap" title={proxyGeo}>
+          {footerCC && <span className="cell-tile__geo-country-code">{footerCC}</span>}
+          {footerCity && <span className="cell-tile__geo-city">{footerCity}</span>}
+        </span>
+      ) : (
+        <span className="cell-tile__geo" title={proxyGeo}>
+          {footerGeo}
+        </span>
+      )}
+      <span className="cell-tile__spacer" />
+      {muted && <span className={cx('cell-tile__badge', 'cell-tile__mute')}>MUTE</span>}
+      {footerIp && (
+        <button
+          className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
+          title="Click to copy exit IP"
+          onClick={(e) => {
+            if (stopPropagation) e.stopPropagation()
+            void navigator.clipboard.writeText(footerIp).catch(() => {})
+          }}
+        >
+          {footerIp}
+        </button>
+      )}
+      <span className="cell-tile__badge" title={mobile ? 'Mobile emulation' : 'Desktop'}>
+        {mobile ? 'MOB' : 'DSK'}
+      </span>
+    </div>
+  )
 }
 
 /**
@@ -225,32 +277,19 @@ export function CellTile(props: CellTileProps): JSX.Element {
             />
           )}
           {chromeVisible && (
-            <div className={cx('cell-tile__footer', leakAlert && 'cell-tile__footer-alert')} style={{ left: 0, height: dm.footerH }}>
-              {hasGeoSplit ? (
-                <span className="cell-tile__geo-wrap" title={proxyVerified?.geo}>
-                  {footerCC && <span className="cell-tile__geo-country-code">{footerCC}</span>}
-                  {footerCity && <span className="cell-tile__geo-city">{footerCity}</span>}
-                </span>
-              ) : (
-                <span className="cell-tile__geo" title={proxyVerified?.geo}>
-                  {footerGeo}
-                </span>
-              )}
-              <span className="cell-tile__spacer" />
-              {muted && <span className={cx('cell-tile__badge', 'cell-tile__mute')}>MUTE</span>}
-              {footerIp && (
-                <button
-                  className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
-                  title="Click to copy exit IP"
-                  onClick={() => void navigator.clipboard.writeText(footerIp).catch(() => {})}
-                >
-                  {footerIp}
-                </button>
-              )}
-              <span className="cell-tile__badge" title={mobile ? 'Mobile emulation' : 'Desktop'}>
-                {mobile ? 'MOB' : 'DSK'}
-              </span>
-            </div>
+            <CellTileFooter
+              height={dm.footerH}
+              leakAlert={leakAlert}
+              hasGeoSplit={hasGeoSplit}
+              footerCC={footerCC ?? ''}
+              footerCity={footerCity ?? ''}
+              proxyGeo={proxyVerified?.geo}
+              footerGeo={footerGeo}
+              muted={muted}
+              footerIp={footerIp}
+              hasProxy={hasProxy}
+              mobile={mobile}
+            />
           )}
           {crashed && (
             <div
@@ -336,31 +375,19 @@ export function CellTile(props: CellTileProps): JSX.Element {
             </div>
           </div>
           {chromeVisible && (
-            <div className="cell-tile__footer" style={{ left: 0, height: dm.footerH }}>
-              {hasGeoSplit ? (
-                <span className="cell-tile__geo-wrap" title={proxyVerified?.geo}>
-                  {footerCC && <span className="cell-tile__geo-country-code">{footerCC}</span>}
-                  {footerCity && <span className="cell-tile__geo-city">{footerCity}</span>}
-                </span>
-              ) : (
-                <span className="cell-tile__geo" title={proxyVerified?.geo}>
-                  {footerGeo}
-                </span>
-              )}
-              <span className="cell-tile__spacer" />
-              {footerIp && (
-                <button
-                  className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
-                  title="Click to copy exit IP"
-                  onClick={(e) => { e.stopPropagation(); void navigator.clipboard.writeText(footerIp).catch(() => {}) }}
-                >
-                  {footerIp}
-                </button>
-              )}
-              <span className="cell-tile__badge" title={mobile ? 'Mobile emulation' : 'Desktop'}>
-                {mobile ? 'MOB' : 'DSK'}
-              </span>
-            </div>
+            <CellTileFooter
+              height={dm.footerH}
+              leakAlert={false}
+              hasGeoSplit={hasGeoSplit}
+              footerCC={footerCC ?? ''}
+              footerCity={footerCity ?? ''}
+              proxyGeo={proxyVerified?.geo}
+              footerGeo={footerGeo}
+              footerIp={footerIp}
+              hasProxy={hasProxy}
+              mobile={mobile}
+              stopPropagation
+            />
           )}
         </>
       ) : (

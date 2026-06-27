@@ -64,8 +64,9 @@ import {
 import {hasUsableProxy, planGridEdits, type ImportEditLine, type ImportOptions, type GridCellSnapshot} from './lib/launchPlan';
 import {countProxyDead, countCrashed} from './lib/cellStatus';
 import {ALL_RESULT_COLUMNS, type ResultsExportSpec} from './lib/exportData';
-import {COPY_IPS_TOKEN} from '../../shared/menuCommands';
-import ConfigPanel from './ConfigPanel';
+import {COPY_IPS_TOKEN, type ExportFormat} from '../../shared/menuCommands';
+import {useAutoVerify} from './hooks/useAutoVerify';
+import {useExportResults} from './hooks/useExportResults';
 import {WorkspaceRail, RailReopenButton} from './shell/rail';
 import {Inspector, InspectorReopenButton} from './shell/inspector';
 import {BottomStatusBar} from './shell/statusbar/BottomStatusBar';
@@ -75,7 +76,6 @@ import {EMPTY_FILTER, type TableFilter} from './table/filter';
 import {findLocation} from '../../shared/locations';
 import {AppShell, type MenuId} from './shell/AppShell';
 import {buildSearchRows} from './shell/searchCells';
-import type {RowEntry, ExportFormat} from './ConfigPanel';
 import type {
     GridStatePayload,
     CellInfo,
@@ -628,68 +628,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         toast.info('Create a proxy pool in the left sidebar: Proxy Pools, then New pool');
     }, [dismissStarter]);
 
-    // Apply to Grid — same stagger strategy; navigate-only rows still fire instantly
-    const handleApply = useCallback(
-        (rows: RowEntry[]): void => {
-            const toLaunch: {
-                slotIndex: number;
-                proxyLine: string;
-                url: string;
-            }[] = [];
-
-            for (const row of rows) {
-                if (row.proxy?.valid) {
-                    toLaunch.push({
-                        slotIndex: row.slotIndex,
-                        proxyLine: row.proxy.raw,
-                        url: row.url || 'about:blank',
-                    });
-                } else if (row.url) {
-                    const state = cellMap.get(row.slotIndex)?.state;
-                    if (!state || state === 'empty')
-                        toLaunch.push({
-                            slotIndex: row.slotIndex,
-                            proxyLine: '',
-                            url: row.url,
-                        });
-                    else window.panoptly.cell.loadUrl(row.slotIndex, row.url);
-                }
-            }
-
-            if (toLaunch.length > 0) {
-                window.panoptly.launchBatch({
-                    items: toLaunch,
-                    concurrency: appSettings.launchConcurrency,
-                    delayMs: appSettings.launchDelayMs,
-                });
-            }
-        },
-        [cellMap, appSettings],
-    );
-
-    // ── Export (wired from File menu → ConfigPanel) ─────────────────────────
-
-    // The Export Results write is owned by ConfigPanel (it holds the row data);
-    // it registers a spec-based handler here, which the Export Results modal and
-    // the legacy `export:trigger` IPC both drive.
-    const exportHandlerRef = useRef<((spec: ResultsExportSpec) => void) | null>(
-        null,
-    );
-
-    const registerExport = useCallback(
-        (fn: ((spec: ResultsExportSpec) => void) | null): void => {
-            exportHandlerRef.current = fn;
-        },
-        [],
-    );
-
-    const handleExportResults = useCallback((spec: ResultsExportSpec): void => {
-        if (!exportHandlerRef.current) {
-            toast.error('Open the Config panel (Advanced) to export results');
-            return;
-        }
-        exportHandlerRef.current(spec);
-    }, []);
+    // ── Export Results + auto-verify (extracted from the former ConfigPanel) ──
+    const handleExportResults = useExportResults(gridState.cells, navStates, proxyVerified)
+    useAutoVerify(gridState.cells, proxyVerified)
 
     // "Copy exit IPs" quick action — small (IPs only), so clipboard is fine even
     // though the full results table is save-to-file only. Read through a ref so the
@@ -729,7 +670,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 const format = fmt.startsWith('json') ? 'json' : fmt.startsWith('tsv') ? 'tsv' : 'csv';
                 handleExportResults({ columns: ALL_RESULT_COLUMNS, format, liveOnly: fmt === 'csv-live' });
             }),
-        [handleExportResults, handleCopyIps],
+        [handleCopyIps],
     );
 
     // Native File menu → open the export modals (mirrors the renderer File menu).
@@ -1339,31 +1280,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             hiddenCols={hiddenTableCols}
                             colOrder={tableColOrder}
                         />
-                        {/* ConfigPanel kept mounted but hidden purely for its side
-                            effects (Export registration + the periodic re-verify
-                            loop) until that logic is extracted and it can be deleted. */}
-                        <div style={{display: 'none'}} aria-hidden>
-                            <ConfigPanel
-                                totalSlots={gridState.rows * gridState.cols}
-                                cells={gridState.cells}
-                                navStates={navStates}
-                                proxyVerified={proxyVerified}
-                                hoveredSlot={hoveredSlot}
-                                onHoverSlot={setHoveredSlot}
-                                onApply={handleApply}
-                                onCloseCell={(slotIndex) =>
-                                    window.panoptly.cell.close(slotIndex)
-                                }
-                                showProxyLabels={showProxyLabels}
-                                soloedSlot={soloedSlot}
-                                cellStats={cellStats}
-                                tableColumns={tableColumns}
-                                onTableColumnsChange={setTableColumns}
-                                launchConcurrency={appSettings.launchConcurrency}
-                                launchDelayMs={appSettings.launchDelayMs}
-                                onRegisterExport={registerExport}
-                            />
-                        </div>
                     </div>
                 )}
 

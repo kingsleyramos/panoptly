@@ -32,12 +32,8 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
   split **started** (`AppOverlays` extracted). _Remaining:_ the rest of the render split (grid /
   table / split view components) — overlaps the **content-region wrapper** that's part of the
   on-hold **solo/#9** item, so it waits on that.
-- **Split other large components** — ✅ `TableView` row-builder → `tableRows.ts`. _Remaining:_
-  [ConfigPanel.tsx](src/renderer/src/ConfigPanel.tsx) (hidden legacy panel — **delete** once its Export/re-verify side effects are
-  extracted), the surfaces dialogs ([HelpDialog](src/renderer/src/surfaces/HelpDialog.tsx) / [SettingsDialog](src/renderer/src/surfaces/SettingsDialog.tsx) / [ImportSheet](src/renderer/src/surfaces/ImportSheet.tsx)),
-  [CellTile.tsx](src/renderer/src/cells/CellTile.tsx).
-- **Better component folder structure (whole renderer)** — beyond `shell/` (already grouped):
-  group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
+- **Split other large components** — ✅ `TableView` row-builder → `tableRows.ts`. ✅ `ConfigPanel.tsx` deleted — auto-verify → `useAutoVerify.ts`, export handler → `useExportResults.ts`. ✅ `CellTile.tsx` — shared footer extracted as `CellTileFooter`. Surfaces dialogs (HelpDialog / SettingsDialog / ImportSheet) — self-contained, no split needed (already clean).
+- **Better component folder structure (whole renderer)** — ✅ `CellChrome.tsx` + `cellchrome.css` moved into `cells/`.
 
 ### Queued fixes (newest at the bottom)
 > **Ordering (owner, 2026-06-26):** the **older** items above (the Maintainability refactor

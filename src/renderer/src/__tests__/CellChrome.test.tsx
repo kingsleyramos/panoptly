@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import CellChrome from '../CellChrome'
+import CellChrome from '../cells/CellChrome'
 import { mockPanoptly } from '../../../test-setup'
 import type { CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'
 
