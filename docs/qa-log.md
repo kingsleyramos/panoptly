@@ -48,19 +48,26 @@ QA branch (never `main`).
   inspector still show the live position (e.g. a separate `#N` line) alongside the frozen name?
   (c) does the default freeze at the **append** position or the live packed `#` at creation?
   (Resolves the "SLOT NN positional?" decision.)
-- **Location should always show (like Exit IP).** Whenever a cell has a URL, the footer +
-  inspector should always show the **detected location** — including for **direct / no-proxy**
-  cells (the location of the direct IP). Today `footerGeo` falls back to `No proxy`; instead
-  show the resolved location (and `Verifying…` until it lands). Depends on the direct-IP
-  verify working ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) `footerGeo`, inspector). Pairs with the Exit-IP-direct fix.
 - **Expand (solo) doesn't cover the right area in Split / Table views, and the content
-  region is unnamed.** (1) In **Split** mode, expanding a cell/row should cover **both** the
-  table pane and the grid pane (the whole content area), not just the grid. (2) In **Table**
-  view the per-cell expand does nothing — it should expand the entire table/view area. (3)
-  The main content host (grid / table / split) has **no wrapper element or identifier** —
-  wrap it in a `div` with an id/class so it's nameable and the solo overlay can target it.
-  Files: [App.tsx](src/renderer/src/App.tsx) content render + `getSoloViewBounds` in [index.ts](src/main/index.ts) (currently sized to the
-  grid area only).
+  region is unnamed. ⏸ DEFERRED — needs visual verification.** (1) In **Split** mode,
+  expanding a cell/row should cover **both** the table pane and the grid pane (the whole
+  content area), not just the grid. (2) In **Table** view the per-cell expand does nothing —
+  it should expand the entire table/view area. (3) The main content host (grid / table /
+  split) has **no wrapper element or identifier** — wrap it in a `div` with an id/class so
+  it's nameable. _Held during the autonomous pass (2026-06-26):_ this is a coordinated,
+  view-mode-dependent **visual** change I can't confirm while away.
+  **What's needed (scoped during the pass):** `getSoloViewBounds` ([index.ts](src/main/index.ts)) currently
+  subtracts `panelHeight`, so the native solo view sits below the table pane (Split) and
+  collapses to ~0 height in Table (= "expand does nothing"). Making it ignore `panelHeight`
+  (treat as 0) makes the native view cover the full content region — BUT that alone misaligns
+  the cell's **DOM chrome tile**, which renders INSIDE the `.grid` div at `top: CHROME_HEIGHT
+  + panelHeight` and is skipped entirely in Table (`{!tableOpen && …}`, [App.tsx](src/renderer/src/App.tsx) ~1401).
+  So the renderer must **hoist the soloed cell into a top-level content-region overlay**
+  (`top: CHROME_HEIGHT … bottom: bottomInset`, rendered in every view incl. Table, with the
+  chrome + a close affordance) whose inset matches the new native bounds — and that overlay
+  div IS the "content region" wrapper from (3). Reverted my exploratory main-only change to
+  avoid shipping a misaligned Split overlay; pick this up together (main + renderer) with the
+  app running.
 
 ### Open decisions (small — pending your call)
 - ~~Grid/inspector "SLOT NN" positional?~~ — **resolved:** default name = position-at-
@@ -87,6 +94,13 @@ Everything below this line is done. Everything above is queued.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Location always shows, including direct/no-proxy cells (2026-06-26).** A no-proxy cell
+  with a URL showed "No proxy" for its location; now any URL-bearing cell shows the detected
+  location (proxy exit, or the direct IP's location) or "Verifying…" until it lands. "Proxy
+  down" is reserved for an actual dead proxy; an idle cell reads "No location". Inspector Geo
+  row now always lists (like Exit IP) with a Verifying…/dash fallback ([CellTile.tsx](src/renderer/src/cells/CellTile.tsx) footerGeo,
+  [LiveView.tsx](src/renderer/src/shell/inspector/LiveView.tsx)). Pairs with the direct-IP Exit-IP fix. _Live no-proxy cell unverified here;
+  standing gap: the re-verify loop still skips no-proxy cells._
 - **Grid Sizing dropdown matches the auto-grown grid (2026-06-26).** In Fit mode the grid
   auto-grows rows to ceil(N/cols) above the stored R, so 11 cells in 3 cols showed a 3×4 grid
   while the dropdown read 3×3. The Rows stepper now shows that effective count in Fit (floored
