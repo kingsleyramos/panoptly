@@ -40,6 +40,9 @@ default, remembered) with an opt-in cleartext **proxy-passwords** option. 426 te
   group the surfaces/dialogs, co-locate by feature, tidy `ui/`. Keep imports green.
 
 ### Queued fixes (newest at the bottom)
+> **Ordering (owner, 2026-06-26):** the **older** items above (the Maintainability refactor
+> remaining work + the Standing items) are worked **before** solo/expand — solo/expand stays
+> **last** (it's deferred + "discuss first").
 - **Expand (solo) doesn't cover the right area in Split / Table views, and the content
   region is unnamed. ⏸ DEFERRED — needs visual verification + a "discuss first" (owner).** (1) In
   **Split** mode, expanding a cell/row should cover **both** the table pane and the grid pane (the
@@ -113,6 +116,12 @@ boundaries.
 ## Done (newest first)
 
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
+- **Table proxy column accepts + keeps username/password proxies (2026-06-26).** The Proxy
+  column built bare `host:port`, so it never showed credentials and committing an inline edit
+  silently dropped the username/scheme. Now uses the redacted `proxy.raw`
+  (`[scheme://][user@]host:port`, password in keychain) — username/scheme show, edits round-trip,
+  an unchanged commit re-attaches the password by host:port:user. Typing `socks5://u:p@h:p` /
+  `host:port:user:pass` was already parsed + relaunched (→ re-verify). [tableRows.ts](src/renderer/src/table/tableRows.ts) + tests.
 - **Exit IP fixed for no-proxy cells; verification robust (2026-06-26).** Switched the default
   IP-echo to `https://ip.kingsleyramos.dev/json` (no User-Agent gating, unlike ipapi.co — the
   root cause of the blank direct Exit IP via `net.fetch`). New shared [echoParse.ts](src/shared/echoParse.ts)
