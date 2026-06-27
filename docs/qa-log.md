@@ -151,6 +151,34 @@ recipe above. The owner's instruction to the next AI is simply: *"read docs/qa-l
 10. **☐ Internationalization readiness** — *low priority.* Copy is hardcoded (ironic for a locale-spoofing
     tool). Audit only "is i18n even possible later" (string externalization, RTL, date/number formatting).
 
+#### Additional candidate audits (suggested 2026-06-27 — not yet scheduled; pick if wanted)
+> These came up while reviewing the program; they're genuinely distinct from #1-10 and high-value for a
+> privacy tool. Listed for the owner to slot in (e.g. as #11-13) or skip.
+
+11. **☐ Untrusted-input fuzzing / property-testing** *(security-adjacent, high value).* The app ingests
+    several **attacker-influenced inputs** — workspace files, proxy lines (`proxyParser`), echo responses
+    (`echoParse`), and IPC args — and the security audit already found gaps there (M-5 echo trust, M-6
+    partition, M-7 slotIndex, L-2/L-3 parser). This audit *fuzzes* those parsers/loaders (random + malformed
+    + adversarial inputs, property tests) to find crashes / silent-accepts / injection the example-based unit
+    tests miss. *How to run with AI:* identify every untrusted-input parse/load entry point; write
+    property/fuzz tests (fast-check) for each; report any input that crashes, silently accepts garbage, or
+    bypasses validation.
+
+12. **☐ Test-effectiveness / mutation audit** *(distinct from test-coverage #—).* Coverage says "this line
+    ran"; it doesn't say "a bug here would be caught." This audit runs **mutation testing** (Stryker) on the
+    pure/critical modules (`leakCheck`, `proxyParser`, `echoParse`, `workspaceExport`, `settingsSchema`) to
+    find tests that pass even when the code is broken — the real measure of whether the suite protects the
+    privacy logic. *How to run with AI:* run Stryker on the shared/ pure modules; report surviving mutants
+    (un-caught bugs) and which assertions to strengthen.
+
+13. **☐ Data lifecycle & retention (privacy-by-design)** *(meaningful for a privacy tool).* Distinct from
+    the threat model (which is about adversaries): this maps **what personal/sensitive data the app stores,
+    where, for how long, and how it's cleared** — cookies/storage per partition, the cred blob, settings,
+    workspace files, the (proposed) logs/diagnostics, the `directIpCache`. Confirms there's a clear,
+    user-controllable lifecycle and nothing sensitive lingers unexpectedly. *How to run with AI:* inventory
+    every on-disk/in-memory store of user data; document its location, lifetime, and clear-path; flag
+    anything with no retention boundary or no user control.
+
 ### 🤖 Model & effort guide for the FIX phase (token-efficient triage)
 
 > When an AI agent **fixes** these findings, match **model capability + reasoning effort** to the
