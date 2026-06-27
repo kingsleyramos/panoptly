@@ -72,6 +72,8 @@ export interface CellTileProps {
   proxyEnforce?: boolean
   /** Controls the fallback name for no-label cells (matches the Settings option). */
   newCellLabelMode?: 'number' | 'dash'
+  /** Frozen default name (position # at creation) — the 'number'-mode fallback. */
+  defaultName?: string
   /** Select this cell for the inspector (click anywhere in the chrome). */
   onSelect?: () => void
   /** Grid select mode — clicking the tile toggles its bulk selection. */
@@ -89,7 +91,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
+    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, defaultName, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
@@ -219,6 +221,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               label={label}
               proxyEnforce={proxyEnforce}
               newCellLabelMode={newCellLabelMode}
+              defaultName={defaultName}
             />
           )}
           {chromeVisible && (
@@ -284,6 +287,8 @@ export function CellTile(props: CellTileProps): JSX.Element {
               muted={false}
               hasProxy={hasProxy}
               label={label}
+              newCellLabelMode={newCellLabelMode}
+              defaultName={defaultName}
             />
           )}
           {/* No-URL state (design): a freshly-added cell with no page yet. The
@@ -309,6 +314,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               label={label}
               proxyVerified={proxyVerified}
               newCellLabelMode={newCellLabelMode}
+              defaultName={defaultName}
             />
           )}
           <div

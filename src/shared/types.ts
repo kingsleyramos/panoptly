@@ -204,7 +204,12 @@ export interface CellInfo {
   slotIndex: number
   state: CellState
   status: CellStatus
-  label?: string    // proxy nickname if set at launch time
+  label?: string    // real display name: inline rename or proxy nickname
+  /** Frozen default name — the cell's display position (#) AT CREATION, captured
+   *  once. Used as the name only when `label` is unset and the label mode is
+   *  'number' (so 'dash' mode can still show '–'). Two cells can share one after
+   *  deletes; their live # tells them apart. */
+  defaultName?: string
   proxy?: ProxyConfig
   /** Configured URL for a `placeholder` cell (a not-yet-launched cell). Live
    *  cells report their URL via CellNavStatePayload, not here. */

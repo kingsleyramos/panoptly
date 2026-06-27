@@ -662,18 +662,17 @@ function buildGridState(): GridStatePayload {
         const a = activeCells.get(i);
         const p = a ? undefined : placeholderCells.get(i);
         const pk = a || p ? undefined : parkedBySlot.get(i);
+        // 1-based display position — matches the table # and seeds the frozen default name.
+        const pos = cells.length + 1;
+        const proxyLabel = a ? a.proxy?.label : p ? (p.label ?? p.proxy?.label) : pk ? pk.proxy?.label : undefined;
         cells.push({
             slotIndex: i,
             state: a ? 'live' : p ? 'placeholder' : pk ? 'parked' : 'empty',
             status: a?.status ?? 'idle',
-            // Inline rename wins over the proxy-derived label (active / placeholder / parked).
-            label: a
-                ? (labelBySlot.get(i) ?? a.proxy?.label)
-                : p
-                ? (labelBySlot.get(i) ?? p.label ?? p.proxy?.label)
-                : pk
-                ? (labelBySlot.get(i) ?? pk.proxy?.label)
-                : undefined,
+            // Real name: inline rename > proxy label. The frozen default (defaultName)
+            // is the number-mode fallback, kept separate so 'dash' mode can show '–'.
+            label: labelBySlot.get(i) ?? proxyLabel,
+            defaultName: frozenDefaultName(i, pos),
             // The renderer never receives the password/cred-bearing raw; it gets
             // host:port (+ username/label) and round-trips that, while main keeps
             // the secret in the keychain.
@@ -855,6 +854,26 @@ const httpStatusBySlot = new Map<number, number>();
 // so a cell can be renamed even without a proxy; survives a proxy-edit relaunch
 // and a park/remount, and is cleared only when the slot is closed.
 const labelBySlot = new Map<number, string>();
+
+// Frozen default cell name: a cell's display position (#) AT CREATION, captured once
+// per slot and then held (it does NOT keep following the live position). After
+// deletes the live # moves on while this name stays put, so two cells can share a
+// default name, told apart by their live #. Kept SEPARATE from `label` (real
+// rename/proxy names) so the renderer can still honour 'dash' mode (show '–' for an
+// unnamed cell) instead of the number. In-memory like labelBySlot (labels aren't
+// persisted to the session file today); cleared when the slot is closed.
+const defaultLabelBySlot = new Map<number, string>();
+
+/** The frozen position-at-creation default name for a slot — captured the first time
+ *  the slot is seen, at its current display position `pos`, then returned as-is. */
+function frozenDefaultName(slot: number, pos: number): string {
+    let d = defaultLabelBySlot.get(slot);
+    if (d === undefined) {
+        d = String(pos);
+        defaultLabelBySlot.set(slot, d);
+    }
+    return d;
+}
 
 /** did-navigate handler: record the main-frame HTTP status, then push nav state.
  *  Electron supplies code ≤ 0 when it has none (e.g. about:blank) — ignore those
@@ -2358,6 +2377,7 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     // per-slot side state, so the grid is truly empty (no gap cells left behind).
     placeholderCells.clear();
     labelBySlot.clear();
+    defaultLabelBySlot.clear();
     cellOverrides.clear();
     crashRetries.clear();
     errorHiddenSlots.clear();
@@ -2971,6 +2991,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
         // A not-yet-launched placeholder has no browser to tear down.
         if (placeholderCells.delete(a.slotIndex)) {
             labelBySlot.delete(a.slotIndex);
+            defaultLabelBySlot.delete(a.slotIndex);
             layoutAllCells(); // cells pack forward to fill the gap
             pushGridState();
             return;
@@ -2981,6 +3002,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
         if (pk) {
             parkedCells.delete(pk.partition);
             labelBySlot.delete(a.slotIndex);
+            defaultLabelBySlot.delete(a.slotIndex);
             sessionCredentials.delete(pk.partition);
             disposeCellSession(pk.partition, pk.persistent);
             layoutAllCells();
@@ -2994,6 +3016,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     disposeCellSession(cell.partition, cell.persistent);
     activeCells.delete(a.slotIndex);
     labelBySlot.delete(a.slotIndex);
+    defaultLabelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
     // Closing a middle cell shifts the rest forward — reposition every remaining
@@ -3029,6 +3052,7 @@ ipcMain.handle(IPC.PARKED_DESTROY, (_e, a: ParkedDestroyArgs): void => {
     if (!pk) return;
     parkedCells.delete(a.partition);
     labelBySlot.delete(pk.originalSlotIndex);
+    defaultLabelBySlot.delete(pk.originalSlotIndex);
     sessionCredentials.delete(a.partition);
     // Free the (non-persistent) session's cache/storage on disk, mirroring CELL_CLOSE.
     disposeCellSession(a.partition, pk.persistent);

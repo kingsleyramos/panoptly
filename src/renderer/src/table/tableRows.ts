@@ -130,10 +130,10 @@ export function buildTableRows(
       city: pv && !pv.dead ? (pv.city ?? '') : '',
       latencyMs: pv && !pv.dead && pv.latencyMs != null ? pv.latencyMs : null,
       pstatus,
-      // Prefer the grid-state display label (folds in inline renames via
-      // labelBySlot) over the raw proxy label, so a renamed / parked cell shows
-      // its actual name.
-      label: cell.label ?? proxy?.label ?? '',
+      // Display name: the grid-state label (inline rename > proxy label, from main),
+      // then the frozen default (position # at creation), so an unnamed cell still
+      // shows its number in the Label column.
+      label: cell.label ?? cell.defaultName ?? '',
       ram: stat ? stat.ramMb : null,
       cpu: stat ? stat.cpuPercent : null,
     })

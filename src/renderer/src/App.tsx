@@ -867,6 +867,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // The right inspector reflects the focused (last-clicked) cell.
     const fInfo = cellMap.get(focusedSlot);
+    // Live 1-based display position (#) — packed order, matches the table #.
+    const fPos = fInfo ? gridState.cells.findIndex((c) => c.slotIndex === focusedSlot) + 1 : 0;
     const inspectorCell =
         fInfo && fInfo.state === 'live'
             ? {
@@ -883,6 +885,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   isLeader: mirror.leaderSlot === focusedSlot,
                   persistent: fInfo.persistent ?? false,
                   override: fInfo.override,
+                  label: fInfo.label,
+                  defaultName: fInfo.defaultName,
+                  pos: fPos,
               }
             : fInfo && fInfo.state === 'placeholder'
             ? {
@@ -897,6 +902,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   soloed: false,
                   isLeader: false,
                   label: fInfo.label,
+                  defaultName: fInfo.defaultName,
+                  pos: fPos,
               }
             : fInfo && fInfo.state === 'parked'
             ? {
@@ -913,6 +920,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   soloed: false,
                   isLeader: false,
                   label: fInfo.label,
+                  defaultName: fInfo.defaultName,
+                  pos: fPos,
               }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
@@ -979,6 +988,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 chromeVisible={chromeVisible}
                 muted={info?.muted ?? false}
                 label={info?.label}
+                defaultName={info?.defaultName}
                 hasProxy={!!info?.proxy?.raw}
                 proxyRaw={info?.proxy?.raw}
                 navState={navStates.get(i)}
