@@ -1,7 +1,6 @@
 import * as React from 'react'
-import { BlockedIcon, LiveIcon, WarningIcon } from '../ui/icons'
+import { BlockedIcon, LiveIcon } from '../ui/icons'
 import CellChrome from '../CellChrome'
-import { friendlyLoadError } from '../lib/loadErrors'
 import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
@@ -89,7 +88,7 @@ export interface CellTileProps {
 export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
-    navState, proxyVerified, showHint, index, browserStatus, loadError, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
+    navState, proxyVerified, showHint, index, browserStatus, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
@@ -113,26 +112,21 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const footerCC = isProxyDead ? '' : proxyVerified?.countryCode
   const footerCity = isProxyDead ? '' : proxyVerified?.city
   const hasGeoSplit = !!(footerCC || footerCity)
+  // Load failures now fall through to Chromium's NATIVE error page (we no longer
+  // override them with a DOM overlay). Only a crashed renderer gets our overlay —
+  // it has no native page to fall back to, plus it carries the auto-recovery UI.
   const crashed = browserStatus === 'crashed'
-  const errored = isLive && (browserStatus === 'dead' || browserStatus === 'error' || crashed)
-  const errTitle = crashed ? 'This cell crashed' : "This page can't load"
-  // Reflect the live auto-recovery state instead of a static line: mid-retry
-  // ("Reloading automatically (attempt N of M)"), exhausted ("Recovery failed…"),
-  // or no auto-recovery configured (the plain prompt). crashAttempt is the number
-  // of attempts initiated; it's only present (>0) while auto-recover is on.
+  // Reflect the live auto-recovery state: mid-retry ("Reloading automatically
+  // (attempt N of M)"), exhausted ("Recovery failed…"), or the plain prompt.
+  // crashAttempt is the number of attempts initiated (present >0 while auto-recover on).
   const maxRetries = crashMaxRetries ?? 0
   const crashRecovering = crashed && crashAttempt != null && crashAttempt > 0 && crashAttempt < maxRetries
   const crashExhausted = crashed && crashAttempt != null && maxRetries > 0 && crashAttempt >= maxRetries
-  const errMsg = crashed
-    ? crashRecovering
-      ? `Reloading automatically (attempt ${crashAttempt} of ${maxRetries}).`
-      : crashExhausted
-        ? `Recovery failed after ${maxRetries} attempts. Relaunch to recover.`
-        : 'The renderer stopped responding. Relaunch to recover.'
-    : loadError
-      ? friendlyLoadError(loadError)
-      : 'The page failed to load.'
-  const errCode = !crashed && loadError ? `Error ${loadError.code}` : ''
+  const crashMsg = crashRecovering
+    ? `Reloading automatically (attempt ${crashAttempt} of ${maxRetries}).`
+    : crashExhausted
+      ? `Recovery failed after ${maxRetries} attempts. Relaunch to recover.`
+      : 'The renderer stopped responding. Relaunch to recover.'
 
   // Roving tabindex: pull DOM focus to the tile when it becomes the grid's
   // current cell (so arrow-nav and "focus cell N" actually move the focus ring).
@@ -147,12 +141,13 @@ export function CellTile(props: CellTileProps): JSX.Element {
     }
   }, [isFocused])
 
-  // Hide the native body when the cell errored/crashed so the designed DOM error
-  // state can cover it; show it again once the page reloads (loading/live).
+  // Hide the native body only when the renderer CRASHED, so our recovery overlay
+  // can cover it; show it again once the page reloads. Load failures keep the body
+  // visible — Chromium's own error page shows through.
   React.useEffect(() => {
     if (!isLive) return
-    void window.panoptly.cell.setBodyVisible(index, !errored)
-  }, [isLive, errored, index])
+    void window.panoptly.cell.setBodyVisible(index, !crashed)
+  }, [isLive, crashed, index])
 
   return (
     <div
@@ -182,15 +177,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
     >
       {isLive ? (
         <>
-          {loadError && (
-            <div
-              className="cell-tile__error-badge"
-              title={`Page failed to load: ${loadError.description} (${loadError.code})`}
-            >
-              <WarningIcon size={16} className="cell-tile__error-badge-icon" />
-              <span className="cell-tile__error-text">{friendlyLoadError(loadError)}</span>
-            </div>
-          )}
           {/* When the chrome strip is shown, the leader/lead indicator is
               rendered INSIDE it (CellChrome) so it can't overlap the nav buttons.
               This floating badge is only the fallback for when the chrome bar is
@@ -255,9 +241,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
               </span>
             </div>
           )}
-          {errored && (
+          {crashed && (
             <div
-              className={cx('cell-tile__error', crashed && 'cell-tile__error--crashed')}
+              className="cell-tile__error cell-tile__error--crashed"
               style={{
                 left: 0,
                 right: 0,
@@ -265,22 +251,15 @@ export function CellTile(props: CellTileProps): JSX.Element {
                 bottom: chromeVisible ? dm.footerH : 0,
               }}
             >
-              {crashed ? (
-                <LiveIcon size={26} className="cell-tile__error-icon--crashed" />
-              ) : (
-                <BlockedIcon size={26} className="cell-tile__error-icon-dead" />
-              )}
-              <div className="cell-tile__error-title">{errTitle}</div>
-              <div className="cell-tile__error-msg">{errMsg}</div>
-              {errCode && <div className="cell-tile__error-code">{errCode}</div>}
+              <LiveIcon size={26} className="cell-tile__error-icon--crashed" />
+              <div className="cell-tile__error-title">This cell crashed</div>
+              <div className="cell-tile__error-msg">{crashMsg}</div>
               <Button
                 className="cell-tile__error-btn"
                 variant="primary"
                 size="sm"
                 onClick={() =>
-                  crashed
-                    ? void window.panoptly.cell.launch(index, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
-                    : void window.panoptly.cell.reload(index, 'normal')
+                  void window.panoptly.cell.launch(index, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
                 }
               >
                 Reload
