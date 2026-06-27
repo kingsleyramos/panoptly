@@ -27,6 +27,7 @@ import {
 import {useCellOverlay} from './hooks/useCellOverlay';
 import {useGridKeyboardNav} from './hooks/useGridKeyboardNav';
 import {useWindowChrome} from './hooks/useWindowChrome';
+import {useCellServerState} from './hooks/useCellServerState';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -131,7 +132,9 @@ interface AppProps {
 
 export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const {width, height} = useWindowSize();
-    const [gridState, setGridState] = useState<GridStatePayload>({
+    // Server-owned cell state (grid + cells, per-cell nav + proxy verification,
+    // parked list), mirrored from main and read-only here (hooks/useCellServerState).
+    const {gridState, navStates, proxyVerified, parkedCells} = useCellServerState({
         rows: DEFAULT_ROWS,
         cols: DEFAULT_COLS,
         gap: DEFAULT_GRID_GAP,
@@ -141,13 +144,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // current proxies + URL — they come back on next launch (see effects below).
     const [proxyText, setProxyText] = useState(() => getSavedProxyText());
     const [importOpen, setImportOpen] = useState(false);
-    const [navStates, setNavStates] = useState<
-        Map<number, CellNavStatePayload>
-    >(new Map());
-    const [proxyVerified, setProxyVerified] = useState<
-        Map<number, CellProxyVerifiedPayload>
-    >(new Map());
-    const [parkedCells, setParkedCells] = useState<ParkedCellInfo[]>([]);
     // Restore the last view mode (Grid / Split / Table), defaulting to the grid
     // (the primary view). Split shows the table pane over the live grid, divided
     // by a draggable bar (splitRatio = the table's share). Only an explicit
@@ -531,31 +527,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [],
     );
 
-    useEffect(() => {
-        window.panoptly.getGridState().then((d) => {
-            setGridState(d);
-        });
-        return window.panoptly.on.gridStateUpdate((d) => {
-            setGridState(d);
-        });
-    }, []);
-
-    useEffect(
-        () =>
-            window.panoptly.on.cellNavState((d) => {
-                setNavStates((prev) => new Map(prev).set(d.slotIndex, d));
-            }),
-        [],
-    );
-
-    useEffect(
-        () =>
-            window.panoptly.on.cellProxyVerified((d) => {
-                setProxyVerified((prev) => new Map(prev).set(d.slotIndex, d));
-            }),
-        [],
-    );
-
     // A press anywhere in a cell (incl. its native body, reported by the cell
     // agent) selects that cell for the inspector.
     // A cell-body click arrives via the agent. In select mode it toggles the
@@ -605,11 +576,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => void window.panoptly.showCells();
     }, [tableOpen]);
 
-    useEffect(
-        () =>
-            window.panoptly.on.parkedTrayUpdate((d) => setParkedCells(d.cells)),
-        [],
-    );
     useEffect(() => window.panoptly.on.statsUpdate((d) => setStats(d)), []);
     // RAM-usage alert. The memory governor's auto-park sends the same channel with a flag.
     useEffect(() => window.panoptly.on.memWarning((d) => {
