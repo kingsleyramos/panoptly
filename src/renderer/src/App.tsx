@@ -39,6 +39,7 @@ import {useSoloState} from './hooks/useSoloState';
 import {useGridSearch} from './hooks/useGridSearch';
 import {useExportDialogs} from './hooks/useExportDialogs';
 import {useProxyCredentials} from './hooks/useProxyCredentials';
+import {useGridSelection} from './hooks/useGridSelection';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -261,13 +262,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [govExpanded, setGovExpanded] = useState(false);
     // Grid select mode (▤ Select): multi-select cells (accent ring, no checkbox)
     // + the bulk-action bar. Grid-view only; the table has its own row selection.
-    const [selectMode, setSelectMode] = useState(false);
-    const [selectedSlots, setSelectedSlots] = useState<Set<number>>(new Set());
-    const [selectPick, setSelectPick] = useState<SelectPick | null>(null);
-    const selectModeRef = useRef(false);
-    useEffect(() => {
-        selectModeRef.current = selectMode;
-    }, [selectMode]);
+    // Grid select mode (bulk actions) — selection set, quick-picks, per-cell toggle,
+    // and the bulk ops, all owned by the hook. A cell-body press focuses the cell
+    // (via setFocusedSlot) unless we're selecting.
+    const {
+        selectMode, selectedSlots, selectPick,
+        toggleSelectMode, exitSelectMode, toggleSelectSlot, setSelectSlots, applySelectPick,
+        bulkReload, bulkMute, bulkVerify, bulkPark, bulkClose,
+    } = useGridSelection(gridState.cells, setFocusedSlot);
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
@@ -367,27 +369,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => { void window.panoptly.showCells(); };
     }, [anyMenuOpen]);
 
-    // A press anywhere in a cell (incl. its native body, reported by the cell
-    // agent) selects that cell for the inspector.
-    // A cell-body click arrives via the agent. In select mode it toggles the
-    // cell's selection; otherwise it focuses the cell for the inspector.
-    useEffect(
-        () =>
-            window.panoptly.on.cellSelected((slot) => {
-                if (selectModeRef.current) {
-                    setSelectPick(null);
-                    setSelectedSlots((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(slot)) next.delete(slot);
-                        else next.add(slot);
-                        return next;
-                    });
-                } else {
-                    setFocusedSlot(slot);
-                }
-            }),
-        [],
-    );
 
     // Keep the main process's cell inset in sync. Table: full-height panel (native
     // cells pushed off-screen and detached). Split: panel = the table pane height,
@@ -606,72 +587,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [addCell, addRow]);
-
-    // ── Grid select mode (bulk actions) ─────────────────────────────────────
-    const exitSelectMode = useCallback((): void => {
-        setSelectMode(false);
-        setSelectedSlots(new Set());
-        setSelectPick(null);
-    }, []);
-
-    const toggleSelectMode = useCallback((): void => {
-        setSelectMode((on) => {
-            if (on) {
-                setSelectedSlots(new Set());
-                setSelectPick(null);
-            }
-            return !on;
-        });
-    }, []);
-
-    const toggleSelectSlot = useCallback((i: number): void => {
-        setSelectPick(null);
-        setSelectedSlots((prev) => {
-            const next = new Set(prev);
-            if (next.has(i)) next.delete(i);
-            else next.add(i);
-            return next;
-        });
-    }, []);
-    const setSelectSlots = useCallback((slots: Set<number>): void => {
-        setSelectPick(null);
-        setSelectedSlots(slots);
-    }, []);
-
-    const applySelectPick = useCallback(
-        (key: SelectPick): void => {
-            const sel = new Set<number>();
-            for (const c of gridState.cells) {
-                const ok =
-                    key === 'all'
-                        ? c.state !== 'empty'
-                        : key === 'live'
-                          ? c.status === 'live'
-                          : key === 'dead'
-                            ? c.status === 'dead' || c.status === 'error'
-                            : key === 'crashed'
-                              ? c.status === 'crashed'
-                              : !!c.muted;
-                if (ok) sel.add(c.slotIndex);
-            }
-            setSelectedSlots(sel);
-            setSelectPick(key);
-        },
-        [gridState.cells],
-    );
-
-    const bulkSelected = useCallback((fn: (i: number) => void): void => selectedSlots.forEach(fn), [selectedSlots]);
-    const bulkReload = useCallback(() => bulkSelected((i) => void window.panoptly.cell.reload(i, 'normal')), [bulkSelected]);
-    const bulkMute = useCallback(() => bulkSelected((i) => void window.panoptly.cell.setMuted(i, true)), [bulkSelected]);
-    const bulkVerify = useCallback(() => bulkSelected((i) => void window.panoptly.cell.verify(i)), [bulkSelected]);
-    const bulkPark = useCallback(() => {
-        bulkSelected((i) => void window.panoptly.cell.park(i));
-        exitSelectMode();
-    }, [bulkSelected, exitSelectMode]);
-    const bulkClose = useCallback(() => {
-        bulkSelected((i) => void window.panoptly.cell.close(i));
-        exitSelectMode();
-    }, [bulkSelected, exitSelectMode]);
 
     // Select mode acts on grid tiles (Grid + Split); entering Table exits it
     // (the table has its own row-checkbox selection).
