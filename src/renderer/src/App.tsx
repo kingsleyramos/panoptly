@@ -33,6 +33,7 @@ import {useSettingsHelpDialogs} from './hooks/useSettingsHelpDialogs';
 import {useMirrorState} from './hooks/useMirrorState';
 import {useSidePanels} from './hooks/useSidePanels';
 import {useViewToggles} from './hooks/useViewToggles';
+import {useEmulationState} from './hooks/useEmulationState';
 import {CellTile} from './cells/CellTile';
 import {GridPager} from './cells/GridPager';
 import {
@@ -58,10 +59,6 @@ import {
     pushRecentUrl,
     getTableColumns,
     setTableColumns as persistTableColumns,
-    getViewportWidth,
-    setViewportWidth as persistViewportWidth,
-    getLocationId,
-    setLocationId as persistLocationId,
     getSavedProxyText,
     persistProxyText,
     type TableColumnPrefs,
@@ -212,12 +209,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // What each cell's chrome emphasizes (View ▸ Cell label). Runtime toggle
     // like Proxy Labels; 'both' is the zero-config default.
     const [cellLabel, setCellLabel] = useState<CellLabelMode>('both');
-    const [emulationMode, setEmulationMode] = useState<EmulationMode>('off');
-    // Global viewport-emulation width. 0 = auto. Main is the source of
-    // truth at runtime; we persist locally and re-push the saved value on mount.
-    const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth());
-    // Global location override. null = off. Main is runtime source of truth.
-    const [locationId, setLocationId] = useState<string | null>(() => getLocationId());
+    // Global emulation overrides (render mode / viewport width / location spoof);
+    // main owns the truth, the hook reflects + persists and forwards on-set to main.
+    const {emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, locationId, onSetLocation} =
+        useEmulationState();
     const [soloedSlot, setSoloedSlot] = useState<number | null>(null);
     // Roving grid focus + keyboard navigation (arrows / Home / End / Alt+1–9),
     // extracted into a hook (it owns the focus state + its keydown effects).
@@ -379,49 +374,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const dragRef = useRef<{startY: number; startH: number} | null>(null);
 
     // ── IPC subscriptions ──────────────────────────────────────────────────
-
-    useEffect(
-        () =>
-            window.panoptly.on.emulationMode((d) =>
-                setEmulationMode(d.mode),
-            ),
-        [],
-    );
-
-    // Viewport: keep local state in sync with main's pushes, and persist.
-    useEffect(
-        () =>
-            window.panoptly.on.viewportState((d) => {
-                setViewportWidth(d.width);
-                persistViewportWidth(d.width);
-            }),
-        [],
-    );
-    // Re-apply the persisted viewport to main on mount (main defaults to auto).
-    useEffect(() => {
-        const w = getViewportWidth();
-        if (w > 0) void window.panoptly.settings.setViewportWidth(w);
-    }, []);
-    const onSetViewportWidth = useCallback((w: number): void => {
-        void window.panoptly.settings.setViewportWidth(w);
-    }, []);
-
-    // Location: sync with main's pushes + persist; re-apply persisted on mount.
-    useEffect(
-        () =>
-            window.panoptly.on.locationState((d) => {
-                setLocationId(d.locationId);
-                persistLocationId(d.locationId);
-            }),
-        [],
-    );
-    useEffect(() => {
-        const id = getLocationId();
-        if (id) void window.panoptly.settings.setLocation(id);
-    }, []);
-    const onSetLocation = useCallback((id: string | null): void => {
-        void window.panoptly.settings.setLocation(id);
-    }, []);
 
     // Persist the proxy editor text so it survives an accidental close and comes
     // back on next launch (alongside the grid auto-restore).
@@ -1430,9 +1382,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         void openStarter();
                     }}
                     emulationMode={emulationMode}
-                    onSetEmulationMode={(m) =>
-                        void window.panoptly.settings.setEmulationMode(m)
-                    }
+                    onSetEmulationMode={onSetEmulationMode}
                     viewportWidth={viewportWidth}
                     onSetViewportWidth={onSetViewportWidth}
                     locationId={locationId}
