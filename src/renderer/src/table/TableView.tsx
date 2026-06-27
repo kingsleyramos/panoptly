@@ -336,8 +336,24 @@ export function TableView(props: TableViewProps): JSX.Element {
         parked,
         partition: cell.partition,
         status,
-        statusLabel: parked ? 'parked' : (status ?? 'idle'),
-        httpStatus: live ? (nav?.httpStatus ?? null) : null,
+        // 'dead'/'error' both mean a failed navigation — label them "error"
+        // (never "dead") to match the cell chrome.
+        statusLabel: parked
+          ? 'parked'
+          : status === 'dead' || status === 'error'
+            ? 'error'
+            : (status ?? 'idle'),
+        // Result = the REAL last-navigation outcome. A failed load must not show a
+        // stale 200: use the load error when present — its code IS the HTTP status
+        // for a 4xx/5xx (show it), but a net-level failure (negative Chromium code,
+        // e.g. DNS) has no HTTP response, so show a dash. Otherwise the nav status.
+        httpStatus: !live
+          ? null
+          : cell.loadError
+            ? cell.loadError.code >= 100 && cell.loadError.code < 600
+              ? cell.loadError.code
+              : null
+            : (nav?.httpStatus ?? null),
         url,
         host: url ? host(url) : '',
         proxyText: hasProxy ? `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}` : '',

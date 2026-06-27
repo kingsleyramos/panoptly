@@ -3,7 +3,9 @@ import { Popover, Input, cx } from '../ui'
 import { type TableFilter, EMPTY_FILTER, filterCount } from './filter'
 import './filtercontrol.css'
 
-const STATUSES = ['live', 'loading', 'dead', 'error', 'crashed']
+// 'dead' and 'error' both surface as the "error" label/row, so the facet offers a
+// single "error" chip (not a separate "dead").
+const STATUSES = ['live', 'loading', 'error', 'crashed']
 
 export interface FilterControlProps {
   filter: TableFilter
