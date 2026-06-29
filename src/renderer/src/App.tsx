@@ -934,6 +934,13 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.parked.destroy(partition);
     }, []);
 
+    // PERF-R2: stable per-slot-type dispatchers — created once, never recreated on
+    // hover/focus/nav-state changes. React.memo(CellTile) skips re-renders when all
+    // props are referentially equal; inline closures break that guarantee.
+    const onCellHoverEnter = useCallback((slot: number): void => setHoveredSlot(slot), []);
+    const onCellHoverLeave = useCallback((): void => setHoveredSlot(null), []);
+    const onCellFocus = useCallback((slot: number): void => setFocusedSlot(slot), []);
+
     // Bulk parked actions (the Launch-button dropdown). Activate remounts every
     // parked cell into its own slot, staggered so the main process spawns one
     // native view at a time. Delete drops them all immediately.
@@ -968,8 +975,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 isParked={info?.state === 'parked'}
                 parkReason={info?.parkReason}
                 parkDetail={info?.parkDetail}
-                onActivateParked={() => onActivateParked(i, info?.partition)}
-                onDeleteParked={() => onDeleteParked(info?.partition)}
+                partition={info?.partition}
+                onActivateParked={onActivateParked}
+                onDeleteParked={onDeleteParked}
                 placeholderUrl={info?.url}
                 isHovered={hoveredSlot === i}
                 soloed={soloedSlot === i}
@@ -988,15 +996,15 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 crashMaxRetries={appSettings.crashMaxRetries}
                 mirrorEnabled={mirror.enabled}
                 isLeader={mirror.leaderSlot === i}
-                onMakeLeader={() => onMakeLeader(i)}
-                onHoverEnter={() => setHoveredSlot(i)}
-                onHoverLeave={() => setHoveredSlot(null)}
+                onMakeLeader={onMakeLeader}
+                onHoverEnter={onCellHoverEnter}
+                onHoverLeave={onCellHoverLeave}
                 isFocused={focusedSlot === i}
-                onFocus={() => setFocusedSlot(i)}
-                onSelect={() => setFocusedSlot(i)}
+                onFocus={onCellFocus}
+                onSelect={onCellFocus}
                 selecting={selectMode}
                 isBulkSelected={selectedSlots.has(i)}
-                onToggleSelect={() => toggleSelectSlot(i)}
+                onToggleSelect={toggleSelectSlot}
                 onKeyDown={handleCellKeyDown}
                 cellLabel={cellLabel}
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}

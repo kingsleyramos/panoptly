@@ -23,10 +23,12 @@ export interface CellTileProps {
   /** The specific governor condition that triggered an auto-park (cap value /
    *  breached threshold), shown under the reason. Absent for a manual park. */
   parkDetail?: string
+  /** The cell's session partition string (forwarded to parked-action callbacks). */
+  partition?: string
   /** Activate (remount) this parked cell back into its slot. */
-  onActivateParked?: () => void
+  onActivateParked?: (slot: number, partition?: string) => void
   /** Delete this parked cell's saved session (with an Undo window). */
-  onDeleteParked?: () => void
+  onDeleteParked?: (partition?: string) => void
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
   /** This cell is expanded to fill the grid area. */
@@ -53,13 +55,13 @@ export interface CellTileProps {
   /** This live cell is the mirror leader (drives the others). */
   isLeader?: boolean
   /** Promote this cell to leader (followers only). */
-  onMakeLeader?: () => void
-  onHoverEnter: () => void
+  onMakeLeader?: (slot: number) => void
+  onHoverEnter: (slot: number) => void
   onHoverLeave: () => void
   /** Roving-tabindex keyboard nav: this tile is the current grid focus. */
   isFocused: boolean
   /** Sync the roving focus when this tile is focused (click / Tab into it). */
-  onFocus: () => void
+  onFocus: (slot: number) => void
   /** Arrow / Home / End / accelerator keys, handled by the grid container. */
   onKeyDown: (e: React.KeyboardEvent) => void
   /** What the cell chrome emphasizes (View ▸ Cell label). */
@@ -75,11 +77,11 @@ export interface CellTileProps {
   /** Frozen default name (position # at creation) — the 'number'-mode fallback. */
   defaultName?: string
   /** Select this cell for the inspector (click anywhere in the chrome). */
-  onSelect?: () => void
+  onSelect?: (slot: number) => void
   /** Grid select mode — clicking the tile toggles its bulk selection. */
   selecting?: boolean
   isBulkSelected?: boolean
-  onToggleSelect?: () => void
+  onToggleSelect?: (slot: number) => void
 }
 
 interface FooterProps {
@@ -138,10 +140,13 @@ function CellTileFooter({
  * A single grid slot. Live cells are covered by a native browser view, so the
  * DOM tile renders only the chrome strip + status overlays; empty slots get an
  * empty-state with a launch affordance. Selection mirrors table hover.
+ *
+ * Wrapped with React.memo: only re-renders when its own props change. Effective
+ * only when callers pass stable callback refs — see PERF-R1/R2 in qa-log.md.
  */
-export function CellTile(props: CellTileProps): JSX.Element {
+function CellTileInner(props: CellTileProps): JSX.Element {
   const {
-    style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
+    style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, partition, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, defaultName, onSelect,
     selecting, isBulkSelected, onToggleSelect,
@@ -221,10 +226,10 @@ export function CellTile(props: CellTileProps): JSX.Element {
       role="group"
       aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : isParked ? ', parked' : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
-      onFocus={onFocus}
-      onClick={selecting ? onToggleSelect : onSelect}
+      onFocus={() => onFocus(index)}
+      onClick={selecting ? () => onToggleSelect?.(index) : () => onSelect?.(index)}
       onKeyDown={onKeyDown}
-      onMouseEnter={onHoverEnter}
+      onMouseEnter={() => onHoverEnter(index)}
       onMouseLeave={onHoverLeave}
       className={cx(
         'cell-tile',
@@ -251,7 +256,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
                 <button
                   type="button"
                   className="cell-tile__lead-button"
-                  onClick={onMakeLeader}
+                  onClick={() => onMakeLeader?.(index)}
                   aria-label={`Make cell ${index + 1} the mirror leader`}
                 >
                   Lead
@@ -366,10 +371,10 @@ export function CellTile(props: CellTileProps): JSX.Element {
             </div>
             {parkDetail && <div className="cell-tile__parked-detail">{parkDetail}</div>}
             <div className="cell-tile__parked-actions">
-              <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.() }}>
+              <Button variant="primary" size="sm" onClick={(e) => { e.stopPropagation(); onActivateParked?.(index, partition) }}>
                 Activate
               </Button>
-              <Button variant="subtle" size="sm" onClick={(e) => { e.stopPropagation(); onDeleteParked?.() }}>
+              <Button variant="subtle" size="sm" onClick={(e) => { e.stopPropagation(); onDeleteParked?.(partition) }}>
                 Delete
               </Button>
             </div>
@@ -400,3 +405,5 @@ export function CellTile(props: CellTileProps): JSX.Element {
     </div>
   )
 }
+
+export const CellTile = React.memo(CellTileInner)

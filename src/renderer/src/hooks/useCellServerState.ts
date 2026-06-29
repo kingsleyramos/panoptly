@@ -35,12 +35,17 @@ export function useCellServerState(initialGrid: GridStatePayload): CellServerSta
   }, [])
 
   useEffect(
-    () => window.panoptly.on.cellNavState((d) => setNavStates((prev) => new Map(prev).set(d.slotIndex, d))),
+    () => window.panoptly.on.cellNavState((d) =>
+      // PERF-R3: skip the Map clone + re-render when the value is already equal.
+      setNavStates((prev) => prev.get(d.slotIndex) === d ? prev : new Map(prev).set(d.slotIndex, d))
+    ),
     [],
   )
 
   useEffect(
-    () => window.panoptly.on.cellProxyVerified((d) => setProxyVerified((prev) => new Map(prev).set(d.slotIndex, d))),
+    () => window.panoptly.on.cellProxyVerified((d) =>
+      setProxyVerified((prev) => prev.get(d.slotIndex) === d ? prev : new Map(prev).set(d.slotIndex, d))
+    ),
     [],
   )
 
