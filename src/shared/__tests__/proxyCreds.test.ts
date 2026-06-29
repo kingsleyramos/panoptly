@@ -88,4 +88,9 @@ describe('proxyNeedsCred (drives the shared-import password prompt)', () => {
     expect(proxyNeedsCred(plain)).toBe(false)
     expect(proxyNeedsCred(undefined)).toBe(false)
   })
+  it('is false for a credential-less-by-design proxy (noPassword, L-3)', () => {
+    // host:port:user with no password field — never had a secret, so no prompt
+    const credLess: ProxyConfig = { ...authed, password: undefined, noPassword: true }
+    expect(proxyNeedsCred(credLess)).toBe(false)
+  })
 })

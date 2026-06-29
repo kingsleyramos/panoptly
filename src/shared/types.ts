@@ -96,6 +96,12 @@ export interface ProxyConfig {
   label?: string    // user-defined nickname e.g. "US West - Residential"
   /** Set only for a non-default scheme (socks5/socks4/https) parsed from a prefix. */
   scheme?: ProxyScheme
+  /**
+   * True when the colon format has a username but no password field at all
+   * (e.g. `host:port:user`). Distinguishes "credential-less by design" from
+   * "password missing from keychain" so the credential-prompt doesn't fire.
+   */
+  noPassword?: true
 }
 
 export interface Cell {

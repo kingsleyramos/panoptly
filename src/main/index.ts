@@ -319,11 +319,21 @@ const CELL_AGENT_PRELOAD = join(__dirname, '../preload/cellAgent.js');
 
 app.on('login', (event, _webContents, _details, authInfo, callback) => {
     if (!authInfo.isProxy) return;
-    // Key off the proxy host:port from authInfo — works for both webContents
-    // navigations and webContents-less session.fetch (proxy verification). Using
-    // webContents.session used to throw on the fetch path, so verification of an
-    // auth proxy was wrongly reported as "auth failed" while browsing worked.
-    const creds = proxyAuth.get(`${authInfo.host}:${authInfo.port}`);
+    // When a real webContents is present (normal browsing), resolve via the
+    // per-session credentials first — avoids cross-wiring cells that share a
+    // proxy host:port but use different usernames (rotating residential creds).
+    let creds: {username: string; password: string} | undefined;
+    if (_webContents && !_webContents.isDestroyed()) {
+        for (const cell of activeCells.values()) {
+            if (cell.view.webContents === _webContents) {
+                creds = sessionCredentials.get(cell.partition);
+                break;
+            }
+        }
+    }
+    // Fall back to host:port for session.fetch (proxy verification) — those
+    // arrive with a null webContents; authInfo always has the proxy host:port.
+    creds ??= proxyAuth.get(`${authInfo.host}:${authInfo.port}`);
     if (creds) {
         event.preventDefault();
         callback(creds.username, creds.password);
@@ -2459,15 +2469,10 @@ ipcMain.handle(
                     wc.reloadIgnoringCache();
                     break;
                 case 'clear-all':
-                    await ses.clearStorageData({
-                        storages: [
-                            'cookies',
-                            'localstorage',
-                            'indexdb',
-                            'serviceworkers',
-                            'cachestorage',
-                        ],
-                    });
+                    // Full clear: all storage types + HTTP cache. Matches
+                    // disposeCellSession's thoroughness so "clear all" isn't
+                    // weaker than closing and reopening the cell.
+                    await Promise.all([ses.clearStorageData(), ses.clearCache()]);
                     wc.reloadIgnoringCache();
                     break;
             }
@@ -3351,15 +3356,7 @@ ipcMain.handle(
                 wc.reloadIgnoringCache();
                 break;
             case 'clear-all':
-                await ses.clearStorageData({
-                    storages: [
-                        'cookies',
-                        'localstorage',
-                        'indexdb',
-                        'serviceworkers',
-                        'cachestorage',
-                    ],
-                });
+                await Promise.all([ses.clearStorageData(), ses.clearCache()]);
                 wc.reloadIgnoringCache();
                 break;
         }
