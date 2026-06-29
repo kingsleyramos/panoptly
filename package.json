@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Proxy Grid Browser for QA testing",
   "author": "Panoptly",
+  "license": "MIT",
   "main": "out/main/index.js",
   "scripts": {
     "test": "vitest",
