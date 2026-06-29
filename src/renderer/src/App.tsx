@@ -796,7 +796,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // shown whole or hidden (native views can't be clipped); off-page (Pages) /
     // scrolled-off (Snap-scroll) cells come back visible:false and don't render.
     const horiz = gridSizing.dir === 'horizontal';
-    const gridLayoutResult = computeGridLayout({
+    // PERF-R4: memoize the geometry computation — skips the allocation-heavy layout
+    // pass on renders triggered by hover/focus/nav-state changes that don't affect
+    // the grid dimensions.
+    const gridLayoutResult = useMemo(() => computeGridLayout({
         mode: gridSizing.mode,
         dir: gridSizing.dir,
         cols: gridState.cols,
@@ -807,7 +810,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         areaH: gridAreaH,
         page: gridPage,
         scroll: horiz ? gridScroll.left : gridScroll.top,
-    });
+    }), [gridSizing.mode, gridSizing.dir, gridState.cols, gridState.rows, cellCount, gridState.gap, gridAreaW, gridAreaH, gridPage, horiz, gridScroll.left, gridScroll.top]);
     const slotRects = gridLayoutResult.cells;
     const pageCount = gridLayoutResult.pageCount;
     const curPage = gridLayoutResult.page;
