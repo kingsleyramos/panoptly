@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getTableColumns, setTableColumns as persistTableColumns, type TableColumnPrefs } from '../lib/uiState'
-import { seedTableColumnPrefs } from '../config/tableColumns'
-import { TABLE_COL_DEFS } from '../table/TableView'
+import { seedTableColumnPrefs, TABLE_COL_DEFS } from '../table/tableColumns'
 
 export interface TableColumnsState {
   /** Persisted column prefs (widths / hidden / seeded flag). */
