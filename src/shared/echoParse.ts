@@ -1,8 +1,8 @@
 /**
  * Parse an IP-echo JSON body into the fields the UI shows. Tolerant of several echo
  * shapes so the endpoint can be swapped without code changes:
- *   - ip.kingsleyramos.dev (default): {ip, city, region, country(2-letter), …}
- *   - ipapi.co:                       {ip, city, region, country_name, country_code, …}
+ *   - ipapi.co (default):              {ip, city, region, country_name, country_code, …}
+ *   - ip.kingsleyramos.dev:           {ip, city, region, country(2-letter), …}
  *   - ip-api.com:                     {query, city, regionName, country, countryCode, …}
  *
  * Two gotchas it handles: the default echo returns `country` as a 2-LETTER CODE (not a
