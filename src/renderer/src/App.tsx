@@ -261,6 +261,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 setAppSettings((p) => ({...p, onboardingSeen: true}));
                 void window.panoptly.settings.set({onboardingSeen: true});
             }
+        }).catch(() => {
+            // Degrade to DEFAULT_APP_SETTINGS; the app remains usable.
         });
     }, []);
     const overlayPresets = useCellOverlay();
@@ -434,13 +436,17 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         if (sessionStorage.getItem('panoptly.autorestored')) return;
         sessionStorage.setItem('panoptly.autorestored', '1');
         void (async () => {
-            const file = await window.panoptly.session.getLast();
-            const cells = file?.cells.filter((c) => c.proxy?.raw || c.url) ?? [];
-            if (!file || cells.length === 0) return;
-            // Weights are vestigial (no drag-to-resize) — only the dimensions
-            // matter now; C×R is the per-screen window.
-            setGridSize(file.layout.rowWeights.length, file.layout.columnWeights.length);
-            await window.panoptly.session.restore(file);
+            try {
+                const file = await window.panoptly.session.getLast();
+                const cells = file?.cells.filter((c) => c.proxy?.raw || c.url) ?? [];
+                if (!file || cells.length === 0) return;
+                // Weights are vestigial (no drag-to-resize) — only the dimensions
+                // matter now; C×R is the per-screen window.
+                setGridSize(file.layout.rowWeights.length, file.layout.columnWeights.length);
+                await window.panoptly.session.restore(file);
+            } catch (err) {
+                window.panoptly.reportError(`auto-restore failed: ${String(err)}`);
+            }
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

@@ -27,10 +27,11 @@ export function WorkspaceSection({
   const [wsName, setWsName] = useState('')
   const [wsNameOpen, setWsNameOpen] = useState(false)
 
-  const restoreWorkspace = (id: string): void => {
+  const restoreWorkspace = async (id: string): Promise<void> => {
     const ws = workspaces.find((w) => w.id === id)
-    if (ws) {
-      void window.panoptly.session.restore(ws.data)
+    if (!ws) return
+    const ok = await window.panoptly.session.restore(ws.data).catch((): boolean => false)
+    if (ok !== false) {
       onWorkspaceName(ws.name)
       toast(`Opened "${ws.name}"`)
     }
@@ -72,7 +73,7 @@ export function WorkspaceSection({
           {workspaces.length > 0 && <MenuSeparator />}
           {workspaces.length > 0 && <MenuLabel>Saved workspaces</MenuLabel>}
           {workspaces.map((ws) => (
-            <MenuItem key={ws.id} onSelect={() => restoreWorkspace(ws.id)}>
+            <MenuItem key={ws.id} onSelect={() => void restoreWorkspace(ws.id)}>
               {ws.name}
             </MenuItem>
           ))}
