@@ -3030,6 +3030,10 @@ ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
     };
 });
 
+ipcMain.on(IPC.RENDERER_ERROR, (_e, {msg, stack}: {msg: string; stack?: string}): void => {
+    log.error('renderer.error', msg, {stack});
+});
+
 ipcMain.handle(
     IPC.SET_EMULATION_MODE,
     (_e, args: SetEmulationModeArgs): void => {

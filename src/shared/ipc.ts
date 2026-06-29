@@ -161,6 +161,8 @@ export const IPC = {
   SESSION_GET_LAST: 'session:get-last',
   // renderer pulls boot-time notices (settings reset / no credential store)
   STARTUP_NOTICES: 'app:startup-notices',
+  // renderer → main (send): uncaught JS error or ErrorBoundary catch
+  RENDERER_ERROR: 'renderer:error',
 
   // Live resource stats push (main -> renderer, 2s interval)
   STATS_UPDATE: 'stats:update',

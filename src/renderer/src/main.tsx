@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { ErrorBoundary } from './ErrorBoundary'
 import { type ThemeMode } from './theme/tokens'
 // Design-token layer (custom design language) — loaded before index.css so the
 // document reset can reference the new CSS variables. IBM Plex Mono is the data
@@ -63,8 +64,28 @@ function Root(): JSX.Element {
   return <App themeMode={mode} onToggleTheme={toggleTheme} />
 }
 
+// Forward uncaught renderer JS errors to the main-process logger (OBS-R3).
+// These fire for errors outside React's render cycle (event handlers, setTimeout, etc.)
+window.onerror = (msg, _src, _line, _col, err): void => {
+  try {
+    window.panoptly.reportError(String(msg), err?.stack)
+  } catch {
+    /* bridge not yet ready */
+  }
+}
+window.onunhandledrejection = (ev: PromiseRejectionEvent): void => {
+  try {
+    const err = ev.reason instanceof Error ? ev.reason : new Error(String(ev.reason))
+    window.panoptly.reportError(`Unhandled rejection: ${err.message}`, err.stack)
+  } catch {
+    /* bridge not yet ready */
+  }
+}
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <Root />
+    <ErrorBoundary>
+      <Root />
+    </ErrorBoundary>
   </React.StrictMode>,
 )

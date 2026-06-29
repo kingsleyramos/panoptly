@@ -49,6 +49,9 @@ const api = {
 
   // Boot-time notices (settings reset / no credential store), pulled once on mount
   getStartupNotices: (): Promise<StartupNotices> => ipcRenderer.invoke(IPC.STARTUP_NOTICES),
+  // Forward uncaught renderer errors to the main logger (one-way fire-and-forget)
+  reportError: (msg: string, stack?: string): void =>
+    ipcRenderer.send(IPC.RENDERER_ERROR, { msg, stack }),
 
   // Pre-launch proxy health test
   testProxies: (lines: string[]): Promise<ProxyTestResult[]> =>

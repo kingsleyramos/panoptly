@@ -33,6 +33,7 @@ export interface PanoptlyAPI {
   exportResults: (args: ExportResultsArgs) => Promise<string | null>
   revealPath: (path: string) => Promise<void>
   getStartupNotices: () => Promise<import('../shared/types').StartupNotices>
+  reportError: (msg: string, stack?: string) => void
   testProxies: (lines: string[]) => Promise<ProxyTestResult[]>
   setCellChromeVisible: (visible: boolean) => Promise<void>
   pushUiState: (ui: WorkspaceUiState) => void
