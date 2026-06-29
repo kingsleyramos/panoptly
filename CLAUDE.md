@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+> Architecture overview and key invariants live in [ARCHITECTURE.md](ARCHITECTURE.md).
+> This file is the AI-onboarding supplement — code structure, testing, and conventions.
+
 Panoptly — Electron app showing a grid of independently-proxied Chromium browsers.
 Main process ([src/main/index.ts](src/main/index.ts)) owns every `WebContentsView` and
 per-cell `Session`; the renderer sends intents over IPC only (channels in

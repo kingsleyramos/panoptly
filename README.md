@@ -17,13 +17,31 @@ Requires **Node.js 20+** and **Windows Developer Mode** enabled (needed once to 
 
 ---
 
-## Build portable Windows .exe
+## Download
+
+Pre-built installers are attached to each [GitHub Release](../../releases). Download the `.exe` (Windows) or `.dmg` (macOS) for your platform — no build toolchain needed.
+
+---
+
+## Build from source
+
+### Windows — portable .exe
 
 ```bash
 npm run build:win
 ```
 
 Output: `dist/Panoptly-<version>-portable.exe` — standalone, no installer, no admin rights required. Double-click to launch.
+
+### macOS — .dmg
+
+Must be run on a Mac. Code-signing requires an Apple Developer certificate; without one the app runs unsigned (Gatekeeper will prompt on first open).
+
+```bash
+npm run build:mac
+```
+
+Output: `dist/Panoptly-<version>-mac-<arch>.dmg` — mount and drag to Applications.
 
 ---
 
@@ -127,22 +145,15 @@ credential. (Pools from an older build are migrated into this store on first run
 
 ---
 
-## Config panel (☰ / Ctrl+`)
+## Table view
 
-Open with the grid icon button in the toolbar. The panel is **resizable** — drag the handle at its bottom edge, or focus it and use the **arrow keys** (PageUp/Down for larger steps, Home/End for min/max). Column widths resize the same way — focus a column-border handle and press ←/→ (the column's width percentage is announced to screen readers as you adjust it).
+Switch to the **Table** view (or **Split** — table over the live grid) from the view-bar segment control. The table always shows every active cell with inline-editable fields:
 
-| Control | Action |
-|---------|--------|
-| **Proxies ▾** | Import a numbered list of proxies (one per line; line 1 → cell 1) |
-| **URLs ▾** | Import a numbered list of URLs |
-| **Verify All** `Ctrl+Shift+E` | Re-run IP echo verification on every live cell |
-| **Reload All ▾** `Ctrl+Shift+R` | Reload all cells — choose from 4 modes |
-| **Mute All / Unmute All** | Toggle audio for every live cell at once |
-| **Close All** | Two-click confirmation; destroys all sessions |
-| **Export Results…** (File menu) | Opens a dialog — pick which columns + which format (CSV/TSV/JSON), then save the results table to a file |
-| **Launch all** | Launch / navigate all cells with the current proxy + URL configuration (a secondary duplicate of the always-visible toolbar **Launch all**) |
+- Press **Enter** on a **Proxy** field to relaunch that cell with the new proxy.
+- Press **Enter** on a **URL** field to navigate the live cell immediately.
+- The **Columns** control (view bar) chooses which columns appear and their order; column widths are resizable — focus a column-border handle and press ←/→.
 
-The table always shows **every grid slot** with inline-editable proxy and URL fields. Press **Enter** on a proxy to relaunch that cell with the new proxy; press **Enter** on a URL to navigate the live cell immediately.
+Bulk toolbar actions (Verify All, Reload All, Mute All, Export Results…) appear in the top toolbar and apply to every live cell at once — see the toolbar reference in the [user guide](docs/user-guide.md).
 
 ### Table columns
 
@@ -155,7 +166,7 @@ The table always shows **every grid slot** with inline-editable proxy and URL fi
 | Proxy Status | ● Verified · ● Timed out · ● Auth failed · ● Unreachable |
 | URL | Editable. Blue when live. |
 | Browser | ● live · ● loading · ● error · empty |
-| Actions | ← → ⟳ 🔊/🔇 ✕ for live cells; **+ Launch** for empty |
+| Actions | ← → ⟳ 🔊/🔇 ⏸ ✕ per live cell |
 
 Hover a table row to highlight the matching cell with an amber glow, and vice versa.
 
@@ -570,13 +581,13 @@ current URL + proxies are also remembered and restored.
 
 | Layer | Technology |
 |-------|-----------|
-| Shell | Electron 36 |
+| Shell | Electron 42 |
 | Renderer | React 18 + TypeScript (strict) |
 | Build | electron-vite + Vite 6 |
-| UI components | Custom design system — CSS Modules over design-token CSS vars, on Radix UI headless primitives |
-| Icons | `lucide-react` |
+| UI components | Custom design system — plain global CSS with BEM class names over design-token CSS vars |
+| Icons | `lucide-react` (via a central registry — `src/renderer/src/ui/icons`) |
 | Toasts | Custom toast store + renderer (`toast/Toaster.tsx`) |
-| Packaging | electron-builder — portable Windows `.exe` |
+| Packaging | electron-builder — portable Windows `.exe` / macOS `.dmg` |
 
 Architecture constraints (enforced throughout):
 

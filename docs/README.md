@@ -3,12 +3,14 @@
 | Document | What it covers |
 |---|---|
 | [qa-log.md](qa-log.md) | Running QA log: audit program, findings, done/in-progress/backlog. **Start here** when resuming work. |
+| [user-guide.md](user-guide.md) | End-user reference — toolbar, views, proxy formats, shortcuts, settings. Mirrors the in-app F1 guide. |
 | [THREAT-MODEL.md](THREAT-MODEL.md) | Full privacy threat model: assets, adversaries, trust boundaries, control matrix, residual risks. Read before touching proxy/verify/session/IPC code. |
 | [FIX-PLAYBOOK.md](../FIX-PLAYBOOK.md) | Step-by-step guide for running audit fixes with AI (Tier 1-4, PR map, prompts). |
 
 ## Architecture quick-reference
 
-The core mental model lives in [CLAUDE.md](../CLAUDE.md) at the repo root:
+The authoritative mental model is in [ARCHITECTURE.md](../ARCHITECTURE.md). A condensed version:
+
 
 - **Main process** (`src/main/index.ts`) owns every `WebContentsView` and `Session`.
 - **Renderer** sends intents over IPC only (channels in `src/shared/ipc.ts`, bridged as `window.panoptly`).
