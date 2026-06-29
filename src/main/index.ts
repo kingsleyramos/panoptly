@@ -682,28 +682,66 @@ function getSoloViewBounds(): Electron.Rectangle | null {
     };
 }
 
+// PERF-M1: public API — marks a layout flush as needed and schedules the
+// coalesced flush if not already pending. Cheap to call many times per tick.
 function layoutAllCells(): void {
+    needLayout = true;
+    if (!flushPending) { flushPending = true; queueMicrotask(flushDirty); }
+}
+
+// PERF-M2/M3: internal layout pass — O(N) (posMap + precomputed rects); skips
+// setBounds/setVisible when bounds are unchanged (PERF-M3).
+function _doLayoutAllCells(): void {
     const solo = soloedSlot !== null && activeCells.has(soloedSlot);
     // One layout pass for visibility (a fixed sizing mode hides cells scrolled
     // partly off-screen — Electron WebContentsViews have no clip rect, so a
     // partially-visible native view would otherwise spill over the chrome/rail).
     const layout = solo ? null : gridLayout();
     const order = solo ? [] : cellOrder();
+    const rects = solo ? null : getSlotRects();
+    // PERF-M2: O(1) slot→position lookup instead of O(N) indexOf per cell.
+    const posMap = new Map<number, number>(order.map((slot, i) => [slot, i]));
+    const dm = densityMetrics(getSettings().cellDensity);
+    const cch = cellChromeVisible ? dm.chromeH : 0;
+    const cfh = cellChromeVisible ? dm.footerH : 0;
     for (const cell of activeCells.values()) {
         const i = cell.slotIndex;
         // Cells are packed: a view sits at its display POSITION. Off-page (Pages)
         // or scrolled-off (Snap-scroll) → hide it (a native view can't be clipped).
-        const pos = order.indexOf(i);
+        const pos = posMap.get(i) ?? -1;
         const scrolledOff = layout != null && (pos < 0 || layout.cells[pos]?.visible !== true);
-        if ((solo && i !== soloedSlot) || errorHiddenSlots.has(i) || scrolledOff) {
-            cell.view.setVisible(false); // soloed-away, showing a DOM error, or scrolled off
-        } else {
-            cell.view.setVisible(true);
-            const b = solo ? getSoloViewBounds() : getCellViewBounds(i);
+        const hidden = (solo && i !== soloedSlot) || errorHiddenSlots.has(i) || scrolledOff;
+        // PERF-M3: diff visibility — setVisible is a native round-trip.
+        const prevVisible = lastViewVisible.get(i);
+        if (prevVisible !== !hidden) {
+            cell.view.setVisible(!hidden);
+            lastViewVisible.set(i, !hidden);
+        }
+        if (!hidden) {
+            let b: Electron.Rectangle | null = null;
+            if (solo) {
+                b = getSoloViewBounds();
+            } else if (rects && pos >= 0) {
+                const rect = rects[pos];
+                if (rect) {
+                    const topOff = Math.max(cch, CELL_VIEW_INSET);
+                    b = {
+                        x: rect.x + CELL_VIEW_INSET,
+                        y: rect.y + CHROME_HEIGHT + panelHeight + topOff,
+                        width: Math.max(0, rect.width - CELL_VIEW_INSET * 2),
+                        height: Math.max(0, rect.height - topOff - cfh - CELL_VIEW_INSET),
+                    };
+                }
+            }
             if (b) {
-                cell.view.setBounds(b);
-                // Re-sync device metrics + zoom: viewport scale depends on cell size.
-                syncCellEmulation(cell.view.webContents, b, i);
+                // PERF-M3: diff bounds — setBounds is a compositor op, skip when unchanged.
+                const prev = lastViewBounds.get(i);
+                if (!prev || prev.x !== b.x || prev.y !== b.y || prev.width !== b.width || prev.height !== b.height) {
+                    cell.view.setBounds(b);
+                    lastViewBounds.set(i, {...b});
+                    // Re-sync device metrics + zoom: viewport scale depends on cell size.
+                    syncCellEmulation(cell.view.webContents, b, i);
+                }
             }
         }
     }
@@ -755,7 +793,25 @@ function buildGridState(): GridStatePayload {
     return {rows: gridRows, cols: gridCols, gap, cells};
 }
 
+// PERF-M1: public API — marks a grid-state push as needed.
 function pushGridState(): void {
+    needState = true;
+    if (!flushPending) { flushPending = true; queueMicrotask(flushDirty); }
+}
+
+// PERF-M1: single flush: layout always runs before state so native views are
+// positioned before the renderer receives the updated grid.
+function flushDirty(): void {
+    flushPending = false;
+    const doLayout = needLayout;
+    const doState  = needState;
+    needLayout = false;
+    needState  = false;
+    if (doLayout) _doLayoutAllCells();
+    if (doState)  _doPushGridState();
+}
+
+function _doPushGridState(): void {
     safeSend(IPC.GRID_STATE_UPDATE, buildGridState());
     reconcileMirrorLeader(); // keep the mirror leader valid as cells change
 }
@@ -908,6 +964,17 @@ function pushParkedTray(): void {
 // Captured from did-navigate's httpResponseCode; overwritten on each navigation,
 // so a relaunched slot self-corrects on its first nav (no cross-cell stale leak).
 const httpStatusBySlot = new Map<number, number>();
+
+// PERF-M3: last-applied bounds/visibility per native view; setBounds/setVisible are
+// compositor ops so skipping unchanged calls is meaningfully cheaper on every drag.
+const lastViewBounds = new Map<number, Electron.Rectangle>();
+const lastViewVisible = new Map<number, boolean>();
+
+// PERF-M1/M2: single-flush coalescer — many callers queue layout+state in the same
+// synchronous block; one queueMicrotask flush per tick is all that runs.
+let flushPending = false;
+let needLayout = false;
+let needState = false;
 
 // Per-slot label override (inline table rename). Independent of the proxy label
 // so a cell can be renamed even without a proxy; survives a proxy-edit relaunch
@@ -1475,6 +1542,9 @@ let memWarnActive = false; // true while RAM is over the warning threshold
 function startStatsPolling(): void {
     if (statsIntervalId) return;
     statsIntervalId = setInterval(() => {
+        // PERF-M4: skip the expensive metrics pass when the window is hidden or
+        // minimized — the stats display is invisible and the UI isn't updating.
+        if (mainWindow?.isMinimized() || mainWindow?.isVisible() === false) return;
         const metrics = app.getAppMetrics();
         const cpuPercent = metrics.reduce(
             (s, m) => s + m.cpu.percentCPUUsage,
@@ -1505,31 +1575,35 @@ function startStatsPolling(): void {
         // Soft RAM-budget / system-pressure governor (this 2s tick).
         governorPressureTick(ramMb);
 
-        // Per-cell stats: map each cell's OS process to its metrics. Cells that
-        // share a renderer process report that process's totals (Chromium may
-        // coalesce processes), which is the honest figure for that process.
-        const byPid = new Map(metrics.map((m) => [m.pid, m]));
-        const cellStats: CellStat[] = [];
-        for (const cell of activeCells.values()) {
-            const wc = cell.view.webContents;
-            if (wc.isDestroyed()) continue;
-            let pid = 0;
-            try {
-                pid = wc.getOSProcessId();
-            } catch {
-                continue;
+        // PERF-M4: skip the per-cell getOSProcessId loop + CELL_STATS_UPDATE entirely
+        // when there are no active cells — nothing to report and the call is non-trivial.
+        if (activeCells.size > 0) {
+            // Per-cell stats: map each cell's OS process to its metrics. Cells that
+            // share a renderer process report that process's totals (Chromium may
+            // coalesce processes), which is the honest figure for that process.
+            const byPid = new Map(metrics.map((m) => [m.pid, m]));
+            const cellStats: CellStat[] = [];
+            for (const cell of activeCells.values()) {
+                const wc = cell.view.webContents;
+                if (wc.isDestroyed()) continue;
+                let pid = 0;
+                try {
+                    pid = wc.getOSProcessId();
+                } catch {
+                    continue;
+                }
+                const m = byPid.get(pid);
+                if (!m) continue;
+                cellStats.push({
+                    slotIndex: cell.slotIndex,
+                    ramMb: m.memory.workingSetSize / 1024,
+                    cpuPercent: m.cpu.percentCPUUsage,
+                });
             }
-            const m = byPid.get(pid);
-            if (!m) continue;
-            cellStats.push({
-                slotIndex: cell.slotIndex,
-                ramMb: m.memory.workingSetSize / 1024,
-                cpuPercent: m.cpu.percentCPUUsage,
-            });
+            safeSend(IPC.CELL_STATS_UPDATE, {
+                stats: cellStats,
+            } as CellStatsPayload);
         }
-        safeSend(IPC.CELL_STATS_UPDATE, {
-            stats: cellStats,
-        } as CellStatsPayload);
     }, 2000);
 }
 
@@ -1975,6 +2049,7 @@ function showHelp(): void {
 let appMenu: Electron.Menu | null = null;
 let cellHoverInterval: ReturnType<typeof setInterval> | null = null;
 let lastCellHover: number | null = -1; // -1 = uninitialized, null = no cell, n = slot index
+let hoverLastCursor: Electron.Point | null = null; // PERF-M5: cursor position from last tick
 
 // Pause the 20 Hz hover poll while the window is blurred/minimised (it can't be
 // hovered then), and resume on focus/restore. Idempotent start; safe stop.
@@ -1989,14 +2064,26 @@ function startCellHoverPolling(): void {
     if (cellHoverInterval) return; // already running
     cellHoverInterval = setInterval(() => {
         if (!mainWindow) return;
+        // PERF-M5: skip the layout+cursor work when no cells exist.
+        if (activeCells.size === 0 && placeholderCells.size === 0) {
+            if (lastCellHover !== null) {
+                lastCellHover = null;
+                safeSend(IPC.CELL_HOVER, {slotIndex: null});
+            }
+            return;
+        }
         const cursor = screen.getCursorScreenPoint();
+        // PERF-M5: early-out when the cursor hasn't moved — avoids getSlotRects()
+        // (a full computeGridLayout call) on every tick while the user is idle.
+        if (hoverLastCursor && cursor.x === hoverLastCursor.x && cursor.y === hoverLastCursor.y) return;
+        hoverLastCursor = cursor;
         const [wx, wy] = mainWindow.getPosition();
-        const [, wh] = mainWindow.getSize();
+        const [ww, wh] = mainWindow.getSize();
         const relX = cursor.x - wx;
         const relY = cursor.y - wy - CHROME_HEIGHT - panelHeight;
-        // Only check within the window bounds
-        if (relX < 0 || relY < 0 || cursor.x - wx > wh) {
-            // crude bound check
+        // C-2 fix: was `cursor.x - wx > wh` (X distance vs window HEIGHT — copy/paste
+        // bug). Correct check bounds X by width and Y by available height.
+        if (relX < 0 || relY < 0 || relX > ww || relY > wh) {
             if (lastCellHover !== null) {
                 lastCellHover = null;
                 safeSend(IPC.CELL_HOVER, {slotIndex: null});
@@ -2532,6 +2619,11 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     cellOverrides.clear();
     crashRetries.clear();
     errorHiddenSlots.clear();
+    // PERF-M6: clear the unbounded per-slot maps that close-single skips.
+    httpStatusBySlot.clear();
+    // PERF-M3: clear bounds cache so a fresh launch starts without stale diffs.
+    lastViewBounds.clear();
+    lastViewVisible.clear();
     clearSoloIfGone();
     pushGridState();
     pushParkedTray();
@@ -3185,6 +3277,13 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     labelBySlot.delete(a.slotIndex);
     defaultLabelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
+    // PERF-M3: clear per-slot bounds cache so a new cell at the same slot starts fresh.
+    lastViewBounds.delete(a.slotIndex);
+    lastViewVisible.delete(a.slotIndex);
+    // PERF-M6: httpStatusBySlot / errorHiddenSlots grow unboundedly without explicit
+    // deletes — slots are monotonically incrementing so stale entries never evict.
+    httpStatusBySlot.delete(a.slotIndex);
+    errorHiddenSlots.delete(a.slotIndex);
     clearSoloIfGone();
     // Closing a middle cell shifts the rest forward — reposition every remaining
     // native view to its new packed slot so there's no gap between active cells.
