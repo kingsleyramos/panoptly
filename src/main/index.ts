@@ -27,7 +27,7 @@ import {parseEchoResponse} from '../shared/echoParse';
 import {ECHO_HEADERS} from '../shared/echoFetch';
 import {evaluateEgress} from '../shared/leakCheck';
 import {sanitizeWebUrl} from '../shared/urlSafety';
-import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds} from './credStore';
+import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds, wasCredsReset} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
@@ -47,6 +47,7 @@ import {
     GRID_SCROLL_GAP,
 } from '../shared/constants';
 import {loadSettings, getSettings, setSettings, wasSettingsReset} from './settingsStore';
+import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
 import type {
@@ -382,7 +383,11 @@ async function getRealPublicIp(): Promise<string | null> {
                 at: Date.now(),
             };
             return parsed.ip;
-        } catch {
+        } catch (err) {
+            // A failed real-IP fetch silently downgrades leak detection to
+            // leakChecked:false ("can't prove either way"). Log so a field
+            // report of "my IP leaked" has the fetch error for diagnosis.
+            log.warn('leak.realip', 'real-IP fetch failed — leak detection downgraded', { err: String(err) })
             return null;
         } finally {
             realIpInFlight = null;
@@ -479,6 +484,15 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     }
 
     safeSend(IPC.CELL_PROXY_VERIFIED, result);
+    // Retain a verify record for diagnostics — the exact data a "leaked my IP"
+    // field report needs (which exit IP was seen vs the real IP comparison).
+    log.info('cell.verify', 'proxy verified', {
+        slot: slotIndex,
+        direct: result.direct,
+        leakChecked: result.leakChecked,
+        dead: result.dead,
+        ip: result.ip,
+    });
 }
 
 // ── Pre-launch proxy health test ─────────────────────────────────────────────
@@ -3012,6 +3026,7 @@ ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
     return {
         settingsReset: wasSettingsReset(),
         credStoreUnavailable: !isCredStoreAvailable(),
+        credsReset: wasCredsReset(),
     };
 });
 
@@ -3335,7 +3350,7 @@ ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
     activeCells
         .get(a.slotIndex)
         ?.view.webContents.loadURL(sanitizeWebUrl(a.url))
-        .catch(() => {});
+        .catch((err) => log.warn('cell.load', 'CELL_LOAD_URL rejected', { slot: a.slotIndex, err: String(err) }));
 });
 ipcMain.handle(
     IPC.CELL_RELOAD,
@@ -3363,6 +3378,15 @@ ipcMain.handle(
     },
 );
 
+// Global safety net: surface unhandled throws/rejections that would otherwise
+// vanish silently in a packaged build (no terminal, no DevTools at startup).
+process.on('uncaughtException', (err) => {
+    log.error('process.uncaught', err.message, { stack: err.stack });
+});
+process.on('unhandledRejection', (reason) => {
+    log.error('process.unhandled', String(reason));
+});
+
 app.whenReady().then(() => {
     // Test-only isolation hook: a no-op in any normal launch (only the E2E
     // harness sets PANOPTLY_USER_DATA). Redirects the per-user data dir so E2E
@@ -3375,6 +3399,8 @@ app.whenReady().then(() => {
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+}).catch((err) => {
+    log.error('app.startup', 'startup failed', { err: String(err) });
 });
 // Make sure a coalesced credential write isn't lost on a fast exit.
 app.on('before-quit', () => {

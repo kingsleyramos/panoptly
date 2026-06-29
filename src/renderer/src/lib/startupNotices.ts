@@ -21,5 +21,11 @@ export function startupNoticeToasts(n: StartupNotices): StartupToast[] {
       kind: 'warning',
       message: 'Your settings file was unreadable — starting with defaults.',
     })
+  if (n.credsReset)
+    out.push({
+      kind: 'error',
+      message: 'Saved proxy passwords could not be read — you may need to re-enter them.',
+      description: 'The credential store was corrupt or unreadable and was reset.',
+    })
   return out
 }

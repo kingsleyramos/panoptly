@@ -16,6 +16,7 @@ import {
   deleteWorkspace,
   sanitizeWorkspaces,
 } from '../shared/workspaces'
+import { log } from './log'
 
 function storePath(): string {
   return join(app.getPath('userData'), 'workspaces.json')
@@ -26,8 +27,8 @@ function load(): Workspace[] {
     if (existsSync(storePath())) {
       return sanitizeWorkspaces(JSON.parse(readFileSync(storePath(), 'utf-8')))
     }
-  } catch {
-    /* corrupt/unreadable — start empty rather than crash */
+  } catch (err) {
+    log.error('store.load', 'workspaces file corrupt — starting empty', { err: String(err) })
   }
   return []
 }
@@ -35,8 +36,8 @@ function load(): Workspace[] {
 function persist(list: Workspace[]): void {
   try {
     writeFileSync(storePath(), JSON.stringify(list, null, 2), 'utf-8')
-  } catch {
-    /* best-effort */
+  } catch (err) {
+    log.error('store.write', 'workspaces write failed', { err: String(err) })
   }
 }
 
