@@ -56,7 +56,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const c = window.panoptly.cell
 
   const { slotIndex, status, navState, proxyVerified: pv, proxy, hasProxy, muted, soloed, isLeader, persistent } = cell
-  const st = STATUS_LABEL[status === 'dead' ? 'error' : status ?? 'idle'] ?? STATUS_LABEL.idle
+  const statusLabel = STATUS_LABEL[status === 'dead' ? 'error' : status ?? 'idle'] ?? STATUS_LABEL.idle
   const isDead = pv?.dead === true
   const verified = !!pv && !isDead
   // `direct` (from main) means the cell is egressing on the REAL IP — determined by
@@ -115,7 +115,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
     bad:     { cls: 'inspector__verify--bad',     color: 'var(--status-dead)',    title: 'DOWN' },
     pending: { cls: 'inspector__verify--pending', color: 'var(--dim)',            title: 'VERIFYING…' },
   }
-  const vui = VERIFY_UI[verifyState]
+  const verifyUi = VERIFY_UI[verifyState]
   // Plain-language explanation, shown via the ⓘ tooltip. "Direct" is about actual
   // egress, not config: the exit IP equals the real IP, so traffic is unmasked.
   const verifyHelp =
@@ -137,8 +137,8 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
       <div className="inspector__section">
         <div className="inspector__section-head">
           <span className="inspector__slot">#{cell.pos ?? slotIndex + 1}</span>
-          <Pill variant="solid" color={st.color}>
-            {st.label}
+          <Pill variant="solid" color={statusLabel.color}>
+            {statusLabel.label}
           </Pill>
           {mirroring && (
             <Pill variant={isLeader ? 'solid' : 'outline'} color="var(--accent)">
@@ -245,12 +245,12 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         label="Proxy verification"
         action={{ label: 'Re-test', onClick: () => void c.verify(slotIndex) }}
       >
-        <div className={cx('inspector__verify-box', vui.cls)}>
+        <div className={cx('inspector__verify-box', verifyUi.cls)}>
           <div>
-            <div className="inspector__verify-title" style={{ color: vui.color }}>
-              {vui.title}
+            <div className="inspector__verify-title" style={{ color: verifyUi.color }}>
+              {verifyUi.title}
               <Tooltip content={verifyHelp}>
-                <button type="button" className="inspector__verify-info" aria-label={`What does "${vui.title}" mean?`}>
+                <button type="button" className="inspector__verify-info" aria-label={`What does "${verifyUi.title}" mean?`}>
                   <InfoIcon size={12} />
                 </button>
               </Tooltip>

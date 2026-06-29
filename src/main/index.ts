@@ -151,11 +151,13 @@ function proxyRulesFor(p: ProxyConfig, allowDirectFallback = false): string {
 }
 
 // Fail-closed proxy config for a cell whose proxy was SPECIFIED but won't parse.
-// Route through a guaranteed-dead proxy (a closed loopback port) with the
-// implicit loopback bypass REMOVED (`<-loopback>`), so EVERY request fails rather
-// than silently falling back to DIRECT and egressing on the real IP. The cell
-// loads nothing and never verifies. (An empty proxy line is the separate,
-// deliberate "direct" case and is left untouched — it gets a passive warning.)
+// Route every request through a guaranteed-dead proxy (a closed loopback port).
+// proxyBypassRules `<-loopback>` is Chromium syntax for "remove loopback from the
+// default bypass list" — without it, localhost requests bypass the dead proxy and
+// reach the network directly. With it, EVERY request fails rather than silently
+// falling back to DIRECT and egressing on the real IP. The cell loads nothing and
+// never verifies. (An empty proxy line is the separate, deliberate "direct" case
+// and is left untouched — it gets a passive warning.)
 const FAILCLOSED_PROXY = {
     proxyRules: 'http://127.0.0.1:1',
     proxyBypassRules: '<-loopback>',

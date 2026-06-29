@@ -610,14 +610,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     }, [markOnboardingSeen]);
 
     const starterSameUrl = useCallback((): void => {
-        // The first two starter cards both open the Import sheet. A dedicated
-        // "same URL across all cells" broadcast has no home post-restructure — TODO.
+        // Both starter cards open the Import sheet for now. A dedicated "same URL
+        // across all cells" broadcast has no home post-restructure — bodies are
+        // currently identical until that flow is wired separately.
         markOnboardingSeen();
         setStarterOpen(false);
         setImportOpen(true); // cells already hidden by the starter
     }, [markOnboardingSeen]);
 
     const starterUrlList = useCallback((): void => {
+        // Currently identical to starterSameUrl (see above).
         markOnboardingSeen();
         setStarterOpen(false);
         setImportOpen(true); // cells already hidden by the starter
@@ -761,7 +763,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // via hideCells while it's shown (see the tableOpen effect above) so they
     // can't composite over the table. Split view sizes the panel to the table
     // pane (splitTablePaneHeight) and keeps the cells live below the divider.
-    // panelHeightOverride / CONFIG_PANEL_HEIGHT are now vestigial.
+    // panelHeightOverride / CONFIG_PANEL_HEIGHT: the startDrag/nudgePanel path still
+    // updates panelHeightOverride, but the layout below reads splitTablePaneHeight
+    // instead — the drag handle wiring is a legacy path that no longer affects layout.
     const currentPanelHeight = tableOpen
         ? Math.max(0, height - CHROME_HEIGHT - STATUS_BAR_HEIGHT)
         : splitTablePaneHeight;
@@ -832,7 +836,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         if (d === 0) return;
         e.preventDefault();
         const now = Date.now();
-        if (now - wheelTsRef.current < 70) return;
+        if (now - wheelTsRef.current < 70) return; // ~70 ms: empirical pacing for one wheel notch
         wheelTsRef.current = now;
         stepScroll(d > 0 ? 1 : -1);
     };
@@ -931,7 +935,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         const parked = gridState.cells.filter((c) => c.state === 'parked' && c.partition);
         parked.forEach((c, i) => {
             const fire = (): void => void window.panoptly.parked.remount(c.partition as string, c.slotIndex);
-            if (i === 0) fire(); else setTimeout(fire, i * 90);
+            if (i === 0) fire(); else setTimeout(fire, i * 90); // 90 ms spacing spreads native-view spawns
         });
     }, [gridState]);
     const onDeleteAllParked = useCallback((): void => {
