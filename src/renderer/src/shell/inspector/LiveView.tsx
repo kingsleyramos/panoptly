@@ -32,6 +32,7 @@ import {
 import { ProxyEditDialog } from '../../surfaces/ProxyEditDialog'
 import { cellName } from '../../lib/cellName'
 import { VIEWPORT_PRESETS } from '../../../../shared/emulation'
+import { LOCATIONS } from '../../../../shared/locations'
 import type { EmulationMode, ReloadMode } from '../../../../shared/types'
 import { InspectorFrame, Section, LivePage } from './InspectorParts'
 import { copy, safeHost, RAM_METER_REF_MB, ZOOM_PRESETS, STATUS_LABEL } from './inspectorHelpers'
@@ -101,6 +102,12 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const deviceOverridden = ov?.device !== undefined
   const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
   const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
+  // M-13: per-cell location override. Default (no override) auto-matches the proxy
+  // (or the global override); a per-cell choice forces a city — for locale testing.
+  const locOverridden = !!cell.locationOverride
+  const effLoc = cell.effectiveLocationLabel
+  const locLabel = locOverridden ? (effLoc ?? 'Custom') : effLoc ? `Default · ${effLoc}` : 'Default · Real'
+  const autoLocLabel = 'Default (auto-match proxy / global)'
 
   // H-3: the WebRTC check reflects a REAL in-cell ICE probe once it has run
   // (webrtcChecked) — green only when it surfaced no real IP — instead of being
@@ -389,7 +396,27 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </MenuContent>
           </Menu>
         </KeyValueRow>
-        <KeyValueRow label="Location" value={locationLabel || 'Real'} />
+        <KeyValueRow
+          label={<>Location{locOverridden && <span className="inspector__override-mark" title="Overrides the auto / global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
+        >
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className="inspector__key-value-menu-btn" aria-label="Set this cell's spoofed location">
+                {locLabel}
+                <ChevronDownIcon size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onSelect={() => void c.setLocation(slotIndex, null)}>{autoLocLabel}</MenuItem>
+              <MenuSeparator />
+              {LOCATIONS.map((l) => (
+                <MenuItem key={l.id} onSelect={() => void c.setLocation(slotIndex, l.id)}>
+                  {l.label}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </KeyValueRow>
         <KeyValueRow label="WebRTC guard" value={disableWebRtc ? 'On' : 'Off'} />
       </Section>
 

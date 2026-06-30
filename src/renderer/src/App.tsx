@@ -867,6 +867,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                   isLeader: mirror.leaderSlot === focusedSlot,
                   persistent: fInfo.persistent ?? false,
                   override: fInfo.override,
+                  locationOverride: fInfo.locationOverride,
+                  effectiveLocationLabel: fInfo.effectiveLocationLabel,
                   label: fInfo.label,
                   defaultName: fInfo.defaultName,
                   pos: fPos,
