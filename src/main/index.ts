@@ -12,7 +12,7 @@ import {
 } from 'electron';
 import type {WebContents, Session} from 'electron';
 import {join} from 'path';
-import {totalmem, freemem, networkInterfaces} from 'os';
+import {networkInterfaces} from 'os';
 import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
@@ -110,6 +110,7 @@ import {
     mirrorBroadcastNav, relayLeaderStream,
     deliverTrustedClick, deliverTrustedKey,
 } from './mirror';
+import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
@@ -143,10 +144,6 @@ import type {
     WorkspaceUiState,
     WorkspaceRestoreArgs,
     CellState,
-    StatsPayload,
-    MemWarningPayload,
-    CellStat,
-    CellStatsPayload,
     EmulationMode,
     SetEmulationModeArgs,
     EmulationModeStatePayload,
@@ -807,50 +804,15 @@ function enforceMemGovernor(): void {
     pushGridState();
     pushParkedTray();
 }
+// Register parkCell + pushGridState into the stats governor (function declarations
+// are hoisted, so the closure captures the live function).
+registerStatsGovernorActions(
+    (slot, reason, detail) => parkCell(slot, reason, detail ?? ''),
+    () => pushGridState(),
+);
 
-// Soft RAM-budget + system-pressure auto-park, driven by the 2s stats tick.
-// Anti-flap by design: park-only (the user restores from the tray), ONE cell per
-// action (oldest-launched), gated by a ~10s sustained breach + a ~25s cooldown so
-// a single GC spike or the lag after a park can't cause it to thrash.
-let memBreachStreak = 0;
-let lastGovernorParkAt = 0; // epoch ms (main may use Date.now())
-function governorPressureTick(ramMb: number): void {
-    const s = getSettings();
-    if (!s.memGovernorEnabled) return;
-    if (s.memRamBudgetMb <= 0 && s.memSystemPct <= 0) return; // soft governor disabled
-    const sysTotal = totalmem();
-    const sysPct = sysTotal > 0 ? ((sysTotal - freemem()) / sysTotal) * 100 : 0;
-    const overBudget = s.memRamBudgetMb > 0 && ramMb > s.memRamBudgetMb;
-    const overSystem = s.memSystemPct > 0 && sysPct > s.memSystemPct;
-    if (!(overBudget || overSystem)) {
-        memBreachStreak = 0;
-        return;
-    }
-    memBreachStreak += 1;
-    if (memBreachStreak < 5) return; // ~10s sustained before acting (ignore spikes)
-    if (Date.now() - lastGovernorParkAt < 25000) return; // cooldown — let a park settle
-    const oldest = activeCells.keys().next().value as number | undefined;
-    if (oldest === undefined) {
-        memBreachStreak = 0;
-        return; // nothing left to park
-    }
-    // Name the exact threshold that was breached (RAM budget and/or system %), so
-    // the parked card explains the condition rather than just "the governor".
-    const breaches: string[] = [];
-    if (overBudget) breaches.push(`RAM budget ${s.memRamBudgetMb} MB exceeded (${Math.round(ramMb)} MB)`);
-    if (overSystem) breaches.push(`system memory over ${s.memSystemPct}% (${Math.round(sysPct)}%)`);
-    parkCell(oldest, 'governor-pressure', breaches.join(' · '));
-    layoutAllCells();
-    pushGridState();
-    pushParkedTray();
-    lastGovernorParkAt = Date.now();
-    memBreachStreak = 0; // require a fresh sustained breach before the next park
-    safeSend(IPC.MEM_WARNING, {
-        ramMb: Math.round(ramMb),
-        thresholdMb: overBudget ? s.memRamBudgetMb : Math.round(ramMb),
-        autoParked: true,
-    } as MemWarningPayload);
-}
+// memBreachStreak, lastGovernorParkAt, governorPressureTick,
+// statsIntervalId, memWarnActive, startStatsPolling → stats.ts
 
 async function remountCell(
     partition: string,
@@ -981,72 +943,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
 // IP-based geolocation still follows each cell's proxy exit IP.
 
 
-// ── Stats polling ─────────────────────────────────────────────────────────
-
-let statsIntervalId: ReturnType<typeof setInterval> | null = null;
-
-let memWarnActive = false; // true while RAM is over the warning threshold
-
-function startStatsPolling(): void {
-    if (statsIntervalId) return;
-    statsIntervalId = setInterval(() => {
-        const metrics = app.getAppMetrics();
-        const cpuPercent = metrics.reduce(
-            (s, m) => s + m.cpu.percentCPUUsage,
-            0,
-        );
-        const ramMb =
-            metrics.reduce((s, m) => s + m.memory.workingSetSize, 0) / 1024;
-        safeSend(IPC.STATS_UPDATE, {
-            cpuPercent,
-            ramMb,
-        } as StatsPayload);
-
-        // RAM warning: alert once when app RAM crosses the user's threshold;
-        // re-arm only after it drops well under (hysteresis, so it doesn't spam).
-        const warnMb = getSettings().memRamWarnMb;
-        if (warnMb > 0 && ramMb >= warnMb) {
-            if (!memWarnActive) {
-                memWarnActive = true;
-                safeSend(IPC.MEM_WARNING, {
-                    ramMb: Math.round(ramMb),
-                    thresholdMb: warnMb,
-                } as MemWarningPayload);
-            }
-        } else if (ramMb < warnMb * 0.9) {
-            memWarnActive = false;
-        }
-
-        // Soft RAM-budget / system-pressure governor (this 2s tick).
-        governorPressureTick(ramMb);
-
-        // Per-cell stats: map each cell's OS process to its metrics. Cells that
-        // share a renderer process report that process's totals (Chromium may
-        // coalesce processes), which is the honest figure for that process.
-        const byPid = new Map(metrics.map((m) => [m.pid, m]));
-        const cellStats: CellStat[] = [];
-        for (const cell of activeCells.values()) {
-            const wc = cell.view.webContents;
-            if (wc.isDestroyed()) continue;
-            let pid = 0;
-            try {
-                pid = wc.getOSProcessId();
-            } catch {
-                continue;
-            }
-            const m = byPid.get(pid);
-            if (!m) continue;
-            cellStats.push({
-                slotIndex: cell.slotIndex,
-                ramMb: m.memory.workingSetSize / 1024,
-                cpuPercent: m.cpu.percentCPUUsage,
-            });
-        }
-        safeSend(IPC.CELL_STATS_UPDATE, {
-            stats: cellStats,
-        } as CellStatsPayload);
-    }, 2000);
-}
+// ── Stats polling → stats.ts ──────────────────────────────────────────────
 
 // ── Save / Load ───────────────────────────────────────────────────────────
 
@@ -1679,10 +1576,7 @@ function createWindow(): void {
     // Clear stats interval when window is closed to prevent dangling timers
     mainWindow.on('closed', () => {
         stopCellHoverPolling();
-        if (statsIntervalId) {
-            clearInterval(statsIntervalId);
-            statsIntervalId = null;
-        }
+        stopStatsPolling();
         if (resizeDebounce) {
             clearTimeout(resizeDebounce);
             resizeDebounce = null;
