@@ -90,19 +90,24 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
   const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
 
+  // H-3: the WebRTC check reflects a REAL in-cell ICE probe once it has run
+  // (webrtcChecked) — green only when it surfaced no real IP — instead of being
+  // green purely from the global setting. Before the probe runs (frame not yet
+  // loaded) it falls back to the guard setting as an interim.
+  const webrtcOk = pv?.webrtcChecked ? pv?.webrtcLeak !== true : disableWebRtc
   const checks: Array<{ label: string; ok: boolean }> = hasProxy
     ? [
         // A leak (direct === true) fails the proxy checks even though the fetch
         // succeeded — the traffic isn't actually masked.
         { label: 'Traffic proxied', ok: verified && !direct },
-        { label: 'WebRTC no leak', ok: disableWebRtc },
+        { label: 'WebRTC no leak', ok: webrtcOk },
         { label: 'Geo matches proxy', ok: verified && !direct && !!pv?.geo },
         // Only a verified, real-IP-compared, non-leak result passes "Real IP hidden".
         { label: 'Real IP hidden', ok: verified && !direct && pv?.leakChecked === true },
       ]
     : [
         { label: 'Exit IP detected', ok: verified && !!pv?.ip },
-        { label: 'WebRTC no leak', ok: disableWebRtc },
+        { label: 'WebRTC no leak', ok: webrtcOk },
       ]
 
   // Verify-box state. Drives the box color, title, and ⓘ help. leak (red) is a
