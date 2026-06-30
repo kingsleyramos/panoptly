@@ -72,7 +72,7 @@ import {
     sideInsetBottom, setSideInsetBottom,
     cellChromeVisible, setCellChromeVisible,
     latestUiState, setLatestUiState,
-    soloedSlot, setSoloedSlot,
+    soloedSlot,
 } from './gridState';
 import {
     directIpCache, setDirectIpCache,
@@ -89,7 +89,7 @@ import {
     registerMainWindow,
     safeSend, clearVerified,
     httpStatusBySlot, onCellNavigated, pushNavState,
-    pushParkedTray, pushSoloState,
+    pushParkedTray,
 } from './rendererPush';
 import {
     emulationMode, setEmulationMode,
@@ -103,14 +103,15 @@ import {
     applyCellIdentity, probeCellWebRtc,
 } from './cellEmulation';
 import {
-    mirrorMode, mirrorLeaderSlot, lastCellHover, setLastCellHover,
-    slotForWebContents,
-    agentStateFor, sendAgentStateTo, pushMirrorState,
-    reconcileMirrorLeader, setMirrorMode, setMirrorLeader,
-    mirrorBroadcastNav, relayLeaderStream,
-    deliverTrustedClick, deliverTrustedKey,
+    mirrorMode, lastCellHover, setLastCellHover,
+    sendAgentStateTo,
+    reconcileMirrorLeader,
+    pushMirrorState,
 } from './mirror';
 import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
+import {registerMirrorHandlers} from './ipc/registerMirrorHandlers';
+import {registerEmulationHandlers, registerEmulationPushGridState} from './ipc/registerEmulationHandlers';
+import {registerCellUtilHandlers} from './ipc/registerCellUtilHandlers';
 import {
     labelBySlot, defaultLabelBySlot, frozenDefaultName,
     nextSlotIndex, freshCellPartition,
@@ -154,16 +155,11 @@ import type {
     WorkspaceRestoreArgs,
     CellState,
     EmulationMode,
-    SetEmulationModeArgs,
     EmulationModeStatePayload,
-    SetViewportWidthArgs,
     ViewportStatePayload,
-    SetLocationArgs,
-    CellSetLocationArgs,
     LocationStatePayload,
     ProxyTestResult,
     ProxiesTestArgs,
-    CellOverridePatch,
     WorkspaceExportArgs,
     WorkspaceExportSelectionArgs,
     WorkspaceSaveArgs,
@@ -173,17 +169,6 @@ import type {
     PoolDeleteArgs,
     ProxyCredNeed,
     ProxySetCredArgs,
-    MirrorStatePayload,
-    MirrorAgentState,
-    MirrorSetModeArgs,
-    MirrorSetLeaderArgs,
-    MirrorNavArgs,
-    MirrorCursorSample,
-    MirrorScrollSample,
-    MirrorClickSample,
-    MirrorClickDeliver,
-    MirrorKeySample,
-    MirrorKeyDeliver,
     ReloadAllArgs,
     ReloadMode,
     ExportResultsArgs,
@@ -468,6 +453,8 @@ function pushGridState(): void {
 }
 // Inject mainWindow getter + pushGridState into cellLifecycle.ts.
 registerCellLifecycleDeps(() => mainWindow, () => pushGridState());
+// Inject pushGridState into the emulation IPC handlers.
+registerEmulationPushGridState(() => pushGridState());
 
 // Capture per-cell page-load failures so the UI can show *why* a page didn't load
 // (e.g. a proxy that fails auth → ERR_TOO_MANY_RETRIES). Remembers the Chromium
@@ -1595,19 +1582,9 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
 });
 
 // pushSoloState → rendererPush.ts
-
 // clearSoloIfGone → cellLifecycle.ts
-
-ipcMain.handle(IPC.CELL_OPEN_DEVTOOLS, (_e, a: {slotIndex: number}): void => {
-    const cell = activeCells.get(a.slotIndex);
-    if (cell) cell.view.webContents.openDevTools({mode: 'detach'});
-});
-
-ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
-    setSoloedSlot(a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null);
-    layoutAllCells();
-    pushSoloState();
-});
+// CELL_OPEN_DEVTOOLS, CELL_SOLO → ipc/registerCellUtilHandlers.ts
+registerCellUtilHandlers();
 
 // ── Batch operations ──────────────────────────────────────────────────────
 
@@ -2189,135 +2166,13 @@ ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
     };
 });
 
-ipcMain.handle(
-    IPC.SET_EMULATION_MODE,
-    (_e, args: SetEmulationModeArgs): void => {
-        setEmulationMode(args.mode);
-        applyEmulationToAll();
-        safeSend(IPC.EMULATION_MODE_STATE, {
-            mode: emulationMode,
-        } as EmulationModeStatePayload);
-    },
-);
-
-ipcMain.handle(
-    IPC.SET_VIEWPORT_WIDTH,
-    (_e, args: SetViewportWidthArgs): void => {
-        setViewportWidth(clampViewportWidth(args.width));
-        applyEmulationToAll();
-        safeSend(IPC.VIEWPORT_STATE, {
-            width: viewportWidth,
-        } as ViewportStatePayload);
-    },
-);
-
-
-// ── Mirror / Co-pilot mode ──────────────────────────────────────────────────
-ipcMain.handle(IPC.MIRROR_SET_MODE, (_e, a: MirrorSetModeArgs): void => {
-    setMirrorMode(!!a.enabled);
-});
-ipcMain.handle(IPC.MIRROR_SET_LEADER, (_e, a: MirrorSetLeaderArgs): void => {
-    setMirrorLeader(a.slotIndex);
-});
-ipcMain.handle(IPC.MIRROR_NAV, (_e, a: MirrorNavArgs): void => {
-    if (mirrorMode) mirrorBroadcastNav(a);
-});
-// Cursor + scroll streams from a cell agent — relayed leader → followers
-// (no renderer hop).
-ipcMain.on(IPC.MIRROR_CURSOR_IN, (e, sample: MirrorCursorSample) => {
-    relayLeaderStream(e.sender, IPC.MIRROR_CURSOR_OUT, sample);
-});
-ipcMain.on(IPC.MIRROR_SCROLL_IN, (e, sample: MirrorScrollSample) => {
-    relayLeaderStream(e.sender, IPC.MIRROR_SCROLL_OUT, sample);
-});
-ipcMain.on(IPC.MIRROR_CLICK_IN, (e, sample: MirrorClickSample) => {
-    relayLeaderStream(e.sender, IPC.MIRROR_CLICK_OUT, sample);
-});
-// A follower resolved the click in its own DOM → deliver the trusted event.
-ipcMain.on(IPC.MIRROR_CLICK_DELIVER, (e, d: MirrorClickDeliver) => {
-    if (!mirrorMode) return;
-    const slot = slotForWebContents(e.sender);
-    if (slot === null || slot === mirrorLeaderSlot) return; // followers only
-    deliverTrustedClick(e.sender, d);
-});
-ipcMain.on(IPC.MIRROR_KEY_IN, (e, sample: MirrorKeySample) => {
-    relayLeaderStream(e.sender, IPC.MIRROR_KEY_OUT, sample);
-});
-ipcMain.on(IPC.MIRROR_KEY_DELIVER, (e, d: MirrorKeyDeliver) => {
-    if (!mirrorMode) return;
-    const slot = slotForWebContents(e.sender);
-    if (slot === null || slot === mirrorLeaderSlot) return; // followers only
-    deliverTrustedKey(e.sender, d);
-});
-// A follower agent reports its cell was clicked → promote it to leader.
-ipcMain.on(IPC.MIRROR_AGENT_PROMOTE, (e) => {
-    const slot = slotForWebContents(e.sender);
-    if (slot !== null) setMirrorLeader(slot);
-});
-// A press inside a cell's web body → select that cell in the renderer's inspector.
-ipcMain.on(IPC.CELL_AGENT_CLICK, (e) => {
-    const slot = slotForWebContents(e.sender);
-    if (slot !== null) safeSend(IPC.CELL_SELECTED, slot);
-});
-// A freshly (re)injected agent asks for its current role (after a navigation).
-ipcMain.on(IPC.MIRROR_AGENT_READY, (e) => {
-    const slot = slotForWebContents(e.sender);
-    if (slot !== null) sendAgentStateTo(e.sender, slot);
-});
-
-ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
-    const cur = cellOverrides.get(a.slotIndex) ?? {};
-    if ('viewportWidth' in a) {
-        if (a.viewportWidth === null) delete cur.viewportWidth;
-        else if (a.viewportWidth !== undefined)
-            cur.viewportWidth = clampViewportWidth(a.viewportWidth); // 0 stays 0 (force auto)
-    }
-    if (a.zoomFactor !== undefined) {
-        if (a.zoomFactor === 1) delete cur.zoomFactor; // 1 = reset to default
-        else cur.zoomFactor = Math.max(0.25, Math.min(a.zoomFactor, 5));
-    }
-    if ('device' in a) {
-        if (a.device === null || a.device === undefined) delete cur.device; // inherit global
-        else cur.device = a.device;
-    }
-    if (cur.viewportWidth === undefined && cur.zoomFactor === undefined && cur.device === undefined)
-        cellOverrides.delete(a.slotIndex);
-    else cellOverrides.set(a.slotIndex, cur);
-
-    const cell = activeCells.get(a.slotIndex);
-    if (cell && !cell.view.webContents.isDestroyed()) {
-        // A device change also flips the UA (takes effect on the cell's next request).
-        if ('device' in a)
-            cell.view.webContents.setUserAgent(emulationUserAgent(effectiveDevice(a.slotIndex)));
-        const b =
-            soloedSlot === a.slotIndex ? getSoloViewBounds() : getCellViewBounds(a.slotIndex);
-        syncCellEmulation(cell.view.webContents, b, a.slotIndex);
-    }
-    pushGridState(); // reflect the override's ◆ marker in the inspector
-});
-
-// M-13: set (or clear) a cell's per-cell location override. null/unknown ⇒ reset to
-// AUTO (match its proxy) / inherit the global override.
-ipcMain.handle(IPC.SET_CELL_LOCATION, (_e, a: CellSetLocationArgs): void => {
-    if (a.locationId && findLocation(a.locationId)) cellLocationOverride.set(a.slotIndex, a.locationId);
-    else cellLocationOverride.delete(a.slotIndex);
-    const cell = activeCells.get(a.slotIndex);
-    if (cell && !cell.view.webContents.isDestroyed()) applyCellIdentity(cell.view.webContents, a.slotIndex);
-    pushGridState();
-});
-
-ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
-    // Only accept ids we know; anything else clears the override.
-    setLocationId(findLocation(args.locationId) ? args.locationId : null);
-    // Geo spoof applies to live cells immediately; Accept-Language takes effect
-    // on each cell's next request/reload (the header handler reads it live).
-    for (const cell of activeCells.values()) {
-        void applyCellIdentity(cell.view.webContents, cell.slotIndex); // M-2/M-4/H-4: re-spoof identity on a runtime location change
-    }
-    safeSend(IPC.LOCATION_STATE, {
-        locationId,
-    } as LocationStatePayload);
-});
+// ── Emulation + Mirror + cell-util IPC → ipc/ files ──────────────────────
+// SET_EMULATION_MODE, SET_VIEWPORT_WIDTH, SET_LOCATION,
+// SET_CELL_OVERRIDE, SET_CELL_LOCATION → ipc/registerEmulationHandlers.ts
+// MIRROR_* / CELL_AGENT_CLICK → ipc/registerMirrorHandlers.ts
+// CELL_OPEN_DEVTOOLS, CELL_SOLO → ipc/registerCellUtilHandlers.ts
+registerEmulationHandlers();
+registerMirrorHandlers();
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     // Bump the slot generation up-front so a launch still in its pre-`set` await
