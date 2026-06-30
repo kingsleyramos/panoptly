@@ -14,7 +14,7 @@
 
 import {ipcRenderer} from 'electron';
 import {CursorSmoother, clamp01} from '../shared/mirror';
-import {cssPath, relativePoint, absolutePoint} from '../shared/locator';
+import {cssPath, relativePoint, absolutePoint} from '../shared/mirrorLocator';
 import type {IpcChannel} from '../shared/ipc';
 import type {
     MirrorAgentState,
