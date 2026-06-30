@@ -47,6 +47,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
     emulationMode,
     viewportWidth,
     locationLabel,
+    locationCountry,
     stats,
     onCollapse,
     newCellLabelMode,
@@ -72,6 +73,17 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   // M-12: this exit IP was served from the last-known cache because a fresh fetch
   // failed — it may be out of date (e.g. the network changed), so flag it.
   const stale = verified && pv?.stale === true
+  // M-1: the spoofed browser location must actually match the proxy's exit country —
+  // else IP-geo (proxy) and browser-geo diverge, a guaranteed mismatch a detector
+  // catches. Green only when a location is set AND its country equals the verified
+  // proxy country (no location → the browser reports the real geo, which doesn't match
+  // the proxy, so this is correctly NOT a pass — the old check was green for ANY geo).
+  const geoMatchesProxy =
+    verified &&
+    !direct &&
+    !!locationCountry &&
+    !!pv?.countryCode &&
+    locationCountry.toUpperCase() === pv.countryCode.toUpperCase()
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
@@ -101,7 +113,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         // succeeded — the traffic isn't actually masked.
         { label: 'Traffic proxied', ok: verified && !direct },
         { label: 'WebRTC no leak', ok: webrtcOk },
-        { label: 'Geo matches proxy', ok: verified && !direct && !!pv?.geo },
+        { label: 'Geo matches proxy', ok: geoMatchesProxy },
         // Only a verified, real-IP-compared, non-leak result passes "Real IP hidden".
         { label: 'Real IP hidden', ok: verified && !direct && pv?.leakChecked === true },
       ]

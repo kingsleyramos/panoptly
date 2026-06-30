@@ -48,6 +48,8 @@ export interface InspectorProps {
   emulationMode: EmulationMode
   viewportWidth: number
   locationLabel?: string
+  /** ISO country code of the spoofed location (M-1: check it matches the proxy exit). */
+  locationCountry?: string
   /** Per-cell CPU/RAM for the SESSION & RESOURCES section (live; data-novisual). */
   stats?: { cpuPercent: number; ramMb: number }
   onCollapse: () => void

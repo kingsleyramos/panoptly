@@ -907,6 +907,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
               }
             : null;
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
+    // M-1: the spoofed location's country (ISO, from its locale) so the inspector can
+    // check the browser geo actually matches the proxy's exit country.
+    const inspectorLocationCountry = locationId
+        ? findLocation(locationId)?.locale.split('-')[1]
+        : undefined;
 
     // Reset the grid — close every cell + placeholder ONLY. Nothing else is
     // touched: not the workspace name, settings, parked cells, or saved sessions.
@@ -1199,6 +1204,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             emulationMode={emulationMode}
                             viewportWidth={viewportWidth}
                             locationLabel={inspectorLocationLabel}
+                            locationCountry={inspectorLocationCountry}
                             stats={cellStats.get(focusedSlot)}
                             onCollapse={() => setInspectorCollapsed(true)}
                             newCellLabelMode={appSettings.newCellLabelMode}
