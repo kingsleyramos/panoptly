@@ -531,6 +531,16 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         };
     }
 
+    // H-3: fold in a real WebRTC measurement when the cell has a loaded frame, so
+    // the "WebRTC no leak" check reflects an actual probe (any real IP a candidate
+    // exposed) instead of the global setting. No external STUN / no phone-home.
+    const wc = cellAtEntry?.view.webContents;
+    if (wc && !wc.isDestroyed() && frameReady.has(wc)) {
+        const exposed = await probeCellWebRtc(wc);
+        result.webrtcChecked = true;
+        result.webrtcExposedIps = exposed;
+        result.webrtcLeak = exposed.length > 0;
+    }
     deliver(result);
     // Retain a verify record for diagnostics — the exact data a "leaked my IP"
     // field report needs (which exit IP was seen vs the real IP comparison).
@@ -1446,6 +1456,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         injectGeo(wc); // re-spoof geolocation after every document load
+        applyTimezoneOverride(wc, slotIndex); // H-4: keep the JS clock matched to the location (re-apply per nav)
         if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent
     });
 }
@@ -2731,14 +2742,82 @@ const DENIED_CELL_PERMISSIONS = new Set<string>([
 
 /** Apply (or clear) the WebRTC IP-handling policy on one cell per the live
  *  disableWebRtc setting. One place so launch hardening and the H-5 live-re-apply
- *  stay consistent. 'default' is Chromium's normal policy (the off state). */
+ *  stay consistent. 'default' is Chromium's normal policy (the off state).
+ *  H-3: the failure is logged, not silently swallowed — a build where the policy
+ *  can't be set leaves the cell less protected and the operator should know. */
 function applyWebRtcPolicy(wc: WebContents): void {
     if (wc.isDestroyed()) return;
     try {
         wc.setWebRTCIPHandlingPolicy(getSettings().disableWebRtc ? 'disable_non_proxied_udp' : 'default');
-    } catch {
-        /* unsupported build — ignore */
+    } catch (err) {
+        log.warn('cell.webrtc', 'setWebRTCIPHandlingPolicy failed — WebRTC guard not applied', { err: String(err) });
     }
+}
+
+// H-3: an in-cell WebRTC measurement (no external STUN, no phone-home). Open an
+// RTCPeerConnection, gather ICE candidates, and return any that expose a REAL
+// (non-mDNS) IP. With the guard + Chrome's mDNS host obfuscation this is empty; a
+// non-empty result means a real address leaked out-of-band of the proxy. Runs in
+// the cell so it measures the actual page environment, replacing the old check that
+// was green purely from the global setting. The candidate-string parse is pure.
+const WEBRTC_PROBE = `(() => new Promise((resolve) => {
+  const ips = new Set();
+  let pc;
+  try { pc = new RTCPeerConnection({ iceServers: [] }); } catch (e) { resolve([]); return; }
+  const finish = () => { try { pc.close(); } catch (e) {} resolve(Array.from(ips)); };
+  const V4 = /(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}/;
+  const V6 = /([A-Fa-f0-9]{1,4}:){2,}[A-Fa-f0-9]{1,4}/;
+  pc.onicecandidate = (e) => {
+    if (!e.candidate) { finish(); return; }
+    const addr = e.candidate.address || '';
+    const str = e.candidate.candidate || '';
+    if (/\\.local/i.test(addr) || /\\.local/i.test(str)) return; // mDNS host candidate — no real IP
+    const m = (addr && (V4.test(addr) || V6.test(addr))) ? addr : ((str.match(V4) || str.match(V6) || [])[0]);
+    if (m && m !== '0.0.0.0' && m !== '::') ips.add(m);
+  };
+  try {
+    pc.createDataChannel('probe');
+    pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(finish);
+  } catch (e) { finish(); }
+  setTimeout(finish, 1500);
+}))()`;
+
+/** Run the WebRTC probe in a cell and return the real IPs it exposed (empty = no
+ *  leak). Best-effort: a torn-down / navigating frame resolves to []. */
+async function probeCellWebRtc(wc: WebContents): Promise<string[]> {
+    if (wc.isDestroyed()) return [];
+    try {
+        const ips = (await wc.executeJavaScript(WEBRTC_PROBE, true)) as unknown;
+        return Array.isArray(ips) ? ips.filter((x): x is string => typeof x === 'string') : [];
+    } catch (err) {
+        log.warn('cell.webrtc', 'WebRTC probe failed', { err: String(err) });
+        return [];
+    }
+}
+
+// H-4: per-cell timezone override via CDP (Emulation.setTimezoneOverride), so a
+// cell's JS clock (Intl.DateTimeFormat / Date) matches its spoofed location — a
+// Tokyo proxy reporting an America/New_York timezone is a textbook proxy-detection
+// signal. The debugger is attached lazily, ONLY when a location is in play, so the
+// common no-location case stays untouched and there's no clash with an external CDP
+// client unless a location is set. A failed attach (DevTools / external debugger
+// already attached) is logged, not swallowed.
+const tzDebuggerAttached = new WeakSet<WebContents>();
+function applyTimezoneOverride(wc: WebContents, slotIndex: number): void {
+    if (wc.isDestroyed()) return;
+    const tz = findLocation(locationId)?.timezone ?? '';
+    if (!tz && !tzDebuggerAttached.has(wc)) return; // nothing to set and never attached
+    try {
+        if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+        tzDebuggerAttached.add(wc);
+    } catch (err) {
+        log.warn('cell.timezone', 'debugger attach failed — timezone not spoofed', { slot: slotIndex, err: String(err) });
+        return;
+    }
+    // Empty timezoneId clears any prior override (location was cleared).
+    void wc.debugger
+        .sendCommand('Emulation.setTimezoneOverride', { timezoneId: tz })
+        .catch((err) => log.warn('cell.timezone', 'setTimezoneOverride failed', { slot: slotIndex, tz, err: String(err) }));
 }
 
 function applySessionHardening(ses: Session, wc: WebContents): void {
@@ -3330,7 +3409,10 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     locationId = findLocation(args.locationId) ? args.locationId : null;
     // Geo spoof applies to live cells immediately; Accept-Language takes effect
     // on each cell's next request/reload (the header handler reads it live).
-    for (const cell of activeCells.values()) injectGeo(cell.view.webContents);
+    for (const cell of activeCells.values()) {
+        injectGeo(cell.view.webContents);
+        applyTimezoneOverride(cell.view.webContents, cell.slotIndex); // H-4: re-spoof the clock on a runtime location change
+    }
     safeSend(IPC.LOCATION_STATE, {
         locationId,
     } as LocationStatePayload);
