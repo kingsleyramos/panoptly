@@ -111,6 +111,15 @@ import {
     deliverTrustedClick, deliverTrustedKey,
 } from './mirror';
 import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
+import {
+    labelBySlot, defaultLabelBySlot, frozenDefaultName,
+    nextSlotIndex, freshCellPartition,
+    disposeCellSession, awaitPendingSessionClear,
+    crashRetries,
+    wireLoadErrorCapture, wireCrashDetection, pushCellStatus,
+    clearSoloIfGone, parkCell, enforceMemGovernor,
+    registerCellLifecycleDeps,
+} from './cellLifecycle';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
@@ -402,17 +411,7 @@ ipcMain.handle(
 // ── Layout ────────────────────────────────────────────────────────────────
 // cellOrder / cellCount / gridLayout / getSlotRects / getCellViewBounds /
 // getSoloViewBounds / layoutAllCells → gridLayout.ts.
-
-/** Next slot index for an appended cell — one past the highest existing index,
- *  so new cells land at the END of the display order (never in a closed gap, and
- *  never on a slot a parked cell still holds). */
-function nextSlotIndex(): number {
-    let max = -1;
-    for (const i of activeCells.keys()) if (i > max) max = i;
-    for (const i of placeholderCells.keys()) if (i > max) max = i;
-    for (const pk of parkedCells.values()) if (pk.originalSlotIndex > max) max = pk.originalSlotIndex;
-    return max + 1;
-}
+// nextSlotIndex, freshCellPartition → cellLifecycle.ts
 
 function buildGridState(): GridStatePayload {
     const cells: CellInfo[] = [];
@@ -467,213 +466,18 @@ function pushGridState(): void {
     safeSend(IPC.GRID_STATE_UPDATE, buildGridState());
     reconcileMirrorLeader(); // keep the mirror leader valid as cells change
 }
+// Inject mainWindow getter + pushGridState into cellLifecycle.ts.
+registerCellLifecycleDeps(() => mainWindow, () => pushGridState());
 
 // Capture per-cell page-load failures so the UI can show *why* a page didn't load
 // (e.g. a proxy that fails auth → ERR_TOO_MANY_RETRIES). Remembers the Chromium
 // errorCode + description on a real main-frame failure, and clears it on the next
 // load attempt / success. Added as extra listeners so it composes with each launch
 // path's existing status wiring.
-function wireLoadErrorCapture(wc: WebContents, cell: ActiveCell): void {
-    const clear = (): void => {
-        // Reset the load-failure bookkeeping the moment a load (re)starts or
-        // succeeds, so it can never linger out of sync with the table (which
-        // reads cell.loadError). A flaky proxy that fails-then-recovers must end
-        // up consistent: page shown, no error, status live. (Load failures show
-        // Chromium's own error page — we no longer inject a DOM overlay.)
-        cell.mainFrameStatus = undefined;
-        cell.navFailed = false;
-        if (cell.loadError) {
-            cell.loadError = undefined;
-            pushGridState();
-        }
-    };
-    // Record the top-level navigation's FINAL HTTP status. onCompleted fires only
-    // for the response that actually committed (redirects go through
-    // onBeforeRedirect, never onCompleted), so this can't false-flag a redirect.
-    // `wc.session` is this cell's own partition; re-running on relaunch replaces
-    // the prior listener (Electron allows one per event per session).
-    wc.session.webRequest.onCompleted({urls: ['*://*/*']}, (details) => {
-        if (cell.view.webContents !== wc) return; // stale listener after a relaunch
-        if (details.resourceType === 'mainFrame') cell.mainFrameStatus = details.statusCode;
-    });
-    wc.on('did-start-loading', clear);
-    wc.on('did-finish-load', () => {
-        // A page can "finish loading" and still be an HTTP error — a proxy 502/504
-        // error page, or a server 4xx/5xx — which the did-fail-load path never sees
-        // (a document *did* load). Mark those failed instead of letting the launch
-        // path's inline `did-finish-load → live` stand (this handler is wired AFTER
-        // it, so it has the last word). A cell that didn't reach its page must read
-        // as failed in the status row, not as a healthy 'live'.
-        const s = cell.mainFrameStatus;
-        if (typeof s === 'number' && s >= 400) {
-            cell.loadError = {code: s, description: `HTTP ${s}`};
-            cell.status = 'dead';
-            pushGridState();
-            safeSend(IPC.CELL_STATUS_UPDATE, {
-                cellId: `cell-${cell.slotIndex}`,
-                status: 'dead',
-            } as CellStatusUpdatePayload);
-            // The server's own 4xx/5xx page is left visible (Chromium default).
-        } else if (cell.navFailed) {
-            // A net-level failure already fired did-fail-load (loadError + 'dead' +
-            // the error page). The error document Chromium committed fires this event
-            // too; keep the failure rather than let the launch handler's 'live' win.
-            cell.status = 'dead';
-            pushGridState();
-            safeSend(IPC.CELL_STATUS_UPDATE, {
-                cellId: `cell-${cell.slotIndex}`,
-                status: 'dead',
-            } as CellStatusUpdatePayload);
-        } else {
-            clear();
-        }
-    });
-    wc.on('did-fail-load', (_e, errorCode, errorDescription, url, isMainFrame) => {
-        // -3 = ERR_ABORTED (fires on every redirect); ignore subframe failures.
-        if (errorCode === -3 || isMainFrame === false) return;
-        // An empty cell (no URL typed yet) is a blank page, not a failure — never
-        // surface an error for about:blank / empty / ERR_INVALID_URL (-300).
-        const failedUrl = String(url || '');
-        if (!failedUrl || failedUrl === 'about:blank' || errorCode === -300) return;
-        const description = String(errorDescription || '');
-        cell.loadError = {code: errorCode, description};
-        cell.navFailed = true; // keep this through the error document's did-finish-load
-        cell.status = 'dead'; // shows as "error" in the UI
-        pushGridState();
-        // Chromium commits its own error document for the failure — leave it visible.
-    });
-}
-
-// Detect a cell whose renderer process died or hung. Without this a crashed cell
-// keeps reporting a stale 'live' and shows a blank native view with no way back;
-// mark it 'crashed' so the chrome surfaces the state + a Relaunch. Wired on every
-// cell-creation path (launch / relaunch / remount).
-// Auto-recover a crashed cell by reloading its renderer, bounded by
-// `crashMaxRetries` with exponential backoff (so a hard-crashing page can't loop
-// forever). Per-slot attempt count: reset when a fresh wc is wired (a manual
-// relaunch / new launch / remount) and on a successful load.
-const crashRetries = new Map<number, number>();
-
-function maybeAutoRecover(wc: WebContents, cell: ActiveCell): void {
-    const s = getSettings();
-    if (!s.crashAutoRecover) return;
-    const attempts = crashRetries.get(cell.slotIndex) ?? 0;
-    if (attempts >= s.crashMaxRetries) return;
-    crashRetries.set(cell.slotIndex, attempts + 1);
-    pushGridState(); // surface the new attempt count on the crashed overlay
-    const delay = s.crashRetryDelayMs * Math.pow(2, attempts); // 3s → 6s → …
-    setTimeout(() => {
-        // Bail if the slot was relaunched onto a new wc, or closed/destroyed.
-        if (cell.view.webContents !== wc || wc.isDestroyed()) return;
-        if (cell.status !== 'crashed') return; // already recovered some other way
-        try {
-            cell.status = 'loading';
-            safeSend(IPC.CELL_STATUS_UPDATE, {
-                cellId: `cell-${cell.slotIndex}`,
-                status: 'loading',
-            } as CellStatusUpdatePayload);
-            wc.reload();
-        } catch {
-            /* renderer not reloadable in this state — leave it crashed */
-        }
-    }, delay);
-}
-
-function wireCrashDetection(wc: WebContents, cell: ActiveCell): void {
-    crashRetries.delete(cell.slotIndex); // fresh wc → fresh retry budget
-    const markCrashed = (): void => {
-        // Ignore a stale listener if the slot was already relaunched onto a new wc.
-        if (cell.view.webContents !== wc) return;
-        cell.status = 'crashed';
-        pushGridState();
-        safeSend(IPC.CELL_STATUS_UPDATE, {
-            cellId: `cell-${cell.slotIndex}`,
-            status: 'crashed',
-        } as CellStatusUpdatePayload);
-        maybeAutoRecover(wc, cell);
-    };
-    wc.on('render-process-gone', markCrashed);
-    wc.on('unresponsive', markCrashed);
-}
-
-// pushParkedTray → rendererPush.ts
-
-// httpStatusBySlot / onCellNavigated / pushNavState → rendererPush.ts
-
-// Per-slot label override (inline table rename). Independent of the proxy label
-// so a cell can be renamed even without a proxy; survives a proxy-edit relaunch
-// and a park/remount, and is cleared only when the slot is closed.
-const labelBySlot = new Map<number, string>();
-
-// Frozen default cell name: a cell's display position (#) AT CREATION, captured once
-// per slot and then held (it does NOT keep following the live position). After
-// deletes the live # moves on while this name stays put, so two cells can share a
-// default name, told apart by their live #. Kept SEPARATE from `label` (real
-// rename/proxy names) so the renderer can still honour 'dash' mode (show '–' for an
-// unnamed cell) instead of the number. In-memory like labelBySlot (labels aren't
-// persisted to the session file today); cleared when the slot is closed.
-const defaultLabelBySlot = new Map<number, string>();
-
-/** The frozen position-at-creation default name for a slot — captured the first time
- *  the slot is seen, at its current display position `pos`, then returned as-is. */
-function frozenDefaultName(slot: number, pos: number): string {
-    let d = defaultLabelBySlot.get(slot);
-    if (d === undefined) {
-        d = String(pos);
-        defaultLabelBySlot.set(slot, d);
-    }
-    return d;
-}
-
-// onCellNavigated / pushNavState → rendererPush.ts
-
-// ── Cell lifecycle helpers ────────────────────────────────────────────────
-
-// Free a torn-down cell's session. Electron registers every partition passed to
-// fromPartition() and never reclaims the Session object, and clearStorageData()
-// empties the data but does NOT release that object. So the old per-launch unique
-// name (`cell-<slot>-<ts>`) minted a fresh, permanently-retained session every
-// launch — unbounded main-process RSS. The fix is to REUSE a bounded name per slot
-// (see freshCellPartition); this teardown then clears the reused session's cache +
-// storage so the next occupant of that name starts clean and no data lingers.
-// Persistent (`persist:`) partitions are kept intentionally so a reuse-launch (or
-// remount) still finds its cookies.
-// L-8c: a teardown's un-awaited cache/storage clear can land AFTER a fast same-slot
-// relaunch has already reused the `cell-<slot>` partition, wiping a sliver of the
-// NEW session. Track the in-flight clear per partition so a reuse can await it first.
-const inFlightSessionClears = new Map<string, Promise<void>>();
-
-function disposeCellSession(partition: string, persistent: boolean): void {
-    if (persistent) return;
-    const ses = electronSession.fromPartition(partition);
-    const clear = Promise.allSettled([ses.clearCache(), ses.clearStorageData()]).then(() => {});
-    inFlightSessionClears.set(partition, clear);
-    void clear.finally(() => {
-        if (inFlightSessionClears.get(partition) === clear) inFlightSessionClears.delete(partition);
-    });
-}
-
-/** L-8c: await any in-flight teardown clear for `partition` so a reused session name
- *  starts clean and the previous occupant's clear can't wipe the new session. */
-async function awaitPendingSessionClear(partition: string): Promise<void> {
-    const pending = inFlightSessionClears.get(partition);
-    if (pending) await pending;
-}
-
-// Pick a bounded, reusable partition name for a non-persistent ("fresh") cell.
-// Reusing `cell-<slot>` across launch/close cycles caps the number of distinct
-// Session objects at the grid size instead of growing one per launch. A name
-// currently held by an active OR parked cell is skipped so a fresh launch can
-// never share another live/preserved cell's session — isolation is kept while the
-// common launch/close cycle (no parking) always reuses the single `cell-<slot>`.
-function freshCellPartition(slotIndex: number): string {
-    const inUse = new Set<string>();
-    for (const c of activeCells.values()) inUse.add(c.partition);
-    for (const p of parkedCells.keys()) inUse.add(p);
-    let name = `cell-${slotIndex}`;
-    for (let k = 1; inUse.has(name); k++) name = `cell-${slotIndex}-r${k}`;
-    return name;
-}
+// wireLoadErrorCapture, crashRetries, maybeAutoRecover, wireCrashDetection,
+// labelBySlot, defaultLabelBySlot, frozenDefaultName,
+// inFlightSessionClears, disposeCellSession, awaitPendingSessionClear,
+// freshCellPartition → cellLifecycle.ts
 
 // ── Per-slot serialization (concurrency root-cause #1 + #2) ─────────────────
 
@@ -700,14 +504,7 @@ function claimSlot(slotIndex: number): number {
 
 /** Push a cell's status to the renderer (per-cell + full grid). Module-level so
  *  launch and remount share ONE status-push path (wireCellEvents uses it too). */
-function pushCellStatus(cell: ActiveCell, status: ActiveCell['status']): void {
-    cell.status = status;
-    safeSend(IPC.CELL_STATUS_UPDATE, {
-        cellId: `cell-${cell.slotIndex}`,
-        status,
-    } as CellStatusUpdatePayload);
-    pushGridState();
-}
+// pushCellStatus → cellLifecycle.ts
 
 /** Create the WebContentsView + ActiveCell for a slot and composite it into the
  *  window. The shared view-creation block used by launch AND remount (A-2). */
@@ -764,48 +561,8 @@ function wireCellEvents(cell: ActiveCell): void {
     wireEmulation(wc, slotIndex);
 }
 
-function parkCell(slotIndex: number, reason: ParkReason, detail?: string): void {
-    const cell = activeCells.get(slotIndex);
-    if (!cell) return;
-    const lastUrl = cell.view.webContents.getURL();
-    mainWindow?.contentView.removeChildView(cell.view);
-    cell.view.webContents.close();
-    parkedCells.set(cell.partition, {
-        partition: cell.partition,
-        persistent: cell.persistent,
-        originalSlotIndex: slotIndex,
-        lastUrl: lastUrl || undefined,
-        proxy: cell.proxy,
-        reason,
-        detail,
-    });
-    activeCells.delete(slotIndex);
-    bumpSlotGeneration(slotIndex); // an in-flight launch/remount for this slot must bail
-    clearSoloIfGone();
-    // CONC-9: keep the mirror leader valid the moment a cell leaves, coupled to the
-    // close itself rather than waiting for a caller's pushGridState (an agent message
-    // in flight when the leader parks could otherwise stream to a gone leader).
-    reconcileMirrorLeader();
-}
-
-// Memory governor (hard cap): when enabled and live cells exceed the cap,
-// auto-park the excess (oldest-launched first; `activeCells` is insertion-ordered).
-// Park-only by design, so it can never flap — the user restores from the tray.
-// Called after a batch launch and when settings change.
-function enforceMemGovernor(): void {
-    const s = getSettings();
-    if (!s.memGovernorEnabled) return;
-    const max = Math.max(1, s.memMaxAwakeCells);
-    const overBy = activeCells.size - max;
-    if (overBy <= 0) return;
-    const detail = `Awake-cell cap of ${max} reached (${activeCells.size} running)`;
-    for (const slot of [...activeCells.keys()].slice(0, overBy)) parkCell(slot, 'governor-cap', detail);
-    layoutAllCells();
-    pushGridState();
-    pushParkedTray();
-}
-// Register parkCell + pushGridState into the stats governor (function declarations
-// are hoisted, so the closure captures the live function).
+// parkCell, enforceMemGovernor → cellLifecycle.ts
+// Register parkCell + pushGridState into the stats governor (now imported from cellLifecycle).
 registerStatsGovernorActions(
     (slot, reason, detail) => parkCell(slot, reason, detail ?? ''),
     () => pushGridState(),
@@ -1839,13 +1596,7 @@ ipcMain.handle(IPC.CELLS_SHOW, (): void => {
 
 // pushSoloState → rendererPush.ts
 
-/** Reset solo if the expanded cell is no longer live (closed/parked). */
-function clearSoloIfGone(): void {
-    if (soloedSlot !== null && !activeCells.has(soloedSlot)) {
-        setSoloedSlot(null);
-        pushSoloState();
-    }
-}
+// clearSoloIfGone → cellLifecycle.ts
 
 ipcMain.handle(IPC.CELL_OPEN_DEVTOOLS, (_e, a: {slotIndex: number}): void => {
     const cell = activeCells.get(a.slotIndex);
