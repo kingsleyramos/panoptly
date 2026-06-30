@@ -2,18 +2,19 @@
  * Native-view positioning: cell ordering, grid-layout compute, per-cell/solo
  * bounds, and the main layoutAllCells() relayout pass.
  *
- * Two dependency-injection hooks are needed to avoid circular imports:
- *  - registerGetMainWindow: provides a live read of the BrowserWindow ref that
- *    stays in index.ts.  Call once at startup with `() => mainWindow`.
- *  - registerSyncCellEmulation: provides the post-layout emulation re-sync call
- *    (syncCellEmulation lives in index.ts pending the cellEmulation split).
- *    Call once after syncCellEmulation is defined with `(wc,b,i) => syncCellEmulation(wc,b,i)`.
+ * The main BrowserWindow is read via getMainWindow() (appWindow.ts). One DI hook
+ * remains to avoid a circular import:
+ *  - registerSyncCellEmulation: provides the post-layout emulation re-sync call.
+ *    syncCellEmulation lives in cellEmulation.ts, which imports layoutAllCells from
+ *    here — so gridLayout can't import it back. Call once at startup with
+ *    `(wc,b,i) => syncCellEmulation(wc,b,i)`.
  */
 
-import type {BrowserWindow, WebContents} from 'electron';
+import type {WebContents} from 'electron';
 import type Electron from 'electron';
 import {computeGridLayout, scrollGutter} from '../shared/layout';
 import {densityMetrics} from '../shared/density';
+import {getMainWindow} from './appWindow';
 import {getSettings} from './settingsStore';
 import {
     activeCells, placeholderCells, parkedCells, errorHiddenSlots,
@@ -32,14 +33,10 @@ import {
 
 // ── Dependency injection ──────────────────────────────────────────────────
 
-type GetMainWindow = () => BrowserWindow | null;
 type SyncEmulationFn = (wc: WebContents, b: Electron.Rectangle | null, slotIndex: number) => void;
 
-let _getMainWindow: GetMainWindow = () => null;
 let _syncCellEmulation: SyncEmulationFn = () => {};
 
-/** Register a live getter for the main BrowserWindow.  Pass `() => mainWindow`. */
-export function registerGetMainWindow(fn: GetMainWindow): void { _getMainWindow = fn; }
 /** Register the post-layout emulation re-sync callback.
  *  Pass `(wc, b, i) => syncCellEmulation(wc, b, i)`. */
 export function registerSyncCellEmulation(fn: SyncEmulationFn): void { _syncCellEmulation = fn; }
@@ -83,7 +80,7 @@ export function gridLayout(): ReturnType<typeof computeGridLayout> {
         page: gridPage,
         scroll: gridDir === 'horizontal' ? gridScrollLeft : gridScrollTop,
     };
-    const win = _getMainWindow();
+    const win = getMainWindow();
     if (!win || win.isDestroyed()) {
         return computeGridLayout({ ...base, areaW: 0, areaH: 0 });
     }
@@ -104,7 +101,7 @@ export function gridLayout(): ReturnType<typeof computeGridLayout> {
 export function getSlotRects(): Array<{ x: number; y: number; width: number; height: number; visible: boolean }> {
     // getContentSize() throws on a destroyed window; the null check alone misses
     // the destroyed-but-non-null case a queued teardown event can hit.
-    const win = _getMainWindow();
+    const win = getMainWindow();
     if (!win || win.isDestroyed()) return [];
     const gridTopOffset = (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
     return gridLayout().cells.map((r) => ({
@@ -150,7 +147,7 @@ export function getCellViewBounds(slotIndex: number): Electron.Rectangle | null 
 /** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
 export function getSoloViewBounds(): Electron.Rectangle | null {
     // getContentSize() throws on a destroyed window (twin of getSlotRects).
-    const win = _getMainWindow();
+    const win = getMainWindow();
     if (!win || win.isDestroyed()) return null;
     const [w, h] = win.getContentSize();
     const gridTopOffset =

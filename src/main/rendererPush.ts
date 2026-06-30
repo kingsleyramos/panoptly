@@ -2,21 +2,16 @@
  * Renderer push: the single safe-send choke point and the push helpers that
  * have no circular dependencies with the remaining index.ts state.
  *
- * safeSend requires a live reference to the BrowserWindow — call
- * registerMainWindow(() => mainWindow) once at startup.
+ * safeSend reads the live BrowserWindow via getMainWindow() (appWindow.ts).
  *
  * Moved here:
  *   safeSend, clearVerified, httpStatusBySlot, onCellNavigated,
  *   pushNavState, pushParkedTray, pushSoloState.
- *
- * Still in index.ts (pending future splits):
- *   buildGridState / pushGridState — need effectiveLocation, labelBySlot, etc.
- *   pushMirrorState / sendAgentStateTo / reconcileMirrorLeader — mirror.ts
- *   pushCellStatus — calls pushGridState
  */
 
-import type {BrowserWindow, WebContents} from 'electron';
+import type {WebContents} from 'electron';
 import {IPC} from '../shared/ipc';
+import {getMainWindow} from './appWindow';
 import {parkedCells} from './cellRegistry';
 import {soloedSlot} from './gridState';
 import type {
@@ -25,14 +20,6 @@ import type {
     ParkedCellInfo,
     ParkedTrayPayload,
 } from '../shared/types';
-
-// ── Main-window registration ──────────────────────────────────────────────
-
-type GetMainWindow = () => BrowserWindow | null;
-let _getMainWindow: GetMainWindow = () => null;
-
-/** Register a live getter for the main BrowserWindow.  Pass `() => mainWindow`. */
-export function registerMainWindow(fn: GetMainWindow): void { _getMainWindow = fn; }
 
 // ── safeSend ──────────────────────────────────────────────────────────────
 
@@ -48,7 +35,7 @@ export function safeSend(channel: string, ...args: unknown[]): void {
     // "Object has been destroyed" on a destroyed window), and wrap the whole thing
     // so a window/renderer torn down between the check and the send can't escape.
     try {
-        const win = _getMainWindow();
+        const win = getMainWindow();
         if (!win || win.isDestroyed()) return;
         const wc = win.webContents;
         if (!wc.isDestroyed()) wc.send(channel, ...args);
@@ -76,7 +63,7 @@ export function pushNavState(slotIndex: number, wc: WebContents): void {
     // A queued nav event can fire after the cell's wc (or the window) is torn
     // down; reading navigationHistory/getURL on a destroyed wc throws an uncaught
     // main-process exception. Bail if either is gone.
-    const win = _getMainWindow();
+    const win = getMainWindow();
     if (wc.isDestroyed() || !win || win.isDestroyed()) return;
     const history = wc.navigationHistory;
     safeSend(IPC.CELL_NAV_STATE, {

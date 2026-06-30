@@ -8,7 +8,7 @@
  *   pushGridState  — safeSend the payload + reconcileMirrorLeader
  *
  * No injection needed: every dependency is importable. cellLifecycle keeps its
- * own injected pushGridState (registerCellLifecycleDeps) rather than importing
+ * own injected pushGridState (registerCellLifecyclePushGridState) rather than importing
  * from here, so this module can read its label maps without a circular import.
  */
 

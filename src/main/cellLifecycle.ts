@@ -11,19 +11,16 @@
  *   wireLoadErrorCapture, maybeAutoRecover, wireCrashDetection, pushCellStatus
  *   clearSoloIfGone, parkCell, enforceMemGovernor
  *
- * Still in index.ts (pending further splits):
- *   claimSlot — calls mainWindow directly + needs registerCellLifecycleDeps
- *   createCellView, wireCellEvents, wireCrashDetection — need mainWindow
- *   wireEmulation, remountCell, destroyAllActive, launchCell — heavy; full split later
- *
- * parkCell and pushCellStatus call mainWindow (for removeChildView) and
- * pushGridState (still in index.ts).  Both are injected via
- * registerCellLifecycleDeps to avoid a circular import.
+ * parkCell reads the main window via getMainWindow() (appWindow.ts) for
+ * removeChildView. pushGridState stays INJECTED (registerCellLifecyclePushGridState):
+ * gridStateBuilder imports this module's label maps, so this module can't import
+ * pushGridState back from it without a circular dependency.
  */
 
 import {session as electronSession} from 'electron';
-import type {BrowserWindow, WebContents} from 'electron';
+import type {WebContents} from 'electron';
 import {IPC} from '../shared/ipc';
+import {getMainWindow} from './appWindow';
 import {
     activeCells, parkedCells, placeholderCells,
     bumpSlotGeneration,
@@ -43,18 +40,13 @@ import type {
 
 // ── Dependency injection ──────────────────────────────────────────────────
 
-type GetMainWindowFn = () => BrowserWindow | null;
 type PushGridStateFn = () => void;
-let _getMainWindow: GetMainWindowFn = () => null;
 let _pushGridState: PushGridStateFn = () => {};
 
-/** Register the two index.ts callbacks needed by the lifecycle helpers.
- *  Call once at startup: `registerCellLifecycleDeps(() => mainWindow, pushGridState)`. */
-export function registerCellLifecycleDeps(
-    mainWindowFn: GetMainWindowFn,
-    pushGridStateFn: PushGridStateFn,
-): void {
-    _getMainWindow = mainWindowFn;
+/** Register the pushGridState callback (gridStateBuilder can't be imported here —
+ *  it reads this module's label maps, which would be a circular import).
+ *  Call once at startup: `registerCellLifecyclePushGridState(pushGridState)`. */
+export function registerCellLifecyclePushGridState(pushGridStateFn: PushGridStateFn): void {
     _pushGridState = pushGridStateFn;
 }
 
@@ -248,7 +240,7 @@ export function parkCell(slotIndex: number, reason: ParkReason, detail?: string)
     const cell = activeCells.get(slotIndex);
     if (!cell) return;
     const lastUrl = cell.view.webContents.getURL();
-    const win = _getMainWindow();
+    const win = getMainWindow();
     win?.contentView.removeChildView(cell.view);
     cell.view.webContents.close();
     parkedCells.set(cell.partition, {

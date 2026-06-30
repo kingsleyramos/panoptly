@@ -57,14 +57,14 @@ import {
     setLatestUiState,
 } from './gridState';
 import {testProxyLine, verifyProxy} from './proxyVerify';
+import {setMainWindow} from './appWindow';
 import {
-    registerGetMainWindow, registerSyncCellEmulation,
+    registerSyncCellEmulation,
     layoutAllCells, cellOrder, cellCount,
     gridLayout, getSlotRects,
     getCellViewBounds, getSoloViewBounds,
 } from './gridLayout';
 import {
-    registerMainWindow,
     safeSend, clearVerified,
     httpStatusBySlot, onCellNavigated, pushNavState,
     pushParkedTray,
@@ -106,7 +106,7 @@ import {
     crashRetries,
     wireLoadErrorCapture, wireCrashDetection, pushCellStatus,
     clearSoloIfGone, parkCell, enforceMemGovernor,
-    registerCellLifecycleDeps,
+    registerCellLifecyclePushGridState,
 } from './cellLifecycle';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
@@ -157,12 +157,13 @@ import type {
 // mirrorMode, mirrorLeaderSlot, lastCellHover → mirror.ts
 
 // ── State ─────────────────────────────────────────────────────────────────
+// index.ts OWNS the main window: it's created in createWindow() and published to
+// appWindow.ts (setMainWindow) so non-owner modules (gridLayout / rendererPush /
+// cellLifecycle) can read it via getMainWindow() instead of an injection setter.
 let mainWindow: BrowserWindow | null = null;
-// Provide gridLayout.ts and rendererPush.ts with live access to mainWindow.
-// syncCellEmulation is now in cellEmulation.ts; the closure still works.
-registerGetMainWindow(() => mainWindow);
+// gridLayout still needs the post-layout emulation re-sync (cellEmulation imports
+// layoutAllCells from gridLayout, so gridLayout can't import syncCellEmulation back).
 registerSyncCellEmulation((wc, b, i) => syncCellEmulation(wc, b, i));
-registerMainWindow(() => mainWindow);
 
 // safeSend → rendererPush.ts
 
@@ -231,8 +232,9 @@ ipcMain.handle(
 // nextSlotIndex, freshCellPartition → cellLifecycle.ts
 // buildGridState / pushGridState → gridStateBuilder.ts
 
-// Inject mainWindow getter + pushGridState into cellLifecycle.ts.
-registerCellLifecycleDeps(() => mainWindow, () => pushGridState());
+// Inject pushGridState into cellLifecycle.ts (it can't import gridStateBuilder —
+// gridStateBuilder reads cellLifecycle's label maps, which would be circular).
+registerCellLifecyclePushGridState(() => pushGridState());
 // Inject pushGridState into the emulation IPC handlers.
 registerEmulationPushGridState(() => pushGridState());
 
@@ -929,6 +931,7 @@ function createWindow(): void {
         winOpts.y = savedWindow.bounds.y;
     }
     mainWindow = new BrowserWindow(winOpts);
+    setMainWindow(mainWindow); // publish to appWindow.ts for non-owner modules
     if (savedWindow.maximized) mainWindow.maximize();
     // Reveal only once the first frame is painted — avoids the blank/white flash
     // while the renderer bundle loads. The renderer shows a splash until React mounts.
