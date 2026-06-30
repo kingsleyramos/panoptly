@@ -46,7 +46,12 @@ import {
     GRID_PAGER_THICKNESS,
     GRID_SCROLLBAR_THICKNESS,
     GRID_SCROLL_GAP,
+    MOBILE_UA,
+    DESKTOP_UA,
+    DENIED_CELL_PERMISSIONS,
 } from '../shared/constants';
+import {proxyRulesFor, FAILCLOSED_PROXY} from '../shared/proxyRules';
+import {isValidSessionFile, normalizeParkReason} from '../shared/sessionFile';
 import {loadSettings, getSettings, setSettings, wasSettingsReset, flushSettings} from './settingsStore';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
@@ -131,41 +136,8 @@ import type {
     StartupNotices,
 } from '../shared/types';
 
-// User-agent strings used when emulation is forced.
-const MOBILE_UA =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const DESKTOP_UA =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
-
 const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
-
-// Build the Chromium proxyRules string, honouring an optional scheme.
-// Plain HTTP keeps the bare `host:port` form; socks5/socks4/https get a prefix
-// (socks5 resolves DNS remotely, which avoids a local DNS leak).
-function proxyRulesFor(p: ProxyConfig, allowDirectFallback = false): string {
-    const scheme = p.scheme ?? 'http';
-    const base =
-        scheme === 'http'
-            ? `${p.host}:${p.port}`
-            : `${scheme}://${p.host}:${p.port}`;
-    // Opt-in only: a trailing `,direct` makes Chromium fall back to a DIRECT
-    // connection when the proxy fails. OFF by default keeps the cell fail-closed.
-    return allowDirectFallback ? `${base},direct` : base;
-}
-
-// Fail-closed proxy config for a cell whose proxy was SPECIFIED but won't parse.
-// Route every request through a guaranteed-dead proxy (a closed loopback port).
-// proxyBypassRules `<-loopback>` is Chromium syntax for "remove loopback from the
-// default bypass list" — without it, localhost requests bypass the dead proxy and
-// reach the network directly. With it, EVERY request fails rather than silently
-// falling back to DIRECT and egressing on the real IP. The cell loads nothing and
-// never verifies. (An empty proxy line is the separate, deliberate "direct" case
-// and is left untouched — it gets a passive warning.)
-const FAILCLOSED_PROXY = {
-    proxyRules: 'http://127.0.0.1:1',
-    proxyBypassRules: '<-loopback>',
-};
 
 // ── State ─────────────────────────────────────────────────────────────────
 
@@ -1823,35 +1795,6 @@ function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
     };
 }
 
-// Structural validation of a parsed session file. Run BEFORE any live state is
-// mutated: a malformed version:1 file (e.g. layout:null) used to pass the bare
-// version check, then throw while indexing file.layout AFTER destroyAllActive()
-// had already wiped the working grid — silent data loss with no undo.
-function isValidSessionFile(file: unknown): file is SessionFile {
-    if (!file || typeof file !== 'object') return false;
-    const f = file as Record<string, unknown>;
-    if (f.version !== 1 && f.version !== 2) return false;
-    const layout = f.layout as Record<string, unknown> | null;
-    if (!layout || typeof layout !== 'object') return false;
-    const positiveFiniteArray = (v: unknown): boolean =>
-        Array.isArray(v) && v.length > 0 &&
-        v.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
-    if (!positiveFiniteArray(layout.columnWeights) || !positiveFiniteArray(layout.rowWeights)) return false;
-    // Clamp the grid: reject a hostile/garbage file claiming a grid bigger than the
-    // app supports (matches the GRID_SET_SIZE 30×20 bound) before it mints that many
-    // sessions/views.
-    if ((layout.columnWeights as unknown[]).length > 30 || (layout.rowWeights as unknown[]).length > 20) return false;
-    if (!Array.isArray(f.cells)) return false;
-    return true;
-}
-
-/** Coerce a (possibly legacy / untrusted) saved park reason to a current one.
- *  Old files used a now-removed 'restored' reason; anything not a real governor
- *  reason falls back to 'manual' (the user is the only non-governor parker). */
-function normalizeParkReason(r: unknown): ParkReason {
-    return r === 'governor-cap' || r === 'governor-pressure' ? r : 'manual';
-}
-
 // Restore a SessionFile. Cells that were LIVE at save time reopen LIVE (relaunched
 // immediately) — closing/reopening the app never parks. Cells that were PARKED
 // come back parked, keeping their reason (manual / governor). Returns false
@@ -2780,28 +2723,6 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
  * speed. The block check is live (per request) so the toggle takes effect on the
  * next request without a relaunch.
  */
-// Sensitive permissions denied to untrusted cell content by default. The Location
-// feature spoofs geolocation by JS injection (it overrides the
-// navigator.geolocation functions, see buildGeoInjection), NOT the native
-// permission — so denying geolocation here does not affect that feature.
-const DENIED_CELL_PERMISSIONS = new Set<string>([
-    'media', // camera + microphone
-    'geolocation',
-    'notifications',
-    'midi',
-    'midiSysex',
-    'pointerLock',
-    'openExternal',
-    'display-capture',
-    'persistent-storage',
-    'idle-detection',
-    'serial',
-    'hid',
-    'usb',
-    'clipboard-read',
-    'window-management',
-]);
-
 /** Apply (or clear) the WebRTC IP-handling policy on one cell per the live
  *  disableWebRtc setting. One place so launch hardening and the H-5 live-re-apply
  *  stay consistent. 'default' is Chromium's normal policy (the off state).
