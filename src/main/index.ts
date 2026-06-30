@@ -1143,6 +1143,26 @@ async function remountCell(
 
     applySessionHardening(ses, wc);
 
+    // C-1 (CRITICAL): a cell's proxy is RUNTIME session state — it is NOT persisted
+    // with the partition and NOT implied by reusing a `persist:` name, so it must be
+    // re-applied on every remount, exactly as launchOneCell does, BEFORE any
+    // navigation. Without this, a cell restored on startup / via Open-workspace (and
+    // an in-run "Activate parked" onto a brand-new process) egresses on the user's
+    // REAL IP while the UI still labels it proxied — and the verifyProxy below never
+    // ran to catch it. The valid / specified-but-invalid / no-proxy split mirrors launch.
+    const proxy = parked.proxy;
+    if (proxy?.valid) {
+        await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
+        rememberProxyCreds(partition, proxy);
+    } else if (proxy?.raw && proxy.raw.trim()) {
+        // Proxy was specified but won't parse: fail closed, never the real IP.
+        await ses.setProxy(FAILCLOSED_PROXY);
+    }
+    // The setProxy await above yields; if the user closed this cell (or relaunched the
+    // slot) meanwhile, bail before navigating/verifying a dead view. (3-2 generalizes
+    // this across every launch/remount await with a per-slot generation token.)
+    if (wc.isDestroyed() || activeCells.get(targetSlotIndex) !== cell) return;
+
     // Defense-in-depth: only ever load an http(s)/about:blank target, even though
     // restoreSessionFile already sanitized any imported url.
     const safeLastUrl = sanitizeWebUrl(parked.lastUrl, '');
@@ -1155,6 +1175,10 @@ async function remountCell(
     } else {
         cell.status = 'idle';
     }
+    // C-1: run leak detection on the restore path too. verifyProxy fetches the echo
+    // through the cell's (now-proxied) session and compares the exit IP to the real
+    // IP — without this call a restored cell that IS leaking would never be checked.
+    verifyProxy(targetSlotIndex, ses);
     pushGridState();
     pushParkedTray();
 }
