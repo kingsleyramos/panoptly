@@ -47,6 +47,9 @@
   --color-accent-soft-hover:         rgba(59, 155, 255, 0.20);
   --color-accent-line:               rgba(59, 155, 255, 0.55);
 
+  /* Lift the Table view to pure white so the subtle row dividers read. */
+  --table-surface:  #ffffff;
+
   /* ─── Shadow (softer, layered for light mode) ─── */
   --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
 }

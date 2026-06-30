@@ -45,6 +45,13 @@
   --color-accent-border:             rgba(59, 155, 255, 0.40);  /* subtle accent border */
   --color-accent-border-strong:      rgba(59, 155, 255, 0.50);  /* SYNC badge, strong outline */
 
+  /* Solid-fill accent — a darker accent for SOLID buttons/checkboxes/segments with
+   * white text, so the fill passes WCAG AA (~4.65:1). The bright --color-accent is
+   * for outlines, tints, focus rings, and on-dark accent text. --accent-rgb is the
+   * channel triplet for inline rgba() composition. (Shared across both themes.) */
+  --accent-strong:                   #1f6feb;
+  --accent-rgb:                      59, 155, 255;
+
   /* ─── Status Colors ─── */
   --color-status-live:     #33c46b;   /* live / active / healthy */
   --color-status-loading:  #f3a52a;   /* loading / in-progress / warning */
@@ -57,6 +64,11 @@
   --color-warning:  var(--color-status-loading);
   --color-danger:   var(--color-status-dead);
   --color-info:     var(--color-accent);
+
+  /* Table-view surface — kept distinct so the subtle row dividers stay visible.
+   * Dark mode tracks the app backdrop; light mode lifts it to pure white
+   * (the app bg sits too close to the divider colour otherwise — see colors-light.css). */
+  --table-surface:  var(--color-bg-app);
 
   /* ─── Shadow (theme-dependent; full elevation scale in shadows.css) ─── */
   --shadow-window: 0 30px 90px rgba(0, 0, 0, 0.6);

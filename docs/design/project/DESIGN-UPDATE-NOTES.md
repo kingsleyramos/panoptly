@@ -214,8 +214,15 @@ To be confirmed and listed in Phase 6. Candidates noted so far:
 
 ## 8. Phase plan & checklist
 
+> **Decision (locked):** Re-author every drifted/removed mockup to the **current** equivalent screen.
+> The designer keeps their own originals, so these working copies are updated to reality, not preserved
+> as legacy placeholders. Truly-gone flows are replaced by their current successor screen.
+
 - [x] **Phase 0** — drift map (this file). _Commit + stop._
-- [ ] **Phase 1** — tokens + guidelines specimens. _Commit + stop._
+- [x] **Phase 1** — tokens + guidelines specimens. Added `--accent-strong` / `--accent-rgb` (A11y
+      solid-fill accent) + `--table-surface` semantic to `colors.css`/`colors-light.css`; annotated
+      `--h-scopebar` (View Bar; live 36px); refreshed `colors-accent.card.html` with the solid-fill swatch.
+      Other token files + specimens already 1:1 with `theme/tokens.css`. _Commit + stop._
 - [ ] **Phase 2** — icons (readme) + component trios + specimens (Lucide). _Commit + stop._
 - [ ] **Phase 3** — re-author every `ui_kits/workspace/*.html` + README index; add new screens. _Commit + stop._
 - [ ] **Phase 4** — master `.dc.html` / Standalone re-author, integrating new states. _Commit + stop._

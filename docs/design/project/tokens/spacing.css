@@ -28,8 +28,8 @@
   --h-input-md:  30px;
   --h-input-lg:  32px;
   --h-toolbar:   52px;
-  --h-scopebar:  37px;
-  --h-row-panel: 34px;
+  --h-scopebar:  37px;   /* the View Bar (formerly "scope bar"); live chrome renders it at 36px */
+  --h-row-panel: 34px;   /* rail / inspector header strip */
   --h-table-row: 36px;
 
   /* ─── Panel / Overlay Widths ─── */
