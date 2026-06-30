@@ -1,0 +1,20 @@
+version: 2
+updates:
+  # npm — weekly patch/minor bumps; Electron major bumps require a manual review
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Bundle patch-level updates into one PR per week
+      patch-updates:
+        update-types: [version-update:semver-patch]
+
+  # GitHub Actions — keep action versions current
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

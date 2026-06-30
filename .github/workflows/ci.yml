@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'fix/**', 'design-refresh/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Typecheck · Lint · Test
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:run
+
+  # E2E and visual regression require a physical display (min ~1040px tall)
+  # and a built app — they run separately from the main verify job.
+  # See CLAUDE.md: "npm run test:e2e requires a build first".
+  # E-10: add a display-provisioning job when GitHub Actions supports it cleanly.
