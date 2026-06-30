@@ -53,6 +53,12 @@ import {
 import {proxyRulesFor, FAILCLOSED_PROXY} from '../shared/proxyRules';
 import {isValidSessionFile, normalizeParkReason} from '../shared/sessionFile';
 import {loadSettings, getSettings, setSettings, wasSettingsReset, flushSettings} from './settingsStore';
+import {
+    type ActiveCell, type ParkedCell, type PlaceholderCell,
+    activeCells, slotGeneration, errorHiddenSlots, parkedCells, placeholderCells,
+    sessionCredentials, proxyAuth,
+    rememberProxyCreds, bumpSlotGeneration, slotSuperseded,
+} from './cellRegistry';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
@@ -201,43 +207,6 @@ let soloedSlot: number | null = null; // slot expanded to fill the whole grid ar
 let mirrorMode = false;
 let mirrorLeaderSlot: number | null = null; // the cell whose input drives the rest
 
-interface ActiveCell {
-    view: WebContentsView;
-    partition: string;
-    persistent: boolean;
-    slotIndex: number;
-    status: CellStatusUpdatePayload['status'];
-    proxy?: ProxyConfig;
-    muted: boolean; // current audio mute state — persisted per cell
-    // Last main-frame navigation failure (did-fail-load), cleared on the next
-    // successful load. Surfaced per-cell so the user sees *why* a page didn't load.
-    loadError?: {code: number; description: string};
-    // HTTP status of the latest top-level navigation's FINAL response, used to
-    // flag a page that "loaded" but is actually an error (e.g. a proxy 502/504
-    // error page or a server 4xx/5xx). Reset on each new navigation.
-    mainFrameStatus?: number;
-    // A net-level navigation failure (did-fail-load: DNS/refused/proxy/cert, no HTTP
-    // status) just fired. Chromium then commits its own error document, which fires
-    // did-finish-load too — without this flag that event would reset the cell to
-    // 'live' and wipe the error. Cleared when a fresh navigation starts.
-    navFailed?: boolean;
-}
-
-interface ParkedCell {
-    partition: string;
-    persistent: boolean;
-    originalSlotIndex: number;
-    lastUrl?: string;
-    proxy?: ProxyConfig;
-    /** Why this cell was parked (manual vs which governor trigger). */
-    reason: ParkReason;
-    /** The specific governor condition that triggered an auto-park (cap value /
-     *  breached RAM-system threshold). Absent for a manual park. */
-    detail?: string;
-    /** Restored audio-mute state, applied when the cell (re)mounts. */
-    muted?: boolean;
-}
-
 let mainWindow: BrowserWindow | null = null;
 
 // Single choke point for every renderer push. A queued event (a cell wc event, a
@@ -260,48 +229,6 @@ function safeSend(channel: string, ...args: unknown[]): void {
     }
 }
 
-const activeCells = new Map<number, ActiveCell>();
-// Per-slot generation token (concurrency root-cause #1). EVERY operation that
-// claims, replaces, or releases a slot bumps it; an async launch/remount captures
-// the token at entry and bails after its awaits if the slot was re-claimed or
-// released in the meantime — so a close / park / relaunch that races an in-flight
-// launch can't be silently overwritten by the stale launch resuming on a doomed
-// cell (CONC-1/CONC-2/M-10), and a relaunched slot can't be painted with the old
-// proxy's verify result (CONC-4). See claimSlot / slotSuperseded.
-const slotGeneration = new Map<number, number>();
-/** Slots whose native body is hidden so a designed DOM error state covers it. */
-const errorHiddenSlots = new Set<number>();
-const parkedCells = new Map<string, ParkedCell>();
-/** Configured-but-not-launched cells (no WebContentsView). A no-URL import row
- *  lands here; assigning a URL launches it (then it leaves this map). Kept in a
- *  SEPARATE map from activeCells so every live-cell path (governor, mirror, mute,
- *  solo, persistence) never sees a view-less cell. */
-interface PlaceholderCell {
-    slotIndex: number;
-    proxyRaw?: string;
-    proxy?: ProxyConfig;
-    label?: string;
-    url?: string;
-}
-const placeholderCells = new Map<number, PlaceholderCell>();
-const sessionCredentials = new Map<
-    string,
-    {username: string; password: string}
->();
-
-// Proxy auth keyed by `host:port`. Unlike sessionCredentials (keyed by session
-// partition), this lets the `login` handler answer an auth challenge from
-// `session.fetch` too — those challenges arrive with a null `webContents`, so we
-// can't recover the session, but `authInfo` always gives us the proxy host:port.
-const proxyAuth = new Map<string, {username: string; password: string}>();
-
-/** Register a cell/test proxy's credentials for both lookup paths. */
-function rememberProxyCreds(partition: string, proxy?: ProxyConfig): void {
-    if (!proxy?.username || !proxy?.password) return;
-    const creds = {username: proxy.username, password: proxy.password};
-    sessionCredentials.set(partition, creds);
-    proxyAuth.set(`${proxy.host}:${proxy.port}`, creds);
-}
 
 // ── Sessions directory ────────────────────────────────────────────────────
 
@@ -1081,19 +1008,6 @@ function freshCellPartition(slotIndex: number): string {
 
 // ── Per-slot serialization (concurrency root-cause #1 + #2) ─────────────────
 
-/** Bump a slot's generation token. Returns the new value. Called by every path
- *  that claims (claimSlot) or releases (close/park/close-all) a slot. */
-function bumpSlotGeneration(slotIndex: number): number {
-    const next = (slotGeneration.get(slotIndex) ?? 0) + 1;
-    slotGeneration.set(slotIndex, next);
-    return next;
-}
-
-/** True if the slot was re-claimed or released since `token` was captured — i.e.
- *  an in-flight launch/remount that resumed after an await must abort + unwind. */
-function slotSuperseded(slotIndex: number, token: number): boolean {
-    return slotGeneration.get(slotIndex) !== token;
-}
 
 /** Atomically CLAIM a slot for a NEW occupant: tear down + dispose any active cell
  *  currently in it (the single owner of this teardown — previously copy-pasted into
