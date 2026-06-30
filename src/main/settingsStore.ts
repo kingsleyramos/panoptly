@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { existsSync, readFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { writeFile, mkdir } from 'fs/promises'
 import { join, dirname } from 'path'
 import { DEFAULT_APP_SETTINGS } from '../shared/constants'
@@ -71,5 +71,26 @@ async function persist(): Promise<void> {
     await writeFile(p, JSON.stringify(cache, null, 2), 'utf-8')
   } catch (err) {
     log.error('store.write', 'settings write failed', { err: String(err) })
+  }
+}
+
+/**
+ * CONC-6: synchronously write any PENDING settings change NOW. The 250 ms debounce
+ * means a `set` made just before quit (e.g. changing the governor cap or IP-echo
+ * URL) is otherwise silently dropped — window-state + creds flush on quit, settings
+ * did not. Called from the quit handlers; a sync writeFileSync mirrors
+ * flushWindowState (the async persist() can't reliably finish during quit). No-op
+ * when nothing is pending.
+ */
+export function flushSettings(): void {
+  if (!writeTimer) return
+  clearTimeout(writeTimer)
+  writeTimer = null
+  try {
+    const p = filePath()
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify(cache, null, 2), 'utf-8')
+  } catch (err) {
+    log.error('store.write', 'settings flush failed', { err: String(err) })
   }
 }
