@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { cssPath, relativePoint, absolutePoint } from '../locator'
+import { cssPath, relativePoint, absolutePoint } from '../mirrorLocator'
 
 describe('cssPath', () => {
   beforeEach(() => {
