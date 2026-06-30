@@ -36,6 +36,8 @@ export default defineConfig(({ command }) => {
       resolve: {
         alias: {
           '@renderer': resolve('src/renderer/src'),
+          '@shared': resolve('src/shared'),
+          '@ui': resolve('src/renderer/src/ui'),
         }
       },
       css: {

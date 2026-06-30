@@ -28,6 +28,8 @@ export default defineConfig({
       // Match the aliases the app uses so test imports resolve correctly
       '@': resolve(__dirname, 'src/renderer/src'),
       '@renderer': resolve(__dirname, 'src/renderer/src'),
+      '@shared': resolve(__dirname, 'src/shared'),
+      '@ui': resolve(__dirname, 'src/renderer/src/ui'),
     },
   },
   // Prevent Tailwind/PostCSS from running in tests — not needed for logic tests

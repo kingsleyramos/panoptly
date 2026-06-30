@@ -69,6 +69,7 @@ import {useAutoVerify} from './hooks/useAutoVerify';
 import {useExportResults} from './hooks/useExportResults';
 import {WorkspaceRail, RailReopenButton} from './shell/rail';
 import {Inspector, InspectorReopenButton} from './shell/inspector';
+import {buildInspectorCell} from './shell/inspector/buildInspectorCell';
 import {BottomStatusBar} from './shell/statusbar/BottomStatusBar';
 import {BulkActionBar, type SelectPick} from './shell/statusbar/BulkActionBar';
 import {TableView} from './table/TableView';
@@ -851,63 +852,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const fInfo = cellMap.get(focusedSlot);
     // Live 1-based display position (#) — packed order, matches the table #.
     const fPos = fInfo ? gridState.cells.findIndex((c) => c.slotIndex === focusedSlot) + 1 : 0;
-    const inspectorCell =
-        fInfo && fInfo.state === 'live'
-            ? {
-                  slotIndex: focusedSlot,
-                  isLive: true,
-                  status: fInfo.status,
-                  url: navStates.get(focusedSlot)?.url,
-                  navState: navStates.get(focusedSlot),
-                  proxyVerified: proxyVerified.get(focusedSlot),
-                  proxy: fInfo.proxy,
-                  hasProxy: !!fInfo.proxy?.raw,
-                  muted: fInfo.muted ?? false,
-                  soloed: soloedSlot === focusedSlot,
-                  isLeader: mirror.leaderSlot === focusedSlot,
-                  persistent: fInfo.persistent ?? false,
-                  override: fInfo.override,
-                  locationOverride: fInfo.locationOverride,
-                  effectiveLocationLabel: fInfo.effectiveLocationLabel,
-                  label: fInfo.label,
-                  defaultName: fInfo.defaultName,
-                  pos: fPos,
-              }
-            : fInfo && fInfo.state === 'placeholder'
-            ? {
-                  slotIndex: focusedSlot,
-                  isLive: false,
-                  isPlaceholder: true,
-                  status: 'idle' as const,
-                  url: fInfo.url,
-                  proxy: fInfo.proxy,
-                  hasProxy: !!fInfo.proxy?.raw,
-                  muted: false,
-                  soloed: false,
-                  isLeader: false,
-                  label: fInfo.label,
-                  defaultName: fInfo.defaultName,
-                  pos: fPos,
-              }
-            : fInfo && fInfo.state === 'parked'
-            ? {
-                  slotIndex: focusedSlot,
-                  isLive: false,
-                  isParked: true,
-                  status: 'idle' as const,
-                  parkReason: fInfo.parkReason,
-                  parkDetail: fInfo.parkDetail,
-                  partition: fInfo.partition,
-                  proxy: fInfo.proxy,
-                  hasProxy: !!fInfo.proxy?.raw,
-                  muted: false,
-                  soloed: false,
-                  isLeader: false,
-                  label: fInfo.label,
-                  defaultName: fInfo.defaultName,
-                  pos: fPos,
-              }
-            : null;
+    const inspectorCell = buildInspectorCell(fInfo, focusedSlot, fPos, navStates, proxyVerified, soloedSlot, mirror);
     const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
     // M-1: the spoofed location's country (ISO, from its locale) so the inspector can
     // check the browser geo actually matches the proxy's exit country.
