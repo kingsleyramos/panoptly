@@ -63,7 +63,6 @@ import {
     gap,
     panelHeight,
     latestUiState, setLatestUiState,
-    soloedSlot,
 } from './gridState';
 import {
     directIpCache, setDirectIpCache,
@@ -105,6 +104,7 @@ import {registerMirrorHandlers} from './ipc/registerMirrorHandlers';
 import {registerEmulationHandlers, registerEmulationPushGridState} from './ipc/registerEmulationHandlers';
 import {registerCellUtilHandlers} from './ipc/registerCellUtilHandlers';
 import {registerGridHandlers} from './ipc/registerGridHandlers';
+import {registerCellActionHandlers} from './ipc/registerCellActionHandlers';
 import {
     labelBySlot, defaultLabelBySlot,
     nextSlotIndex, freshCellPartition,
@@ -123,11 +123,8 @@ import type {
     CellStatusUpdatePayload,
     CellProxyVerifiedPayload,
     ProxyConfig,
-    CellNavArgs,
     CellReloadArgs,
-    CellLoadUrlArgs,
     CellCloseArgs,
-    SetBodyVisibleArgs,
     SetIpEchoUrlArgs,
     AppSettingsPatch,
     VerifyCellArgs,
@@ -156,8 +153,6 @@ import type {
     ReloadAllArgs,
     ReloadMode,
     ExportResultsArgs,
-    CellSetMutedArgs,
-    CellSetLabelArgs,
     CellCreatePlaceholderArgs,
     CellPlaceholderSetArgs,
     CellsLaunchBatchArgs,
@@ -1542,15 +1537,7 @@ ipcMain.handle(
     },
 );
 
-// Stop loading on every cell that is still in-flight (the Reload-all button turns
-// into a cancel/X while any cell is loading). webContents.stop() ends the load,
-// which settles the cell out of the 'loading' status.
-ipcMain.handle(IPC.CELLS_STOP_ALL, (): void => {
-    for (const cell of activeCells.values()) {
-        const wc = cell.view.webContents;
-        if (wc.isLoading()) wc.stop();
-    }
-});
+// CELLS_STOP_ALL → ipc/registerCellActionHandlers.ts
 
 ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     if (!mainWindow) return;
@@ -1804,24 +1791,7 @@ ipcMain.handle(
     },
 );
 
-// ── Audio mute ────────────────────────────────────────────────────────────
-
-ipcMain.handle(IPC.CELL_SET_MUTED, (_e, args: CellSetMutedArgs): void => {
-    const cell = activeCells.get(args.slotIndex);
-    if (!cell) return;
-    cell.view.webContents.setAudioMuted(args.muted);
-    cell.muted = args.muted;
-    pushGridState();
-});
-
-// Inline table rename: set (or, when blank, clear) the per-slot label override.
-ipcMain.handle(IPC.CELL_SET_LABEL, (_e, args: CellSetLabelArgs): void => {
-    if (!activeCells.has(args.slotIndex) && !placeholderCells.has(args.slotIndex)) return;
-    const label = args.label.trim();
-    if (label) labelBySlot.set(args.slotIndex, label);
-    else labelBySlot.delete(args.slotIndex);
-    pushGridState();
-});
+// CELL_SET_MUTED, CELL_SET_LABEL → ipc/registerCellActionHandlers.ts
 
 // Create a not-yet-launched placeholder cell (e.g. a no-URL import row).
 ipcMain.handle(IPC.CELL_CREATE_PLACEHOLDER, (_e, a: CellCreatePlaceholderArgs): void => {
@@ -1875,30 +1845,7 @@ ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): 
     pushGridState();
 });
 
-// Manually park a live cell (the header park control) — suspend it to ~0 memory;
-// it reappears in the parked tray and can be restored. Reuses the governor's path.
-ipcMain.handle(IPC.CELL_PARK, (_e: unknown, slotIndex: number): void => {
-    if (!activeCells.has(slotIndex)) return;
-    parkCell(slotIndex, 'manual');
-    pushGridState();
-    pushParkedTray();
-});
-
-ipcMain.handle(IPC.CELL_SET_BODY_VISIBLE, (_e: unknown, a: SetBodyVisibleArgs): void => {
-    if (a.visible) errorHiddenSlots.delete(a.slotIndex);
-    else errorHiddenSlots.add(a.slotIndex);
-    const cell = activeCells.get(a.slotIndex);
-    if (!cell) return;
-    const solo = soloedSlot !== null && activeCells.has(soloedSlot);
-    if (a.visible && !(solo && cell.slotIndex !== soloedSlot)) {
-        cell.view.setVisible(true);
-        const b = solo ? getSoloViewBounds() : getCellViewBounds(cell.slotIndex);
-        if (b) cell.view.setBounds(b);
-    } else {
-        cell.view.setVisible(false);
-    }
-});
-
+// CELL_PARK, CELL_SET_BODY_VISIBLE → ipc/registerCellActionHandlers.ts
 // SET_CELL_CHROME_VISIBLE → ipc/registerGridHandlers.ts
 
 // Renderer pushes its current view/table UI state (debounced) so a workspace save
@@ -1907,21 +1854,7 @@ ipcMain.on(IPC.UI_STATE_PUSH, (_e, ui: WorkspaceUiState): void => {
     if (ui && typeof ui === 'object') setLatestUiState(ui);
 });
 
-ipcMain.handle(IPC.CELLS_MUTE_ALL, (): void => {
-    for (const cell of activeCells.values()) {
-        cell.view.webContents.setAudioMuted(true);
-        cell.muted = true;
-    }
-    pushGridState();
-});
-
-ipcMain.handle(IPC.CELLS_UNMUTE_ALL, (): void => {
-    for (const cell of activeCells.values()) {
-        cell.view.webContents.setAudioMuted(false);
-        cell.muted = false;
-    }
-    pushGridState();
-});
+// CELLS_MUTE_ALL, CELLS_UNMUTE_ALL → ipc/registerCellActionHandlers.ts
 
 ipcMain.handle(
     IPC.EXPORT_RESULTS,
@@ -1956,6 +1889,9 @@ ipcMain.handle(IPC.REVEAL_PATH, (_e, p: string): void => {
 // GRID_SET_SCROLL, GRID_SET_SIZE, PANEL_HEIGHT_CHANGE, SIDE_INSETS_CHANGE,
 // SET_CELL_CHROME_VISIBLE → ipc/registerGridHandlers.ts
 registerGridHandlers();
+// CELL_SET_MUTED/LABEL/PARK/SET_BODY_VISIBLE, CELLS_MUTE/UNMUTE/STOP_ALL,
+// CELL_NAVIGATE_BACK/FORWARD, CELL_LOAD_URL → ipc/registerCellActionHandlers.ts
+registerCellActionHandlers();
 
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
@@ -2145,23 +2081,7 @@ ipcMain.handle(
     async (_event, args: CellLaunchArgs): Promise<CellLaunchResult> => launchCell(args),
 );
 
-ipcMain.handle(IPC.CELL_NAVIGATE_BACK, (_e, a: CellNavArgs): void => {
-    const history = activeCells.get(a.slotIndex)?.view.webContents
-        .navigationHistory;
-    if (history?.canGoBack()) history.goBack();
-});
-ipcMain.handle(IPC.CELL_NAVIGATE_FORWARD, (_e, a: CellNavArgs): void => {
-    const history = activeCells.get(a.slotIndex)?.view.webContents
-        .navigationHistory;
-    if (history?.canGoForward()) history.goForward();
-});
-ipcMain.handle(IPC.CELL_LOAD_URL, (_e, a: CellLoadUrlArgs): void => {
-    // Every loadURL choke point only accepts http(s)/about:blank.
-    activeCells
-        .get(a.slotIndex)
-        ?.view.webContents.loadURL(sanitizeWebUrl(a.url))
-        .catch((err) => log.warn('cell.load', 'CELL_LOAD_URL rejected', { slot: a.slotIndex, err: String(err) }));
-});
+// CELL_NAVIGATE_BACK, CELL_NAVIGATE_FORWARD, CELL_LOAD_URL → ipc/registerCellActionHandlers.ts
 ipcMain.handle(
     IPC.CELL_RELOAD,
     async (_e, args: CellReloadArgs): Promise<void> => {
