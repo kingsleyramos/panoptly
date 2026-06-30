@@ -32,6 +32,12 @@ jobs:
       - name: Unit tests
         run: npm run test:run
 
+      - name: Security audit
+        # DEP-6: fail the build on moderate+ vulnerabilities in production deps.
+        # Allow-list audit-level matches the zero-vuln baseline from the dependency
+        # audit (2026-06-27); tighten to 'low' when the tree is fully trimmed.
+        run: npm audit --audit-level=moderate --omit=dev
+
   # E2E and visual regression require a physical display (min ~1040px tall)
   # and a built app — they run separately from the main verify job.
   # See CLAUDE.md: "npm run test:e2e requires a build first".

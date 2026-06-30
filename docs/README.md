@@ -6,6 +6,7 @@
 | [user-guide.md](user-guide.md) | End-user reference — toolbar, views, proxy formats, shortcuts, settings. Mirrors the in-app F1 guide. |
 | [THREAT-MODEL.md](THREAT-MODEL.md) | Full privacy threat model: assets, adversaries, trust boundaries, control matrix, residual risks. Read before touching proxy/verify/session/IPC code. |
 | [FIX-PLAYBOOK.md](../FIX-PLAYBOOK.md) | Step-by-step guide for running audit fixes with AI (Tier 1-4, PR map, prompts). |
+| [release.md](release.md) | Release engineering: current pipeline, signing/notarization gaps, version policy (audit #6 output). |
 
 ## Architecture quick-reference
 
