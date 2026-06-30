@@ -4,7 +4,6 @@ import {
     ipcMain,
     WebContentsView,
     session as electronSession,
-    net,
     dialog,
     Menu,
     screen,
@@ -23,9 +22,6 @@ import {findLocation} from '../shared/locations';
 import {alignClientHintHeaders} from '../shared/uaHints';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
-import {parseEchoResponse} from '../shared/echoParse';
-import {ECHO_HEADERS} from '../shared/echoFetch';
-import {evaluateEgress} from '../shared/leakCheck';
 import {sanitizeWebUrl, isSafeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds, wasCredsReset} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
@@ -64,11 +60,7 @@ import {
     panelHeight,
     latestUiState, setLatestUiState,
 } from './gridState';
-import {
-    directIpCache, setDirectIpCache,
-    directIpCacheFresh, networkSignature,
-    getRealPublicIp, testProxyLine,
-} from './proxyVerify';
+import {testProxyLine, verifyProxy} from './proxyVerify';
 import {
     registerGetMainWindow, registerSyncCellEmulation,
     layoutAllCells, cellOrder, cellCount,
@@ -90,7 +82,7 @@ import {
     effectiveLocation, effectiveDevice,
     emulationUserAgent,
     syncCellEmulation, applyClientHints, applyEmulationToAll,
-    applyCellIdentity, probeCellWebRtc,
+    applyCellIdentity,
 } from './cellEmulation';
 import {
     mirrorMode, lastCellHover, setLastCellHover,
@@ -121,7 +113,6 @@ import type {
     CellLaunchArgs,
     CellLaunchResult,
     CellStatusUpdatePayload,
-    CellProxyVerifiedPayload,
     ProxyConfig,
     CellReloadArgs,
     CellCloseArgs,
@@ -217,146 +208,8 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 
 // ── Proxy verification ────────────────────────────────────────────────────
 // directIpCache / realIpInFlight / networkSignature / directIpCacheFresh /
-// getRealPublicIp / testProxyLine → proxyVerify.ts.
-// verifyProxy and clearVerified remain here (they need safeSend, applyCellIdentity,
-// frameReady, probeCellWebRtc — all still in index.ts pending future extractions).
-
-async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
-    let result: CellProxyVerifiedPayload;
-    // CONC-4: capture the cell that asked for this verification. The fetch below can
-    // take up to 12 s; if the slot is closed+relaunched (or a parked cell remounted
-    // there) during that window the producing cell is replaced by a NEW ActiveCell
-    // object, so we must NOT paint the new cell's footer with this (old proxy's) exit
-    // IP + a green "verified" badge. Every push goes through deliver(), which drops
-    // the result unless the slot still holds the SAME cell. (Session identity is
-    // insufficient: fromPartition('cell-N') returns the same Session across relaunches.)
-    const cellAtEntry = activeCells.get(slotIndex);
-    const deliver = (payload: CellProxyVerifiedPayload): void => {
-        if (activeCells.get(slotIndex) === cellAtEntry) safeSend(IPC.CELL_PROXY_VERIFIED, payload);
-    };
-    // Configuration: does this cell have a proxy line at all? A no-proxy cell
-    // fetches the echo DIRECTLY, so its result IS the user's REAL IP. A proxied
-    // cell's exit IP is compared against the real IP below to detect a leak.
-    const configuredDirect = !cellAtEntry?.proxy?.raw;
-
-    if (configuredDirect && directIpCacheFresh()) {
-        deliver({...directIpCache!.result, slotIndex});
-        return;
-    }
-    // For direct cells use net.fetch (main-process privileged network) rather than
-    // the cell's partitioned session — ses.fetch on a freshly-created partition is
-    // unreliable (rate-limit / cert fingerprint differences) while net.fetch goes
-    // through Electron's own stack and reliably returns the machine's real IP. Both
-    // paths send the API-client UA (ECHO_HEADERS): a browser UA gets Cloudflare-403'd
-    // by ipapi.co, which is what left the Exit IP blank. The proxied fetch must still
-    // traverse the proxy, so the header override rides on ses.fetch — it changes only
-    // the UA, not the route (the exit IP still reflects the proxy).
-    const fetchFn = configuredDirect
-        ? (url: string) => net.fetch(url, { headers: ECHO_HEADERS })
-        : (url: string) => ses.fetch(url, { headers: ECHO_HEADERS });
-
-    try {
-        const started = Date.now();
-        const res = await Promise.race([
-            fetchFn(getSettings().ipEchoUrl),
-            new Promise<never>((_, rej) =>
-                setTimeout(() => rej(new Error('__TIMEOUT__')), 12000),
-            ),
-        ]);
-        const latencyMs = Date.now() - started;
-
-        if (!res.ok) {
-            // For direct cells a failing echo service doesn't mean the connection
-            // is broken — return the last-known cache so the exit IP stays visible,
-            // flagged `stale` (M-12) so the UI shows it isn't freshly confirmed (the
-            // network/VPN may have changed within the TTL).
-            if (configuredDirect && directIpCache) {
-                deliver({...directIpCache.result, slotIndex, stale: true});
-                return;
-            }
-            // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
-            const isAuthError = res.status === 407 || res.status === 403;
-            result = {
-                slotIndex,
-                ip: '',
-                geo: '',
-                dead: true,
-                errorType: isAuthError ? 'auth' : 'http',
-                errorDetail: `HTTP ${res.status}`,
-            };
-        } else {
-            const data = (await res.json()) as Record<string, unknown>;
-            const {ip, geo, countryCode, city} = parseEchoResponse(data);
-            // Leak detection: compare the cell's exit IP against the machine's real
-            // IP. For a no-proxy cell it's direct by definition (and IS the real IP).
-            // For a proxied cell, fetch the real IP independently and compare — equal
-            // means the proxy isn't masking (leak). `direct` reflects actual egress,
-            // not config; `hasProxy` (renderer) tells intentional-direct from leak.
-            const realIp = configuredDirect ? ip : await getRealPublicIp();
-            const {direct, leakChecked} = evaluateEgress({
-                hasProxy: !configuredDirect,
-                exitIp: ip,
-                realIp,
-            });
-            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct, leakChecked};
-            // Cache a successful direct result so sibling direct cells reuse it,
-            // tagged with the current network signature (CONC-5).
-            if (configuredDirect && ip) setDirectIpCache({result, at: Date.now(), netSig: networkSignature()});
-        }
-    } catch (err) {
-        // For direct cells a transient network error doesn't mean the IP changed —
-        // return the last-known cache so the exit IP stays visible during the blip,
-        // flagged `stale` (M-12) so the UI shows it isn't freshly confirmed.
-        if (configuredDirect && directIpCache) {
-            deliver({...directIpCache.result, slotIndex, stale: true});
-            return;
-        }
-        const msg = err instanceof Error ? err.message : String(err);
-        const isTimeout = msg === '__TIMEOUT__';
-        result = {
-            slotIndex,
-            ip: '',
-            geo: '',
-            dead: true,
-            errorType: isTimeout ? 'timeout' : 'network',
-            errorDetail: isTimeout ? 'Timed out after 12s' : msg,
-        };
-    }
-
-    // H-3: fold in a real WebRTC measurement when the cell has a loaded frame, so
-    // the "WebRTC no leak" check reflects an actual probe (any real IP a candidate
-    // exposed) instead of the global setting. No external STUN / no phone-home.
-    const wc = cellAtEntry?.view.webContents;
-    if (wc && !wc.isDestroyed() && frameReady.has(wc)) {
-        const exposed = await probeCellWebRtc(wc);
-        result.webrtcChecked = true;
-        result.webrtcExposedIps = exposed;
-        result.webrtcLeak = exposed.length > 0;
-    }
-    // M-13: remember a PROXIED cell's exit country so its identity can AUTO-match its
-    // own proxy, and re-apply the identity if that just changed it. Gated on the cell
-    // being configured with a proxy (configuredDirect=false) — a no-proxy cell is
-    // intentionally on the real location and isn't auto-spoofed.
-    if (activeCells.get(slotIndex) === cellAtEntry) {
-        const cc = !result.dead && !configuredDirect ? (result.countryCode ?? '') : '';
-        const prevCc = verifiedCountryBySlot.get(slotIndex) ?? '';
-        if (cc) verifiedCountryBySlot.set(slotIndex, cc);
-        else verifiedCountryBySlot.delete(slotIndex);
-        if (cc !== prevCc && wc && !wc.isDestroyed()) applyCellIdentity(wc, slotIndex);
-    }
-    deliver(result);
-    // Retain a verify record for diagnostics — the exact data a "leaked my IP"
-    // field report needs (which exit IP was seen vs the real IP comparison).
-    log.info('cell.verify', 'proxy verified', {
-        slot: slotIndex,
-        direct: result.direct,
-        leakChecked: result.leakChecked,
-        dead: result.dead,
-        ip: result.ip,
-    });
-}
-
-// clearVerified → rendererPush.ts
+// getRealPublicIp / testProxyLine / verifyProxy → proxyVerify.ts.
+// clearVerified → rendererPush.ts (alongside safeSend).
 
 ipcMain.handle(
     IPC.PROXIES_TEST,
