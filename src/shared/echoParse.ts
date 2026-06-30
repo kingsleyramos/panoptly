@@ -20,6 +20,26 @@ export interface EchoResult {
 const str = (v: unknown): string =>
   typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''
 
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
+
+/**
+ * M-5: true only for a syntactically valid IPv4 or IPv6 literal. The echo `ip` field
+ * is PROXY-CONTROLLABLE — a transparent/malicious proxy can put anything there — so
+ * the exit IP fed into leak detection must be shape-validated; a non-IP value (HTML,
+ * an error string, a hostname) is rejected rather than trusted as an exit IP.
+ */
+export function isValidIp(value: string): boolean {
+  const v = value.trim()
+  if (IPV4.test(v)) return true
+  // IPv6: hex groups + colons only, at most one '::' compression, ≤8 groups, each ≤4
+  // hex digits. Permissive enough for real addresses, strict enough to reject text.
+  if (!v || !v.includes(':') || !/^[0-9a-fA-F:]+$/.test(v)) return false
+  if ((v.match(/::/g)?.length ?? 0) > 1) return false
+  const groups = v.split(':').filter((g) => g.length > 0)
+  if (groups.some((g) => g.length > 4)) return false
+  return v.includes('::') ? groups.length <= 7 : groups.length === 8
+}
+
 /** True for a datacenter/deployment region code like "sfo1", "iad1", "fra1" — NOT a
  *  geographic region, so it must not appear in the geo string. */
 export function isDeployRegion(region: string): boolean {
@@ -27,7 +47,11 @@ export function isDeployRegion(region: string): boolean {
 }
 
 export function parseEchoResponse(data: Record<string, unknown>): EchoResult {
-  const ip = str(data['ip'] ?? data['query'] ?? data['ipAddress'])
+  // M-5: only trust the echo `ip` if it's actually an IP literal — a proxy can forge
+  // this field, so a non-IP value is dropped to '' (which leak detection treats as
+  // "exit IP unknown" → unverified, never a confident "masked").
+  const rawIp = str(data['ip'] ?? data['query'] ?? data['ipAddress']).trim()
+  const ip = isValidIp(rawIp) ? rawIp : ''
   const city = str(data['city'])
   // `country` is ambiguous across services: a 2-letter CODE (kingsleyramos, ipapi.co)
   // or a full NAME (ip-api.com). Treat it as a name only when it's not a 2-char code.

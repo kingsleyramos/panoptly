@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isHttpUrl, isSafeWebUrl, sanitizeWebUrl } from '../urlSafety'
+import { isHttpUrl, isSafeWebUrl, sanitizeWebUrl, isTrustedEchoUrl } from '../urlSafety'
 
 // Hardening guards (S1/S4): only http(s) targets the user chose may load; an
 // untrusted shared file or poisoned setting must not drive file://, chrome://,
@@ -60,5 +60,26 @@ describe('sanitizeWebUrl', () => {
     for (const u of DANGEROUS) expect(sanitizeWebUrl(u)).toBe('about:blank')
     expect(sanitizeWebUrl('file:///etc/passwd', '')).toBe('')
     expect(sanitizeWebUrl(null)).toBe('about:blank')
+  })
+})
+
+describe('isTrustedEchoUrl (M-5)', () => {
+  it('accepts HTTPS anywhere', () => {
+    expect(isTrustedEchoUrl('https://ipapi.co/json/')).toBe(true)
+    expect(isTrustedEchoUrl('https://1.2.3.4/json')).toBe(true)
+  })
+  it('accepts HTTP only to a local / LAN / loopback host (the proxy is not in its path)', () => {
+    expect(isTrustedEchoUrl('http://127.0.0.1:8080/json/')).toBe(true)
+    expect(isTrustedEchoUrl('http://localhost:9/x')).toBe(true)
+    expect(isTrustedEchoUrl('http://192.168.1.50:3000/json/')).toBe(true)
+    expect(isTrustedEchoUrl('http://10.0.0.5/json')).toBe(true)
+    expect(isTrustedEchoUrl('http://172.16.4.4/json')).toBe(true)
+  })
+  it('rejects a PUBLIC HTTP echo (a forwarding proxy could rewrite it)', () => {
+    expect(isTrustedEchoUrl('http://ipapi.co/json/')).toBe(false)
+    expect(isTrustedEchoUrl('http://8.8.8.8/json')).toBe(false)
+    expect(isTrustedEchoUrl('http://172.32.0.1/json')).toBe(false) // outside 172.16/12
+    expect(isTrustedEchoUrl('about:blank')).toBe(false)
+    expect(isTrustedEchoUrl(null)).toBe(false)
   })
 })
