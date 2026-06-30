@@ -89,6 +89,36 @@ export const DEFAULT_GRID_COLS = 2;
 export const DEFAULT_LAUNCH_CONCURRENCY = 5; // max parallel launches per wave
 export const DEFAULT_LAUNCH_DELAY_MS = 300; // ms between waves (avoids proxy rate-limit)
 
+// User-agent strings used when emulation is forced to mobile or desktop.
+export const MOBILE_UA =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+export const DESKTOP_UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+/**
+ * Permissions denied to every cell session. Note: `geolocation` here is the
+ * native Permissions API — it does NOT affect the JS navigator.geolocation spoof
+ * (which is injected at document-start via buildGeoInjection), so both paths are
+ * necessary and independent.
+ */
+export const DENIED_CELL_PERMISSIONS = new Set<string>([
+    'media', // camera + microphone
+    'geolocation',
+    'notifications',
+    'midi',
+    'midiSysex',
+    'pointerLock',
+    'openExternal',
+    'display-capture',
+    'persistent-storage',
+    'idle-detection',
+    'serial',
+    'hid',
+    'usb',
+    'clipboard-read',
+    'window-management',
+]);
+
 export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   ipEchoUrl: DEFAULT_IP_ECHO_URL,
   defaultUrl: DEFAULT_LAUNCH_URL,

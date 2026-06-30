@@ -49,6 +49,10 @@ export function evaluateEgress(opts: {
 }): EgressVerdict {
   const { hasProxy, exitIp, realIp } = opts
   if (!hasProxy) return { direct: true, leakChecked: true }
+  // M-5: a proxied cell with no usable exit IP (the echo failed, or its `ip` field
+  // was forged to a non-IP and dropped to '') can't be PROVEN masked — flag it
+  // unverified rather than letting a blank exit IP read as a confident "no leak".
+  if (normalizeIp(exitIp) === '') return { direct: false, leakChecked: false }
   if (normalizeIp(realIp) === '') return { direct: false, leakChecked: false }
   return { direct: ipsEqual(exitIp, realIp), leakChecked: true }
 }

@@ -39,6 +39,10 @@ export interface InspectorCell {
   persistent?: boolean
   /** Active per-cell emulation override (viewport / zoom / device), if any. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
+  /** M-13: per-cell location override id (absent ⇒ AUTO/inherit), and the label of
+   *  the location actually applied (override > global > auto-from-proxy). */
+  locationOverride?: string
+  effectiveLocationLabel?: string
 }
 
 export interface InspectorProps {
@@ -48,6 +52,8 @@ export interface InspectorProps {
   emulationMode: EmulationMode
   viewportWidth: number
   locationLabel?: string
+  /** ISO country code of the spoofed location (M-1: check it matches the proxy exit). */
+  locationCountry?: string
   /** Per-cell CPU/RAM for the SESSION & RESOURCES section (live; data-novisual). */
   stats?: { cpuPercent: number; ramMb: number }
   onCollapse: () => void

@@ -40,7 +40,18 @@ export function useCellServerState(initialGrid: GridStatePayload): CellServerSta
   )
 
   useEffect(
-    () => window.panoptly.on.cellProxyVerified((d) => setProxyVerified((prev) => new Map(prev).set(d.slotIndex, d))),
+    () =>
+      window.panoptly.on.cellProxyVerified((d) =>
+        setProxyVerified((prev) => {
+          const next = new Map(prev)
+          // H-2: a `cleared` signal drops the slot's stale verdict so the inspector
+          // reverts to "Verifying…" (a no-entry slot) instead of showing the previous
+          // cell's badge until the new verify lands. A real result overwrites as before.
+          if (d.cleared) next.delete(d.slotIndex)
+          else next.set(d.slotIndex, d)
+          return next
+        }),
+      ),
     [],
   )
 

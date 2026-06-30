@@ -95,7 +95,9 @@ export function EmulationControl({
             aria-label="Location"
             value={locationId ?? 'off'}
             onValueChange={(v) => onSetLocation(v === 'off' ? null : v)}
-            options={[{ value: 'off', label: 'Off (real location)' }, ...LOCATIONS.map((l) => ({ value: l.id, label: l.label }))]}
+            // M-13: null = AUTO (each cell matches its OWN proxy's country); a city
+            // here forces every cell (without a per-cell override) to that location.
+            options={[{ value: 'off', label: 'Auto (match each proxy)' }, ...LOCATIONS.map((l) => ({ value: l.id, label: l.label }))]}
           />
         </div>
       </div>

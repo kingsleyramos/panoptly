@@ -56,4 +56,11 @@ describe('evaluateEgress', () => {
     expect(evaluateEgress({ hasProxy: true, exitIp: '9.9.9.9', realIp: '' }))
       .toEqual({ direct: false, leakChecked: false })
   })
+
+  it('proxy + no usable exit IP (echo failed / forged to non-IP) → unverified, not "masked" (M-5)', () => {
+    expect(evaluateEgress({ hasProxy: true, exitIp: '', realIp: '1.2.3.4' }))
+      .toEqual({ direct: false, leakChecked: false })
+    expect(evaluateEgress({ hasProxy: true, exitIp: '   ', realIp: '1.2.3.4' }))
+      .toEqual({ direct: false, leakChecked: false })
+  })
 })

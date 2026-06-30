@@ -131,7 +131,7 @@ export const EXPORT_FIELDS: ExportFieldMeta[] = [
   { key: 'urls', label: 'URLs', group: 'cells', tooltip: "Each cell's web address, so it reopens on the same page." },
   { key: 'proxies', label: 'Proxies (host:port)', group: 'cells', tooltip: "Each cell's proxy host, port and username." },
   { key: 'passwords', label: 'Passwords', group: 'cells', tooltip: 'Writes proxy passwords into the file IN CLEARTEXT, so it opens elsewhere without re-entry. Anyone with the file can read them.', danger: true },
-  { key: 'emulation', label: 'Emulation & viewport', group: 'cells', tooltip: 'Mobile flag, global viewport/location, and per-cell viewport/zoom/device overrides.' },
+  { key: 'emulation', label: 'Emulation & viewport', group: 'cells', tooltip: 'Mobile flag, global viewport/location, and per-cell viewport/zoom/device/location overrides.' },
   { key: 'sessionMode', label: 'Session mode', group: 'cells', tooltip: 'Whether each cell uses a persistent or fresh cookie store.' },
   { key: 'settings', label: 'App settings', group: 'settings', tooltip: 'Behavioral settings (launch, privacy, density, label modes). Machine-resource settings — memory limits, window size — are never saved.' },
 ]
@@ -182,6 +182,7 @@ export function applyWorkspaceSelection(
             c.proxy && { ...c.proxy, password: undefined, raw: redactRaw(c.proxy) }
         : undefined,
       override: sel.emulation ? c.override : undefined,
+      locationOverride: sel.emulation ? c.locationOverride : undefined, // M-13
       persistent: sel.sessionMode ? c.persistent : false,
     })),
   }

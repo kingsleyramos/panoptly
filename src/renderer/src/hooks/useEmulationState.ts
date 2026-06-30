@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
+  getEmulationMode,
+  setEmulationMode as persistEmulationMode,
   getViewportWidth,
   setViewportWidth as persistViewportWidth,
   getLocationId,
@@ -26,11 +28,24 @@ export interface EmulationState {
  * persisted viewport/location are re-applied to main once on mount.
  */
 export function useEmulationState(): EmulationState {
-  const [emulationMode, setEmulationMode] = useState<EmulationMode>('off')
+  const [emulationMode, setEmulationMode] = useState<EmulationMode>(() => getEmulationMode())
   const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth())
   const [locationId, setLocationId] = useState<string | null>(() => getLocationId())
 
-  useEffect(() => window.panoptly.on.emulationMode((d) => setEmulationMode(d.mode)), [])
+  // Mode: sync with main's pushes + persist; re-apply the persisted mode to main on
+  // mount (main defaults to 'off'), so it survives a restart / workspace open.
+  useEffect(
+    () =>
+      window.panoptly.on.emulationMode((d) => {
+        setEmulationMode(d.mode)
+        persistEmulationMode(d.mode)
+      }),
+    [],
+  )
+  useEffect(() => {
+    const m = getEmulationMode()
+    if (m !== 'off') void window.panoptly.settings.setEmulationMode(m)
+  }, [])
 
   // Viewport: keep local state in sync with main's pushes, and persist.
   useEffect(

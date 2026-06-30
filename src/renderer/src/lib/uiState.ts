@@ -6,7 +6,7 @@
 
 import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
 import { type LayoutMode, type GridDir } from '../../../shared/layout'
-import type { WorkspaceUiState } from '../../../shared/types'
+import type { WorkspaceUiState, EmulationMode } from '../../../shared/types'
 import type { WorkspaceExportSelection } from '../../../shared/workspaceExport'
 
 const KEY = {
@@ -16,6 +16,7 @@ const KEY = {
   panelHeight: 'panoptly.panelHeight',
   grid: 'panoptly.grid',
   recentUrls: 'panoptly.recentUrls',
+  emulationMode: 'panoptly.emulationMode',
   viewportWidth: 'panoptly.viewportWidth',
   locationId: 'panoptly.locationId',
   proxyText: 'panoptly.proxyText',
@@ -234,6 +235,15 @@ export function setTableColumns(p: TableColumnPrefs): void {
   write('panoptly.tableColumns', p)
 }
 
+/** Global emulation render mode (off/mobile/desktop). Persists across restarts. */
+export function getEmulationMode(): EmulationMode {
+  const v = read<unknown>(KEY.emulationMode, 'off')
+  return v === 'mobile' || v === 'desktop' ? v : 'off'
+}
+export function setEmulationMode(mode: EmulationMode): void {
+  write(KEY.emulationMode, mode)
+}
+
 /** Global viewport-emulation width. 0 = auto. Persists across restarts. */
 export function getViewportWidth(): number {
   const v = read<unknown>(KEY.viewportWidth, 0)
@@ -283,7 +293,7 @@ export function collectWorkspaceUiState(): WorkspaceUiState {
     chromeVisible: getChromeVisible(),
     showProxyLabels: getShowProxyLabels(),
     table: { hidden: cols.hidden, order: cols.order, widths: cols.widths },
-    emulation: { viewportWidth: getViewportWidth(), locationId: getLocationId() },
+    emulation: { mode: getEmulationMode(), viewportWidth: getViewportWidth(), locationId: getLocationId() },
   }
 }
 
@@ -309,6 +319,8 @@ export function applyWorkspaceUiState(ui: WorkspaceUiState | undefined): void {
     setTableColumns({ hidden: ui.table.hidden ?? [], widths: ui.table.widths ?? {}, order: ui.table.order })
   }
   if (ui.emulation && typeof ui.emulation === 'object') {
+    if (ui.emulation.mode === 'mobile' || ui.emulation.mode === 'desktop' || ui.emulation.mode === 'off')
+      setEmulationMode(ui.emulation.mode)
     if (typeof ui.emulation.viewportWidth === 'number') setViewportWidth(ui.emulation.viewportWidth)
     setLocationId(ui.emulation.locationId ?? null)
   }

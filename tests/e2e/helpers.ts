@@ -187,7 +187,10 @@ export function installVerifiedCapture(mainWindow: Page): Promise<void> {
     const w = window as unknown as { __verified: Record<number, { ip: string; geo: string; dead: boolean }> }
     w.__verified = {}
     window.panoptly.on.cellProxyVerified((d) => {
-      w.__verified[d.slotIndex] = { ip: d.ip, geo: d.geo, dead: d.dead }
+      // Mirror the renderer's H-2 handling: a `cleared` signal drops the slot's
+      // stale verdict rather than being captured as a result.
+      if ((d as { cleared?: boolean }).cleared) delete w.__verified[d.slotIndex]
+      else w.__verified[d.slotIndex] = { ip: d.ip, geo: d.geo, dead: d.dead }
     })
   })
 }

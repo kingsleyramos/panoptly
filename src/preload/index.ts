@@ -104,6 +104,8 @@ const api = {
       ipcRenderer.invoke(IPC.CELL_SOLO, { slotIndex }),
     setOverride: (patch: CellOverridePatch): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_CELL_OVERRIDE, patch),
+    setLocation: (slotIndex: number, locationId: string | null): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_CELL_LOCATION, { slotIndex, locationId }),
     setBodyVisible: (slotIndex: number, visible: boolean): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_SET_BODY_VISIBLE, { slotIndex, visible }),
   },

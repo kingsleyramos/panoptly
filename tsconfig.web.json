@@ -10,7 +10,10 @@
     "jsx": "react-jsx",
     "paths": {
       "@renderer/*": ["./src/renderer/src/*"],
-      "@/*": ["./src/renderer/src/*"]
+      "@/*": ["./src/renderer/src/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@ui/*": ["./src/renderer/src/ui/*"],
+      "@ui": ["./src/renderer/src/ui/index.ts"]
     }
   },
   "include": ["src/renderer/src/**/*", "src/shared/**/*", "src/preload/index.d.ts"],

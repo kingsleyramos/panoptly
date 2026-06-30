@@ -32,6 +32,7 @@ import {
 import { ProxyEditDialog } from '../../surfaces/ProxyEditDialog'
 import { cellName } from '../../lib/cellName'
 import { VIEWPORT_PRESETS } from '../../../../shared/emulation'
+import { LOCATIONS } from '../../../../shared/locations'
 import type { EmulationMode, ReloadMode } from '../../../../shared/types'
 import { InspectorFrame, Section, LivePage } from './InspectorParts'
 import { copy, safeHost, RAM_METER_REF_MB, ZOOM_PRESETS, STATUS_LABEL } from './inspectorHelpers'
@@ -47,6 +48,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
     emulationMode,
     viewportWidth,
     locationLabel,
+    locationCountry,
     stats,
     onCollapse,
     newCellLabelMode,
@@ -69,6 +71,20 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   // A proxied cell we couldn't compare against the real IP (offline / echo down):
   // not provably leak-free, so don't claim a confident pass.
   const leakUnverified = verified && hasProxy && !direct && pv?.leakChecked === false
+  // M-12: this exit IP was served from the last-known cache because a fresh fetch
+  // failed — it may be out of date (e.g. the network changed), so flag it.
+  const stale = verified && pv?.stale === true
+  // M-1: the spoofed browser location must actually match the proxy's exit country —
+  // else IP-geo (proxy) and browser-geo diverge, a guaranteed mismatch a detector
+  // catches. Green only when a location is set AND its country equals the verified
+  // proxy country (no location → the browser reports the real geo, which doesn't match
+  // the proxy, so this is correctly NOT a pass — the old check was green for ANY geo).
+  const geoMatchesProxy =
+    verified &&
+    !direct &&
+    !!locationCountry &&
+    !!pv?.countryCode &&
+    locationCountry.toUpperCase() === pv.countryCode.toUpperCase()
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
@@ -86,20 +102,31 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const deviceOverridden = ov?.device !== undefined
   const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
   const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
+  // M-13: per-cell location override. Default (no override) auto-matches the proxy
+  // (or the global override); a per-cell choice forces a city — for locale testing.
+  const locOverridden = !!cell.locationOverride
+  const effLoc = cell.effectiveLocationLabel
+  const locLabel = locOverridden ? (effLoc ?? 'Custom') : effLoc ? `Default · ${effLoc}` : 'Default · Real'
+  const autoLocLabel = 'Default (auto-match proxy / global)'
 
+  // H-3: the WebRTC check reflects a REAL in-cell ICE probe once it has run
+  // (webrtcChecked) — green only when it surfaced no real IP — instead of being
+  // green purely from the global setting. Before the probe runs (frame not yet
+  // loaded) it falls back to the guard setting as an interim.
+  const webrtcOk = pv?.webrtcChecked ? pv?.webrtcLeak !== true : disableWebRtc
   const checks: Array<{ label: string; ok: boolean }> = hasProxy
     ? [
         // A leak (direct === true) fails the proxy checks even though the fetch
         // succeeded — the traffic isn't actually masked.
         { label: 'Traffic proxied', ok: verified && !direct },
-        { label: 'WebRTC no leak', ok: disableWebRtc },
-        { label: 'Geo matches proxy', ok: verified && !direct && !!pv?.geo },
+        { label: 'WebRTC no leak', ok: webrtcOk },
+        { label: 'Geo matches proxy', ok: geoMatchesProxy },
         // Only a verified, real-IP-compared, non-leak result passes "Real IP hidden".
         { label: 'Real IP hidden', ok: verified && !direct && pv?.leakChecked === true },
       ]
     : [
         { label: 'Exit IP detected', ok: verified && !!pv?.ip },
-        { label: 'WebRTC no leak', ok: disableWebRtc },
+        { label: 'WebRTC no leak', ok: webrtcOk },
       ]
 
   // Verify-box state. Drives the box color, title, and ⓘ help. leak (red) is a
@@ -130,6 +157,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           : verifyState === 'bad'
             ? 'The proxy is not responding, so this cell has no verified exit. Check the proxy details below.'
             : "Checking this cell's exit IP."
+  const verifyHelpFull = stale
+    ? `${verifyHelp} (Showing the last confirmed reading — it could not be refreshed just now, so it may be out of date.)`
+    : verifyHelp
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -249,13 +279,18 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           <div>
             <div className="inspector__verify-title" style={{ color: verifyUi.color }}>
               {verifyUi.title}
-              <Tooltip content={verifyHelp}>
+              <Tooltip content={verifyHelpFull}>
                 <button type="button" className="inspector__verify-info" aria-label={`What does "${verifyUi.title}" mean?`}>
                   <InfoIcon size={12} />
                 </button>
               </Tooltip>
             </div>
-            {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
+            {pv && !isDead && (
+              <div className="inspector__verify-meta">
+                {[pv.ip, pv.geo].filter(Boolean).join(' · ')}
+                {stale && ' · last known'}
+              </div>
+            )}
           </div>
         </div>
         {/* Exit IP is always listed (it's the headline result, proxied or direct);
@@ -361,7 +396,27 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </MenuContent>
           </Menu>
         </KeyValueRow>
-        <KeyValueRow label="Location" value={locationLabel || 'Real'} />
+        <KeyValueRow
+          label={<>Location{locOverridden && <span className="inspector__override-mark" title="Overrides the auto / global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
+        >
+          <Menu onOpenChange={cellsOverlay}>
+            <MenuTrigger asChild>
+              <button className="inspector__key-value-menu-btn" aria-label="Set this cell's spoofed location">
+                {locLabel}
+                <ChevronDownIcon size={12} />
+              </button>
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuItem onSelect={() => void c.setLocation(slotIndex, null)}>{autoLocLabel}</MenuItem>
+              <MenuSeparator />
+              {LOCATIONS.map((l) => (
+                <MenuItem key={l.id} onSelect={() => void c.setLocation(slotIndex, l.id)}>
+                  {l.label}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        </KeyValueRow>
         <KeyValueRow label="WebRTC guard" value={disableWebRtc ? 'On' : 'Off'} />
       </Section>
 

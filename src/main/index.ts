@@ -12,7 +12,7 @@ import {
 } from 'electron';
 import type {WebContents, Session} from 'electron';
 import {join} from 'path';
-import {totalmem, freemem} from 'os';
+import {totalmem, freemem, networkInterfaces} from 'os';
 import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
@@ -20,13 +20,14 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeGridLayout, defaultWeights, scrollGutter, type LayoutMode, type GridDir} from '../shared/layout';
 import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
-import {findLocation, buildGeoInjection} from '../shared/locations';
+import {findLocation, locationForCountry, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
+import {buildClientHintsInjection, alignClientHintHeaders} from '../shared/uaHints';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {parseEchoResponse} from '../shared/echoParse';
 import {ECHO_HEADERS} from '../shared/echoFetch';
 import {evaluateEgress} from '../shared/leakCheck';
-import {sanitizeWebUrl} from '../shared/urlSafety';
+import {sanitizeWebUrl, isSafeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds, wasCredsReset} from './credStore';
 import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
@@ -45,8 +46,13 @@ import {
     GRID_PAGER_THICKNESS,
     GRID_SCROLLBAR_THICKNESS,
     GRID_SCROLL_GAP,
+    MOBILE_UA,
+    DESKTOP_UA,
+    DENIED_CELL_PERMISSIONS,
 } from '../shared/constants';
-import {loadSettings, getSettings, setSettings, wasSettingsReset} from './settingsStore';
+import {proxyRulesFor, FAILCLOSED_PROXY} from '../shared/proxyRules';
+import {isValidSessionFile, normalizeParkReason} from '../shared/sessionFile';
+import {loadSettings, getSettings, setSettings, wasSettingsReset, flushSettings} from './settingsStore';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
@@ -93,6 +99,7 @@ import type {
     SetViewportWidthArgs,
     ViewportStatePayload,
     SetLocationArgs,
+    CellSetLocationArgs,
     LocationStatePayload,
     ProxyTestResult,
     ProxiesTestArgs,
@@ -118,6 +125,7 @@ import type {
     MirrorKeySample,
     MirrorKeyDeliver,
     ReloadAllArgs,
+    ReloadMode,
     ExportResultsArgs,
     CellSetMutedArgs,
     CellSetLabelArgs,
@@ -128,41 +136,8 @@ import type {
     StartupNotices,
 } from '../shared/types';
 
-// User-agent strings used when emulation is forced.
-const MOBILE_UA =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const DESKTOP_UA =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
-
 const DEFAULT_COLS = 2;
 const DEFAULT_ROWS = 2;
-
-// Build the Chromium proxyRules string, honouring an optional scheme.
-// Plain HTTP keeps the bare `host:port` form; socks5/socks4/https get a prefix
-// (socks5 resolves DNS remotely, which avoids a local DNS leak).
-function proxyRulesFor(p: ProxyConfig, allowDirectFallback = false): string {
-    const scheme = p.scheme ?? 'http';
-    const base =
-        scheme === 'http'
-            ? `${p.host}:${p.port}`
-            : `${scheme}://${p.host}:${p.port}`;
-    // Opt-in only: a trailing `,direct` makes Chromium fall back to a DIRECT
-    // connection when the proxy fails. OFF by default keeps the cell fail-closed.
-    return allowDirectFallback ? `${base},direct` : base;
-}
-
-// Fail-closed proxy config for a cell whose proxy was SPECIFIED but won't parse.
-// Route every request through a guaranteed-dead proxy (a closed loopback port).
-// proxyBypassRules `<-loopback>` is Chromium syntax for "remove loopback from the
-// default bypass list" — without it, localhost requests bypass the dead proxy and
-// reach the network directly. With it, EVERY request fails rather than silently
-// falling back to DIRECT and egressing on the real IP. The cell loads nothing and
-// never verifies. (An empty proxy line is the separate, deliberate "direct" case
-// and is left untouched — it gets a passive warning.)
-const FAILCLOSED_PROXY = {
-    proxyRules: 'http://127.0.0.1:1',
-    proxyBypassRules: '<-loopback>',
-};
 
 // ── State ─────────────────────────────────────────────────────────────────
 
@@ -192,11 +167,30 @@ let cellChromeVisible = true; // when false, WebContentsViews fill the full cell
 let latestUiState: WorkspaceUiState = {};
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
-let locationId: string | null = null; // spoof geolocation + locale to a built-in city; null = off
+// The ALL-CELLS location override (the global picker). null = AUTO: each cell
+// auto-spoofs an identity matching its OWN proxy's exit country (M-13). A location
+// id forces every cell (without a per-cell override) to that city.
+let locationId: string | null = null;
 // Per-cell overrides on top of the global emulation defaults, keyed by slot.
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
 // device: undefined = inherit global emulationMode, else forces this cell's class.
 const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number; device?: EmulationMode}>();
+// M-13: a per-cell location override (a built-in location id) — for locale testing.
+// Present → this cell uses that city; absent → it inherits the global override, else
+// AUTO from its proxy country. Reset = delete the entry.
+const cellLocationOverride = new Map<number, string>();
+// The proxy exit country (2-letter) last seen for a slot, used to AUTO-derive that
+// cell's location. Set from verifyProxy; absent ⇒ unknown ⇒ no auto spoof.
+const verifiedCountryBySlot = new Map<number, string>();
+
+/** The effective location for a cell (M-13): per-cell override > global override >
+ *  AUTO from the cell's verified proxy country > none. */
+function effectiveLocation(slotIndex: number): ReturnType<typeof findLocation> {
+    const override = cellLocationOverride.get(slotIndex);
+    if (override) return findLocation(override);
+    if (locationId) return findLocation(locationId);
+    return locationForCountry(verifiedCountryBySlot.get(slotIndex));
+}
 
 /** The effective device class for a cell: its per-cell override, or the global. */
 function effectiveDevice(slotIndex: number): EmulationMode {
@@ -267,6 +261,14 @@ function safeSend(channel: string, ...args: unknown[]): void {
 }
 
 const activeCells = new Map<number, ActiveCell>();
+// Per-slot generation token (concurrency root-cause #1). EVERY operation that
+// claims, replaces, or releases a slot bumps it; an async launch/remount captures
+// the token at entry and bails after its awaits if the slot was re-claimed or
+// released in the meantime — so a close / park / relaunch that races an in-flight
+// launch can't be silently overwritten by the stale launch resuming on a doomed
+// cell (CONC-1/CONC-2/M-10), and a relaunched slot can't be painted with the old
+// proxy's verify result (CONC-4). See claimSlot / slotSuperseded.
+const slotGeneration = new Map<number, number>();
 /** Slots whose native body is hidden so a designed DOM error state covers it. */
 const errorHiddenSlots = new Set<number>();
 const parkedCells = new Map<string, ParkedCell>();
@@ -346,10 +348,37 @@ app.on('login', (event, _webContents, _details, authInfo, callback) => {
 // The machine's real (unmasked) public IP, fetched DIRECTLY (no proxy) via the
 // echo service. It's the reference for leak detection AND the answer for no-proxy
 // cells (they all exit on this one IP). Hitting the echo per-cell rate-limits it,
-// so it's cached with a short TTL (re-fetched if the network changes).
-let directIpCache: {result: CellProxyVerifiedPayload; at: number} | null = null;
+// so it's cached with a short TTL.
+// CONC-5: the cache also carries a network signature (the set of active interface
+// addresses). A proxy/VPN/network flip changes that set, so the cached real IP from
+// network-A must NOT be compared against exit IPs on network-B for up to a minute —
+// the comment "re-fetched if the network changes" was aspirational (nothing watched
+// the network). A cache entry is only valid while its `netSig` still matches.
+let directIpCache: {result: CellProxyVerifiedPayload; at: number; netSig: string} | null = null;
 let realIpInFlight: Promise<string | null> | null = null;
 const DIRECT_IP_TTL_MS = 60_000;
+
+/** A signature of the machine's current network identity: the sorted set of active
+ *  (non-internal) interface addresses. Changes on a VPN connect/disconnect or a
+ *  network switch — the events that invalidate a cached real IP (CONC-5). */
+function networkSignature(): string {
+    const addrs: string[] = [];
+    for (const ifaces of Object.values(networkInterfaces())) {
+        for (const ni of ifaces ?? []) {
+            if (!ni.internal) addrs.push(`${ni.family}:${ni.address}`);
+        }
+    }
+    return addrs.sort().join(',');
+}
+
+/** True if `directIpCache` is present, within TTL, AND still on the same network. */
+function directIpCacheFresh(): boolean {
+    return (
+        !!directIpCache &&
+        Date.now() - directIpCache.at < DIRECT_IP_TTL_MS &&
+        directIpCache.netSig === networkSignature()
+    );
+}
 
 /** Fetch (or reuse) the machine's real public IP — a DIRECT echo fetch over
  *  net.fetch, never through a cell's proxy. Concurrent callers share one in-flight
@@ -357,12 +386,8 @@ const DIRECT_IP_TTL_MS = 60_000;
  *  null if the real IP can't be determined (offline / echo down), in which case a
  *  leak can't be proven either way. */
 async function getRealPublicIp(): Promise<string | null> {
-    if (
-        directIpCache &&
-        Date.now() - directIpCache.at < DIRECT_IP_TTL_MS &&
-        directIpCache.result.ip
-    ) {
-        return directIpCache.result.ip;
+    if (directIpCacheFresh() && directIpCache!.result.ip) {
+        return directIpCache!.result.ip;
     }
     if (realIpInFlight) return realIpInFlight;
     realIpInFlight = (async () => {
@@ -381,6 +406,7 @@ async function getRealPublicIp(): Promise<string | null> {
             directIpCache = {
                 result: {slotIndex: -1, ...parsed, dead: false, direct: true, leakChecked: true},
                 at: Date.now(),
+                netSig: networkSignature(),
             };
             return parsed.ip;
         } catch (err) {
@@ -398,13 +424,24 @@ async function getRealPublicIp(): Promise<string | null> {
 
 async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
     let result: CellProxyVerifiedPayload;
+    // CONC-4: capture the cell that asked for this verification. The fetch below can
+    // take up to 12 s; if the slot is closed+relaunched (or a parked cell remounted
+    // there) during that window the producing cell is replaced by a NEW ActiveCell
+    // object, so we must NOT paint the new cell's footer with this (old proxy's) exit
+    // IP + a green "verified" badge. Every push goes through deliver(), which drops
+    // the result unless the slot still holds the SAME cell. (Session identity is
+    // insufficient: fromPartition('cell-N') returns the same Session across relaunches.)
+    const cellAtEntry = activeCells.get(slotIndex);
+    const deliver = (payload: CellProxyVerifiedPayload): void => {
+        if (activeCells.get(slotIndex) === cellAtEntry) safeSend(IPC.CELL_PROXY_VERIFIED, payload);
+    };
     // Configuration: does this cell have a proxy line at all? A no-proxy cell
     // fetches the echo DIRECTLY, so its result IS the user's REAL IP. A proxied
     // cell's exit IP is compared against the real IP below to detect a leak.
-    const configuredDirect = !activeCells.get(slotIndex)?.proxy?.raw;
+    const configuredDirect = !cellAtEntry?.proxy?.raw;
 
-    if (configuredDirect && directIpCache && Date.now() - directIpCache.at < DIRECT_IP_TTL_MS) {
-        safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+    if (configuredDirect && directIpCacheFresh()) {
+        deliver({...directIpCache!.result, slotIndex});
         return;
     }
     // For direct cells use net.fetch (main-process privileged network) rather than
@@ -431,9 +468,11 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
 
         if (!res.ok) {
             // For direct cells a failing echo service doesn't mean the connection
-            // is broken — return the stale cache so the exit IP stays visible.
+            // is broken — return the last-known cache so the exit IP stays visible,
+            // flagged `stale` (M-12) so the UI shows it isn't freshly confirmed (the
+            // network/VPN may have changed within the TTL).
             if (configuredDirect && directIpCache) {
-                safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+                deliver({...directIpCache.result, slotIndex, stale: true});
                 return;
             }
             // 407 = Proxy Authentication Required, 403 = Forbidden (wrong creds)
@@ -461,14 +500,16 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
                 realIp,
             });
             result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct, leakChecked};
-            // Cache a successful direct result so sibling direct cells reuse it.
-            if (configuredDirect && ip) directIpCache = {result, at: Date.now()};
+            // Cache a successful direct result so sibling direct cells reuse it,
+            // tagged with the current network signature (CONC-5).
+            if (configuredDirect && ip) directIpCache = {result, at: Date.now(), netSig: networkSignature()};
         }
     } catch (err) {
         // For direct cells a transient network error doesn't mean the IP changed —
-        // return the stale cache so the exit IP stays visible during the blip.
+        // return the last-known cache so the exit IP stays visible during the blip,
+        // flagged `stale` (M-12) so the UI shows it isn't freshly confirmed.
         if (configuredDirect && directIpCache) {
-            safeSend(IPC.CELL_PROXY_VERIFIED, {...directIpCache.result, slotIndex});
+            deliver({...directIpCache.result, slotIndex, stale: true});
             return;
         }
         const msg = err instanceof Error ? err.message : String(err);
@@ -483,7 +524,28 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         };
     }
 
-    safeSend(IPC.CELL_PROXY_VERIFIED, result);
+    // H-3: fold in a real WebRTC measurement when the cell has a loaded frame, so
+    // the "WebRTC no leak" check reflects an actual probe (any real IP a candidate
+    // exposed) instead of the global setting. No external STUN / no phone-home.
+    const wc = cellAtEntry?.view.webContents;
+    if (wc && !wc.isDestroyed() && frameReady.has(wc)) {
+        const exposed = await probeCellWebRtc(wc);
+        result.webrtcChecked = true;
+        result.webrtcExposedIps = exposed;
+        result.webrtcLeak = exposed.length > 0;
+    }
+    // M-13: remember a PROXIED cell's exit country so its identity can AUTO-match its
+    // own proxy, and re-apply the identity if that just changed it. Gated on the cell
+    // being configured with a proxy (configuredDirect=false) — a no-proxy cell is
+    // intentionally on the real location and isn't auto-spoofed.
+    if (activeCells.get(slotIndex) === cellAtEntry) {
+        const cc = !result.dead && !configuredDirect ? (result.countryCode ?? '') : '';
+        const prevCc = verifiedCountryBySlot.get(slotIndex) ?? '';
+        if (cc) verifiedCountryBySlot.set(slotIndex, cc);
+        else verifiedCountryBySlot.delete(slotIndex);
+        if (cc !== prevCc && wc && !wc.isDestroyed()) applyCellIdentity(wc, slotIndex);
+    }
+    deliver(result);
     // Retain a verify record for diagnostics — the exact data a "leaked my IP"
     // field report needs (which exit IP was seen vs the real IP comparison).
     log.info('cell.verify', 'proxy verified', {
@@ -493,6 +555,13 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         dead: result.dead,
         ip: result.ip,
     });
+}
+
+/** H-2: drop a slot's previous verify verdict in the renderer so the inspector shows
+ *  "Verifying…" instead of the prior cell's stale "WORKING / IP" badge. Sent at the
+ *  start of every (re)launch (before the async verify lands) and on close. */
+function clearVerified(slotIndex: number): void {
+    safeSend(IPC.CELL_PROXY_VERIFIED, {slotIndex, ip: '', geo: '', dead: false, cleared: true});
 }
 
 // ── Pre-launch proxy health test ─────────────────────────────────────────────
@@ -744,6 +813,9 @@ function buildGridState(): GridStatePayload {
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
             override: a ? cellOverrides.get(i) : undefined,
+            // M-13: per-cell location override + the location actually applied.
+            locationOverride: a ? cellLocationOverride.get(i) : undefined,
+            effectiveLocationLabel: a ? (effectiveLocation(i)?.label ?? undefined) : undefined,
             // Why a parked cell was set aside — drives the in-grid parked card.
             parkReason: pk?.reason,
             // The specific governor condition (cap / breached threshold), if any.
@@ -970,11 +1042,26 @@ function pushNavState(slotIndex: number, wc: WebContents): void {
 // storage so the next occupant of that name starts clean and no data lingers.
 // Persistent (`persist:`) partitions are kept intentionally so a reuse-launch (or
 // remount) still finds its cookies.
+// L-8c: a teardown's un-awaited cache/storage clear can land AFTER a fast same-slot
+// relaunch has already reused the `cell-<slot>` partition, wiping a sliver of the
+// NEW session. Track the in-flight clear per partition so a reuse can await it first.
+const inFlightSessionClears = new Map<string, Promise<void>>();
+
 function disposeCellSession(partition: string, persistent: boolean): void {
     if (persistent) return;
     const ses = electronSession.fromPartition(partition);
-    void ses.clearCache().catch(() => {});
-    void ses.clearStorageData().catch(() => {});
+    const clear = Promise.allSettled([ses.clearCache(), ses.clearStorageData()]).then(() => {});
+    inFlightSessionClears.set(partition, clear);
+    void clear.finally(() => {
+        if (inFlightSessionClears.get(partition) === clear) inFlightSessionClears.delete(partition);
+    });
+}
+
+/** L-8c: await any in-flight teardown clear for `partition` so a reused session name
+ *  starts clean and the previous occupant's clear can't wipe the new session. */
+async function awaitPendingSessionClear(partition: string): Promise<void> {
+    const pending = inFlightSessionClears.get(partition);
+    if (pending) await pending;
 }
 
 // Pick a bounded, reusable partition name for a non-persistent ("fresh") cell.
@@ -990,6 +1077,108 @@ function freshCellPartition(slotIndex: number): string {
     let name = `cell-${slotIndex}`;
     for (let k = 1; inUse.has(name); k++) name = `cell-${slotIndex}-r${k}`;
     return name;
+}
+
+// ── Per-slot serialization (concurrency root-cause #1 + #2) ─────────────────
+
+/** Bump a slot's generation token. Returns the new value. Called by every path
+ *  that claims (claimSlot) or releases (close/park/close-all) a slot. */
+function bumpSlotGeneration(slotIndex: number): number {
+    const next = (slotGeneration.get(slotIndex) ?? 0) + 1;
+    slotGeneration.set(slotIndex, next);
+    return next;
+}
+
+/** True if the slot was re-claimed or released since `token` was captured — i.e.
+ *  an in-flight launch/remount that resumed after an await must abort + unwind. */
+function slotSuperseded(slotIndex: number, token: number): boolean {
+    return slotGeneration.get(slotIndex) !== token;
+}
+
+/** Atomically CLAIM a slot for a NEW occupant: tear down + dispose any active cell
+ *  currently in it (the single owner of this teardown — previously copy-pasted into
+ *  launchOneCell / CELL_LAUNCH / CELL_CREATE_PLACEHOLDER, and MISSING from
+ *  remountCell = security H-1 / CONC-3), then bump the generation so any in-flight
+ *  launch/remount holding an older token bails. Returns the new token, which the
+ *  caller re-checks via slotSuperseded() after each await before committing. */
+function claimSlot(slotIndex: number): number {
+    const existing = activeCells.get(slotIndex);
+    if (existing) {
+        mainWindow?.contentView.removeChildView(existing.view);
+        if (!existing.view.webContents.isDestroyed()) existing.view.webContents.close();
+        // Clear the old session's data (no-op for persistent — keeps its cookies).
+        disposeCellSession(existing.partition, existing.persistent);
+        activeCells.delete(slotIndex);
+        sessionCredentials.delete(existing.partition);
+    }
+    verifiedCountryBySlot.delete(slotIndex); // M-13: a new occupant re-derives its own proxy country
+    return bumpSlotGeneration(slotIndex);
+}
+
+/** Push a cell's status to the renderer (per-cell + full grid). Module-level so
+ *  launch and remount share ONE status-push path (wireCellEvents uses it too). */
+function pushCellStatus(cell: ActiveCell, status: ActiveCell['status']): void {
+    cell.status = status;
+    safeSend(IPC.CELL_STATUS_UPDATE, {
+        cellId: `cell-${cell.slotIndex}`,
+        status,
+    } as CellStatusUpdatePayload);
+    pushGridState();
+}
+
+/** Create the WebContentsView + ActiveCell for a slot and composite it into the
+ *  window. The shared view-creation block used by launch AND remount (A-2). */
+function createCellView(
+    ses: Session,
+    partition: string,
+    slotIndex: number,
+    persistent: boolean,
+    proxy: ProxyConfig | undefined,
+    muted: boolean,
+): ActiveCell {
+    const view = new WebContentsView({
+        webPreferences: {
+            session: ses,
+            contextIsolation: true,
+            nodeIntegration: false,
+            preload: CELL_AGENT_PRELOAD, // mirror agent
+        },
+    });
+    const bounds = getCellViewBounds(slotIndex);
+    if (bounds) view.setBounds(bounds);
+    mainWindow?.contentView.addChildView(view);
+    const cell: ActiveCell = {view, partition, persistent, slotIndex, status: 'loading', proxy, muted};
+    if (muted) view.webContents.setAudioMuted(true); // restore a saved mute on (re)mount
+    return cell;
+}
+
+/** Wire the per-cell webContents event listeners (status, nav, load-error, crash,
+ *  emulation). The shared event-wiring block used by launch AND remount (A-2/M-8) —
+ *  did-navigate routes through onCellNavigated so the main-frame HTTP status is
+ *  recorded on EVERY launch path (CELL_LAUNCH had dropped it). */
+function wireCellEvents(cell: ActiveCell): void {
+    const wc = cell.view.webContents;
+    const slotIndex = cell.slotIndex;
+    const nav = (): void => pushNavState(slotIndex, wc);
+    wc.on('did-start-loading', nav);
+    wc.on('did-stop-loading', nav); // needed: wc.isLoading() only becomes false here, not at did-finish-load
+    wc.on('did-finish-load', nav);
+    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(slotIndex, wc, code));
+    wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', nav);
+    wc.on('did-start-loading', () => pushCellStatus(cell, 'loading'));
+    wc.on('did-finish-load', () => pushCellStatus(cell, 'live'));
+    wc.on('did-stop-loading', () => {
+        if (cell.status === 'loading') pushCellStatus(cell, 'live');
+    });
+    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
+        // Main-frame only — a failing subframe must not flag the cell.
+        // -3 = benign ERR_ABORTED (fired on every redirect), not a real failure.
+        if (errorCode !== -3 && isMainFrame !== false) pushCellStatus(cell, 'dead');
+    });
+    wireLoadErrorCapture(wc, cell);
+    wireCrashDetection(wc, cell);
+    wireEmulation(wc, slotIndex);
 }
 
 function parkCell(slotIndex: number, reason: ParkReason, detail?: string): void {
@@ -1008,7 +1197,12 @@ function parkCell(slotIndex: number, reason: ParkReason, detail?: string): void 
         detail,
     });
     activeCells.delete(slotIndex);
+    bumpSlotGeneration(slotIndex); // an in-flight launch/remount for this slot must bail
     clearSoloIfGone();
+    // CONC-9: keep the mirror leader valid the moment a cell leaves, coupled to the
+    // close itself rather than waiting for a caller's pushGridState (an agent message
+    // in flight when the leader parks could otherwise stream to a gone leader).
+    reconcileMirrorLeader();
 }
 
 // Memory governor (hard cap): when enabled and live cells exceed the cap,
@@ -1079,77 +1273,24 @@ async function remountCell(
     if (!mainWindow) return;
     const parked = parkedCells.get(partition);
     if (!parked) return;
+    // Claim the parked entry synchronously, BEFORE the first await, so a concurrent
+    // second remount of the same partition finds it gone and bails (double-remount
+    // guard). Then claim the TARGET slot: claimSlot tears down any active occupant
+    // there — the eviction remountCell used to skip (security H-1 / CONC-3) — and
+    // bumps the slot generation so a racing launch/close is detected after the await.
+    parkedCells.delete(partition);
+    const token = claimSlot(targetSlotIndex);
+    clearVerified(targetSlotIndex); // H-2: drop any prior verdict on this slot → "Verifying…"
 
     const ses = electronSession.fromPartition(partition);
-    const view = new WebContentsView({
-        webPreferences: {
-            session: ses,
-            contextIsolation: true,
-            nodeIntegration: false,
-            preload: CELL_AGENT_PRELOAD, // mirror agent
-        },
-    });
-    const bounds = getCellViewBounds(targetSlotIndex);
-    if (bounds) view.setBounds(bounds);
-    mainWindow.contentView.addChildView(view);
-
-    const cell: ActiveCell = {
-        view,
-        partition,
-        persistent: parked.persistent,
-        slotIndex: targetSlotIndex,
-        status: 'loading',
-        proxy: parked.proxy,
-        muted: parked.muted ?? false,
-    };
-    activeCells.set(targetSlotIndex, cell);
-    parkedCells.delete(partition);
-
-    const wc = view.webContents;
-    if (cell.muted) wc.setAudioMuted(true); // restore a saved mute on (re)mount
-    const nav = (): void => pushNavState(targetSlotIndex, wc);
-    wc.on('did-start-loading', nav);
-    wc.on('did-stop-loading', nav); // needed: wc.isLoading() only becomes false here, not at did-finish-load
-    wc.on('did-finish-load', nav);
-    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(targetSlotIndex, wc, code));
-    wc.on('did-navigate-in-page', nav);
-    wc.on('page-title-updated', nav);
-    wc.on('did-start-loading', () => {
-        cell.status = 'loading';
-        pushGridState();
-    });
-    wc.on('did-finish-load', () => {
-        cell.status = 'live';
-        pushGridState();
-    });
-    wc.on('did-stop-loading', () => {
-        if (cell.status === 'loading') {
-            cell.status = 'live';
-            pushGridState();
-        }
-    });
-    // errorCode -3 = ERR_ABORTED: fired on every redirect (HTTP→HTTPS, www→non-www), not a real failure
-    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
-        // Main-frame only — a failing subframe must not flag the cell.
-        if (errorCode !== -3 && isMainFrame !== false) {
-            cell.status = 'dead';
-            pushGridState();
-        }
-    });
-    wireLoadErrorCapture(wc, cell);
-    wireCrashDetection(wc, cell);
-
-    wireEmulation(wc, targetSlotIndex);
-
-    applySessionHardening(ses, wc);
-
+    await awaitPendingSessionClear(partition); // L-8c: let any prior teardown clear settle first
     // C-1 (CRITICAL): a cell's proxy is RUNTIME session state — it is NOT persisted
     // with the partition and NOT implied by reusing a `persist:` name, so it must be
-    // re-applied on every remount, exactly as launchOneCell does, BEFORE any
-    // navigation. Without this, a cell restored on startup / via Open-workspace (and
-    // an in-run "Activate parked" onto a brand-new process) egresses on the user's
-    // REAL IP while the UI still labels it proxied — and the verifyProxy below never
-    // ran to catch it. The valid / specified-but-invalid / no-proxy split mirrors launch.
+    // re-applied on every remount, exactly as launchCell does, BEFORE any navigation.
+    // Without this, a cell restored on startup / via Open-workspace (and an in-run
+    // "Activate parked" onto a brand-new process) egresses on the user's REAL IP while
+    // the UI still labels it proxied — and verifyProxy never ran to catch it. The
+    // valid / specified-but-invalid / no-proxy split mirrors launch.
     const proxy = parked.proxy;
     if (proxy?.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
@@ -1158,20 +1299,35 @@ async function remountCell(
         // Proxy was specified but won't parse: fail closed, never the real IP.
         await ses.setProxy(FAILCLOSED_PROXY);
     }
-    // The setProxy await above yields; if the user closed this cell (or relaunched the
-    // slot) meanwhile, bail before navigating/verifying a dead view. (3-2 generalizes
-    // this across every launch/remount await with a per-slot generation token.)
-    if (wc.isDestroyed() || activeCells.get(targetSlotIndex) !== cell) return;
+    // The setProxy await yields; if the slot was closed or re-claimed (another
+    // remount/launch) meanwhile, abort and re-park so the cell isn't lost — the
+    // user's newer action owns this slot now (CONC-1/CONC-2/CONC-3).
+    if (!mainWindow || slotSuperseded(targetSlotIndex, token)) {
+        parkedCells.set(partition, parked);
+        pushParkedTray();
+        return;
+    }
 
+    const cell = createCellView(
+        ses,
+        partition,
+        targetSlotIndex,
+        parked.persistent,
+        parked.proxy,
+        parked.muted ?? false,
+    );
+    activeCells.set(targetSlotIndex, cell);
+    wireCellEvents(cell);
+    applySessionHardening(ses, cell.view.webContents, targetSlotIndex);
+
+    const wc = cell.view.webContents;
+    applyCellIdentity(wc, targetSlotIndex); // M-2/M-4/H-4: locale/timezone now, geo/language on dom-ready
     // Defense-in-depth: only ever load an http(s)/about:blank target, even though
     // restoreSessionFile already sanitized any imported url.
     const safeLastUrl = sanitizeWebUrl(parked.lastUrl, '');
     if (safeLastUrl) {
-        cell.status = 'loading';
-        wc.loadURL(safeLastUrl).catch(() => {
-            cell.status = 'dead';
-            pushGridState();
-        });
+        pushCellStatus(cell, 'loading');
+        wc.loadURL(safeLastUrl).catch(() => pushCellStatus(cell, 'dead'));
     } else {
         cell.status = 'idle';
     }
@@ -1282,16 +1438,36 @@ function syncCellEmulation(
     }
 }
 
+// M-3: override navigator.userAgentData in the cell so it agrees with the emulated
+// UA (mobile=Safari → none; desktop=Chrome/Windows → matching). Needs a live frame;
+// re-injected per navigation (the page context resets). The Sec-CH-UA* REQUEST
+// headers are aligned separately in applySessionHardening's onBeforeSendHeaders.
+function applyClientHints(wc: WebContents, slotIndex: number): void {
+    if (wc.isDestroyed() || !frameReady.has(wc)) return;
+    const src = buildClientHintsInjection(effectiveDevice(slotIndex));
+    if (!src) return;
+    void wc.executeJavaScript(src, true).catch(() => { /* page navigated mid-inject */ });
+}
+
 // Call once per freshly created cell WebContents: sets the initial UA and
 // defers device metrics until the first frame commits.
 function wireEmulation(wc: WebContents, slotIndex: number): void {
     wc.setUserAgent(emulationUserAgent(effectiveDevice(slotIndex)));
     // Keep popups inside the cell: a target=_blank / window.open (e.g. a search
     // result) navigates this same cell instead of spawning a stray native
-    // window. Everything stays proxied and inside the grid.
+    // window. Everything stays proxied and inside the grid. M-9: route the popup
+    // URL through the SAME sanitizeWebUrl allow-list every other loadURL uses,
+    // instead of a looser inline regex.
     wc.setWindowOpenHandler(({url}) => {
-        if (url && /^https?:\/\//i.test(url)) wc.loadURL(url).catch(() => {});
+        const safe = sanitizeWebUrl(url, '');
+        if (safe) wc.loadURL(safe).catch(() => {});
         return {action: 'deny'};
+    });
+    // M-9: re-check the scheme allow-list on a loaded page's OWN top-level
+    // navigations (link click, location.href=, meta-refresh) too — block anything
+    // that isn't http(s)/about:blank rather than trusting the page post-load.
+    wc.on('will-navigate', (e, url) => {
+        if (!isSafeWebUrl(url)) e.preventDefault();
     });
     wc.on('dom-ready', () => {
         // dom-ready can fire during teardown; bail before touching wc or computing
@@ -1299,7 +1475,8 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         if (wc.isDestroyed()) return;
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
-        injectGeo(wc); // re-spoof geolocation after every document load
+        void applyCellIdentity(wc, slotIndex); // M-2/M-4/H-4: re-assert geo/locale/timezone/language per navigation
+        applyClientHints(wc, slotIndex); // M-3: keep navigator.userAgentData consistent with the emulated UA
         if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent
     });
 }
@@ -1480,15 +1657,6 @@ function deliverTrustedKey(wc: WebContents, d: MirrorKeyDeliver): void {
 // every cell "appears" elsewhere. This is the *browser* location signal only —
 // IP-based geolocation still follows each cell's proxy exit IP.
 
-// Inject the geolocation spoof into a cell's page. Runs on every dom-ready (the
-// page context resets per navigation) and immediately when the location changes.
-function injectGeo(wc: WebContents): void {
-    const loc = findLocation(locationId);
-    if (!loc || wc.isDestroyed()) return;
-    wc.executeJavaScript(buildGeoInjection(loc.lat, loc.lng), true).catch(() => {
-        /* page may have navigated away mid-inject — best-effort */
-    });
-}
 
 // ── Stats polling ─────────────────────────────────────────────────────────
 
@@ -1595,6 +1763,7 @@ function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
             defaultName: defaultLabelBySlot.get(c.slotIndex),
             muted: c.muted || undefined,
             override: cellOverrides.get(c.slotIndex),
+            locationOverride: cellLocationOverride.get(c.slotIndex), // M-13
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
             id: `cell-${p.originalSlotIndex}`,
@@ -1611,6 +1780,7 @@ function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
             label: labelBySlot.get(p.originalSlotIndex),
             defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
             override: cellOverrides.get(p.originalSlotIndex),
+            locationOverride: cellLocationOverride.get(p.originalSlotIndex), // M-13
         })),
     ];
     return {
@@ -1623,35 +1793,6 @@ function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
         settings: tier1Settings(getSettings()),
         cells,
     };
-}
-
-// Structural validation of a parsed session file. Run BEFORE any live state is
-// mutated: a malformed version:1 file (e.g. layout:null) used to pass the bare
-// version check, then throw while indexing file.layout AFTER destroyAllActive()
-// had already wiped the working grid — silent data loss with no undo.
-function isValidSessionFile(file: unknown): file is SessionFile {
-    if (!file || typeof file !== 'object') return false;
-    const f = file as Record<string, unknown>;
-    if (f.version !== 1 && f.version !== 2) return false;
-    const layout = f.layout as Record<string, unknown> | null;
-    if (!layout || typeof layout !== 'object') return false;
-    const positiveFiniteArray = (v: unknown): boolean =>
-        Array.isArray(v) && v.length > 0 &&
-        v.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0);
-    if (!positiveFiniteArray(layout.columnWeights) || !positiveFiniteArray(layout.rowWeights)) return false;
-    // Clamp the grid: reject a hostile/garbage file claiming a grid bigger than the
-    // app supports (matches the GRID_SET_SIZE 30×20 bound) before it mints that many
-    // sessions/views.
-    if ((layout.columnWeights as unknown[]).length > 30 || (layout.rowWeights as unknown[]).length > 20) return false;
-    if (!Array.isArray(f.cells)) return false;
-    return true;
-}
-
-/** Coerce a (possibly legacy / untrusted) saved park reason to a current one.
- *  Old files used a now-removed 'restored' reason; anything not a real governor
- *  reason falls back to 'manual' (the user is the only non-governor parker). */
-function normalizeParkReason(r: unknown): ParkReason {
-    return r === 'governor-cap' || r === 'governor-pressure' ? r : 'manual';
 }
 
 // Restore a SessionFile. Cells that were LIVE at save time reopen LIVE (relaunched
@@ -1669,23 +1810,45 @@ function restoreSessionFile(file: SessionFile): boolean {
     labelBySlot.clear();
     defaultLabelBySlot.clear();
     cellOverrides.clear();
+    cellLocationOverride.clear(); // M-13
+    verifiedCountryBySlot.clear();
 
     gridCols = file.layout.columnWeights.length;
     gridRows = file.layout.rowWeights.length;
     columnWeights = file.layout.columnWeights;
     rowWeights = file.layout.rowWeights;
-    emulationMode = file.mobileEmulation ? 'mobile' : 'off';
+    // Prefer the full render mode from ui.emulation (captures DESKTOP, which the
+    // legacy boolean mobileEmulation can't represent); fall back to it for old files.
+    const savedMode = file.ui?.emulation?.mode;
+    emulationMode =
+        savedMode === 'mobile' || savedMode === 'desktop' || savedMode === 'off'
+            ? savedMode
+            : file.mobileEmulation
+              ? 'mobile'
+              : 'off';
+    // Restore the global viewport + location so they're authoritative on this side
+    // too (the renderer re-applies them on reload, but cells relaunch from here).
+    viewportWidth = clampViewportWidth(file.ui?.emulation?.viewportWidth ?? 0);
+    const savedLoc = file.ui?.emulation?.locationId ?? null;
+    locationId = findLocation(savedLoc) ? savedLoc : null;
 
     // Cells that were live become pending parked entries that relaunchRestoredCells
     // mounts immediately (so they never render as a parked card). Parked cells go
     // straight into the parked map and stay there.
     const toRelaunch: ParkedCell[] = [];
+    // CONC-3: a malformed/hostile file can list two cells with the SAME slotIndex.
+    // Without dedupe, both would later remount onto that slot (the second evicting
+    // the first via claimSlot, or two parked entries colliding). Keep the FIRST
+    // occurrence per slot and drop the rest at import.
+    const seenSlots = new Set<number>();
     for (const c of file.cells) {
         if (c.state === 'empty') continue;
         // An imported cell is fully untrusted input. Drop a cell with a garbage slot
         // index rather than minting a `cell-undefined` partition.
         if (typeof c.slotIndex !== 'number' || !Number.isInteger(c.slotIndex) || c.slotIndex < 0)
             continue;
+        if (seenSlots.has(c.slotIndex)) continue;
+        seenSlots.add(c.slotIndex);
         // Migrate an old cleartext file's embedded password into the keychain, or
         // re-hydrate a redacted file's password from it.
         resolveProxyCreds(c.proxy);
@@ -1718,6 +1881,10 @@ function restoreSessionFile(file: SessionFile): boolean {
             defaultLabelBySlot.set(c.slotIndex, c.defaultName);
         // Per-cell emulation override is a slot map remountCell reads on mount.
         if (c.override && typeof c.override === 'object') cellOverrides.set(c.slotIndex, c.override);
+        // M-13: a per-cell location override, validated against the built-in list (an
+        // untrusted file can't inject an unknown id) — absent ⇒ the cell auto-matches.
+        if (typeof c.locationOverride === 'string' && findLocation(c.locationOverride))
+            cellLocationOverride.set(c.slotIndex, c.locationOverride);
         // Mute rides on the entry; remountCell applies it once the webContents exists.
         if (c.muted === true) entry.muted = true;
         if (wasParked) parkedCells.set(partition, entry);
@@ -2492,29 +2659,11 @@ ipcMain.handle(IPC.CELLS_VERIFY_ALL, async (): Promise<void> => {
 ipcMain.handle(
     IPC.CELLS_RELOAD_ALL,
     async (_e, args: ReloadAllArgs): Promise<void> => {
-        for (const cell of activeCells.values()) {
-            const wc = cell.view.webContents;
-            const ses = wc.session;
-            switch (args.mode) {
-                case 'normal':
-                    wc.reload();
-                    break;
-                case 'hard':
-                    wc.reloadIgnoringCache();
-                    break;
-                case 'hard-clear-cookies':
-                    await ses.clearStorageData({storages: ['cookies']});
-                    wc.reloadIgnoringCache();
-                    break;
-                case 'clear-all':
-                    // Full clear: all storage types + HTTP cache. Matches
-                    // disposeCellSession's thoroughness so "clear all" isn't
-                    // weaker than closing and reopening the cell.
-                    await Promise.all([ses.clearStorageData(), ses.clearCache()]);
-                    wc.reloadIgnoringCache();
-                    break;
-            }
-        }
+        // Snapshot the cells (a close during a clear await must not mutate the map
+        // mid-iteration); each reload re-checks its own cell is still live (CONC-7).
+        await Promise.all(
+            Array.from(activeCells.values()).map((cell) => reloadOneCell(cell, args.mode)),
+        );
     },
 );
 
@@ -2533,6 +2682,7 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     // Snapshot keys first — modifying the map while iterating is unsafe
     const slots = Array.from(activeCells.keys());
     for (const slotIndex of slots) {
+        bumpSlotGeneration(slotIndex); // cancel any in-flight launch for this slot
         const cell = activeCells.get(slotIndex);
         if (!cell) continue;
         mainWindow.contentView.removeChildView(cell.view);
@@ -2554,6 +2704,8 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     labelBySlot.clear();
     defaultLabelBySlot.clear();
     cellOverrides.clear();
+    cellLocationOverride.clear(); // M-13
+    verifiedCountryBySlot.clear();
     crashRetries.clear();
     errorHiddenSlots.clear();
     clearSoloIfGone();
@@ -2571,36 +2723,110 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
  * speed. The block check is live (per request) so the toggle takes effect on the
  * next request without a relaunch.
  */
-// Sensitive permissions denied to untrusted cell content by default. The Location
-// feature spoofs geolocation by JS injection (it overrides the
-// navigator.geolocation functions, see buildGeoInjection), NOT the native
-// permission — so denying geolocation here does not affect that feature.
-const DENIED_CELL_PERMISSIONS = new Set<string>([
-    'media', // camera + microphone
-    'geolocation',
-    'notifications',
-    'midi',
-    'midiSysex',
-    'pointerLock',
-    'openExternal',
-    'display-capture',
-    'persistent-storage',
-    'idle-detection',
-    'serial',
-    'hid',
-    'usb',
-    'clipboard-read',
-    'window-management',
-]);
+/** Apply (or clear) the WebRTC IP-handling policy on one cell per the live
+ *  disableWebRtc setting. One place so launch hardening and the H-5 live-re-apply
+ *  stay consistent. 'default' is Chromium's normal policy (the off state).
+ *  H-3: the failure is logged, not silently swallowed — a build where the policy
+ *  can't be set leaves the cell less protected and the operator should know. */
+function applyWebRtcPolicy(wc: WebContents): void {
+    if (wc.isDestroyed()) return;
+    try {
+        wc.setWebRTCIPHandlingPolicy(getSettings().disableWebRtc ? 'disable_non_proxied_udp' : 'default');
+    } catch (err) {
+        log.warn('cell.webrtc', 'setWebRTCIPHandlingPolicy failed — WebRTC guard not applied', { err: String(err) });
+    }
+}
 
-function applySessionHardening(ses: Session, wc: WebContents): void {
-    if (getSettings().disableWebRtc) {
+// H-3: an in-cell WebRTC measurement (no external STUN, no phone-home). Open an
+// RTCPeerConnection, gather ICE candidates, and return any that expose a REAL
+// (non-mDNS) IP. With the guard + Chrome's mDNS host obfuscation this is empty; a
+// non-empty result means a real address leaked out-of-band of the proxy. Runs in
+// the cell so it measures the actual page environment, replacing the old check that
+// was green purely from the global setting. The candidate-string parse is pure.
+const WEBRTC_PROBE = `(() => new Promise((resolve) => {
+  const ips = new Set();
+  let pc;
+  try { pc = new RTCPeerConnection({ iceServers: [] }); } catch (e) { resolve([]); return; }
+  const finish = () => { try { pc.close(); } catch (e) {} resolve(Array.from(ips)); };
+  const V4 = /(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}/;
+  const V6 = /([A-Fa-f0-9]{1,4}:){2,}[A-Fa-f0-9]{1,4}/;
+  pc.onicecandidate = (e) => {
+    if (!e.candidate) { finish(); return; }
+    const addr = e.candidate.address || '';
+    const str = e.candidate.candidate || '';
+    if (/\\.local/i.test(addr) || /\\.local/i.test(str)) return; // mDNS host candidate — no real IP
+    const m = (addr && (V4.test(addr) || V6.test(addr))) ? addr : ((str.match(V4) || str.match(V6) || [])[0]);
+    if (m && m !== '0.0.0.0' && m !== '::') ips.add(m);
+  };
+  try {
+    pc.createDataChannel('probe');
+    pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(finish);
+  } catch (e) { finish(); }
+  setTimeout(finish, 1500);
+}))()`;
+
+/** Run the WebRTC probe in a cell and return the real IPs it exposed (empty = no
+ *  leak). Best-effort: a torn-down / navigating frame resolves to []. */
+async function probeCellWebRtc(wc: WebContents): Promise<string[]> {
+    if (wc.isDestroyed()) return [];
+    try {
+        const ips = (await wc.executeJavaScript(WEBRTC_PROBE, true)) as unknown;
+        return Array.isArray(ips) ? ips.filter((x): x is string => typeof x === 'string') : [];
+    } catch (err) {
+        log.warn('cell.webrtc', 'WebRTC probe failed', { err: String(err) });
+        return [];
+    }
+}
+
+// H-4: per-cell timezone override via CDP (Emulation.setTimezoneOverride), so a
+// cell's JS clock (Intl.DateTimeFormat / Date) matches its spoofed location — a
+// Tokyo proxy reporting an America/New_York timezone is a textbook proxy-detection
+// signal. The debugger is attached lazily, ONLY when a location is in play, so the
+// common no-location case stays untouched and there's no clash with an external CDP
+// client unless a location is set. A failed attach (DevTools / external debugger
+// already attached) is logged, not swallowed.
+const cdpAttached = new WeakSet<WebContents>();
+
+/** Apply the full non-IP identity (Intl locale + timezone + geo + navigator.language)
+ *  to a cell so it is CONSISTENT with the spoofed location — anti-fraud scripts cross-
+ *  check IP geo against timezone/locale/geo, so a mismatch deanonymizes even behind a
+ *  perfect proxy (residual-risk #2). Two mechanisms:
+ *   • Intl locale + timezone via CDP Emulation (engine-level, undetectable, passes
+ *     THROUGH the cell's permission layer) — H-4 + M-4 (Intl part).
+ *   • geo + navigator.language(s) via a JS shim — the geo shim is REQUIRED because the
+ *     cell denies the geolocation permission (the engine override would be gated off),
+ *     and it adds the navigator.language override (M-2 mechanism + M-4). Injected once
+ *     the frame is ready and re-injected per navigation (the page context resets).
+ *  Fire-and-forget; lazily attaches the debugger only when a location is in play.
+ *  (NB: the JS shim runs at dom-ready, not document-start — a CDP Page-domain
+ *  document-start script clashes with an external CDP client; the residual parse-time
+ *  race is noted. M-13 will make the location per-cell.) */
+function applyCellIdentity(wc: WebContents, slotIndex: number): void {
+    if (wc.isDestroyed()) return;
+    const loc = effectiveLocation(slotIndex); // M-13: per-cell override > global > auto-from-proxy
+    if (loc || cdpAttached.has(wc)) {
         try {
-            wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
-        } catch {
-            /* unsupported build — ignore */
+            if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+            cdpAttached.add(wc);
+            // Empty values clear the override when the location is cleared.
+            void wc.debugger.sendCommand('Emulation.setTimezoneOverride', { timezoneId: loc?.timezone ?? '' })
+                .catch((err) => log.warn('cell.identity', 'setTimezoneOverride failed', { slot: slotIndex, err: String(err) }));
+            void wc.debugger.sendCommand('Emulation.setLocaleOverride', loc ? { locale: loc.locale } : {})
+                .catch((err) => log.warn('cell.identity', 'setLocaleOverride failed', { slot: slotIndex, err: String(err) }));
+        } catch (err) {
+            log.warn('cell.identity', 'debugger attach failed — locale/timezone not spoofed', { slot: slotIndex, err: String(err) });
         }
     }
+    // geo + navigator.language shim — needs a live frame (dom-ready); a launch-time
+    // call (frame not ready) is a no-op here and the dom-ready call does the inject.
+    if (loc && frameReady.has(wc) && !wc.isDestroyed()) {
+        const source = `${buildGeoInjection(loc.lat, loc.lng)}\n${buildLanguageInjection(loc.locale)}`;
+        void wc.executeJavaScript(source, true).catch(() => { /* page navigated away mid-inject */ });
+    }
+}
+
+function applySessionHardening(ses: Session, wc: WebContents, slotIndex: number): void {
+    applyWebRtcPolicy(wc);
     ses.webRequest.onBeforeRequest((details, cb) => {
         const block =
             getSettings().blockImages &&
@@ -2611,12 +2837,16 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
     // Reads the live override at request time, so it tracks runtime changes for
     // every new request (already-loaded pages pick it up on their next reload).
     ses.webRequest.onBeforeSendHeaders((details, cb) => {
-        const loc = findLocation(locationId);
+        const loc = effectiveLocation(slotIndex); // M-13: per-cell location (override > global > auto)
         const headers = details.requestHeaders;
         if (loc) {
             const lang = loc.locale.split('-')[0];
             headers['Accept-Language'] = `${loc.locale},${lang};q=0.9`;
         }
+        // M-3: keep the Sec-CH-UA* client-hint headers from contradicting the emulated
+        // UA (uses the global emulation mode, like Accept-Language uses the global
+        // location; a per-cell device override is the noted edge).
+        alignClientHintHeaders(headers, emulationMode);
         cb({requestHeaders: headers});
     });
     // Untrusted cell pages don't get to silently use Electron's permissive
@@ -2625,6 +2855,30 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
         cb(!DENIED_CELL_PERMISSIONS.has(permission));
     });
     ses.setPermissionCheckHandler((_wc: WebContents | null, permission: string) => !DENIED_CELL_PERMISSIONS.has(permission));
+}
+
+/** H-5: re-apply each live cell's proxy rules with the CURRENT proxyFallbackDirect
+ *  setting. proxyRulesFor compiles `,direct` into the rule string at setProxy time,
+ *  so flipping the DANGER direct-fallback toggle OFF (to "go fail-closed") must
+ *  re-issue setProxy on already-live cells — otherwise they keep egressing direct on
+ *  proxy failure until relaunched. Only valid-proxy cells are affected (a no-proxy
+ *  cell stays direct; an invalid-but-specified cell is already fail-closed and the
+ *  setting doesn't change that). Parked cells re-apply their proxy on remount (C-1). */
+async function reapplyProxyRulesToLiveCells(): Promise<void> {
+    const fallback = getSettings().proxyFallbackDirect;
+    await Promise.all(
+        Array.from(activeCells.values()).map((cell) => {
+            const wc = cell.view.webContents;
+            if (wc.isDestroyed() || !cell.proxy?.valid) return Promise.resolve();
+            return wc.session.setProxy({proxyRules: proxyRulesFor(cell.proxy, fallback)}).catch(() => {});
+        }),
+    );
+}
+
+/** H-5: re-apply the WebRTC policy to every live cell so the disableWebRtc toggle
+ *  changes already-running cells, not just future launches. */
+function reapplyWebRtcPolicyToLiveCells(): void {
+    for (const cell of activeCells.values()) applyWebRtcPolicy(cell.view.webContents);
 }
 
 /** Optionally start a launch cookie-free (privacy default; opt-in). */
@@ -2638,43 +2892,80 @@ async function maybeClearCookies(ses: Session): Promise<void> {
     }
 }
 
-async function launchOneCell(
-    item: BatchLaunchItem,
-    _event?: Electron.IpcMainInvokeEvent,
-): Promise<void> {
-    if (!mainWindow) return;
-    const {slotIndex, proxyLine, url, reuseSession = false} = item;
-    placeholderCells.delete(slotIndex); // launching replaces any placeholder here
+/** Reload one cell per `mode` (CONC-7). The clear-then-reload modes await a storage
+ *  clear; a CELL_CLOSE during that await can destroy the wc, so re-check the slot
+ *  still holds THIS cell and the wc is alive before reloading, and wrap the whole
+ *  thing in try/catch (the rest of the file guards these; the reload paths didn't). */
+async function reloadOneCell(cell: ActiveCell, mode: ReloadMode): Promise<void> {
+    const wc = cell.view.webContents;
+    const ses = wc.session;
+    const slot = cell.slotIndex;
+    const stillLive = (): boolean => activeCells.get(slot) === cell && !wc.isDestroyed();
+    try {
+        switch (mode) {
+            case 'normal':
+                if (stillLive()) wc.reload();
+                break;
+            case 'hard':
+                if (stillLive()) wc.reloadIgnoringCache();
+                break;
+            case 'hard-clear-cookies':
+                await ses.clearStorageData({storages: ['cookies']});
+                if (stillLive()) wc.reloadIgnoringCache();
+                break;
+            case 'clear-all':
+                // Full clear: all storage types + HTTP cache. Matches
+                // disposeCellSession's thoroughness so "clear all" isn't weaker
+                // than closing and reopening the cell.
+                await Promise.all([ses.clearStorageData(), ses.clearCache()]);
+                if (stillLive()) wc.reloadIgnoringCache();
+                break;
+        }
+    } catch (err) {
+        log.warn('cell.reload', 'reload failed', {slot, mode, err: String(err)});
+    }
+}
 
-    // Inline of CELL_LAUNCH logic to avoid double IPC overhead
+/**
+ * The single launch path (A-2/M-8): both the single-cell `CELL_LAUNCH` handler and
+ * the staggered `CELLS_LAUNCH_BATCH` go through here, so the two near-identical
+ * bodies that had silently diverged (CELL_LAUNCH dropped the HTTP-status capture)
+ * can't drift again. Concurrency-safe: the slot is claimed up-front, all awaits run
+ * BEFORE the view exists / is in activeCells, and a generation-token re-check aborts
+ * the build if a close/park/relaunch raced the awaits (CONC-1/CONC-2/M-10).
+ */
+async function launchCell(item: BatchLaunchItem): Promise<CellLaunchResult> {
+    const {slotIndex, proxyLine, url, reuseSession = false} = item;
+    const cellId = `cell-${slotIndex}`;
+    if (!mainWindow) return {cellId};
+
     const proxy = parseProxyLine(proxyLine);
     // Store a fresh secret in the keychain, or re-hydrate a redacted line's
     // password from it, so the login handler always has the creds.
     resolveProxyCreds(proxy);
-    const cellId = `cell-${slotIndex}`;
 
-    // Tear the previous occupant down BEFORE choosing this launch's partition so a
-    // non-reuse launch can reclaim the freed `cell-<slot>` name (bounded).
-    const existing = activeCells.get(slotIndex);
-    if (existing) {
-        mainWindow.contentView.removeChildView(existing.view);
-        existing.view.webContents.close();
-        // Clear the old session's data (no-op for persistent — keeps its cookies).
-        disposeCellSession(existing.partition, existing.persistent);
-        activeCells.delete(slotIndex);
-        sessionCredentials.delete(existing.partition);
-    }
+    // Atomically claim the slot: tear down + dispose any current occupant BEFORE
+    // choosing this launch's partition (so a non-reuse launch can reclaim the freed
+    // `cell-<slot>` name), and capture a generation token to re-check after the
+    // awaits below.
+    const token = claimSlot(slotIndex);
+    placeholderCells.delete(slotIndex); // launching replaces any placeholder here
+    clearVerified(slotIndex); // H-2: drop the prior occupant's verdict → "Verifying…"
 
     const partition = reuseSession
         ? `persist:cell-${slotIndex}`
         : freshCellPartition(slotIndex);
 
     const ses = electronSession.fromPartition(partition);
-    // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
-    // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a storage+cache
-    // clear in the hot launch path widens the window between delete and set in
-    // activeCells, so a concurrent relaunch-storm orphans renderers. The prior
-    // occupant's teardown already wiped this name before it was handed back.
+    // L-8c: if the prior occupant of this reused partition is still clearing its
+    // cache/storage, let that finish before we seed the new session.
+    await awaitPendingSessionClear(partition);
+    // Apply the proxy (+ optional opt-in cookie clear) NOW, while the cell is not yet
+    // in activeCells or composited — so a close/park/relaunch racing these awaits is
+    // caught by the slotSuperseded() check below with nothing to unwind, and there is
+    // NO await left between activeCells.set and the load/verify. Isolation for a
+    // reused `cell-<slot>` comes from clearing on TEARDOWN (the prior occupant's
+    // teardown already wiped this name), not a hot-path clear here.
     if (proxy.valid) {
         await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
         rememberProxyCreds(partition, proxy);
@@ -2682,80 +2973,38 @@ async function launchOneCell(
         // Proxy specified but unparseable: fail closed, never the real IP.
         await ses.setProxy(FAILCLOSED_PROXY);
     }
-
-    const view = new WebContentsView({
-        webPreferences: {
-            session: ses,
-            contextIsolation: true,
-            nodeIntegration: false,
-            preload: CELL_AGENT_PRELOAD, // mirror agent
-        },
-    });
-    const bounds = getCellViewBounds(slotIndex);
-    if (bounds) view.setBounds(bounds);
-    mainWindow.contentView.addChildView(view);
-
-    const cell: ActiveCell = {
-        view,
-        partition,
-        persistent: reuseSession,
-        slotIndex,
-        status: 'loading',
-        proxy: proxy.valid ? proxy : undefined,
-        muted: false,
-    };
-    activeCells.set(slotIndex, cell);
-
-    const wc = view.webContents;
-    const pushStatus = (status: ActiveCell['status']): void => {
-        cell.status = status;
-        safeSend(IPC.CELL_STATUS_UPDATE, {
-            cellId,
-            status,
-        } as CellStatusUpdatePayload);
-        pushGridState();
-    };
-    const nav = (): void => pushNavState(slotIndex, wc);
-    wc.on('did-start-loading', nav);
-    wc.on('did-stop-loading', nav);
-    wc.on('did-finish-load', nav);
-    wc.on('did-navigate', (_e, _u, code) => onCellNavigated(slotIndex, wc, code));
-    wc.on('did-navigate-in-page', nav);
-    wc.on('page-title-updated', nav);
-    wc.on('did-start-loading', () => pushStatus('loading'));
-    wc.on('did-finish-load', () => pushStatus('live'));
-    wc.on('did-stop-loading', () => {
-        if (cell.status === 'loading') pushStatus('live');
-    });
-    wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
-        // Only a main-frame failure means the cell's page failed; a failing
-        // subframe must not false-flag the cell. -3 = benign ERR_ABORTED (redirects).
-        if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
-    });
-    wireLoadErrorCapture(wc, cell);
-    wireCrashDetection(wc, cell);
-
-    wireEmulation(wc, slotIndex);
-
-    applySessionHardening(ses, wc);
     await maybeClearCookies(ses);
 
-    pushStatus('loading');
+    // If the user closed this slot, or another launch/remount re-claimed it, while we
+    // awaited above, abort — don't build a view for a cell that was dismissed.
+    if (!mainWindow || slotSuperseded(slotIndex, token)) return {cellId};
+
+    const cell = createCellView(ses, partition, slotIndex, reuseSession, proxy.valid ? proxy : undefined, false);
+    activeCells.set(slotIndex, cell);
+    wireCellEvents(cell);
+    applySessionHardening(ses, cell.view.webContents, slotIndex);
+
+    const wc = cell.view.webContents;
+    // Set the Intl-locale/timezone overrides before the first navigation; the geo +
+    // navigator.language shim re-injects on each dom-ready (M-2/M-4/H-4).
+    applyCellIdentity(wc, slotIndex);
+    pushCellStatus(cell, 'loading');
     // An un-navigated cell shows a blank page, never an error — so an empty URL
     // skips navigation rather than loading about:blank.
     const safeUrl = sanitizeWebUrl(url, '');
-    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
+    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushCellStatus(cell, 'dead'));
     verifyProxy(slotIndex, ses);
+    return {cellId};
 }
 
 ipcMain.handle(
     IPC.CELLS_LAUNCH_BATCH,
-    async (event, args: CellsLaunchBatchArgs): Promise<void> => {
+    async (_event, args: CellsLaunchBatchArgs): Promise<void> => {
         const {items, concurrency, delayMs} = args;
         // Process in waves of `concurrency` items, waiting `delayMs` between waves
         for (let i = 0; i < items.length; i += concurrency) {
             const wave = items.slice(i, i + concurrency);
-            await Promise.all(wave.map((item) => launchOneCell(item, event)));
+            await Promise.all(wave.map((item) => launchCell(item)));
             if (i + concurrency < items.length && delayMs > 0) {
                 await new Promise<void>((resolve) =>
                     setTimeout(resolve, delayMs),
@@ -2787,14 +3036,10 @@ ipcMain.handle(IPC.CELL_SET_LABEL, (_e, args: CellSetLabelArgs): void => {
 
 // Create a not-yet-launched placeholder cell (e.g. a no-URL import row).
 ipcMain.handle(IPC.CELL_CREATE_PLACEHOLDER, (_e, a: CellCreatePlaceholderArgs): void => {
-    // Replace anything already in this slot (a live cell or an older placeholder).
-    const existing = activeCells.get(a.slotIndex);
-    if (existing) {
-        mainWindow?.contentView.removeChildView(existing.view);
-        existing.view.webContents.close();
-        disposeCellSession(existing.partition, existing.persistent);
-        activeCells.delete(a.slotIndex);
-    }
+    // Replace anything already in this slot (a live cell or an older placeholder):
+    // claimSlot tears down + disposes any active occupant AND bumps the slot
+    // generation so an in-flight launch for this slot bails instead of resurrecting.
+    claimSlot(a.slotIndex);
     const proxyRaw = a.proxyLine?.trim() || undefined;
     const proxy = proxyRaw ? parseProxyLine(proxyRaw) : undefined;
     resolveProxyCreds(proxy);
@@ -2827,9 +3072,14 @@ ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): 
         const url = sanitizeWebUrl(a.url, '');
         if (url) {
             // A URL was assigned → launch immediately (placeholder → live cell).
-            await launchOneCell({slotIndex: a.slotIndex, proxyLine: p.proxyRaw ?? '', url, reuseSession: false});
+            // CONC-8: the launch args are captured synchronously and launchCell
+            // claims the slot + deletes this placeholder synchronously before its
+            // first await, so the placeholder→launch transition is atomic — a
+            // concurrent edit/close during the await finds no placeholder and
+            // no-ops, rather than mutating a now-orphaned object.
+            await launchCell({slotIndex: a.slotIndex, proxyLine: p.proxyRaw ?? '', url, reuseSession: false});
             pushGridState();
-            return; // launchOneCell already cleared the placeholder
+            return; // launchCell already cleared the placeholder
         }
         p.url = undefined;
     }
@@ -2953,10 +3203,15 @@ ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
     setSettings({ipEchoUrl: a.url || DEFAULT_IP_ECHO_URL});
 });
 ipcMain.handle(IPC.SETTINGS_GET, () => getSettings());
-ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => {
+ipcMain.handle(IPC.SETTINGS_SET, async (_e, patch: AppSettingsPatch) => {
     setSettings(patch);
     enforceMemGovernor(); // apply a newly-lowered cap / just-enabled governor
     if (patch.cellDensity !== undefined) layoutAllCells(); // density changes the chrome/footer insets
+    // H-5: a security toggle must change the posture of cells that are ALREADY live,
+    // not just future launches — otherwise turning the DANGER direct-fallback OFF (or
+    // the WebRTC guard ON) silently doesn't take effect until each cell is relaunched.
+    if (patch.proxyFallbackDirect !== undefined) await reapplyProxyRulesToLiveCells();
+    if (patch.disableWebRtc !== undefined) reapplyWebRtcPolicyToLiveCells();
 });
 ipcMain.handle(
     IPC.VERIFY_CELL,
@@ -3161,18 +3416,37 @@ ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
     pushGridState(); // reflect the override's ◆ marker in the inspector
 });
 
+// M-13: set (or clear) a cell's per-cell location override. null/unknown ⇒ reset to
+// AUTO (match its proxy) / inherit the global override.
+ipcMain.handle(IPC.SET_CELL_LOCATION, (_e, a: CellSetLocationArgs): void => {
+    if (a.locationId && findLocation(a.locationId)) cellLocationOverride.set(a.slotIndex, a.locationId);
+    else cellLocationOverride.delete(a.slotIndex);
+    const cell = activeCells.get(a.slotIndex);
+    if (cell && !cell.view.webContents.isDestroyed()) applyCellIdentity(cell.view.webContents, a.slotIndex);
+    pushGridState();
+});
+
 ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     // Only accept ids we know; anything else clears the override.
     locationId = findLocation(args.locationId) ? args.locationId : null;
     // Geo spoof applies to live cells immediately; Accept-Language takes effect
     // on each cell's next request/reload (the header handler reads it live).
-    for (const cell of activeCells.values()) injectGeo(cell.view.webContents);
+    for (const cell of activeCells.values()) {
+        void applyCellIdentity(cell.view.webContents, cell.slotIndex); // M-2/M-4/H-4: re-spoof identity on a runtime location change
+    }
     safeSend(IPC.LOCATION_STATE, {
         locationId,
     } as LocationStatePayload);
 });
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
+    // Bump the slot generation up-front so a launch still in its pre-`set` await
+    // window (no active cell to find yet) is cancelled instead of going live after
+    // the user already closed it (CONC-1a). Harmless for placeholder/parked closes.
+    bumpSlotGeneration(a.slotIndex);
+    clearVerified(a.slotIndex); // H-2: drop the slot's verdict so a cell reusing it later starts clean
+    cellLocationOverride.delete(a.slotIndex); // M-13: free the per-cell location choice with the slot
+    verifiedCountryBySlot.delete(a.slotIndex);
     const cell = activeCells.get(a.slotIndex);
     if (!cell) {
         // A not-yet-launched placeholder has no browser to tear down.
@@ -3206,6 +3480,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     defaultLabelBySlot.delete(a.slotIndex);
     sessionCredentials.delete(cell.partition);
     clearSoloIfGone();
+    reconcileMirrorLeader(); // CONC-9: coupled to the close, not a later pushGridState
     // Closing a middle cell shifts the rest forward — reposition every remaining
     // native view to its new packed slot so there's no gap between active cells.
     layoutAllCells();
@@ -3253,110 +3528,9 @@ ipcMain.handle(IPC.PARKED_DESTROY, (_e, a: ParkedDestroyArgs): void => {
 
 ipcMain.handle(
     IPC.CELL_LAUNCH,
-    async (_event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
-        if (!mainWindow) throw new Error('No main window');
-        const {slotIndex, proxyLine, url, reuseSession = false} = args;
-        const proxy = parseProxyLine(proxyLine);
-        resolveProxyCreds(proxy); // keychain store/hydrate
-        const cellId = `cell-${slotIndex}`;
-
-        // Tear the previous occupant down BEFORE choosing this launch's partition so
-        // a non-reuse launch can reclaim the freed `cell-<slot>` name (bounded).
-        const existing = activeCells.get(slotIndex);
-        if (existing) {
-            mainWindow.contentView.removeChildView(existing.view);
-            existing.view.webContents.close();
-            // Clear the old session's data (no-op for persistent — keeps its cookies).
-            disposeCellSession(existing.partition, existing.persistent);
-            activeCells.delete(slotIndex);
-            sessionCredentials.delete(existing.partition);
-        }
-
-        const partition = reuseSession
-            ? `persist:cell-${slotIndex}`
-            : freshCellPartition(slotIndex);
-
-        const ses = electronSession.fromPartition(partition);
-        // Isolation for a reused `cell-<slot>` comes from clearing on TEARDOWN
-        // (disposeCellSession above / on CELL_CLOSE), not here: awaiting a clear in
-        // the hot launch path widens the activeCells delete→set window, so a
-        // concurrent relaunch-storm orphans renderers. The prior occupant's
-        // teardown already wiped this name before it was handed back.
-        if (proxy.valid) {
-            await ses.setProxy({proxyRules: proxyRulesFor(proxy, getSettings().proxyFallbackDirect)});
-            rememberProxyCreds(partition, proxy);
-        } else if ((proxyLine ?? '').trim()) {
-            // Proxy specified but unparseable: fail closed, never the real IP.
-            await ses.setProxy(FAILCLOSED_PROXY);
-        }
-
-        const view = new WebContentsView({
-            webPreferences: {
-                session: ses,
-                contextIsolation: true,
-                nodeIntegration: false,
-                preload: CELL_AGENT_PRELOAD, // mirror agent
-            },
-        });
-        const bounds = getCellViewBounds(slotIndex);
-        if (bounds) view.setBounds(bounds);
-        mainWindow.contentView.addChildView(view);
-
-        const cell: ActiveCell = {
-            view,
-            partition,
-            persistent: reuseSession,
-            slotIndex,
-            status: 'loading',
-            proxy: proxy.valid ? proxy : undefined,
-            muted: false,
-        };
-        activeCells.set(slotIndex, cell);
-        placeholderCells.delete(slotIndex); // launching replaces any placeholder here
-
-        const wc = view.webContents;
-        const pushStatus = (status: ActiveCell['status']): void => {
-            cell.status = status;
-            safeSend(IPC.CELL_STATUS_UPDATE, {
-                cellId,
-                status,
-            } as CellStatusUpdatePayload);
-            pushGridState();
-        };
-        const nav = (): void => pushNavState(slotIndex, wc);
-        wc.on('did-start-loading', nav);
-        wc.on('did-stop-loading', nav);
-        wc.on('did-finish-load', nav);
-        wc.on('did-navigate', nav);
-        wc.on('did-navigate-in-page', nav);
-        wc.on('page-title-updated', nav);
-        wc.on('did-start-loading', () => pushStatus('loading'));
-        wc.on('did-finish-load', () => pushStatus('live'));
-        wc.on('did-stop-loading', () => {
-            if (cell.status === 'loading') pushStatus('live');
-        });
-        wc.on('did-fail-load', (_e, errorCode, _desc, _url, isMainFrame) => {
-            // Main-frame only — a failing subframe must not flag the cell.
-            if (errorCode !== -3 && isMainFrame !== false) pushStatus('dead');
-        });
-        wireLoadErrorCapture(wc, cell);
-        wireCrashDetection(wc, cell);
-
-        // Force-emulation (mobile/desktop) for this cell, if active. UA applies
-        // immediately; device metrics are deferred until the frame is ready.
-        wireEmulation(wc, slotIndex);
-
-        applySessionHardening(ses, wc);
-        await maybeClearCookies(ses);
-
-        pushStatus('loading');
-        // An un-navigated cell shows a blank page, never an error — so an empty
-    // URL skips navigation rather than loading about:blank.
-    const safeUrl = sanitizeWebUrl(url, '');
-    if (safeUrl) wc.loadURL(safeUrl).catch(() => pushStatus('dead'));
-        verifyProxy(slotIndex, ses);
-        return {cellId};
-    },
+    // Single-cell launch shares the ONE launch path (A-2/M-8). CellLaunchArgs is
+    // structurally identical to BatchLaunchItem.
+    async (_event, args: CellLaunchArgs): Promise<CellLaunchResult> => launchCell(args),
 );
 
 ipcMain.handle(IPC.CELL_NAVIGATE_BACK, (_e, a: CellNavArgs): void => {
@@ -3380,25 +3554,7 @@ ipcMain.handle(
     IPC.CELL_RELOAD,
     async (_e, args: CellReloadArgs): Promise<void> => {
         const cell = activeCells.get(args.slotIndex);
-        if (!cell) return;
-        const wc = cell.view.webContents;
-        const ses = wc.session;
-        switch (args.mode) {
-            case 'normal':
-                wc.reload();
-                break;
-            case 'hard':
-                wc.reloadIgnoringCache();
-                break;
-            case 'hard-clear-cookies':
-                await ses.clearStorageData({storages: ['cookies']});
-                wc.reloadIgnoringCache();
-                break;
-            case 'clear-all':
-                await Promise.all([ses.clearStorageData(), ses.clearCache()]);
-                wc.reloadIgnoringCache();
-                break;
-        }
+        if (cell) await reloadOneCell(cell, args.mode);
     },
 );
 
@@ -3426,11 +3582,15 @@ app.whenReady().then(() => {
 }).catch((err) => {
     log.error('app.startup', 'startup failed', { err: String(err) });
 });
-// Make sure a coalesced credential write isn't lost on a fast exit.
+// Make sure a coalesced credential/settings write isn't lost on a fast exit. The
+// debounced settings store has no quit-flush of its own (CONC-6) — a setting changed
+// in the last 250 ms before quit would be dropped — so flush it alongside creds.
 app.on('before-quit', () => {
     flushCreds();
+    flushSettings();
 });
 app.on('window-all-closed', () => {
     flushCreds();
+    flushSettings();
     if (process.platform !== 'darwin') app.quit();
 });
