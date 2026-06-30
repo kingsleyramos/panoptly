@@ -20,10 +20,9 @@ import {defaultWeights} from '../shared/layout';
 import {clampViewportWidth} from '../shared/emulation';
 import {findLocation} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
-import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {sanitizeWebUrl, isSafeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds, wasCredsReset} from './credStore';
-import {applyExportPreset, applyWorkspaceSelection, tier1Settings, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
+import {applyExportPreset, applyWorkspaceSelection, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
@@ -52,11 +51,10 @@ import {
 import {
     setGridCols,
     setGridRows,
-    columnWeights, setColumnWeights,
-    rowWeights, setRowWeights,
-    gap,
+    setColumnWeights,
+    setRowWeights,
     panelHeight,
-    latestUiState, setLatestUiState,
+    setLatestUiState,
 } from './gridState';
 import {testProxyLine, verifyProxy} from './proxyVerify';
 import {
@@ -94,6 +92,7 @@ import {
     reapplyProxyRulesToLiveCells, reapplyWebRtcPolicyToLiveCells,
     maybeClearCookies, reloadOneCell,
 } from './cellHardening';
+import {buildSessionFile, collectMissingCreds} from './workspaceSnapshot';
 import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
 import {registerMirrorHandlers} from './ipc/registerMirrorHandlers';
 import {registerEmulationHandlers, registerEmulationPushGridState} from './ipc/registerEmulationHandlers';
@@ -128,7 +127,6 @@ import type {
     SessionFile,
     WorkspaceUiState,
     WorkspaceRestoreArgs,
-    CellState,
     EmulationMode,
     EmulationModeStatePayload,
     ViewportStatePayload,
@@ -473,73 +471,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
 
 // ── Save / Load ───────────────────────────────────────────────────────────
 
-// Serialize the current grid + cells into a SessionFile. Shared by file-based
-// Save (saveSession) and the in-app named workspaces.
-// A proxy serialized WITH its password (re-hydrated from the keychain) for the
-// "include passwords" export option — the raw line carries `user:pass@host:port` so
-// the file opens elsewhere with no re-entry. SECURITY: writes the secret in cleartext.
-function proxyWithPassword(proxy: ProxyConfig | undefined): ProxyConfig | undefined {
-    if (!proxy) return proxy;
-    const p: ProxyConfig = {...proxy};
-    resolveProxyCreds(p); // fill p.password from the keychain (mutates p)
-    if (!p.username) return p; // credential-less proxy — nothing to embed
-    const scheme = p.scheme ? `${p.scheme}://` : '';
-    const auth = `${p.username}${p.password ? ':' + p.password : ''}@`;
-    return {...p, raw: `${scheme}${auth}${p.host}:${p.port}`};
-}
-
-function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
-    // Passwords are stripped (keychain-only) by default; the export-with-selection
-    // path opts in. serialize() picks the right proxy shape per cell.
-    const serializeProxy = opts?.includePasswords ? proxyWithPassword : redactProxy;
-    const cells: SessionFile['cells'] = [
-        ...Array.from(activeCells.values()).map((c) => ({
-            id: `cell-${c.slotIndex}`,
-            slotIndex: c.slotIndex,
-            state: 'live' as CellState,
-            partition: c.partition,
-            persistent: c.persistent,
-            // Never write the password/cred-bearing raw to disk; the secret lives
-            // in the OS keychain, re-hydrated by host:port:user on restore.
-            proxy: serializeProxy(c.proxy),
-            url: c.view.webContents.getURL() || undefined,
-            // Per-cell display name (inline rename + frozen position default) so the
-            // grid/table names survive save/restore.
-            label: labelBySlot.get(c.slotIndex),
-            defaultName: defaultLabelBySlot.get(c.slotIndex),
-            muted: c.muted || undefined,
-            override: cellOverrides.get(c.slotIndex),
-            locationOverride: cellLocationOverride.get(c.slotIndex), // M-13
-        })),
-        ...Array.from(parkedCells.values()).map((p) => ({
-            id: `cell-${p.originalSlotIndex}`,
-            slotIndex: p.originalSlotIndex,
-            state: 'parked' as CellState,
-            partition: p.partition,
-            persistent: p.persistent,
-            proxy: serializeProxy(p.proxy),
-            url: p.lastUrl,
-            // Persist WHY it was parked so a manually-parked cell comes back parked
-            // (with its reason); live cells carry no reason and reopen live.
-            parkReason: p.reason,
-            parkDetail: p.detail,
-            label: labelBySlot.get(p.originalSlotIndex),
-            defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
-            override: cellOverrides.get(p.originalSlotIndex),
-            locationOverride: cellLocationOverride.get(p.originalSlotIndex), // M-13
-        })),
-    ];
-    return {
-        version: 2,
-        layout: {columnWeights, rowWeights, gap},
-        mobileEmulation: emulationMode === 'mobile',
-        // The view/table chrome state, so opening this file reproduces the layout.
-        ui: latestUiState,
-        // Tier-1 (behavioral) settings travel; machine-resource settings stay local.
-        settings: tier1Settings(getSettings()),
-        cells,
-    };
-}
+// proxyWithPassword, buildSessionFile → workspaceSnapshot.ts
 
 // Restore a SessionFile. Cells that were LIVE at save time reopen LIVE (relaunched
 // immediately) — closing/reopening the app never parks. Cells that were PARKED
@@ -676,21 +608,7 @@ async function relaunchRestoredCells(specs: ParkedCell[]): Promise<void> {
     enforceMemGovernor(); // park the excess once the restored batch settles
 }
 
-/** Live/parked proxies usable but missing their password (shared-workspace import). */
-function collectMissingCreds(): ProxyCredNeed[] {
-    const seen = new Set<string>();
-    const out: ProxyCredNeed[] = [];
-    const consider = (proxy?: ProxyConfig): void => {
-        if (!proxyNeedsCred(proxy) || !proxy?.username) return;
-        const key = `${proxy.host}:${proxy.port}:${proxy.username}`;
-        if (seen.has(key)) return;
-        seen.add(key);
-        out.push({host: proxy.host, port: proxy.port, username: proxy.username});
-    };
-    for (const c of activeCells.values()) consider(c.proxy);
-    for (const p of parkedCells.values()) consider(p.proxy);
-    return out;
-}
+// collectMissingCreds → workspaceSnapshot.ts
 
 // ── Auto-restore ──────────────────────────────────────────────────────────────
 
