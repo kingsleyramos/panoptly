@@ -88,12 +88,18 @@ export const countVerifiedDead = (w: Page, wantDead: boolean): Promise<number> =
 export interface VerifiedRec { slotIndex: number; ip: string; geo: string; dead: boolean; errorType?: string; errorDetail?: string }
 
 /** Install a CELL_PROXY_VERIFIED sink (captures the full payload incl. errorType,
- *  which helpers.ts's installVerifiedCapture drops). Call before verifying. */
+ *  which helpers.ts's installVerifiedCapture drops). Call before verifying.
+ *  Mirrors the renderer's H-2 handling: a `cleared` signal (sent at (re)launch
+ *  start to drop the prior cell's stale verdict) DELETES the slot's entry rather
+ *  than being stored, so getVerified/waitForVerified wait for the real result. */
 export const installVerifiedSink = (w: Page): Promise<void> =>
   w.evaluate(() => {
     const m: Record<number, unknown> = {}
     ;(window as unknown as { __resilVerified: Record<number, unknown> }).__resilVerified = m
-    window.panoptly.on.cellProxyVerified((d) => { m[d.slotIndex] = d })
+    window.panoptly.on.cellProxyVerified((d) => {
+      if ((d as { cleared?: boolean }).cleared) delete m[d.slotIndex]
+      else m[d.slotIndex] = d
+    })
   })
 
 /** Read the last verification payload for `slot` (poll after verify). */

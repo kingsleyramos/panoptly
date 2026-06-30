@@ -69,6 +69,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   // A proxied cell we couldn't compare against the real IP (offline / echo down):
   // not provably leak-free, so don't claim a confident pass.
   const leakUnverified = verified && hasProxy && !direct && pv?.leakChecked === false
+  // M-12: this exit IP was served from the last-known cache because a fresh fetch
+  // failed — it may be out of date (e.g. the network changed), so flag it.
+  const stale = verified && pv?.stale === true
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
@@ -130,6 +133,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           : verifyState === 'bad'
             ? 'The proxy is not responding, so this cell has no verified exit. Check the proxy details below.'
             : "Checking this cell's exit IP."
+  const verifyHelpFull = stale
+    ? `${verifyHelp} (Showing the last confirmed reading — it could not be refreshed just now, so it may be out of date.)`
+    : verifyHelp
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -249,13 +255,18 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           <div>
             <div className="inspector__verify-title" style={{ color: verifyUi.color }}>
               {verifyUi.title}
-              <Tooltip content={verifyHelp}>
+              <Tooltip content={verifyHelpFull}>
                 <button type="button" className="inspector__verify-info" aria-label={`What does "${verifyUi.title}" mean?`}>
                   <InfoIcon size={12} />
                 </button>
               </Tooltip>
             </div>
-            {pv && !isDead && <div className="inspector__verify-meta">{[pv.ip, pv.geo].filter(Boolean).join(' · ')}</div>}
+            {pv && !isDead && (
+              <div className="inspector__verify-meta">
+                {[pv.ip, pv.geo].filter(Boolean).join(' · ')}
+                {stale && ' · last known'}
+              </div>
+            )}
           </div>
         </div>
         {/* Exit IP is always listed (it's the headline result, proxied or direct);

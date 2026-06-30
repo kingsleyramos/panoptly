@@ -254,6 +254,14 @@ export interface CellProxyVerifiedPayload {
   errorType?:   ProxyErrorType
   /** Raw detail string (e.g. HTTP status, error message) */
   errorDetail?: string
+  /** M-12: this result was served from the last-known cache because a fresh fetch
+   *  failed — the value may be out of date (e.g. the network changed within the TTL),
+   *  so the UI marks it "last known" rather than a freshly-confirmed reading. */
+  stale?: boolean
+  /** H-2: a "clear this slot's stale verdict" signal (NOT a real result). Sent at the
+   *  start of a (re)launch and on close so the renderer drops the previous cell's
+   *  verdict and reverts to "Verifying…" instead of showing a carried-over badge. */
+  cleared?: boolean
 }
 
 export interface GridSetSizeArgs { rows: number; cols: number }
