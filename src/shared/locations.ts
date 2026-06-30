@@ -71,3 +71,24 @@ export function buildGeoInjection(lat: number, lng: number): string {
   navigator.geolocation.watchPosition = (s) => { ok(s); return 0; };
 })();`
 }
+
+/**
+ * Build the document-start script that overrides `navigator.language` /
+ * `navigator.languages` to the location's locale (M-4). The header `Accept-Language`
+ * is spoofed elsewhere; without this the JS-readable locale still reports the host's,
+ * a detectable contradiction. Run at document-start (via CDP
+ * addScriptToEvaluateOnNewDocument) so it lands before page scripts read it. The
+ * locale is validated to a BCP-47-ish shape so there's no injection surface.
+ */
+export function buildLanguageInjection(locale: string): string {
+  const safe = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale) ? locale : 'en-US'
+  const base = JSON.stringify(safe)
+  const primary = JSON.stringify(safe.split('-')[0])
+  return `(() => {
+  try {
+    const langs = Object.freeze([${base}, ${primary}]);
+    Object.defineProperty(Navigator.prototype, 'language', { get: () => ${base}, configurable: true });
+    Object.defineProperty(Navigator.prototype, 'languages', { get: () => langs, configurable: true });
+  } catch (e) {}
+})();`
+}

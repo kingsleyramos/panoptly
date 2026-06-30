@@ -20,7 +20,7 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeGridLayout, defaultWeights, scrollGutter, type LayoutMode, type GridDir} from '../shared/layout';
 import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
-import {findLocation, buildGeoInjection} from '../shared/locations';
+import {findLocation, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {parseEchoResponse} from '../shared/echoParse';
@@ -1313,6 +1313,7 @@ async function remountCell(
     applySessionHardening(ses, cell.view.webContents);
 
     const wc = cell.view.webContents;
+    applyCellIdentity(wc, targetSlotIndex); // M-2/M-4/H-4: locale/timezone now, geo/language on dom-ready
     // Defense-in-depth: only ever load an http(s)/about:blank target, even though
     // restoreSessionFile already sanitized any imported url.
     const safeLastUrl = sanitizeWebUrl(parked.lastUrl, '');
@@ -1455,8 +1456,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         if (wc.isDestroyed()) return;
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
-        injectGeo(wc); // re-spoof geolocation after every document load
-        applyTimezoneOverride(wc, slotIndex); // H-4: keep the JS clock matched to the location (re-apply per nav)
+        void applyCellIdentity(wc, slotIndex); // M-2/M-4/H-4: re-assert geo/locale/timezone/language per navigation
         if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent
     });
 }
@@ -1637,15 +1637,6 @@ function deliverTrustedKey(wc: WebContents, d: MirrorKeyDeliver): void {
 // every cell "appears" elsewhere. This is the *browser* location signal only —
 // IP-based geolocation still follows each cell's proxy exit IP.
 
-// Inject the geolocation spoof into a cell's page. Runs on every dom-ready (the
-// page context resets per navigation) and immediately when the location changes.
-function injectGeo(wc: WebContents): void {
-    const loc = findLocation(locationId);
-    if (!loc || wc.isDestroyed()) return;
-    wc.executeJavaScript(buildGeoInjection(loc.lat, loc.lng), true).catch(() => {
-        /* page may have navigated away mid-inject — best-effort */
-    });
-}
 
 // ── Stats polling ─────────────────────────────────────────────────────────
 
@@ -2802,22 +2793,44 @@ async function probeCellWebRtc(wc: WebContents): Promise<string[]> {
 // common no-location case stays untouched and there's no clash with an external CDP
 // client unless a location is set. A failed attach (DevTools / external debugger
 // already attached) is logged, not swallowed.
-const tzDebuggerAttached = new WeakSet<WebContents>();
-function applyTimezoneOverride(wc: WebContents, slotIndex: number): void {
+const cdpAttached = new WeakSet<WebContents>();
+
+/** Apply the full non-IP identity (Intl locale + timezone + geo + navigator.language)
+ *  to a cell so it is CONSISTENT with the spoofed location — anti-fraud scripts cross-
+ *  check IP geo against timezone/locale/geo, so a mismatch deanonymizes even behind a
+ *  perfect proxy (residual-risk #2). Two mechanisms:
+ *   • Intl locale + timezone via CDP Emulation (engine-level, undetectable, passes
+ *     THROUGH the cell's permission layer) — H-4 + M-4 (Intl part).
+ *   • geo + navigator.language(s) via a JS shim — the geo shim is REQUIRED because the
+ *     cell denies the geolocation permission (the engine override would be gated off),
+ *     and it adds the navigator.language override (M-2 mechanism + M-4). Injected once
+ *     the frame is ready and re-injected per navigation (the page context resets).
+ *  Fire-and-forget; lazily attaches the debugger only when a location is in play.
+ *  (NB: the JS shim runs at dom-ready, not document-start — a CDP Page-domain
+ *  document-start script clashes with an external CDP client; the residual parse-time
+ *  race is noted. M-13 will make the location per-cell.) */
+function applyCellIdentity(wc: WebContents, slotIndex: number): void {
     if (wc.isDestroyed()) return;
-    const tz = findLocation(locationId)?.timezone ?? '';
-    if (!tz && !tzDebuggerAttached.has(wc)) return; // nothing to set and never attached
-    try {
-        if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
-        tzDebuggerAttached.add(wc);
-    } catch (err) {
-        log.warn('cell.timezone', 'debugger attach failed — timezone not spoofed', { slot: slotIndex, err: String(err) });
-        return;
+    const loc = findLocation(locationId);
+    if (loc || cdpAttached.has(wc)) {
+        try {
+            if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+            cdpAttached.add(wc);
+            // Empty values clear the override when the location is cleared.
+            void wc.debugger.sendCommand('Emulation.setTimezoneOverride', { timezoneId: loc?.timezone ?? '' })
+                .catch((err) => log.warn('cell.identity', 'setTimezoneOverride failed', { slot: slotIndex, err: String(err) }));
+            void wc.debugger.sendCommand('Emulation.setLocaleOverride', loc ? { locale: loc.locale } : {})
+                .catch((err) => log.warn('cell.identity', 'setLocaleOverride failed', { slot: slotIndex, err: String(err) }));
+        } catch (err) {
+            log.warn('cell.identity', 'debugger attach failed — locale/timezone not spoofed', { slot: slotIndex, err: String(err) });
+        }
     }
-    // Empty timezoneId clears any prior override (location was cleared).
-    void wc.debugger
-        .sendCommand('Emulation.setTimezoneOverride', { timezoneId: tz })
-        .catch((err) => log.warn('cell.timezone', 'setTimezoneOverride failed', { slot: slotIndex, tz, err: String(err) }));
+    // geo + navigator.language shim — needs a live frame (dom-ready); a launch-time
+    // call (frame not ready) is a no-op here and the dom-ready call does the inject.
+    if (loc && frameReady.has(wc) && !wc.isDestroyed()) {
+        const source = `${buildGeoInjection(loc.lat, loc.lng)}\n${buildLanguageInjection(loc.locale)}`;
+        void wc.executeJavaScript(source, true).catch(() => { /* page navigated away mid-inject */ });
+    }
 }
 
 function applySessionHardening(ses: Session, wc: WebContents): void {
@@ -2976,6 +2989,9 @@ async function launchCell(item: BatchLaunchItem): Promise<CellLaunchResult> {
     applySessionHardening(ses, cell.view.webContents);
 
     const wc = cell.view.webContents;
+    // Set the Intl-locale/timezone overrides before the first navigation; the geo +
+    // navigator.language shim re-injects on each dom-ready (M-2/M-4/H-4).
+    applyCellIdentity(wc, slotIndex);
     pushCellStatus(cell, 'loading');
     // An un-navigated cell shows a blank page, never an error — so an empty URL
     // skips navigation rather than loading about:blank.
@@ -3410,8 +3426,7 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     // Geo spoof applies to live cells immediately; Accept-Language takes effect
     // on each cell's next request/reload (the header handler reads it live).
     for (const cell of activeCells.values()) {
-        injectGeo(cell.view.webContents);
-        applyTimezoneOverride(cell.view.webContents, cell.slotIndex); // H-4: re-spoof the clock on a runtime location change
+        void applyCellIdentity(cell.view.webContents, cell.slotIndex); // M-2/M-4/H-4: re-spoof identity on a runtime location change
     }
     safeSend(IPC.LOCATION_STATE, {
         locationId,

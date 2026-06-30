@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LOCATIONS, findLocation, buildGeoInjection } from '../locations'
+import { LOCATIONS, findLocation, buildGeoInjection, buildLanguageInjection } from '../locations'
 
 describe('LOCATIONS', () => {
   it('has unique ids and valid coordinates / locales', () => {
@@ -43,5 +43,20 @@ describe('buildGeoInjection', () => {
     const src = buildGeoInjection(Number('1; evil()'), 2)
     expect(src).toContain('latitude: NaN')
     expect(src).not.toContain('evil')
+  })
+})
+
+describe('buildLanguageInjection', () => {
+  it('overrides navigator.language / languages with the locale + primary (M-4)', () => {
+    const src = buildLanguageInjection('ja-JP')
+    expect(src).toContain('"ja-JP"')
+    expect(src).toContain('"ja"')
+    expect(src).toContain("'language'")
+    expect(src).toContain("'languages'")
+  })
+  it('rejects a non-BCP-47 value to a safe default (no injection surface)', () => {
+    const src = buildLanguageInjection('"; evil() //')
+    expect(src).not.toContain('evil')
+    expect(src).toContain('"en-US"')
   })
 })
