@@ -4,9 +4,9 @@
  *   - getRealPublicIp — machine's real exit IP, fetched directly (no cell proxy)
  *   - testProxyLine  — standalone throwaway-session probe (PROXIES_TEST IPC)
  *
- * `verifyProxy()` and `clearVerified()` remain in index.ts because they
- * depend on `safeSend`, `applyCellIdentity`, `frameReady`, and
- * `probeCellWebRtc` — all of which live there pending future extractions.
+ * `verifyProxy()` remains in index.ts because it depends on `applyCellIdentity`,
+ * `frameReady`, and `probeCellWebRtc` — all pending future extractions.
+ * `clearVerified()` moved to rendererPush.ts alongside `safeSend`.
  *
  * `directIpCache` is exported as a live `let` binding (readable directly)
  * with a `setDirectIpCache` setter so that index.ts's `verifyProxy` — which
