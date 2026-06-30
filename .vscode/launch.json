@@ -1,0 +1,52 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Electron Main",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "${workspaceFolder}/node_modules/electron/dist/electron.exe",
+      "runtimeArgs": [
+        "--remote-debugging-port=9222",
+        "${workspaceFolder}/out/main/index.js"
+      ],
+      "env": {
+        // Strip ELECTRON_RUN_AS_NODE — if set globally on the machine, Electron
+        // boots as plain Node instead (electron.app is undefined). See CLAUDE.md.
+        "ELECTRON_RUN_AS_NODE": "",
+        "PANOPTLY_USER_DATA": "${workspaceFolder}/.dev-userdata"
+      },
+      "outFiles": ["${workspaceFolder}/out/main/**/*.js"],
+      "sourceMaps": true,
+      "presentation": { "group": "Panoptly" }
+    },
+    {
+      "name": "Electron Renderer (attach)",
+      "type": "chrome",
+      "request": "attach",
+      "port": 9222,
+      "webRoot": "${workspaceFolder}/src/renderer/src",
+      "sourceMapPathOverrides": {
+        "webpack:///./src/*": "${webRoot}/*"
+      },
+      "presentation": { "group": "Panoptly" }
+    },
+    {
+      "name": "Vitest: current file",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "${relativeFile}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "presentation": { "group": "Tests" }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Panoptly (main + renderer)",
+      "configurations": ["Electron Main", "Electron Renderer (attach)"],
+      "presentation": { "order": 1 }
+    }
+  ]
+}
