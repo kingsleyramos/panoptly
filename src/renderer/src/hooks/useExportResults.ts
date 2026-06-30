@@ -4,6 +4,22 @@ import { parseProxyLine } from '../../../shared/proxyParser'
 import { buildExportRows, formatResults, type ResultsExportSpec } from '../lib/exportData'
 import type { CellInfo, CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'
 
+/** Classify a cell's proxy status for the export table.
+ *  A leak (proxy configured but exit IP equals the real IP) must export as
+ *  'leak', never as 'verified' — the two are distinct security states. */
+export function deriveProxyStatusKey(
+    rawProxy: string,
+    ver: { dead?: boolean; direct?: boolean } | undefined,
+    live: boolean,
+): 'none' | 'unreachable' | 'leak' | 'verified' | 'checking' {
+    if (!rawProxy) return 'none'
+    if (ver?.dead) return 'unreachable'
+    if (ver?.direct) return 'leak'
+    if (ver) return 'verified'
+    if (live) return 'checking'
+    return 'none'
+}
+
 /** Builds and saves an Export Results file from the current cell state.
  *  The returned callback is stable (useCallback([], [])) — wire it directly
  *  into IPC listeners without re-subscribing on every render. */
@@ -56,19 +72,7 @@ export function useExportResults(
                         : c.state === 'parked'
                           ? 'parked'
                           : 'empty',
-                    // A leak (proxy set but exit IP == real IP) must not export as
-                    // 'verified' — it's a real-IP exposure, recorded distinctly.
-                    proxyStatusKey: !rawProxy
-                        ? 'none'
-                        : ver?.dead
-                          ? 'unreachable'
-                          : ver?.direct
-                            ? 'leak'
-                            : ver
-                              ? 'verified'
-                              : live
-                                ? 'checking'
-                                : 'none',
+                    proxyStatusKey: deriveProxyStatusKey(rawProxy, ver, live),
                 }
             })
 
