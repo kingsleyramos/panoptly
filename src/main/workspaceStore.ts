@@ -16,7 +16,18 @@ import {
   deleteWorkspace,
   sanitizeWorkspaces,
 } from '../shared/workspaces'
+import { redactProxy } from '../shared/proxyCreds'
 import { log } from './log'
+
+// L-6: defense-in-depth — re-run proxy redaction before writing to disk even
+// though callers are expected to pass already-redacted data. Mirrors proxyPoolStore's
+// redactLines pattern; a future caller that forgets to redact won't write a password.
+function redactSessionFile(file: SessionFile): SessionFile {
+  return {
+    ...file,
+    cells: file.cells.map((c) => ({ ...c, proxy: redactProxy(c.proxy) })),
+  }
+}
 
 function storePath(): string {
   return join(app.getPath('userData'), 'workspaces.json')
@@ -47,7 +58,7 @@ export function listWorkspaces(): Workspace[] {
 
 export function saveWorkspace(name: string, data: SessionFile): Workspace[] {
   if (!name.trim()) return load()
-  const next = upsertWorkspaceByName(load(), name, data)
+  const next = upsertWorkspaceByName(load(), name, redactSessionFile(data))
   persist(next)
   return next
 }

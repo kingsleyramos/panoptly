@@ -1059,6 +1059,37 @@ function freshCellPartition(slotIndex: number): string {
     return name;
 }
 
+// ── IPC trust-boundary helpers ─────────────────────────────────────────────
+
+// M-7: reject non-integer / negative / out-of-range slotIndex values before
+// they key any map or mint a partition name (e.g. "cell-NaN", "cell--5").
+// Upper bound is generous headroom above the max grid (30×20=600 slots).
+const MAX_SLOT_INDEX = 1_000;
+function isValidSlotIndex(n: unknown): n is number {
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_SLOT_INDEX;
+}
+
+// M-6: safe partition pattern — Electron turns persist:<name> into an on-disk
+// directory; any attacker-supplied name could collide partitions or path-traverse.
+const SAFE_PARTITION_RE = /^(?:persist:)?cell-\d+(-r\d+)?$/;
+
+// L-7: clamp an imported (untrusted) per-cell override to the same bounds as
+// the live SET_CELL_OVERRIDE path uses, preventing garbage values from reaching
+// wc.setZoomFactor / emulation params.
+type CellOverrideEntry = { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode };
+function clampCellOverride(raw: unknown): CellOverrideEntry | undefined {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const o = raw as Record<string, unknown>;
+    const result: CellOverrideEntry = {};
+    if (typeof o.viewportWidth === 'number')
+        result.viewportWidth = clampViewportWidth(o.viewportWidth);
+    if (typeof o.zoomFactor === 'number')
+        result.zoomFactor = Math.max(0.25, Math.min(o.zoomFactor, 5));
+    if (o.device === 'off' || o.device === 'mobile' || o.device === 'desktop')
+        result.device = o.device;
+    return Object.keys(result).length > 0 ? result : undefined;
+}
+
 function parkCell(slotIndex: number, reason: ParkReason, detail?: string): void {
     const cell = activeCells.get(slotIndex);
     if (!cell) return;
@@ -1747,6 +1778,11 @@ function restoreSessionFile(file: SessionFile): boolean {
                 ? c.partition
                 : `cell-${c.slotIndex}`;
         if (!c.persistent && /^persist:/i.test(partition)) partition = `cell-${c.slotIndex}`;
+        // M-6: reject any partition name outside the safe pattern — Electron stores
+        // persist:<name> as a directory under userData/Partitions/, so an
+        // attacker-controlled name in a workspace file could collide sessions or
+        // path-traverse. Remint to a fresh safe name instead of trusting the file.
+        if (!SAFE_PARTITION_RE.test(partition)) partition = freshCellPartition(c.slotIndex);
         // A shared file's `url` is loaded verbatim on remount; allow only
         // http(s)/about:blank, drop non-web schemes (file://, chrome://, …).
         const lastUrl = sanitizeWebUrl(c.url, '') || undefined;
@@ -1767,7 +1803,11 @@ function restoreSessionFile(file: SessionFile): boolean {
         if (typeof c.defaultName === 'string' && c.defaultName.trim())
             defaultLabelBySlot.set(c.slotIndex, c.defaultName);
         // Per-cell emulation override is a slot map remountCell reads on mount.
-        if (c.override && typeof c.override === 'object') cellOverrides.set(c.slotIndex, c.override);
+        // L-7: clamp the imported override through the same bounds as the live
+        // SET_CELL_OVERRIDE path — prevents garbage from a hostile file reaching
+        // wc.setZoomFactor / viewport emulation params.
+        const clamped = clampCellOverride(c.override);
+        if (clamped) cellOverrides.set(c.slotIndex, clamped);
         // Mute rides on the entry; remountCell applies it once the webContents exists.
         if (c.muted === true) entry.muted = true;
         if (wasParked) parkedCells.set(partition, entry);
@@ -1855,7 +1895,11 @@ function readLastSession(): SessionFile | null {
     const p = lastSessionPath();
     if (!existsSync(p)) return null;
     try {
-        return JSON.parse(readFileSync(p, 'utf-8')) as SessionFile;
+        const raw: unknown = JSON.parse(readFileSync(p, 'utf-8'));
+        // L-6: gate on structural validation — an on-disk snapshot can be corrupt,
+        // truncated, or externally modified; restoreSessionFile will re-validate too
+        // but validating here prevents a bad file from clearing live state.
+        return isValidSessionFile(raw) ? raw : null;
     } catch {
         return null; // corrupt/old snapshot — start clean rather than crash
     }
@@ -2855,6 +2899,7 @@ ipcMain.handle(IPC.CELL_SET_LABEL, (_e, args: CellSetLabelArgs): void => {
 
 // Create a not-yet-launched placeholder cell (e.g. a no-URL import row).
 ipcMain.handle(IPC.CELL_CREATE_PLACEHOLDER, (_e, a: CellCreatePlaceholderArgs): void => {
+    if (!isValidSlotIndex(a.slotIndex)) return;
     // Replace anything already in this slot (a live cell or an older placeholder).
     const existing = activeCells.get(a.slotIndex);
     if (existing) {
@@ -2878,6 +2923,7 @@ ipcMain.handle(IPC.CELL_CREATE_PLACEHOLDER, (_e, a: CellCreatePlaceholderArgs): 
 
 // Update a placeholder's config (inline edit). Assigning a URL launches it now.
 ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): Promise<void> => {
+    if (!isValidSlotIndex(a.slotIndex)) return;
     const p = placeholderCells.get(a.slotIndex);
     if (!p) return;
     if (a.label !== undefined) {
@@ -2907,7 +2953,7 @@ ipcMain.handle(IPC.CELL_PLACEHOLDER_SET, async (_e, a: CellPlaceholderSetArgs): 
 // Manually park a live cell (the header park control) — suspend it to ~0 memory;
 // it reappears in the parked tray and can be restored. Reuses the governor's path.
 ipcMain.handle(IPC.CELL_PARK, (_e: unknown, slotIndex: number): void => {
-    if (!activeCells.has(slotIndex)) return;
+    if (!isValidSlotIndex(slotIndex) || !activeCells.has(slotIndex)) return;
     parkCell(slotIndex, 'manual');
     pushGridState();
     pushParkedTray();
@@ -3029,6 +3075,7 @@ ipcMain.handle(IPC.SETTINGS_SET, (_e, patch: AppSettingsPatch) => {
 ipcMain.handle(
     IPC.VERIFY_CELL,
     async (_e, a: VerifyCellArgs): Promise<void> => {
+        if (!isValidSlotIndex(a.slotIndex)) return;
         const cell = activeCells.get(a.slotIndex);
         if (cell) await verifyProxy(a.slotIndex, cell.view.webContents.session);
     },
@@ -3203,6 +3250,7 @@ ipcMain.on(IPC.MIRROR_AGENT_READY, (e) => {
 });
 
 ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
+    if (!isValidSlotIndex(a.slotIndex)) return;
     const cur = cellOverrides.get(a.slotIndex) ?? {};
     if ('viewportWidth' in a) {
         if (a.viewportWidth === null) delete cur.viewportWidth;
@@ -3245,6 +3293,7 @@ ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
 });
 
 ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
+    if (!isValidSlotIndex(a.slotIndex)) return;
     const cell = activeCells.get(a.slotIndex);
     if (!cell) {
         // A not-yet-launched placeholder has no browser to tear down.
@@ -3310,6 +3359,7 @@ ipcMain.handle(IPC.GRID_SET_SIZE, (_e, args: GridSetSizeArgs): void => {
 ipcMain.handle(
     IPC.PARKED_REMOUNT,
     async (_e, a: ParkedRemountArgs): Promise<void> => {
+        if (!isValidSlotIndex(a.targetSlotIndex)) return;
         await remountCell(a.partition, a.targetSlotIndex);
     },
 );
@@ -3335,6 +3385,7 @@ ipcMain.handle(
     async (_event, args: CellLaunchArgs): Promise<CellLaunchResult> => {
         if (!mainWindow) throw new Error('No main window');
         const {slotIndex, proxyLine, url, reuseSession = false} = args;
+        if (!isValidSlotIndex(slotIndex)) throw new Error(`Invalid slotIndex: ${slotIndex}`);
         const proxy = parseProxyLine(proxyLine);
         resolveProxyCreds(proxy); // keychain store/hydrate
         const cellId = `cell-${slotIndex}`;
