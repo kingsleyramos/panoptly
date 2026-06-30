@@ -20,7 +20,7 @@ import {parseProxyLine} from '../shared/proxyParser';
 import {computeGridLayout, defaultWeights, scrollGutter, type LayoutMode, type GridDir} from '../shared/layout';
 import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
-import {findLocation, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
+import {findLocation, locationForCountry, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
 import {buildClientHintsInjection, alignClientHintHeaders} from '../shared/uaHints';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
@@ -94,6 +94,7 @@ import type {
     SetViewportWidthArgs,
     ViewportStatePayload,
     SetLocationArgs,
+    CellSetLocationArgs,
     LocationStatePayload,
     ProxyTestResult,
     ProxiesTestArgs,
@@ -194,11 +195,30 @@ let cellChromeVisible = true; // when false, WebContentsViews fill the full cell
 let latestUiState: WorkspaceUiState = {};
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
-let locationId: string | null = null; // spoof geolocation + locale to a built-in city; null = off
+// The ALL-CELLS location override (the global picker). null = AUTO: each cell
+// auto-spoofs an identity matching its OWN proxy's exit country (M-13). A location
+// id forces every cell (without a per-cell override) to that city.
+let locationId: string | null = null;
 // Per-cell overrides on top of the global emulation defaults, keyed by slot.
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
 // device: undefined = inherit global emulationMode, else forces this cell's class.
 const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number; device?: EmulationMode}>();
+// M-13: a per-cell location override (a built-in location id) — for locale testing.
+// Present → this cell uses that city; absent → it inherits the global override, else
+// AUTO from its proxy country. Reset = delete the entry.
+const cellLocationOverride = new Map<number, string>();
+// The proxy exit country (2-letter) last seen for a slot, used to AUTO-derive that
+// cell's location. Set from verifyProxy; absent ⇒ unknown ⇒ no auto spoof.
+const verifiedCountryBySlot = new Map<number, string>();
+
+/** The effective location for a cell (M-13): per-cell override > global override >
+ *  AUTO from the cell's verified proxy country > none. */
+function effectiveLocation(slotIndex: number): ReturnType<typeof findLocation> {
+    const override = cellLocationOverride.get(slotIndex);
+    if (override) return findLocation(override);
+    if (locationId) return findLocation(locationId);
+    return locationForCountry(verifiedCountryBySlot.get(slotIndex));
+}
 
 /** The effective device class for a cell: its per-cell override, or the global. */
 function effectiveDevice(slotIndex: number): EmulationMode {
@@ -542,6 +562,17 @@ async function verifyProxy(slotIndex: number, ses: Session): Promise<void> {
         result.webrtcExposedIps = exposed;
         result.webrtcLeak = exposed.length > 0;
     }
+    // M-13: remember a PROXIED cell's exit country so its identity can AUTO-match its
+    // own proxy, and re-apply the identity if that just changed it. Gated on the cell
+    // being configured with a proxy (configuredDirect=false) — a no-proxy cell is
+    // intentionally on the real location and isn't auto-spoofed.
+    if (activeCells.get(slotIndex) === cellAtEntry) {
+        const cc = !result.dead && !configuredDirect ? (result.countryCode ?? '') : '';
+        const prevCc = verifiedCountryBySlot.get(slotIndex) ?? '';
+        if (cc) verifiedCountryBySlot.set(slotIndex, cc);
+        else verifiedCountryBySlot.delete(slotIndex);
+        if (cc !== prevCc && wc && !wc.isDestroyed()) applyCellIdentity(wc, slotIndex);
+    }
     deliver(result);
     // Retain a verify record for diagnostics — the exact data a "leaked my IP"
     // field report needs (which exit IP was seen vs the real IP comparison).
@@ -810,6 +841,9 @@ function buildGridState(): GridStatePayload {
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
             override: a ? cellOverrides.get(i) : undefined,
+            // M-13: per-cell location override + the location actually applied.
+            locationOverride: a ? cellLocationOverride.get(i) : undefined,
+            effectiveLocationLabel: a ? (effectiveLocation(i)?.label ?? undefined) : undefined,
             // Why a parked cell was set aside — drives the in-grid parked card.
             parkReason: pk?.reason,
             // The specific governor condition (cap / breached threshold), if any.
@@ -1105,6 +1139,7 @@ function claimSlot(slotIndex: number): number {
         activeCells.delete(slotIndex);
         sessionCredentials.delete(existing.partition);
     }
+    verifiedCountryBySlot.delete(slotIndex); // M-13: a new occupant re-derives its own proxy country
     return bumpSlotGeneration(slotIndex);
 }
 
@@ -1311,7 +1346,7 @@ async function remountCell(
     );
     activeCells.set(targetSlotIndex, cell);
     wireCellEvents(cell);
-    applySessionHardening(ses, cell.view.webContents);
+    applySessionHardening(ses, cell.view.webContents, targetSlotIndex);
 
     const wc = cell.view.webContents;
     applyCellIdentity(wc, targetSlotIndex); // M-2/M-4/H-4: locale/timezone now, geo/language on dom-ready
@@ -1830,6 +1865,8 @@ function restoreSessionFile(file: SessionFile): boolean {
     labelBySlot.clear();
     defaultLabelBySlot.clear();
     cellOverrides.clear();
+    cellLocationOverride.clear(); // M-13
+    verifiedCountryBySlot.clear();
 
     gridCols = file.layout.columnWeights.length;
     gridRows = file.layout.rowWeights.length;
@@ -2705,6 +2742,8 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     labelBySlot.clear();
     defaultLabelBySlot.clear();
     cellOverrides.clear();
+    cellLocationOverride.clear(); // M-13
+    verifiedCountryBySlot.clear();
     crashRetries.clear();
     errorHiddenSlots.clear();
     clearSoloIfGone();
@@ -2824,7 +2863,7 @@ const cdpAttached = new WeakSet<WebContents>();
  *  race is noted. M-13 will make the location per-cell.) */
 function applyCellIdentity(wc: WebContents, slotIndex: number): void {
     if (wc.isDestroyed()) return;
-    const loc = findLocation(locationId);
+    const loc = effectiveLocation(slotIndex); // M-13: per-cell override > global > auto-from-proxy
     if (loc || cdpAttached.has(wc)) {
         try {
             if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
@@ -2846,7 +2885,7 @@ function applyCellIdentity(wc: WebContents, slotIndex: number): void {
     }
 }
 
-function applySessionHardening(ses: Session, wc: WebContents): void {
+function applySessionHardening(ses: Session, wc: WebContents, slotIndex: number): void {
     applyWebRtcPolicy(wc);
     ses.webRequest.onBeforeRequest((details, cb) => {
         const block =
@@ -2858,7 +2897,7 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
     // Reads the live override at request time, so it tracks runtime changes for
     // every new request (already-loaded pages pick it up on their next reload).
     ses.webRequest.onBeforeSendHeaders((details, cb) => {
-        const loc = findLocation(locationId);
+        const loc = effectiveLocation(slotIndex); // M-13: per-cell location (override > global > auto)
         const headers = details.requestHeaders;
         if (loc) {
             const lang = loc.locale.split('-')[0];
@@ -3003,7 +3042,7 @@ async function launchCell(item: BatchLaunchItem): Promise<CellLaunchResult> {
     const cell = createCellView(ses, partition, slotIndex, reuseSession, proxy.valid ? proxy : undefined, false);
     activeCells.set(slotIndex, cell);
     wireCellEvents(cell);
-    applySessionHardening(ses, cell.view.webContents);
+    applySessionHardening(ses, cell.view.webContents, slotIndex);
 
     const wc = cell.view.webContents;
     // Set the Intl-locale/timezone overrides before the first navigation; the geo +
@@ -3437,6 +3476,16 @@ ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
     pushGridState(); // reflect the override's ◆ marker in the inspector
 });
 
+// M-13: set (or clear) a cell's per-cell location override. null/unknown ⇒ reset to
+// AUTO (match its proxy) / inherit the global override.
+ipcMain.handle(IPC.SET_CELL_LOCATION, (_e, a: CellSetLocationArgs): void => {
+    if (a.locationId && findLocation(a.locationId)) cellLocationOverride.set(a.slotIndex, a.locationId);
+    else cellLocationOverride.delete(a.slotIndex);
+    const cell = activeCells.get(a.slotIndex);
+    if (cell && !cell.view.webContents.isDestroyed()) applyCellIdentity(cell.view.webContents, a.slotIndex);
+    pushGridState();
+});
+
 ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
     // Only accept ids we know; anything else clears the override.
     locationId = findLocation(args.locationId) ? args.locationId : null;
@@ -3456,6 +3505,8 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     // the user already closed it (CONC-1a). Harmless for placeholder/parked closes.
     bumpSlotGeneration(a.slotIndex);
     clearVerified(a.slotIndex); // H-2: drop the slot's verdict so a cell reusing it later starts clean
+    cellLocationOverride.delete(a.slotIndex); // M-13: free the per-cell location choice with the slot
+    verifiedCountryBySlot.delete(a.slotIndex);
     const cell = activeCells.get(a.slotIndex);
     if (!cell) {
         // A not-yet-launched placeholder has no browser to tear down.

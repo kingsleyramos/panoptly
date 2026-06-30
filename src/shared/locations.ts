@@ -54,6 +54,23 @@ export function findLocation(id: string | null | undefined): Location | null {
   return LOCATIONS.find((l) => l.id === id) ?? null
 }
 
+/** A location's ISO country code, derived from its locale (e.g. 'ja-JP' → 'JP'). */
+export function locationCountry(loc: Location): string {
+  return (loc.locale.split('-')[1] ?? '').toUpperCase()
+}
+
+/**
+ * M-13: pick a built-in location whose country matches a proxy's exit country code,
+ * so a cell can AUTO-spoof an identity consistent with its own proxy (a JP proxy →
+ * Tokyo geo/locale/timezone) instead of all cells sharing one global location. Falls
+ * back to null when no built-in city covers that country (then no spoof is applied).
+ */
+export function locationForCountry(countryCode: string | null | undefined): Location | null {
+  const cc = (countryCode ?? '').toUpperCase()
+  if (!/^[A-Z]{2}$/.test(cc)) return null
+  return LOCATIONS.find((l) => locationCountry(l) === cc) ?? null
+}
+
 /**
  * Build the in-page script that spoofs `navigator.geolocation` to a fixed
  * position. Injected on every navigation (page context resets per-load). Pure so

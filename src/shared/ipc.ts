@@ -189,6 +189,8 @@ export const IPC = {
 
   // Per-cell override (viewport / zoom) on top of the global emulation defaults
   SET_CELL_OVERRIDE: 'cell:set-override',
+  // Per-cell location override (M-13): a city id, or null to reset to AUTO/inherit.
+  SET_CELL_LOCATION: 'cell:set-location',
 
   // ── Mirror / Co-pilot mode ────────────────────────────────────────────────
   // Enter/exit the mode + choose the leader (renderer -> main, invoke)

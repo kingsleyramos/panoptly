@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LOCATIONS, findLocation, buildGeoInjection, buildLanguageInjection } from '../locations'
+import { LOCATIONS, findLocation, buildGeoInjection, buildLanguageInjection, locationCountry, locationForCountry } from '../locations'
 
 describe('LOCATIONS', () => {
   it('has unique ids and valid coordinates / locales', () => {
@@ -27,6 +27,26 @@ describe('findLocation', () => {
     expect(findLocation('nope')).toBeNull()
     expect(findLocation(null)).toBeNull()
     expect(findLocation(undefined)).toBeNull()
+  })
+})
+
+// M-13: auto-derive a cell's location from its proxy's exit country.
+describe('locationForCountry', () => {
+  it('maps a country code to a matching built-in location', () => {
+    expect(locationForCountry('JP')?.id).toBe('jp-tyo')
+    expect(locationForCountry('jp')?.id).toBe('jp-tyo') // case-insensitive
+    expect(locationForCountry('GB')?.id).toBe('uk-lon')
+    expect(locationForCountry('BR')?.id).toBe('br-sao')
+  })
+  it('returns null for an unknown / malformed country', () => {
+    expect(locationForCountry('ZZ')).toBeNull() // no built-in city
+    expect(locationForCountry('')).toBeNull()
+    expect(locationForCountry(null)).toBeNull()
+    expect(locationForCountry('USA')).toBeNull() // not a 2-letter code
+  })
+  it('locationCountry derives the ISO code from the locale', () => {
+    expect(locationCountry(findLocation('jp-tyo')!)).toBe('JP')
+    expect(locationCountry(findLocation('fr-par')!)).toBe('FR')
   })
 })
 

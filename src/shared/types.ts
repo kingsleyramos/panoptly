@@ -307,6 +307,10 @@ export interface CellInfo {
   /** Active per-cell emulation override (viewport width / page zoom / device),
    *  if the cell diverges from the global default. Absent = fully inherits global. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
+  /** M-13: per-cell location override id (absent ⇒ AUTO-match the proxy / inherit the
+   *  global), and the label of the location actually applied (override>global>auto). */
+  locationOverride?: string
+  effectiveLocationLabel?: string
   /** Set only when `state === 'parked'`: why the cell was parked, so the in-grid
    *  parked card can explain manual vs governor (and which trigger). */
   parkReason?: ParkReason
@@ -428,7 +432,9 @@ export interface SetViewportWidthArgs { width: number } // 0 = auto (off)
 export interface ViewportStatePayload { width: number }
 
 /** Location override: spoof browser geolocation + locale to a city. */
-export interface SetLocationArgs { locationId: string | null } // null = off
+export interface SetLocationArgs { locationId: string | null } // null = AUTO (per-cell match)
+/** M-13: per-cell location override — a city id, or null to reset to AUTO/inherit. */
+export interface CellSetLocationArgs { slotIndex: number; locationId: string | null }
 export interface LocationStatePayload { locationId: string | null }
 
 /** Pre-launch proxy health test: probe a proxy before committing a cell. */
