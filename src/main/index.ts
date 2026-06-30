@@ -17,7 +17,7 @@ import {mkdir, writeFile, readFile} from 'fs/promises';
 import {writeFileSync, readFileSync, existsSync} from 'fs';
 import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
-import {computeGridLayout, defaultWeights, scrollGutter, type LayoutMode, type GridDir} from '../shared/layout';
+import {computeGridLayout, defaultWeights, scrollGutter} from '../shared/layout';
 import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, locationForCountry, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
@@ -39,7 +39,6 @@ import {
     CHROME_HEIGHT,
     STATUS_BAR_HEIGHT,
     DEFAULT_IP_ECHO_URL,
-    DEFAULT_GRID_GAP,
     GRID_DRAG_HANDLE_HEIGHT,
     GRID_OUTER_PAD,
     GRID_TOP_PAD,
@@ -59,6 +58,25 @@ import {
     sessionCredentials, proxyAuth,
     rememberProxyCreds, bumpSlotGeneration, slotSuperseded,
 } from './cellRegistry';
+import {
+    gridCols, setGridCols,
+    gridRows, setGridRows,
+    columnWeights, setColumnWeights,
+    rowWeights, setRowWeights,
+    gap,
+    gridSizingMode, setGridSizingMode,
+    gridDir, setGridDir,
+    gridPage, setGridPage,
+    gridScrollLeft, setGridScrollLeft,
+    gridScrollTop, setGridScrollTop,
+    panelHeight, setPanelHeight,
+    sideInsetLeft, setSideInsetLeft,
+    sideInsetRight, setSideInsetRight,
+    sideInsetBottom, setSideInsetBottom,
+    cellChromeVisible, setCellChromeVisible,
+    latestUiState, setLatestUiState,
+    soloedSlot, setSoloedSlot,
+} from './gridState';
 import {log} from './log';
 import {loadWindowState, setWindowState, flushWindowState} from './windowStateStore';
 import type {WindowBounds} from './windowStateStore';
@@ -142,35 +160,7 @@ import type {
     StartupNotices,
 } from '../shared/types';
 
-const DEFAULT_COLS = 2;
-const DEFAULT_ROWS = 2;
-
 // ── State ─────────────────────────────────────────────────────────────────
-
-let gridCols = DEFAULT_COLS;
-let gridRows = DEFAULT_ROWS;
-let columnWeights = defaultWeights(DEFAULT_COLS);
-let rowWeights = defaultWeights(DEFAULT_ROWS);
-const gap = DEFAULT_GRID_GAP;
-// Grid sizing mode (the ▦ Fit ▾ menu). C×R (gridCols×gridRows) is the per-screen
-// WINDOW; the cell count N is independent. 'fit' shows all N on one screen
-// (rows auto-grow); 'pages' flips whole C×R screens; 'scroll' snap-scrolls. The
-// page + scroll offset are renderer-owned and synced here so the native views
-// track the DOM. A native WebContentsView can't be clipped — only positioned or
-// hidden — so off-page / scrolled-off cells have their view hidden.
-let gridSizingMode: LayoutMode = 'fit';
-let gridDir: GridDir = 'vertical';
-let gridPage = 0;
-let gridScrollLeft = 0;
-let gridScrollTop = 0;
-let panelHeight = 0;
-let sideInsetLeft = 0; // px reserved on the left for the workspace rail
-let sideInsetRight = 0; // px reserved on the right for the inspector
-let sideInsetBottom = 0; // px reserved at the bottom for the select-mode bulk-action bar
-let cellChromeVisible = true; // when false, WebContentsViews fill the full cell height
-// Latest view/table UI state pushed by the renderer (debounced), folded into any
-// workspace save so the file reproduces the layout on another machine.
-let latestUiState: WorkspaceUiState = {};
 let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = render at this width, scaled to fit
 // The ALL-CELLS location override (the global picker). null = AUTO: each cell
@@ -202,7 +192,6 @@ function effectiveLocation(slotIndex: number): ReturnType<typeof findLocation> {
 function effectiveDevice(slotIndex: number): EmulationMode {
     return cellOverrides.get(slotIndex)?.device ?? emulationMode;
 }
-let soloedSlot: number | null = null; // slot expanded to fill the whole grid area
 // Mirror / Co-pilot mode. Transient (never persisted across restart).
 let mirrorMode = false;
 let mirrorLeaderSlot: number | null = null; // the cell whose input drives the rest
@@ -1727,10 +1716,10 @@ function restoreSessionFile(file: SessionFile): boolean {
     cellLocationOverride.clear(); // M-13
     verifiedCountryBySlot.clear();
 
-    gridCols = file.layout.columnWeights.length;
-    gridRows = file.layout.rowWeights.length;
-    columnWeights = file.layout.columnWeights;
-    rowWeights = file.layout.rowWeights;
+    setGridCols(file.layout.columnWeights.length);
+    setGridRows(file.layout.rowWeights.length);
+    setColumnWeights(file.layout.columnWeights);
+    setRowWeights(file.layout.rowWeights);
     // Prefer the full render mode from ui.emulation (captures DESKTOP, which the
     // legacy boolean mobileEmulation can't represent); fall back to it for old files.
     const savedMode = file.ui?.emulation?.mode;
@@ -2401,10 +2390,10 @@ function createWindow(): void {
                     label: '1×1 Grid',
                     accelerator: 'CmdOrCtrl+1',
                     click: () => {
-                        gridCols = 1;
-                        gridRows = 1;
-                        columnWeights = defaultWeights(1);
-                        rowWeights = defaultWeights(1);
+                        setGridCols(1);
+                        setGridRows(1);
+                        setColumnWeights(defaultWeights(1));
+                        setRowWeights(defaultWeights(1));
                         layoutAllCells();
                         pushGridState();
                     },
@@ -2413,10 +2402,10 @@ function createWindow(): void {
                     label: '2×2 Grid (default)',
                     accelerator: 'CmdOrCtrl+2',
                     click: () => {
-                        gridCols = 2;
-                        gridRows = 2;
-                        columnWeights = defaultWeights(2);
-                        rowWeights = defaultWeights(2);
+                        setGridCols(2);
+                        setGridRows(2);
+                        setColumnWeights(defaultWeights(2));
+                        setRowWeights(defaultWeights(2));
                         layoutAllCells();
                         pushGridState();
                     },
@@ -2425,10 +2414,10 @@ function createWindow(): void {
                     label: '3×4 Grid',
                     accelerator: 'CmdOrCtrl+3',
                     click: () => {
-                        gridCols = 4;
-                        gridRows = 3;
-                        columnWeights = defaultWeights(4);
-                        rowWeights = defaultWeights(3);
+                        setGridCols(4);
+                        setGridRows(3);
+                        setColumnWeights(defaultWeights(4));
+                        setRowWeights(defaultWeights(3));
                         layoutAllCells();
                         pushGridState();
                     },
@@ -2437,10 +2426,10 @@ function createWindow(): void {
                     label: '5×6 Grid (bulk)',
                     accelerator: 'CmdOrCtrl+6',
                     click: () => {
-                        gridCols = 6;
-                        gridRows = 5;
-                        columnWeights = defaultWeights(6);
-                        rowWeights = defaultWeights(5);
+                        setGridCols(6);
+                        setGridRows(5);
+                        setColumnWeights(defaultWeights(6));
+                        setRowWeights(defaultWeights(5));
                         layoutAllCells();
                         pushGridState();
                     },
@@ -2540,7 +2529,7 @@ function pushSoloState(): void {
 /** Reset solo if the expanded cell is no longer live (closed/parked). */
 function clearSoloIfGone(): void {
     if (soloedSlot !== null && !activeCells.has(soloedSlot)) {
-        soloedSlot = null;
+        setSoloedSlot(null);
         pushSoloState();
     }
 }
@@ -2551,8 +2540,7 @@ ipcMain.handle(IPC.CELL_OPEN_DEVTOOLS, (_e, a: {slotIndex: number}): void => {
 });
 
 ipcMain.handle(IPC.CELL_SOLO, (_e, a: {slotIndex: number | null}): void => {
-    soloedSlot =
-        a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null;
+    setSoloedSlot(a.slotIndex !== null && activeCells.has(a.slotIndex) ? a.slotIndex : null);
     layoutAllCells();
     pushSoloState();
 });
@@ -3027,7 +3015,7 @@ ipcMain.handle(IPC.CELL_SET_BODY_VISIBLE, (_e: unknown, a: SetBodyVisibleArgs): 
 ipcMain.handle(
     IPC.SET_CELL_CHROME_VISIBLE,
     (_e, args: {visible: boolean}): void => {
-        cellChromeVisible = args.visible;
+        setCellChromeVisible(args.visible);
         layoutAllCells(); // reposition all live cells with new effective chrome height
         pushGridState();
     },
@@ -3036,7 +3024,7 @@ ipcMain.handle(
 // Renderer pushes its current view/table UI state (debounced) so a workspace save
 // (incl. the auto-save on close, when the renderer may already be gone) captures it.
 ipcMain.on(IPC.UI_STATE_PUSH, (_e, ui: WorkspaceUiState): void => {
-    if (ui && typeof ui === 'object') latestUiState = ui;
+    if (ui && typeof ui === 'object') setLatestUiState(ui);
 });
 
 ipcMain.handle(IPC.CELLS_MUTE_ALL, (): void => {
@@ -3090,27 +3078,27 @@ ipcMain.handle(IPC.GRID_SET_WEIGHTS, (_e, a: GridSetWeightsArgs): void => {
     // Renderer owns the weights; only apply if they match the current grid.
     const okCol = a.columnWeights.length === gridCols && a.columnWeights.every((n) => Number.isFinite(n) && n > 0);
     const okRow = a.rowWeights.length === gridRows && a.rowWeights.every((n) => Number.isFinite(n) && n > 0);
-    if (okCol) columnWeights = a.columnWeights;
-    if (okRow) rowWeights = a.rowWeights;
+    if (okCol) setColumnWeights(a.columnWeights);
+    if (okRow) setRowWeights(a.rowWeights);
     if (okCol || okRow) layoutAllCells();
 });
 ipcMain.handle(IPC.GRID_SET_SIZING, (_e, a: GridSetSizingArgs): void => {
-    gridSizingMode = a.mode;
-    gridDir = a.dir === 'horizontal' ? 'horizontal' : 'vertical';
+    setGridSizingMode(a.mode);
+    setGridDir(a.dir === 'horizontal' ? 'horizontal' : 'vertical');
     // A mode/direction change can move every cell — reset the page + scroll so
     // nothing is left stranded out of range (the renderer resets in lock-step).
-    gridPage = 0;
-    gridScrollLeft = 0;
-    gridScrollTop = 0;
+    setGridPage(0);
+    setGridScrollLeft(0);
+    setGridScrollTop(0);
     layoutAllCells();
 });
 ipcMain.handle(IPC.GRID_SET_PAGE, (_e, a: GridSetPageArgs): void => {
-    gridPage = Number.isFinite(a.page) ? Math.max(0, Math.floor(a.page)) : 0;
+    setGridPage(Number.isFinite(a.page) ? Math.max(0, Math.floor(a.page)) : 0);
     layoutAllCells();
 });
 ipcMain.handle(IPC.GRID_SET_SCROLL, (_e, a: GridSetScrollArgs): void => {
-    gridScrollLeft = Number.isFinite(a.scrollLeft) ? Math.max(0, a.scrollLeft) : 0;
-    gridScrollTop = Number.isFinite(a.scrollTop) ? Math.max(0, a.scrollTop) : 0;
+    setGridScrollLeft(Number.isFinite(a.scrollLeft) ? Math.max(0, a.scrollLeft) : 0);
+    setGridScrollTop(Number.isFinite(a.scrollTop) ? Math.max(0, a.scrollTop) : 0);
     layoutAllCells();
 });
 ipcMain.handle(IPC.SET_IP_ECHO_URL, (_e, a: SetIpEchoUrlArgs): void => {
@@ -3135,14 +3123,14 @@ ipcMain.handle(
     },
 );
 ipcMain.handle(IPC.PANEL_HEIGHT_CHANGE, (_e, a: PanelHeightArgs): void => {
-    panelHeight = a.panelHeight;
+    setPanelHeight(a.panelHeight);
     layoutAllCells();
     pushGridState();
 });
 ipcMain.handle(IPC.SIDE_INSETS_CHANGE, (_e: unknown, a: SideInsetsArgs): void => {
-    sideInsetLeft = Math.max(0, a.left);
-    sideInsetRight = Math.max(0, a.right);
-    sideInsetBottom = Math.max(0, a.bottom);
+    setSideInsetLeft(Math.max(0, a.left));
+    setSideInsetRight(Math.max(0, a.right));
+    setSideInsetBottom(Math.max(0, a.bottom));
     layoutAllCells();
     pushGridState();
 });
@@ -3407,11 +3395,11 @@ ipcMain.handle(IPC.GRID_SET_SIZE, (_e, args: GridSetSizeArgs): void => {
     // orphans cells (no auto-parking) — they just spread across more pages / a
     // longer scroll; a larger grid shows more per screen. Reset the page so a
     // shrink can't strand us past the new last page.
-    gridCols = Math.max(1, Math.min(args.cols, 30));
-    gridRows = Math.max(1, Math.min(args.rows, 20));
-    columnWeights = defaultWeights(gridCols);
-    rowWeights = defaultWeights(gridRows);
-    gridPage = 0;
+    setGridCols(Math.max(1, Math.min(args.cols, 30)));
+    setGridRows(Math.max(1, Math.min(args.rows, 20)));
+    setColumnWeights(defaultWeights(gridCols));
+    setRowWeights(defaultWeights(gridRows));
+    setGridPage(0);
     layoutAllCells();
     pushGridState();
     pushParkedTray();
