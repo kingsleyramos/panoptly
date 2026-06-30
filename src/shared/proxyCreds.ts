@@ -58,7 +58,11 @@ export function proxyHasSecret(proxy: ProxyConfig | undefined): proxy is ProxyCo
  * True if a proxy is usable but its password is missing — e.g. after opening a
  * shared workspace on a machine whose keychain doesn't have the secret. Drives
  * the "re-enter password" prompt.
+ *
+ * Returns false for proxies that are intentionally credential-less (`noPassword`
+ * set by the parser when the colon format has a username but no password field,
+ * e.g. `host:port:user`) — those never had a password to begin with.
  */
 export function proxyNeedsCred(proxy: ProxyConfig | undefined): boolean {
-  return !!proxy?.valid && !!proxy.username && !proxy.password
+  return !!proxy?.valid && !!proxy.username && !proxy.password && !proxy.noPassword
 }

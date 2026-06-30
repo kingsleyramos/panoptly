@@ -148,6 +148,75 @@ describe('parseProxyLine', () => {
     })
   })
 
+  // ── IPv6 hosts (L-2) ────────────────────────────────────────────────────
+
+  describe('bracketed IPv6 hosts (L-2)', () => {
+    it('parses [addr]:port in colon format', () => {
+      const r = parseProxyLine('[2001:db8::1]:8080')
+      expect(r.valid).toBe(true)
+      expect(r.host).toBe('2001:db8::1')
+      expect(r.port).toBe(8080)
+      expect(r.username).toBeUndefined()
+    })
+
+    it('parses [addr]:port:user:pass in colon format', () => {
+      const r = parseProxyLine('[2001:db8::1]:8080:alice:secret')
+      expect(r.valid).toBe(true)
+      expect(r.host).toBe('2001:db8::1')
+      expect(r.port).toBe(8080)
+      expect(r.username).toBe('alice')
+      expect(r.password).toBe('secret')
+    })
+
+    it('parses user:pass@[addr]:port in @ format', () => {
+      const r = parseProxyLine('alice:secret@[2001:db8::1]:1080')
+      expect(r.valid).toBe(true)
+      expect(r.host).toBe('2001:db8::1')
+      expect(r.port).toBe(1080)
+      expect(r.username).toBe('alice')
+    })
+
+    it('parses socks5://[addr]:port with scheme', () => {
+      const r = parseProxyLine('socks5://[::1]:1080')
+      expect(r.valid).toBe(true)
+      expect(r.scheme).toBe('socks5')
+      expect(r.host).toBe('::1')
+      expect(r.port).toBe(1080)
+    })
+
+    it('rejects unclosed bracket', () => {
+      const r = parseProxyLine('[2001:db8::1:8080')
+      expect(r.valid).toBe(false)
+    })
+
+    it('rejects bracket with no port separator', () => {
+      const r = parseProxyLine('[2001:db8::1]8080')
+      expect(r.valid).toBe(false)
+    })
+  })
+
+  // ── Credential-less colon format (L-3) ──────────────────────────────────
+
+  describe('credential-less colon format (L-3)', () => {
+    it('sets noPassword when host:port:user has no password field', () => {
+      const r = parseProxyLine('proxy.example.com:8080:alice')
+      expect(r.valid).toBe(true)
+      expect(r.username).toBe('alice')
+      expect(r.password).toBeUndefined()
+      expect(r.noPassword).toBe(true)
+    })
+
+    it('does NOT set noPassword when password is present', () => {
+      const r = parseProxyLine('proxy.example.com:8080:alice:secret')
+      expect(r.noPassword).toBeUndefined()
+    })
+
+    it('does NOT set noPassword for plain host:port (no username at all)', () => {
+      const r = parseProxyLine('proxy.example.com:8080')
+      expect(r.noPassword).toBeUndefined()
+    })
+  })
+
   // ── Edge cases ───────────────────────────────────────────────────────────
 
   describe('edge cases', () => {
