@@ -21,6 +21,7 @@ import {computeGridLayout, defaultWeights, scrollGutter, type LayoutMode, type G
 import {densityMetrics} from '../shared/density';
 import {computeViewportEmulation, clampViewportWidth} from '../shared/emulation';
 import {findLocation, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
+import {buildClientHintsInjection, alignClientHintHeaders} from '../shared/uaHints';
 import {buildRendererCSP} from '../shared/csp';
 import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {parseEchoResponse} from '../shared/echoParse';
@@ -1430,6 +1431,17 @@ function syncCellEmulation(
     }
 }
 
+// M-3: override navigator.userAgentData in the cell so it agrees with the emulated
+// UA (mobile=Safari → none; desktop=Chrome/Windows → matching). Needs a live frame;
+// re-injected per navigation (the page context resets). The Sec-CH-UA* REQUEST
+// headers are aligned separately in applySessionHardening's onBeforeSendHeaders.
+function applyClientHints(wc: WebContents, slotIndex: number): void {
+    if (wc.isDestroyed() || !frameReady.has(wc)) return;
+    const src = buildClientHintsInjection(effectiveDevice(slotIndex));
+    if (!src) return;
+    void wc.executeJavaScript(src, true).catch(() => { /* page navigated mid-inject */ });
+}
+
 // Call once per freshly created cell WebContents: sets the initial UA and
 // defers device metrics until the first frame commits.
 function wireEmulation(wc: WebContents, slotIndex: number): void {
@@ -1457,6 +1469,7 @@ function wireEmulation(wc: WebContents, slotIndex: number): void {
         frameReady.add(wc);
         syncCellEmulation(wc, getCellViewBounds(slotIndex), slotIndex);
         void applyCellIdentity(wc, slotIndex); // M-2/M-4/H-4: re-assert geo/locale/timezone/language per navigation
+        applyClientHints(wc, slotIndex); // M-3: keep navigator.userAgentData consistent with the emulated UA
         if (mirrorMode) sendAgentStateTo(wc, slotIndex); // re-arm the mirror agent
     });
 }
@@ -2851,6 +2864,10 @@ function applySessionHardening(ses: Session, wc: WebContents): void {
             const lang = loc.locale.split('-')[0];
             headers['Accept-Language'] = `${loc.locale},${lang};q=0.9`;
         }
+        // M-3: keep the Sec-CH-UA* client-hint headers from contradicting the emulated
+        // UA (uses the global emulation mode, like Accept-Language uses the global
+        // location; a per-cell device override is the noted edge).
+        alignClientHintHeaders(headers, emulationMode);
         cb({requestHeaders: headers});
     });
     // Untrusted cell pages don't get to silently use Electron's permissive
