@@ -72,6 +72,8 @@ export interface StartupNotices {
   settingsReset: boolean
   /** No OS credential backend (safeStorage) — proxy passwords won't persist. */
   credStoreUnavailable: boolean
+  /** Credential blob was corrupt/unreadable at startup — all saved passwords lost. */
+  credsReset: boolean
 }
 
 /** What the cell chrome emphasizes as its label in a dense grid. */

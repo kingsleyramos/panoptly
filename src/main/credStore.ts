@@ -14,8 +14,13 @@ import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import type { ProxyConfig } from '../shared/types'
 import { credKey } from '../shared/proxyCreds'
+import { log } from './log'
 
 let cache: Record<string, string> | null = null
+// True when a corrupt/unreadable credential blob was silently reset to empty
+// at startup. Surface this on first renderer mount so the user knows their
+// saved proxy passwords were lost (mirrors settingsStore's settingsWasReset).
+let credsWereReset = false
 
 function storePath(): string {
   return join(app.getPath('userData'), 'proxy-credentials.enc')
@@ -40,10 +45,19 @@ function load(): Record<string, string> {
     if (existsSync(storePath()) && safeStorage.isEncryptionAvailable()) {
       cache = JSON.parse(safeStorage.decryptString(readFileSync(storePath()))) as Record<string, string>
     }
-  } catch {
-    cache = {} // corrupt/unreadable blob — start empty rather than crash
+  } catch (err) {
+    // Corrupt/unreadable blob — start empty rather than crash. Flag the reset
+    // so main can surface a startup notice (the user's saved passwords are gone).
+    log.error('store.load', 'credential blob corrupt — starting empty', { err: String(err) })
+    credsWereReset = true
+    cache = {}
   }
   return cache
+}
+
+/** Did startup reset a corrupt/unreadable credential blob to empty? */
+export function wasCredsReset(): boolean {
+  return credsWereReset
 }
 
 function persist(): void {
@@ -51,8 +65,8 @@ function persist(): void {
   try {
     if (!safeStorage.isEncryptionAvailable()) return // never write cleartext
     writeFileSync(storePath(), safeStorage.encryptString(JSON.stringify(cache)))
-  } catch {
-    /* best-effort; a failed write must not break a launch */
+  } catch (err) {
+    log.error('store.write', 'credential blob write failed', { err: String(err) })
   }
 }
 

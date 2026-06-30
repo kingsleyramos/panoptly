@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { writeFile, mkdir } from 'fs/promises'
 import { join, dirname } from 'path'
+import { log } from './log'
 
 export interface WindowBounds {
   x: number
@@ -74,8 +75,8 @@ export function flushWindowState(): void {
     const p = filePath()
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify(cache, null, 2), 'utf-8')
-  } catch {
-    // Best-effort.
+  } catch (err) {
+    log.error('store.write', 'window-state sync write failed', { err: String(err) })
   }
 }
 
@@ -85,7 +86,7 @@ async function persist(): Promise<void> {
     const p = filePath()
     await mkdir(dirname(p), { recursive: true })
     await writeFile(p, JSON.stringify(cache, null, 2), 'utf-8')
-  } catch {
-    // Best-effort.
+  } catch (err) {
+    log.error('store.write', 'window-state write failed', { err: String(err) })
   }
 }

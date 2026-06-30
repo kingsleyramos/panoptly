@@ -22,6 +22,7 @@ import {
   deletePool,
   sanitizePools,
 } from '../shared/proxyPools'
+import { log } from './log'
 
 function storePath(): string {
   return join(app.getPath('userData'), 'proxy-pools.json')
@@ -32,8 +33,8 @@ function load(): ProxyPool[] {
     if (existsSync(storePath())) {
       return sanitizePools(JSON.parse(readFileSync(storePath(), 'utf-8')))
     }
-  } catch {
-    /* corrupt/unreadable — start empty */
+  } catch (err) {
+    log.error('store.load', 'proxy-pools file corrupt — starting empty', { err: String(err) })
   }
   return []
 }
@@ -41,8 +42,8 @@ function load(): ProxyPool[] {
 function persist(list: ProxyPool[]): void {
   try {
     writeFileSync(storePath(), JSON.stringify(list, null, 2), 'utf-8')
-  } catch {
-    /* best-effort */
+  } catch (err) {
+    log.error('store.write', 'proxy-pools write failed', { err: String(err) })
   }
 }
 

@@ -5,6 +5,7 @@ import { join, dirname } from 'path'
 import { DEFAULT_APP_SETTINGS } from '../shared/constants'
 import type { AppSettings, AppSettingsPatch } from '../shared/types'
 import { mergeSettings, sanitizeSettings } from './settingsSchema'
+import { log } from './log'
 
 /**
  * Tiny persistent settings store (JSON under userData). Loaded lazily on first
@@ -68,7 +69,7 @@ async function persist(): Promise<void> {
     const p = filePath()
     await mkdir(dirname(p), { recursive: true })
     await writeFile(p, JSON.stringify(cache, null, 2), 'utf-8')
-  } catch {
-    // Best-effort: a failed settings write must never crash the app.
+  } catch (err) {
+    log.error('store.write', 'settings write failed', { err: String(err) })
   }
 }
