@@ -1791,6 +1791,7 @@ function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
             defaultName: defaultLabelBySlot.get(c.slotIndex),
             muted: c.muted || undefined,
             override: cellOverrides.get(c.slotIndex),
+            locationOverride: cellLocationOverride.get(c.slotIndex), // M-13
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
             id: `cell-${p.originalSlotIndex}`,
@@ -1807,6 +1808,7 @@ function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
             label: labelBySlot.get(p.originalSlotIndex),
             defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
             override: cellOverrides.get(p.originalSlotIndex),
+            locationOverride: cellLocationOverride.get(p.originalSlotIndex), // M-13
         })),
     ];
     return {
@@ -1872,7 +1874,20 @@ function restoreSessionFile(file: SessionFile): boolean {
     gridRows = file.layout.rowWeights.length;
     columnWeights = file.layout.columnWeights;
     rowWeights = file.layout.rowWeights;
-    emulationMode = file.mobileEmulation ? 'mobile' : 'off';
+    // Prefer the full render mode from ui.emulation (captures DESKTOP, which the
+    // legacy boolean mobileEmulation can't represent); fall back to it for old files.
+    const savedMode = file.ui?.emulation?.mode;
+    emulationMode =
+        savedMode === 'mobile' || savedMode === 'desktop' || savedMode === 'off'
+            ? savedMode
+            : file.mobileEmulation
+              ? 'mobile'
+              : 'off';
+    // Restore the global viewport + location so they're authoritative on this side
+    // too (the renderer re-applies them on reload, but cells relaunch from here).
+    viewportWidth = clampViewportWidth(file.ui?.emulation?.viewportWidth ?? 0);
+    const savedLoc = file.ui?.emulation?.locationId ?? null;
+    locationId = findLocation(savedLoc) ? savedLoc : null;
 
     // Cells that were live become pending parked entries that relaunchRestoredCells
     // mounts immediately (so they never render as a parked card). Parked cells go
@@ -1923,6 +1938,10 @@ function restoreSessionFile(file: SessionFile): boolean {
             defaultLabelBySlot.set(c.slotIndex, c.defaultName);
         // Per-cell emulation override is a slot map remountCell reads on mount.
         if (c.override && typeof c.override === 'object') cellOverrides.set(c.slotIndex, c.override);
+        // M-13: a per-cell location override, validated against the built-in list (an
+        // untrusted file can't inject an unknown id) — absent ⇒ the cell auto-matches.
+        if (typeof c.locationOverride === 'string' && findLocation(c.locationOverride))
+            cellLocationOverride.set(c.slotIndex, c.locationOverride);
         // Mute rides on the entry; remountCell applies it once the webContents exists.
         if (c.muted === true) entry.muted = true;
         if (wasParked) parkedCells.set(partition, entry);

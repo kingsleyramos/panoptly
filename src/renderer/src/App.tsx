@@ -462,7 +462,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             chromeVisible,
             showProxyLabels,
             table: {hidden: hiddenTableCols, order: tableColOrder, widths: tableColumns.widths},
-            emulation: {viewportWidth, locationId},
+            emulation: {mode: emulationMode, viewportWidth, locationId},
         };
         const t = setTimeout(() => window.panoptly.pushUiState(ui), 300);
         return () => clearTimeout(t);
@@ -470,7 +470,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         viewMode, splitRatio, gridSizing, gridState.cols, gridState.rows,
         railSize, railCollapsed, inspectorSize, inspectorCollapsed,
         chromeVisible, showProxyLabels, hiddenTableCols, tableColOrder, tableColumns,
-        viewportWidth, locationId,
+        emulationMode, viewportWidth, locationId,
     ]);
 
     // Opening a workspace (main → UI_STATE_APPLY): write its view/table layout to

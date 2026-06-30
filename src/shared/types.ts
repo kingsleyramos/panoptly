@@ -134,6 +134,9 @@ export interface Cell {
   /** Per-cell emulation override (viewport width / zoom / device), if it diverges
    *  from the global default. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
+  /** M-13: per-cell location override (a built-in location id), if the cell was
+   *  manually pinned to a city instead of auto-matching its proxy. */
+  locationOverride?: string
 }
 
 export interface GridLayout {
@@ -160,8 +163,9 @@ export interface WorkspaceUiState {
   showProxyLabels?: boolean
   /** Config-table column prefs (hidden / order / widths). */
   table?: { hidden: string[]; order?: string[]; widths: Record<string, number> }
-  /** Global emulation viewport width (0 = auto) + location-override id. */
-  emulation?: { viewportWidth?: number; locationId?: string | null }
+  /** Global emulation: render mode (off/mobile/desktop), viewport width (0 = auto),
+   *  and the global location-override id. */
+  emulation?: { mode?: EmulationMode; viewportWidth?: number; locationId?: string | null }
 }
 
 export interface SessionFile {
@@ -182,6 +186,7 @@ export interface SessionFile {
       Cell,
       | 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'
       | 'parkReason' | 'parkDetail' | 'label' | 'defaultName' | 'muted' | 'override'
+      | 'locationOverride'
     >
   >
 }
