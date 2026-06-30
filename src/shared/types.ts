@@ -258,6 +258,15 @@ export interface CellProxyVerifiedPayload {
    *  failed — the value may be out of date (e.g. the network changed within the TTL),
    *  so the UI marks it "last known" rather than a freshly-confirmed reading. */
   stale?: boolean
+  /** H-3: whether a real in-cell WebRTC ICE probe actually ran for this cell (needs a
+   *  loaded frame). When false/undefined the "WebRTC no leak" check falls back to the
+   *  guard setting; when true it reflects the measurement below. */
+  webrtcChecked?: boolean
+  /** H-3: any real (non-mDNS) IP a WebRTC ICE candidate exposed — empty means the
+   *  probe surfaced no real address (the guard is masking). A non-empty list is a leak. */
+  webrtcExposedIps?: string[]
+  /** H-3: true when the WebRTC probe surfaced a real IP the proxy should have masked. */
+  webrtcLeak?: boolean
   /** H-2: a "clear this slot's stale verdict" signal (NOT a real result). Sent at the
    *  start of a (re)launch and on close so the renderer drops the previous cell's
    *  verdict and reverts to "Verifying…" instead of showing a carried-over badge. */

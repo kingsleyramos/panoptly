@@ -12,6 +12,9 @@ describe('LOCATIONS', () => {
       expect(l.lng).toBeLessThanOrEqual(180)
       expect(l.locale).toMatch(/^[a-z]{2}-[A-Z]{2}$/)
       expect(l.label.length).toBeGreaterThan(0)
+      // H-4: each location carries an IANA timezone (Region/City) so the cell's
+      // clock can be made consistent with the spoofed location.
+      expect(l.timezone).toMatch(/^[A-Za-z]+\/[A-Za-z_]+/)
     }
   })
 })
