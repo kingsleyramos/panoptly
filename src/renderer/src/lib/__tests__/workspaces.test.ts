@@ -1,11 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import {
   upsertWorkspaceByName,
   deleteWorkspace,
-  loadWorkspaces,
-  saveWorkspaces,
   type Workspace,
 } from '../workspaces'
+import { sanitizeWorkspaces } from '../../../../shared/workspaces'
 import type { SessionFile } from '../../../../shared/types'
 
 const data: SessionFile = {
@@ -40,16 +39,18 @@ describe('deleteWorkspace', () => {
   })
 })
 
-describe('persistence', () => {
-  beforeEach(() => localStorage.clear())
-  it('round-trips newest-first and drops malformed entries', () => {
-    saveWorkspaces([
+// sanitizeWorkspaces guards the main store's persisted JSON (workspaceStore reads
+// userData/workspaces.json through it), so its validation is covered directly.
+describe('sanitizeWorkspaces', () => {
+  it('returns [] for non-array input', () => {
+    expect(sanitizeWorkspaces({ not: 'an array' })).toEqual([])
+  })
+  it('keeps valid entries newest-first and drops malformed ones', () => {
+    const out = sanitizeWorkspaces([
       { id: '1', name: 'old', savedAt: 100, data },
       { id: '2', name: 'new', savedAt: 500, data },
+      { id: 'x', name: 'bad' }, // missing data/savedAt → dropped
     ])
-    expect(loadWorkspaces().map((w) => w.name)).toEqual(['new', 'old'])
-
-    localStorage.setItem('panoptly.workspaces', JSON.stringify([{ id: 'x', name: 'bad' }]))
-    expect(loadWorkspaces()).toEqual([]) // missing data/savedAt → dropped
+    expect(out.map((w) => w.name)).toEqual(['new', 'old'])
   })
 })

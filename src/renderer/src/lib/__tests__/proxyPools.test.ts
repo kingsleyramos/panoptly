@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import {
   parseProxyFileText,
   dedupeProxies,
@@ -6,10 +6,9 @@ import {
   upsertPoolByName,
   renamePool,
   deletePool,
-  loadPools,
-  savePools,
   type ProxyPool,
 } from '../proxyPools'
+import { sanitizePools } from '../../../../shared/proxyPools'
 
 describe('parseProxyFileText', () => {
   it('splits on all newline styles and trims', () => {
@@ -70,36 +69,27 @@ describe('renamePool / deletePool', () => {
   })
 })
 
-describe('persistence round-trip', () => {
-  beforeEach(() => localStorage.clear())
-  it('returns [] when nothing is stored', () => {
-    expect(loadPools()).toEqual([])
+// sanitizePools guards the main store's persisted JSON (proxyPoolStore reads
+// userData/proxy-pools.json through it), so its validation is covered directly.
+describe('sanitizePools', () => {
+  it('returns [] for non-array input', () => {
+    expect(sanitizePools({ not: 'an array' })).toEqual([])
+    expect(sanitizePools(null)).toEqual([])
   })
-  it('saves and reloads pools, newest first', () => {
-    const pools: ProxyPool[] = [
+  it('keeps valid pools, newest first', () => {
+    const out = sanitizePools([
       { id: '1', name: 'Old', proxies: ['a'], updatedAt: 100 },
       { id: '2', name: 'New', proxies: ['b', 'c'], updatedAt: 500 },
-    ]
-    savePools(pools)
-    const back = loadPools()
-    expect(back.map((p) => p.name)).toEqual(['New', 'Old'])
-    expect(back[0].proxies).toEqual(['b', 'c'])
-  })
-  it('ignores malformed stored data', () => {
-    localStorage.setItem('panoptly.proxyPools', '{"not":"an array"}')
-    expect(loadPools()).toEqual([])
-    localStorage.setItem('panoptly.proxyPools', 'not json')
-    expect(loadPools()).toEqual([])
+    ])
+    expect(out.map((p) => p.name)).toEqual(['New', 'Old'])
+    expect(out[0].proxies).toEqual(['b', 'c'])
   })
   it('drops entries that fail the shape check', () => {
-    localStorage.setItem(
-      'panoptly.proxyPools',
-      JSON.stringify([
-        { id: '1', name: 'ok', proxies: ['a'], updatedAt: 1 },
-        { id: '2', name: 'bad', proxies: [1, 2], updatedAt: 2 },
-        { name: 'missing id', proxies: [], updatedAt: 3 },
-      ]),
-    )
-    expect(loadPools().map((p) => p.id)).toEqual(['1'])
+    const out = sanitizePools([
+      { id: '1', name: 'ok', proxies: ['a'], updatedAt: 1 },
+      { id: '2', name: 'bad', proxies: [1, 2], updatedAt: 2 },
+      { name: 'missing id', proxies: [], updatedAt: 3 },
+    ])
+    expect(out.map((p) => p.id)).toEqual(['1'])
   })
 })
