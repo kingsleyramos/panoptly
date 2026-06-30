@@ -133,6 +133,55 @@ describe('applyWorkspaceSelection', () => {
   })
 })
 
+// Audit #8: cross-version forward/backward compat.
+// SessionFile.version: 1 | 2.  The only v2 addition is the `ui` block — all v1
+// files are structurally valid v2 files (v2 is a strict superset). restorableSettings
+// must behave identically regardless of version so a v1 workspace on a v2 app
+// applies the same behavioral settings as a v2 workspace would.
+describe('schema cross-version compatibility (audit #8)', () => {
+  it('v1 file applies the same behavioral settings as a v2 file via restorableSettings', () => {
+    // v1 file (no ui block, version:1)
+    const v1Settings = { disableWebRtc: true, launchDelayMs: 200, memMaxAwakeCells: 99 }
+    const v2Settings = { disableWebRtc: true, launchDelayMs: 200, memMaxAwakeCells: 99, restoreOnStartup: true }
+
+    const fromV1 = restorableSettings(v1Settings)
+    const fromV2 = restorableSettings(v2Settings)
+
+    // Behavioral settings must survive in both
+    expect(fromV1.disableWebRtc).toBe(true)
+    expect(fromV1.launchDelayMs).toBe(200)
+    expect(fromV2.disableWebRtc).toBe(true)
+    expect(fromV2.launchDelayMs).toBe(200)
+
+    // Machine-local keys must be stripped in both
+    for (const k of TIER2_SETTING_KEYS) {
+      expect(k in fromV1).toBe(false)
+      expect(k in fromV2).toBe(false)
+    }
+  })
+
+  it('restorableSettings on a file with no settings block returns {} (safe no-op)', () => {
+    // A "share" preset strips the settings block entirely; restore must not throw.
+    expect(restorableSettings(undefined)).toEqual({})
+  })
+
+  it('a hostile file cannot push Tier-2 machine-resource settings across versions', () => {
+    // Simulate a crafted file (v1 or v2) that tries to force memory governor settings.
+    const hostile = {
+      memGovernorEnabled: false,
+      memMaxAwakeCells: 9999,
+      memRamBudgetMb: 99999,
+      restoreOnStartup: false,
+      onboardingSeen: false,
+    }
+    const safe = restorableSettings(hostile)
+    // None of the Tier-2 keys survive
+    for (const k of TIER2_SETTING_KEYS) expect(k in safe).toBe(false)
+    // The result is empty (no behavioral keys in this hostile payload)
+    expect(Object.keys(safe)).toHaveLength(0)
+  })
+})
+
 describe('settings tiering (two-tier portability)', () => {
   it('tier1Settings keeps behavioral settings and drops every machine-resource key', () => {
     const t1 = tier1Settings(DEFAULT_APP_SETTINGS)

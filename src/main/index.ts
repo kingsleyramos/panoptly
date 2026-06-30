@@ -1814,6 +1814,18 @@ function restoreSessionFile(file: SessionFile): boolean {
         else toRelaunch.push(entry);
     }
 
+    // M-11: apply Tier-1 (behavioral) settings from the file BEFORE pushGridState so
+    // every restore path — file-dialog loadSession, named-workspace WORKSPACE_RESTORE,
+    // and startup auto-restore — behaves identically. restorableSettings() strips
+    // machine-local keys (governor RAM, restore-on-startup, onboarding) so they stay
+    // local; only behavioral settings (proxy fallback, launch params, etc.) travel.
+    // layoutAllCells is called here because a density change can resize chrome/insets.
+    const incoming = restorableSettings(file.settings);
+    if (Object.keys(incoming).length > 0) {
+        setSettings(incoming);
+        layoutAllCells();
+    }
+
     pushGridState();
     pushParkedTray();
     // If the restored file came from another machine (shared workspace), some
@@ -2068,18 +2080,10 @@ async function loadSession(): Promise<void> {
     }
     // Bind the opened file so a subsequent Save (Ctrl+S) writes back to it.
     currentWorkspacePath = filePaths[0];
-    // Cascade the file's Tier-1 (behavioral) settings over the app defaults; the
-    // machine-resource settings (governor RAM limits, restore-on-startup, onboarding)
-    // are stripped, so they stay local. Apply BEFORE the UI reload so it picks them up.
-    const incoming = restorableSettings(file.settings);
-    if (Object.keys(incoming).length > 0) {
-        setSettings(incoming);
-        enforceMemGovernor();
-        layoutAllCells(); // density may have changed the chrome/footer insets
-    }
-    // Apply the opened file's view/table layout — the renderer writes it into its UI
-    // state so the window reproduces how the workspace was left. (Auto-restore on
-    // startup doesn't need this: the renderer's own localStorage already holds it.)
+    // Settings are now applied uniformly inside restoreSessionFile (M-11 fix) so
+    // no duplicate application needed here. Only the UI layout state is file-dialog-
+    // specific: auto-restore on startup doesn't need it (the renderer's localStorage
+    // already holds the last layout).
     if (file.ui && typeof file.ui === 'object') safeSend(IPC.UI_STATE_APPLY, file.ui);
 }
 
