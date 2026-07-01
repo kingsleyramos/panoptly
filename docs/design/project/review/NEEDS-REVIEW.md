@@ -6,6 +6,27 @@
 
 ---
 
+## 0. Decisions made (this session) + resulting work
+
+**Confirmed model — the cell viewport is Chrome itself.** On any load failure (404, redirect loop, timeout,
+DNS, TLS, proxy, …) the cell viewport shows **Chrome's own built-in error page**. Panoptly designs **no**
+error screens in the viewport. Our chrome strip / footer / inspector / table reflect the state. This matches
+code (`CellTile.tsx`: failures "fall through to Chromium's native error page"). Documented in
+`ui_kits/surfaces/statuses-and-errors.html` (with the full 47-entry error catalog) — basic labeled
+placeholders stand in for Chrome's page.
+
+**Confirmed decisions:**
+- Native-body representation → **A** (labeled placeholder). Error viewports carry a basic error label
+  (e.g. "HTTP 404", "Redirect loop") from the real catalog.
+- Grid-tile borders → **neutral** (go). Table-row status accent bars stay (they're correct).
+- `regions/` kit → **skip** (≈70% covered by `patterns/` + `surfaces/`).
+- Error screens → **document reality only**; do NOT propose custom per-error page designs.
+
+**New items for your call (below):** crashed overlay exception (§F1), dead+error merge (§F2), bulk Mute
+icon (§F3), stale catalog comment (§F4), and the workspace-mockup cell-body correction (§B, expanded).
+
+---
+
 ## A. Fixed already
 
 ### A1. `ui_kits/library/cellcard.html` — cell card had invented "states"
@@ -110,3 +131,34 @@ specs, (2) the workspace mockups' cell/table sections, and (3) the readme/engine
 **Question for you:** want me to (i) run that audit and report back here first, or (ii) go ahead and apply
 the §B corrections now (grid tiles → neutral border, remove invented bodies, keep real table row accent
 bars), then audit the rest?
+
+---
+
+## F. Status / error items (from the viewport = Chrome decision)
+
+### F1. The crashed overlay — the one intentional exception
+`CellTile.tsx:294-318` paints a custom "This cell crashed / Relaunch" overlay on the viewport. This is the
+ONLY custom overlay, and it's justified: when the renderer *process* dies there is no page for Chrome to
+render. **Recommendation:** keep it. Your call: keep (recommended) or also strip it.
+
+### F2. `dead` and `error` should be one status
+`cellStatus.ts` maps both `dead` and `error` to red / "Error" (identical). **Docs show both** (code truth).
+**Recommendation:** collapse to a single `error` in `src` (removes the only status value with no distinct
+visual). Docs will follow once changed.
+
+### F3. Bulk-bar "Mute" icon
+The select-mode bulk bar's **Mute** action renders `UnmuteIcon` (speaker + waves) instead of `MuteIcon`
+(crossed speaker) — almost certainly a slip. **Docs show current code**; **recommendation:** switch to
+`MuteIcon` (a one-line `src` fix).
+
+### F4. Stale comment in `loadErrorCatalog.ts`
+Its header says it's "shared by main (the in-cell Chrome-style error overlay)", but nothing in `src/main/`
+imports it — only `renderer/src/lib/loadErrors.ts` does (for the table label + tooltip). The custom in-cell
+overlay was removed (viewport is now Chrome's native page). **Recommendation:** update the comment. Doc-only
+code bug; no UI impact.
+
+### F5. Workspace-mockup cell bodies (expands §B)
+The 5 workspace mockups don't just have wrong tile *borders* — their cell *bodies* show invented text
+("loading · N%", "idle · no session", "Error · proxy down"). Per the viewport = Chrome decision these must
+become the **Chrome-native / live labeled placeholder** (basic label, e.g. "Chrome error page · HTTP 404"),
+never a custom body. Pending the border-fix batch.
