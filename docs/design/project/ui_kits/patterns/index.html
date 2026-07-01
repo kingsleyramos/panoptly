@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bespoke patterns · Panoptly UI Kits</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:28px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 12px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.grow{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
+.gcell{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:16px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);min-width:230px;flex:1 1 230px}
+.gcell:hover{border-color:var(--color-accent)}
+.gname{font-size:var(--font-size-md);font-weight:var(--font-weight-semibold)}
+.gdesc{font-size:var(--font-size-sm);color:var(--color-text-tertiary);line-height:1.45}
+.gkit{display:flex;gap:10px;margin:2px 0 22px}
+.gkit a{font-size:var(--font-size-sm);color:var(--color-text-secondary);padding:4px 10px;border:1px solid var(--color-border-subtle);border-radius:var(--radius-full)}
+.gkit a:hover{color:var(--color-text-primary);border-color:var(--color-border-default)}
+.gkit a.on{color:var(--color-accent);border-color:var(--color-accent-line);background:var(--color-accent-soft)}
+</style></head>
+<body><div class="gtopbar">
+  <div class="gtitle">Bespoke Patterns</div><span class="gtag">7 pages</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">The app's <b>bespoke visual patterns</b> — the styled elements built from local component CSS (cellchrome.css, celltile.css, tableview.css, appshell.css, import.css), not the reusable <code>ui/</code> primitives. These are the composed, app-specific pieces: the badge family, the cell chrome + footer strips, and the toolbar / view-bar controls. Every specimen is rendered at its real size / font / color from source, and driven by the portable token export (<code>../../design-language/dist/tokens.css</code>) so it themes with the switcher above. Full inventory: <code>INVENTORY.md</code> §2.</p>
+
+<div class="gkit"><a href="../library/index.html">Primitives (library)</a><a class="on">Bespoke patterns</a><a href="../workspace/index.html">Stateful surfaces</a></div>
+
+<div class="gsec"><h2>Badges</h2>
+<div class="grow">
+  <a class="gcell" href="badges.html"><div class="gname">Badge family</div><div class="gdesc">All 12 capsule/badge classes at their real sizes &mdash; from 8px in-chrome mono badges to the 12.5px grid-chip. Directly answers &ldquo;pills at different sizes.&rdquo;</div></a>
+</div></div>
+
+<div class="gsec"><h2>Cell anatomy</h2>
+<div class="grow">
+  <a class="gcell" href="cell-chrome.html"><div class="gname">Cell chrome strip</div><div class="gdesc">The 28px header: status dot (all colors + pulse/glow + &#9208; park), mono name, role &amp; leak badges, action row (rest/hover/active/disabled), chrome-alert tint.</div></a>
+  <a class="gcell" href="cell-footer.html"><div class="gname">Cell footer</div><div class="gdesc">Geo split vs unified, exit IP (normal + amber <code>--real</code>), MUTE / DSK / MOB badges, footer-alert red tint.</div></a>
+  <a class="gcell" href="cell-kinds.html"><div class="gname">Cell kinds</div><div class="gdesc">Floating mirror badge (LEADER pill / Lead button), parked card (host/reason/detail + Activate/Delete), no-URL placeholder.</div></a>
+</div></div>
+
+<div class="gsec"><h2>Chrome controls</h2>
+<div class="grow">
+  <a class="gcell" href="toolbar-controls.html"><div class="gname">Toolbar controls</div><div class="gdesc">Search box (rest/focus/with-clear), EMUL pill (rest/active), Mirror pill (rest/active solid), window controls (mac traffic lights + Windows, close-hover red).</div></a>
+  <a class="gcell" href="viewbar-controls.html"><div class="gname">View-bar controls</div><div class="gdesc">Grid-sizing pill + popover (steppers, mode picker, direction segmented), Columns modal (drag handle + checkbox + drop lines), status legend.</div></a>
+</div></div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toolbar controls · Panoptly Patterns</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:32px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsecnote{color:var(--color-text-tertiary);font-size:var(--font-size-sm);margin:0 0 14px;line-height:var(--font-leading-normal)}
+.grow{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.gcell{display:flex;flex-direction:column;gap:9px;align-items:flex-start;padding:16px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl)}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono)}
+/* window controls need the real chrome surface behind them to read */
+.gchromebar{display:inline-flex;align-items:stretch;height:44px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-md);overflow:hidden}
+
+/* ══ .search — appshell.css:62-338 ══ */
+.search{position:relative;display:flex;align-items:center;gap:7px;width:320px;height:30px;padding:0 10px;background:var(--color-bg-page);border:1px solid var(--color-border-default);border-radius:var(--radius-md)}
+.search--focus{border-color:var(--color-accent);box-shadow:0 0 0 1px var(--color-accent-soft)}
+.search__icon{display:inline-flex;flex-shrink:0;color:var(--color-text-tertiary)}
+.search__input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--color-text-primary);font:13px/1 var(--font-family-ui)}
+.search__input::placeholder{color:var(--color-text-tertiary)}
+.search__clear{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:18px;height:18px;border:none;border-radius:50%;background:var(--color-btn-bg);color:var(--color-text-secondary);cursor:pointer}
+.search__clear svg{width:13px;height:13px}
+.search__clear:hover{background:var(--color-btn-hover);color:var(--color-text-primary)}
+
+/* ══ .pill-button (EMUL / Mirror) — appshell.css:425-455 + 341-348 ══ */
+.pill-button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-btn-bg);color:var(--color-text-primary);font:500 12.5px/1 var(--font-family-ui);white-space:nowrap;cursor:pointer}
+.pill-button:hover{background:var(--color-btn-hover)}
+.pill-button__label{color:var(--color-text-secondary);font-size:11px;letter-spacing:0.04em;text-transform:uppercase}
+.pill-button--active{border-color:var(--color-accent-line);background:var(--color-accent-soft);color:var(--color-accent)}
+.pill-button--active .pill-button__label{color:var(--color-accent)}
+.pill-button--mirror-active{border-color:var(--color-accent-strong);background:var(--color-accent-strong);color:#fff}
+.pill-button--mirror-active:hover{background:var(--color-accent-strong)}
+.pill-button--mirror-active .pill-button__label{color:#fff}
+
+/* ══ Window controls — appshell.css:457-508 ══ */
+.window-controls{display:inline-flex;align-self:stretch;flex-shrink:0}
+.window-controls__button{display:inline-flex;align-items:center;justify-content:center;width:44px;align-self:stretch;border:none;background:transparent;color:var(--color-text-secondary);cursor:pointer}
+.window-controls__button:hover,.window-controls__button.is-hover{background:var(--color-btn-hover);color:var(--color-text-primary)}
+.window-controls__button--close:hover,.window-controls__button--close.is-hover{background:#e81123;color:#fff}
+.traffic-lights{display:inline-flex;align-items:center;gap:8px;padding:0 8px 0 4px;flex-shrink:0}
+.traffic-lights__dot{width:12px;height:12px;border-radius:50%;border:none;padding:0;cursor:pointer}
+.traffic-lights__dot--close{background:#ff5f57}
+.traffic-lights__dot--min{background:#febc2e}
+.traffic-lights__dot--max{background:#28c840}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Patterns</a>
+  <div class="gtitle">Toolbar controls</div><span class="gtag">row 1 chrome</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">The bespoke controls in the top toolbar row (appshell.css). The <b>search</b> field (30px, focus-within accent + soft ring), the <b>EMUL</b> pill and the <b>Mirror</b> pill (<code>.pill-button</code>, active states differ: EMUL goes accent-soft, Mirror goes solid accent-strong), and the OS <b>window controls</b> — macOS traffic lights or Windows minimize/maximize/close (close hovers red).</p>
+
+<div class="gsec"><h2>Search box</h2>
+<p class="gsecnote">The filter-cells hero input (<code>.search</code>, appshell.css:62). 30px, page-colored fill. On focus-within the border becomes accent with a 1px soft ring. A round clear ✕ appears once there's a query.</p>
+<div class="grow">
+  <div class="gcell"><div class="search"><span class="search__icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span><input class="search__input" placeholder="Filter cells&hellip;" readonly></div><span class="gcap">.search · rest</span></div>
+  <div class="gcell"><div class="search search--focus"><span class="search__icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span><input class="search__input" placeholder="Filter cells&hellip;" readonly></div><span class="gcap">.search · focus-within</span></div>
+  <div class="gcell"><div class="search search--focus"><span class="search__icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span><input class="search__input" value="gateway-us" readonly><button class="search__clear" aria-label="Clear"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><span class="gcap">.search · with clear (query)</span></div>
+</div></div>
+
+<div class="gsec"><h2>EMUL pill</h2>
+<p class="gsecnote"><code>.pill-button</code> (30px) — opens the emulation popover. Active state (an override in effect) uses <code>--active</code>: accent-line border + accent-soft fill + accent text/label.</p>
+<div class="grow">
+  <div class="gcell"><button class="pill-button"><span class="pill-button__label">Emul</span> Auto</button><span class="gcap">.pill-button · rest</span></div>
+  <div class="gcell"><button class="pill-button pill-button--active"><span class="pill-button__label">Emul</span> Mobile</button><span class="gcap">.pill-button--active</span></div>
+</div></div>
+
+<div class="gsec"><h2>Mirror pill</h2>
+<p class="gsecnote">The same <code>.pill-button</code> base, but its active state is the solid <code>--mirror-active</code> (accent-strong fill, white text) — a stronger &ldquo;mode is on&rdquo; signal than the EMUL pill's soft active.</p>
+<div class="grow">
+  <div class="gcell"><button class="pill-button"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg> Mirror</button><span class="gcap">.pill-button · rest</span></div>
+  <div class="gcell"><button class="pill-button pill-button--mirror-active"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg> Mirroring</button><span class="gcap">.pill-button--mirror-active (solid)</span></div>
+</div></div>
+
+<div class="gsec"><h2>Window controls</h2>
+<p class="gsecnote">Platform-conditional. macOS renders 12px traffic-light dots (#ff5f57 / #febc2e / #28c840). Windows renders 44px hit-target buttons; the close button hovers to #e81123 with white glyph.</p>
+<div class="grow">
+  <div class="gcell"><div class="gchromebar"><div class="traffic-lights"><button class="traffic-lights__dot traffic-lights__dot--close" aria-label="Close"></button><button class="traffic-lights__dot traffic-lights__dot--min" aria-label="Minimize"></button><button class="traffic-lights__dot traffic-lights__dot--max" aria-label="Maximize"></button></div></div><span class="gcap">macOS traffic lights · 12px</span></div>
+  <div class="gcell"><div class="gchromebar"><div class="window-controls"><button class="window-controls__button" aria-label="Minimize"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button class="window-controls__button" aria-label="Maximize"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="1"/></svg></button><button class="window-controls__button window-controls__button--close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div><span class="gcap">Windows · 44px buttons</span></div>
+  <div class="gcell"><div class="gchromebar"><div class="window-controls"><button class="window-controls__button" aria-label="Minimize"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button class="window-controls__button" aria-label="Maximize"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="1"/></svg></button><button class="window-controls__button window-controls__button--close is-hover" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div><span class="gcap">Windows · close hover (#e81123)</span></div>
+</div></div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

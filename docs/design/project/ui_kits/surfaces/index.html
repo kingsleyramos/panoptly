@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stateful Surfaces · Panoptly UI Kits</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 8px}
+.gnote{color:var(--color-text-tertiary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:6px;padding:18px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl)}
+.card:hover{border-color:var(--color-accent)}
+.card h3{margin:0;font-size:var(--font-size-md);font-weight:var(--font-weight-semibold);display:flex;align-items:center;gap:8px}
+.card p{margin:0;color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal)}
+.card .cite{margin-top:4px;font-family:var(--font-family-mono);font-size:var(--font-size-xs);color:var(--color-text-tertiary)}
+.ico{color:var(--color-accent)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="../library/index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> UI Kits</a>
+  <div class="gtitle">Stateful Surfaces</div><span class="gtag">Surfaces</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">Every <b>stateful surface</b> in Panoptly, documented across <b>all of its states</b> — what the search dropdown looks like searching each field, every proxy-verification verdict, all cell kinds and crash overlays, and each dialog's notable internal states. Copy is quoted verbatim from source; each page cites the file it was verified against.</p>
+  <p class="gnote">Grounded in <code>docs/design/project/INVENTORY.md</code> §4. Primitives live in <a href="../library/index.html" style="color:var(--color-accent)">../library</a>; bespoke patterns in <code>../patterns</code>. Toggle theme / accent above — it applies to every page (persisted).</p>
+  <div class="cards">
+    <a class="card" href="search-dropdown.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg> Search dropdown</h3>
+      <p>Empty tips (7 field chips + 4 examples), a result row per matched field (label/status/geo/ip/proxy/url/title), the "N of M" summary, "+N more", and no-match.</p>
+      <span class="cite">SearchBox.tsx · searchCells.ts</span>
+    </a>
+    <a class="card" href="proxy-verification.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> Proxy verification</h3>
+      <p>All five verdicts (WORKING / DIRECT / REAL IP EXPOSED / DOWN / VERIFYING…) with verbatim help, exit IP / geo / latency rows, and the with- vs without-proxy checks list.</p>
+      <span class="cite">shell/inspector/LiveView.tsx:138-162</span>
+    </a>
+    <a class="card" href="cell-kinds.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> Cell kinds &amp; crash overlays</h3>
+      <p>Live, no-URL, parked, and empty tiles, plus the three crash overlay messages (recovering / exhausted / plain), all verbatim.</p>
+      <span class="cite">cells/CellTile.tsx · CellChrome.tsx</span>
+    </a>
+    <a class="card" href="emulation.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg> Emulation popover</h3>
+      <p>Render mode (Auto/Mobile/Desktop), viewport (Auto + presets + custom), and location (Auto + the 24-city list), plus the per-cell inspector overrides (◆).</p>
+      <span class="cite">shell/topbar/EmulationControl.tsx</span>
+    </a>
+    <a class="card" href="grid-sizing.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> Grid sizing menu</h3>
+      <p>Fit / Pages / Snap-scroll with their hint strings, the columns × rows steppers, and the (non-Fit) scroll-direction toggle.</p>
+      <span class="cite">shell/viewbar/GridSizingControl.tsx</span>
+    </a>
+    <a class="card" href="dialogs.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg> Dialogs</h3>
+      <p>One section per dialog — Starter, Launch-from-list (pre/post-verify tones), Settings, Help, Export Results, Export Workspace (Passwords DANGER), Missing creds, Proxy edit, Reset grid, Status legend.</p>
+      <span class="cite">surfaces/*.tsx</span>
+    </a>
+    <a class="card" href="toasts.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M22 8c0-2.3-.8-4.3-2-6"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/></svg> Toasts</h3>
+      <p>The five kinds (info / success / error / warning / loading) with their durations and shared structure (icon + title + description + action + close).</p>
+      <span class="cite">toast/Toaster.tsx</span>
+    </a>
+    <a class="card" href="modes.html">
+      <h3><svg class="ico" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg> Modes</h3>
+      <p>Select (picks + bulk actions + Done), Mirror (leader / follower / start strings), Solo, and the Grid / Split / Table view switch.</p>
+      <span class="cite">BulkActionBar.tsx · LiveView.tsx · ViewBar.tsx</span>
+    </a>
+  </div>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cell kinds &amp; crash overlays · Panoptly Surfaces</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec>h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:34px 0 6px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsub{color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 16px}
+.grow{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:8px;display:block}
+.cell{display:flex;flex-direction:column}
+
+/* ── tile (celltile.css / cellchrome.css analog). Border ALWAYS 1px --border. ── */
+.tile{position:relative;width:260px;height:190px;display:flex;flex-direction:column;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden}
+.tile.empty{background:var(--color-surface-hover)}
+.tile.inspected{outline:2px solid var(--color-accent);box-shadow:0 2px 10px rgba(59,155,255,.25)}
+.tile.leak{outline:2px solid #ff5a52;box-shadow:0 0 0 3px rgba(255,90,82,.25)}
+
+/* chrome strip (28px) */
+.hh{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;background:var(--color-surface-hover);border-bottom:1px solid var(--color-border-subtle);flex:none}
+.hh.alert{background:rgba(255,90,82,.18)}
+.dot{flex:none;width:7px;height:7px;border-radius:var(--radius-full)}
+.dot.pulse{box-shadow:0 0 7px currentColor}
+.park-glyph{flex:none;color:var(--color-text-tertiary);display:inline-flex}
+.nick{font-family:var(--font-family-mono);font-size:10.5px;font-weight:var(--font-weight-semibold);letter-spacing:-.3px;color:var(--color-text-primary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leakloud{flex:none;display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:3px;background:#ff5a52;color:#fff;font-family:var(--font-family-mono);font-size:8px;font-weight:700}
+.leakquiet{flex:none;padding:1px 5px;border-radius:3px;background:rgba(243,165,42,.1);border:1px solid rgba(243,165,42,.3);color:#f3a52a;font-family:var(--font-family-mono);font-size:8px;font-weight:600}
+.acts{display:flex;gap:6px;color:var(--color-text-tertiary)}
+.acts svg{display:block}
+
+/* body */
+.bd{flex:1;background:var(--color-canvas);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:10px;color:var(--color-text-tertiary)}
+.native{background:repeating-linear-gradient(45deg,var(--color-canvas),var(--color-canvas) 8px,var(--color-surface-hover) 8px,var(--color-surface-hover) 16px)}
+.native-label{font-size:9px;font-family:var(--font-family-mono);color:var(--color-text-tertiary);background:var(--color-bg-app);padding:2px 6px;border-radius:4px;opacity:.85}
+
+/* no-url */
+.nourl-ic{color:var(--color-text-tertiary)}
+.nourl-label{font-size:11px;font-weight:var(--font-weight-bold);letter-spacing:.06em;color:var(--color-text-secondary)}
+.nourl-hint{font-size:9.5px;color:var(--color-text-tertiary)}
+
+/* parked card */
+.pk-host{font-family:var(--font-family-mono);font-size:11px;color:var(--color-text-primary);font-weight:var(--font-weight-semibold)}
+.pk-reason{font-size:10px;color:var(--color-text-secondary)}
+.pk-detail{font-size:9px;color:var(--color-text-tertiary)}
+.pk-actions{display:flex;gap:6px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:var(--radius-lg);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-base);font-weight:var(--font-weight-semibold);cursor:pointer}
+.btn.primary{background:var(--color-accent-strong);border-color:var(--color-accent-strong);color:#fff}
+.btn.subtle{background:transparent;border-color:transparent;color:var(--color-text-secondary)}
+
+/* footer (22px) */
+.ft{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;background:var(--color-surface-hover);border-top:1px solid var(--color-border-subtle);font-family:var(--font-family-mono);font-size:10px;flex:none}
+.ft.alert{background:rgba(255,90,82,.13)}
+.geo-cc{font-weight:700;color:var(--color-text-primary)}
+.geo-city{color:var(--color-text-tertiary)}
+.ft-geo{color:var(--color-text-secondary)}
+.ft-sp{flex:1}
+.ft-ip{border:0;background:transparent;color:var(--color-text-secondary);font-family:var(--font-family-mono);font-size:10px;cursor:pointer;padding:0}
+.ft-ip.real{color:var(--color-status-loading)}
+.badge{flex:none;border:1px solid var(--color-border-subtle);border-radius:4px;padding:1px 4px;color:var(--color-text-tertiary);font-size:9px;font-weight:600}
+.badge.mute{border-color:rgba(240,165,42,.4);color:var(--color-status-loading)}
+
+/* crash overlay */
+.crash{position:absolute;inset:28px 0 22px 0;background:var(--color-canvas);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}
+.crash-ic{color:var(--color-status-crashed)}
+.crash-title{font-size:var(--font-size-md);font-weight:var(--font-weight-semibold);color:var(--color-text-primary)}
+.crash-msg{font-size:var(--font-size-sm);color:var(--color-text-secondary);max-width:210px}
+.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:var(--color-text-tertiary);font-size:11px}
+.note{color:var(--color-text-tertiary);font-size:var(--font-size-sm);max-width:760px;margin-top:14px;line-height:var(--font-leading-normal)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Surfaces</a>
+  <div class="gtitle">Cell kinds &amp; crash overlays</div><span class="gtag">Surface</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">The four <b>cell kinds</b> a grid slot can be — <b>live</b>, <b>no-URL (placeholder)</b>, <b>parked</b>, <b>empty</b> — plus the three <b>crash overlay</b> messages, verbatim. Live cell bodies are a native <code>WebContentsView</code> (not in the DOM); the hatched panels below stand in for that. Verified against <code>cells/CellTile.tsx</code> + <code>cells/CellChrome.tsx</code> + <code>lib/parked.ts</code>.</p>
+
+  <div class="gsec"><h2>The four kinds</h2>
+  <p class="gsub">A tile is <code>cell-tile__live</code>, <code>__placeholder</code>, <code>__parked</code>, or <code>__empty</code> (CellTile.tsx:231). The border is <b>always</b> 1px <code>--border</code>; accent/leak rings are outlines, never a colored border.</p>
+  <div class="grow">
+
+    <!-- LIVE -->
+    <div class="cell">
+      <div class="tile inspected">
+        <div class="hh">
+          <span class="dot pulse" style="color:var(--status-live);background:var(--status-live)"></span>
+          <span class="nick">scraper-de-01</span>
+          <span class="acts">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </span>
+        </div>
+        <div class="bd native"><span class="native-label">native WebContentsView</span></div>
+        <div class="ft"><span class="geo-cc">DE</span><span class="geo-city">Berlin</span><span class="ft-sp"></span><button class="ft-ip">185.60.216.35</button><span class="badge">DSK</span></div>
+      </div>
+      <span class="gcap">live · pulsing dot + glow · geo split (CC + city) · exit IP · DSK</span>
+    </div>
+
+    <!-- NO-URL -->
+    <div class="cell">
+      <div class="tile">
+        <div class="hh">
+          <span class="dot" style="background:var(--status-idle)"></span>
+          <span class="nick">04</span>
+          <span class="acts">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </span>
+        </div>
+        <div class="bd">
+          <span class="nourl-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></svg></span>
+          <span class="nourl-label">NO URL SET</span>
+          <span class="nourl-hint">click URL to add one</span>
+        </div>
+      </div>
+      <span class="gcap">placeholder (no-URL) · idle dot · BlockedIcon + "NO URL SET"</span>
+    </div>
+
+    <!-- PARKED -->
+    <div class="cell">
+      <div class="tile">
+        <div class="hh">
+          <span class="park-glyph" title="Parked"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></span>
+          <span class="nick">08</span>
+        </div>
+        <div class="bd" style="justify-content:center;gap:4px">
+          <span class="pk-host">shop.example.com</span>
+          <span class="pk-reason">Memory governor · awake-cell cap reached</span>
+          <span class="pk-detail">cap 32 awake</span>
+          <span class="pk-actions"><button class="btn primary">Activate</button><button class="btn subtle">Delete</button></span>
+        </div>
+        <div class="ft"><span class="ft-geo">Parked</span><span class="ft-sp"></span><span class="badge">DSK</span></div>
+      </div>
+      <span class="gcap">parked · ⏸ glyph (no dot) · host / reason / detail · Activate/Delete</span>
+    </div>
+
+    <!-- EMPTY -->
+    <div class="cell">
+      <div class="tile empty">
+        <div class="hint">Use the Launch button in the top bar to add cells</div>
+      </div>
+      <span class="gcap">empty · first slot shows the onboarding hint</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>Leak signalling in chrome (live)</h2>
+  <p class="gsub">A configured-but-direct cell (proxy set, real IP exposed) reads <b>loud red</b> when Proxy enforcement is ON (red chrome tint + red cell ring + ⚠ badge), else a <b>quiet amber</b> real-IP badge. A no-proxy direct cell always stays quiet amber. Footer shows the real IP in amber (<code>.cell-tile__ip--real</code>). Verified CellChrome.tsx:59-106, CellTile.tsx:155-156.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="tile leak">
+        <div class="hh alert">
+          <span class="dot pulse" style="color:var(--status-live);background:var(--status-live)"></span>
+          <span class="nick">pool-a-07</span>
+          <span class="leakloud"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> 203.0.113.7</span>
+        </div>
+        <div class="bd native"><span class="native-label">native WebContentsView</span></div>
+        <div class="ft alert"><span class="ft-geo">Austin</span><span class="ft-sp"></span><button class="ft-ip real">203.0.113.7</button><span class="badge">DSK</span></div>
+      </div>
+      <span class="gcap">enforce ON → loud: chrome-alert tint + leak--loud ⚠ + red ring</span>
+    </div>
+    <div class="cell">
+      <div class="tile">
+        <div class="hh">
+          <span class="dot pulse" style="color:var(--status-live);background:var(--status-live)"></span>
+          <span class="nick">direct-03</span>
+          <span class="leakquiet">203.0.113.7</span>
+        </div>
+        <div class="bd native"><span class="native-label">native WebContentsView</span></div>
+        <div class="ft"><span class="ft-geo">Austin</span><span class="ft-sp"></span><button class="ft-ip real">203.0.113.7</button><span class="badge mute">MUTE</span><span class="badge">MOB</span></div>
+      </div>
+      <span class="gcap">no proxy / enforce OFF → quiet amber real-IP badge · MUTE · MOB</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>Crash overlays — 3 messages</h2>
+  <p class="gsub">Only a <b>crashed renderer</b> gets a DOM overlay (load failures fall through to Chromium's native error page). The message reflects the live auto-recovery state (CellTile.tsx:184-191). Title is always <b>This cell crashed</b>; a primary <b>Reload</b> button relaunches.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="tile">
+        <div class="hh"><span class="dot" style="background:var(--status-crashed)"></span><span class="nick">worker-11</span></div>
+        <div class="bd" style="padding:0"></div>
+        <div class="ft"><span class="ft-geo">Verifying…</span><span class="ft-sp"></span><span class="badge">DSK</span></div>
+        <div class="crash">
+          <span class="crash-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>
+          <span class="crash-title">This cell crashed</span>
+          <span class="crash-msg">Reloading automatically (attempt 2 of 5).</span>
+          <button class="btn primary">Reload</button>
+        </div>
+      </div>
+      <span class="gcap">recovering · crashAttempt &gt; 0 &amp;&amp; &lt; maxRetries</span>
+    </div>
+    <div class="cell">
+      <div class="tile">
+        <div class="hh"><span class="dot" style="background:var(--status-crashed)"></span><span class="nick">worker-11</span></div>
+        <div class="bd" style="padding:0"></div>
+        <div class="ft"><span class="ft-geo">Verifying…</span><span class="ft-sp"></span><span class="badge">DSK</span></div>
+        <div class="crash">
+          <span class="crash-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>
+          <span class="crash-title">This cell crashed</span>
+          <span class="crash-msg">Recovery failed after 5 attempts. Relaunch to recover.</span>
+          <button class="btn primary">Reload</button>
+        </div>
+      </div>
+      <span class="gcap">exhausted · crashAttempt &gt;= maxRetries</span>
+    </div>
+    <div class="cell">
+      <div class="tile">
+        <div class="hh"><span class="dot" style="background:var(--status-crashed)"></span><span class="nick">worker-11</span></div>
+        <div class="bd" style="padding:0"></div>
+        <div class="ft"><span class="ft-geo">Verifying…</span><span class="ft-sp"></span><span class="badge">DSK</span></div>
+        <div class="crash">
+          <span class="crash-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>
+          <span class="crash-title">This cell crashed</span>
+          <span class="crash-msg">The renderer stopped responding. Relaunch to recover.</span>
+          <button class="btn primary">Reload</button>
+        </div>
+      </div>
+      <span class="gcap">plain · auto-recovery off / no attempts</span>
+    </div>
+  </div>
+  </div>
+
+  <p class="note">Parked "why" copy (<code>PARK_REASON_TEXT</code>, parked.ts:11-15): <code>manual</code> → "Parked manually" · <code>governor-cap</code> → "Memory governor · awake-cell cap reached" · <code>governor-pressure</code> → "Memory governor · memory pressure". The footer <code>geo</code> for a live/loading cell shows the detected location or "Verifying…"; a dead proxy shows "Proxy down"; a no-URL cell shows "No location". DSK/MOB reflects the effective device; the amber MUTE badge appears when muted.</p>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cell chrome strip · Panoptly Patterns</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:32px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsecnote{color:var(--color-text-tertiary);font-size:var(--font-size-sm);margin:0 0 14px;line-height:var(--font-leading-normal)}
+.gcol{display:flex;flex-direction:column;gap:14px}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:6px}
+/* a chrome strip lives on a real cell card so its bottom border + surface read true */
+.gtile{width:320px;border:1px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden;background:var(--color-surface-cell)}
+.gtile__body{height:52px;background:var(--color-bg-page)}
+.grow{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.gstate{display:flex;flex-direction:column}
+.gstate > .gcap{max-width:320px}
+
+/* ══ .cell-chrome — cellchrome.css:3-138 (token-named 1:1) ══ */
+.cell-chrome{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;flex:none;background:var(--color-surface-hover);border-bottom:1px solid var(--color-border-subtle);user-select:none}
+.cell-chrome__chrome-alert{background:rgba(255,90,82,0.18)}
+.cell-chrome__dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot--live{background:var(--color-status-live);box-shadow:0 0 7px var(--color-status-live)}
+.dot--loading{background:var(--color-status-loading);box-shadow:0 0 7px var(--color-status-loading)}
+.dot--idle{background:var(--color-status-idle)}
+.dot--dead{background:var(--color-status-dead);box-shadow:0 0 7px var(--color-status-dead)}
+.dot--crashed{background:var(--color-status-crashed);box-shadow:0 0 7px var(--color-status-crashed)}
+.cell-chrome__dot--pulse{animation:pan-pulse 1.6s ease-in-out infinite}
+@keyframes pan-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.cell-chrome__park-glyph{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--color-text-secondary)}
+.cell-chrome__name{flex:1;min-width:0;font:600 10.5px/1 var(--font-family-mono);letter-spacing:-0.3px;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell-chrome__leak--loud{display:inline-flex;align-items:center;gap:3px;flex:none;padding:1px 5px;border-radius:3px;background:#ff5a52;color:#fff;font:700 8px/1.2 var(--font-family-mono);animation:leakPulse 2s ease-in-out infinite}
+.cell-chrome__leak--quiet{flex:none;padding:1px 5px;border-radius:3px;background:rgba(243,165,42,0.1);border:1px solid rgba(243,165,42,0.3);color:#f3a52a;font:600 8px/1.2 var(--font-family-mono)}
+@keyframes leakPulse{0%,100%{opacity:1}50%{opacity:0.55}}
+.cell-chrome__role{flex:none;padding:1px 6px;border-radius:var(--radius-full);font:700 8.5px/1.2 var(--font-family-mono);letter-spacing:0.04em}
+.cell-chrome__role--leader{background:var(--color-accent-strong);color:#fff}
+.cell-chrome__role--sync{background:transparent;color:var(--color-accent);border:1px solid var(--color-accent-line)}
+.cell-chrome__spacer{flex:1}
+.cell-chrome__actions{display:flex;align-items:center;gap:6px;flex:none}
+.cell-chrome__icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:none;border-radius:4px;background:transparent;color:var(--color-text-tertiary);cursor:pointer}
+.cell-chrome__icon:hover{color:var(--color-text-primary)}
+.cell-chrome__icon:disabled{opacity:0.4;cursor:default}
+.cell-chrome__icon--active{color:var(--color-status-loading)}
+.cell-chrome__icon-park:hover{color:var(--color-accent)}
+.cell-chrome__icon-close:hover{color:#ff5a52}
+/* forced states for documentation (can't :hover a static specimen) */
+.is-hover.cell-chrome__icon{color:var(--color-text-primary)}
+.is-hover.cell-chrome__icon-park{color:var(--color-accent)}
+.is-hover.cell-chrome__icon-close{color:#ff5a52}
+
+/* anatomy callout numbers */
+.gnum{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--color-accent-strong);color:#fff;font:700 9px/1 var(--font-family-mono);flex:none}
+.ganat{display:flex;flex-direction:column;gap:8px;font-size:var(--font-size-base);color:var(--color-text-secondary);max-width:420px}
+.ganat > div{display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+.ganat code{font-family:var(--font-family-mono);color:var(--color-text-primary);font-size:11px}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Patterns</a>
+  <div class="gtitle">Cell chrome strip</div><span class="gtag">28px header</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">The 28px header strip on every active cell (<code>CellChrome.tsx</code>, cellchrome.css:3&ndash;138). <code>--color-surface-hover</code> background with a bottom border. Left&rarr;right: a 7px status <b>dot</b> (or a &#9208; park glyph), the mono <b>cell name</b> (10.5/600), optional <b>role</b> + <b>leak</b> badges, a spacer, then the 20px-icon <b>action row</b>. A configured-but-direct (leaking) cell tints the whole strip red (<code>--chrome-alert</code>).</p>
+
+<div class="gsec"><h2>Anatomy</h2>
+<div class="grow">
+  <div class="gstate">
+    <div class="gtile">
+      <div class="cell-chrome">
+        <span class="cell-chrome__dot dot--live cell-chrome__dot--pulse"></span>
+        <span class="cell-chrome__name">gateway-us-01</span>
+        <span class="cell-chrome__role cell-chrome__role--leader">LEADER</span>
+        <span class="cell-chrome__spacer"></span>
+        <div class="cell-chrome__actions">
+          <button class="cell-chrome__icon" aria-label="Reload"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="cell-chrome__icon" aria-label="Solo"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button>
+          <button class="cell-chrome__icon cell-chrome__icon-park" aria-label="Park"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></button>
+          <button class="cell-chrome__icon cell-chrome__icon-close" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="gtile__body"></div>
+    </div>
+    <div class="gcap">.cell-chrome · 28px · gap 6 · pad 0 8</div>
+  </div>
+  <div class="ganat">
+    <div><span class="gnum">1</span><div><code>.cell-chrome__dot</code> — 7px status dot; <code>--pulse</code> (1.6s) while live/loading, drop-shadow glow except idle.</div></div>
+    <div><span class="gnum">2</span><div><code>.cell-chrome__name</code> — 600 · 10.5px mono, -0.3px tracking, ellipsized. flex:1.</div></div>
+    <div><span class="gnum">3</span><div><code>.cell-chrome__role</code> — LEADER (filled accent-strong) / SYNC (accent outline). 8.5px mono.</div></div>
+    <div><span class="gnum">4</span><div><code>.cell-chrome__actions</code> — 20&times;20 icon buttons, faint&rarr;text on hover; Reload / Solo / Mute / Park / Close.</div></div>
+  </div>
+</div></div>
+
+<div class="gsec"><h2>Status dot — all states</h2>
+<p class="gsecnote">The 7px dot carries the cell's status color and glow. Live &amp; loading also pulse. A parked cell replaces the dot with a &#9208; park glyph (<code>.cell-chrome__park-glyph</code>).</p>
+<div class="gcol">
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--live cell-chrome__dot--pulse"></span><span class="cell-chrome__name">live · pulse + glow</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--loading cell-chrome__dot--pulse"></span><span class="cell-chrome__name">loading · pulse + glow</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--idle"></span><span class="cell-chrome__name">idle · no glow</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--dead"></span><span class="cell-chrome__name">dead · glow</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--crashed"></span><span class="cell-chrome__name">crashed · glow</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__park-glyph"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></span><span class="cell-chrome__name">parked · &#9208; glyph</span></div><div class="gtile__body"></div></div>
+</div></div>
+
+<div class="gsec"><h2>Role &amp; leak badges in place</h2>
+<p class="gsecnote">Mirror role badges and real-IP leak badges sit between the name and the spacer.</p>
+<div class="gcol">
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--live cell-chrome__dot--pulse"></span><span class="cell-chrome__name">follower-de-02</span><span class="cell-chrome__role cell-chrome__role--sync">SYNC</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome cell-chrome__chrome-alert"><span class="cell-chrome__dot dot--dead"></span><span class="cell-chrome__name">leaky-cell-07</span><span class="cell-chrome__leak--loud"><svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> 203.0.113.7</span></div><div class="gtile__body"></div></div>
+  <div class="gtile"><div class="cell-chrome"><span class="cell-chrome__dot dot--loading"></span><span class="cell-chrome__name">quiet-leak-03</span><span class="cell-chrome__leak--quiet">203.0.113.7</span></div><div class="gtile__body"></div></div>
+</div>
+<div class="gcap">Top: <code>.cell-chrome__chrome-alert</code> red-tinted strip + loud leak badge (pulsing). Bottom: quiet amber leak badge.</div>
+</div>
+
+<div class="gsec"><h2>Action row — icon states</h2>
+<p class="gsecnote">20&times;20 icon buttons at <code>--color-text-tertiary</code>, brightening to <code>--color-text-primary</code> on hover. Mute-active goes amber (loading); Park hover accent; Close hover red; Reload disabled when crashed.</p>
+<div class="grow">
+  <div class="gstate"><div class="cell-chrome__actions" style="padding:5px 8px;background:var(--color-surface-hover);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)"><button class="cell-chrome__icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button></div><div class="gcap">Reload · rest</div></div>
+  <div class="gstate"><div class="cell-chrome__actions" style="padding:5px 8px;background:var(--color-surface-hover);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)"><button class="cell-chrome__icon is-hover"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></button></div><div class="gcap">Solo · hover (text)</div></div>
+  <div class="gstate"><div class="cell-chrome__actions" style="padding:5px 8px;background:var(--color-surface-hover);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)"><button class="cell-chrome__icon cell-chrome__icon--active"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg></button></div><div class="gcap">Mute · active (amber)</div></div>
+  <div class="gstate"><div class="cell-chrome__actions" style="padding:5px 8px;background:var(--color-surface-hover);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)"><button class="cell-chrome__icon cell-chrome__icon-park is-hover"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></button></div><div class="gcap">Park · hover (accent)</div></div>
+  <div class="gstate"><div class="cell-chrome__actions" style="padding:5px 8px;background:var(--color-surface-hover);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)"><button class="cell-chrome__icon cell-chrome__icon-close is-hover"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="gcap">Close · hover (red)</div></div>
+  <div class="gstate"><div class="cell-chrome__actions" style="padding:5px 8px;background:var(--color-surface-hover);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)"><button class="cell-chrome__icon" disabled><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button></div><div class="gcap">Reload · disabled (crashed)</div></div>
+</div></div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

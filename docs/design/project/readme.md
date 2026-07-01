@@ -274,9 +274,15 @@ design-language/          Portable, framework-agnostic token package (import int
   tokens/*.json           W3C Design Tokens source of truth (dark base + light overrides)
   dist/                   Generated exports — tokens.css/.scss/.js/.d.ts/.flat.json + tailwind.preset.cjs
 
+INVENTORY.md              Exhaustive, code-cited checklist of every component / pattern / region / surface
+review/                   Gaps + decisions — NEEDS-REVIEW.md + a visual gap gallery (index.html)
+
 ui_kits/
-  library/                Browseable visual component gallery — one themeable page per primitive
+  README.md               Index of the four kits below
+  library/                The 23 primitives — one themeable page each, full variant×size×state matrix
     index.html            Gallery home (dark/light + accent switcher)
+  patterns/               Bespoke visual patterns — badge family, cell chrome/footer, toolbar/view-bar controls
+  surfaces/               Stateful surfaces across every state — search-per-field, verify states, dialogs, modes
   workspace/
     README.md               UI-kit guide + screen index
     index.html              Workspace grid view (the starting point)

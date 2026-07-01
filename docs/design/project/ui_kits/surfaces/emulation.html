@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emulation popover · Panoptly Surfaces</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec>h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:34px 0 6px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsub{color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 16px}
+.grow{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:8px;display:block}
+.cell{display:flex;flex-direction:column}
+
+.pill-button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-md);cursor:pointer}
+.pill-button.active{background:var(--color-accent-soft);border-color:var(--color-accent-border);color:var(--color-accent)}
+.pill-button .lbl{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+.pill-button.active .lbl{color:var(--color-accent)}
+
+.pop{width:300px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-2xl);box-shadow:var(--shadow-dropdown);padding:14px;margin-top:6px;display:flex;flex-direction:column;gap:14px}
+.sec{display:flex;flex-direction:column;gap:7px}
+.dim-label{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.seg button{flex:1;height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-base);border-radius:var(--radius-md);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.row{display:flex;gap:8px;align-items:center}
+.sel{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;height:30px;padding:0 10px;border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-canvas);color:var(--color-text-primary);font-size:var(--font-size-base);flex:1;min-width:0}
+.sel svg{color:var(--color-text-tertiary);flex:none}
+.inp{height:30px;padding:0 10px;border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-canvas);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-base);width:78px}
+.btn.subtle{height:26px;padding:0 9px;border-radius:var(--radius-lg);border:1px solid transparent;background:transparent;color:var(--color-text-tertiary);font:inherit;font-size:var(--font-size-base);cursor:not-allowed;opacity:.6}
+
+/* dropdown list rendering for the Select options */
+.list{width:260px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-lg);box-shadow:var(--shadow-dropdown);padding:5px;max-height:230px;overflow:auto}
+.li{display:flex;align-items:center;gap:8px;height:28px;padding:0 9px;border-radius:var(--radius-md);font-size:var(--font-size-base);color:var(--color-text-primary)}
+.li.on{color:var(--color-accent)}
+.li.hov{background:var(--color-btn-bg)}
+.li .ck{margin-left:auto;color:var(--color-accent);display:inline-flex}
+.sep{height:1px;background:var(--color-border-subtle);margin:4px 6px}
+
+/* inspector per-cell override rows */
+.insp{width:280px;background:var(--color-surface-panel);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);padding:14px}
+.insp .lbl{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:9px;display:block}
+.kv{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--color-border-subtle)}
+.kv .k{color:var(--color-text-secondary);font-size:var(--font-size-base);display:inline-flex;align-items:center;gap:5px}
+.ovr{color:var(--color-accent);display:inline-flex}
+.kv-btn{margin-left:auto;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--color-text-primary);font:inherit;font-size:var(--font-size-sm);cursor:pointer;font-family:var(--font-family-mono)}
+.kv-btn svg{color:var(--color-text-tertiary)}
+.note{color:var(--color-text-tertiary);font-size:var(--font-size-sm);max-width:760px;margin-top:14px;line-height:var(--font-leading-normal)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Surfaces</a>
+  <div class="gtitle">Emulation popover</div><span class="gtag">Surface</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">The toolbar's <b>Emul</b> pill and its popover — render mode, viewport width, and location spoof, applied to every cell and new launches. Plus the per-cell <b>overrides</b> in the inspector (marked with a ◆). Verified against <code>shell/topbar/EmulationControl.tsx</code>, <code>shared/emulation.ts</code>, <code>shared/locations.ts</code>, <code>shell/inspector/LiveView.tsx:338-421</code>.</p>
+
+  <div class="gsec"><h2>The pill trigger</h2>
+  <p class="gsub">Label is <code>Emul</code> + the composed active summary (mode · viewport · location city). The pill takes the accent-soft <code>--active</code> tint when emulation is non-default (<code>mode !== 'off' || viewport &gt; 0 || locationId</code>).</p>
+  <div class="grow">
+    <div class="cell"><button class="pill-button"><span class="lbl">Emul</span> Auto <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gcap">inactive (all Auto)</span></div>
+    <div class="cell"><button class="pill-button active"><span class="lbl">Emul</span> Mobile · 1440px · Tokyo <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gcap">active → --active tint · label = Mobile · 1440px · Tokyo</span></div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>The popover — 3 sections</h2>
+  <div class="grow">
+    <div class="cell">
+      <div class="pop">
+        <div class="sec">
+          <span class="dim-label">Render mode (all cells + new launches)</span>
+          <div class="seg"><button aria-pressed="true">Auto</button><button>Mobile</button><button>Desktop</button></div>
+        </div>
+        <div class="sec">
+          <span class="dim-label">Viewport width</span>
+          <div class="row">
+            <span class="sel">Auto (fit cell) <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            <input class="inp" placeholder="Custom" aria-label="Custom viewport">
+            <button class="btn subtle" disabled>Set</button>
+          </div>
+        </div>
+        <div class="sec">
+          <span class="dim-label">Location (geo + locale spoof)</span>
+          <span class="sel">Auto (match each proxy) <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        </div>
+      </div>
+      <span class="gcap">default open state (all Auto)</span>
+    </div>
+
+    <div class="cell">
+      <div class="list">
+        <div class="li on">Auto (fit cell) <span class="ck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+        <div class="li hov">1280px</div><div class="li">1366px</div><div class="li">1440px</div><div class="li">1920px</div>
+      </div>
+      <span class="gcap">Viewport Select · presets 1280/1366/1440/1920 (VIEWPORT_PRESETS)</span>
+    </div>
+
+    <div class="cell">
+      <div class="list">
+        <div class="li on">Auto (match each proxy) <span class="ck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+        <div class="sep"></div>
+        <div class="li">New York, USA</div><div class="li">Los Angeles, USA</div><div class="li">Chicago, USA</div><div class="li">Toronto, Canada</div><div class="li hov">London, UK</div><div class="li">Paris, France</div><div class="li">Berlin, Germany</div><div class="li">Tokyo, Japan</div><div class="li">Singapore</div><div class="li">Sydney, Australia</div>
+      </div>
+      <span class="gcap">Location Select · 24 cities (LOCATIONS) · list truncated here</span>
+    </div>
+  </div>
+  <p class="note">Render mode values map <code>off</code>→Auto, <code>mobile</code>→Mobile, <code>desktop</code>→Desktop. The custom viewport input clamps to 320–4096px (<code>clampViewportWidth</code>); <b>Set</b> is disabled until non-empty. The full location list (24 entries): New York, Los Angeles, Chicago, Toronto, London, Paris, Berlin, Frankfurt, Madrid, Milan, Amsterdam, Stockholm, Istanbul, Moscow, Dubai, Mumbai, Singapore, Hong Kong, Tokyo, Seoul, Sydney, São Paulo, Mexico City, Johannesburg. A location spoofs the <b>browser</b> geolocation + <code>Accept-Language</code> + timezone only; IP-geo still follows the proxy exit.</p>
+  </div>
+
+  <div class="gsec"><h2>Per-cell overrides (inspector · ◆)</h2>
+  <p class="gsub">The inspector's <b>Identity &amp; emulation</b> section overrides the global default for one cell. An overridden field shows a ◆ mark (<code>OverrideMarkIcon</code>). Each control is a menu with an <b>Inherit (global …)</b> reset. Verbatim from LiveView.tsx:338-421.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="insp">
+        <span class="lbl">Identity &amp; emulation</span>
+        <div class="kv"><span class="k">Device <span class="ovr" title="Overrides the global default"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg></span></span><button class="kv-btn">Mobile <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <div class="kv"><span class="k">Viewport</span><button class="kv-btn">Inherit <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <div class="kv"><span class="k">Zoom</span><button class="kv-btn">100% <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <div class="kv"><span class="k">Location <span class="ovr" title="Overrides the auto / global default"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg></span></span><button class="kv-btn">Tokyo, Japan <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+        <div class="kv" style="border-bottom:0"><span class="k">WebRTC guard</span><span class="kv-btn" style="cursor:default">On</span></div>
+      </div>
+      <span class="gcap">Device + Location overridden (◆) · Viewport/Zoom inherit</span>
+    </div>
+    <div class="cell">
+      <div class="list">
+        <div class="li">Inherit (global Auto)</div>
+        <div class="li">Auto (fit cell)</div>
+        <div class="sep"></div>
+        <div class="li">1280px</div><div class="li hov">1440px</div><div class="li">1920px</div>
+      </div>
+      <span class="gcap">Viewport override menu · Inherit / Auto / presets</span>
+    </div>
+  </div>
+  <p class="note">Override labels: Viewport → <code>Inherit</code> / <code>Auto</code> / <code>{n}px</code>; Zoom presets show <code>{pct}%</code> (+ " (reset)" on 100%); Device → Inherit (global {X}) / Desktop / Mobile; Location → "Default (auto-match proxy / global)" then the 24 cities. The Location menu default option reads <b>"Default (auto-match proxy / global)"</b>, and the current label prefixes "Default · " when not overridden.</p>
+  </div>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

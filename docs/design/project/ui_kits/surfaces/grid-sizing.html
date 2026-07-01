@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grid sizing menu · Panoptly Surfaces</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec>h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:34px 0 6px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsub{color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 16px}
+.grow{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:8px;display:block}
+.cell{display:flex;flex-direction:column}
+
+.pill-button{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-base);cursor:pointer}
+.pill-button.active{background:var(--color-accent-soft);border-color:var(--color-accent-border);color:var(--color-accent)}
+.pill-button svg{color:var(--color-text-tertiary)}
+.pill-button.active svg{color:var(--color-accent)}
+
+.pop{width:288px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-2xl);box-shadow:var(--shadow-dropdown);padding:14px;margin-top:6px;display:flex;flex-direction:column;gap:13px}
+.dim-label{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+.steppers{display:flex;flex-direction:column;gap:9px}
+.step-row{display:flex;align-items:center;justify-content:space-between}
+.step-ctl{display:inline-flex;align-items:center;gap:8px}
+.step-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--radius-sm);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-secondary);cursor:pointer}
+.step-btn[disabled]{opacity:.4;cursor:not-allowed}
+.step-val{min-width:22px;text-align:center;font-family:var(--font-family-mono);font-size:var(--font-size-md);font-variant-numeric:tabular-nums}
+
+.modes{display:flex;flex-direction:column;gap:6px}
+.mode{display:flex;align-items:flex-start;gap:10px;padding:9px;border-radius:var(--radius-lg);border:1px solid var(--color-border-subtle);background:transparent;text-align:left;cursor:pointer;position:relative}
+.mode.on{border-color:transparent;background:var(--color-accent-soft);box-shadow:inset 3px 0 0 var(--color-accent)}
+.mode-ic{color:var(--color-text-tertiary);display:inline-flex;margin-top:1px}
+.mode.on .mode-ic{color:var(--color-accent)}
+.mode-txt{display:flex;flex-direction:column;gap:2px;flex:1}
+.mode-label{font-size:var(--font-size-md);font-weight:var(--font-weight-semibold);color:var(--color-text-primary)}
+.mode-hint{font-size:var(--font-size-sm);color:var(--color-text-tertiary);line-height:var(--font-leading-normal)}
+.mode-dot{position:absolute;right:9px;top:11px;color:var(--color-accent)}
+
+.dir-row{display:flex;flex-direction:column;gap:7px}
+.dir-seg{display:inline-flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.dir-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-base);border-radius:var(--radius-md);cursor:pointer}
+.dir-btn.on{background:var(--color-accent-strong);color:#fff}
+.note{color:var(--color-text-tertiary);font-size:var(--font-size-sm);max-width:760px;margin-top:14px;line-height:var(--font-leading-normal)}
+table.ref{border-collapse:collapse;font-size:var(--font-size-base);max-width:760px}
+table.ref th,table.ref td{text-align:left;padding:6px 12px;border-bottom:1px solid var(--color-border-subtle);vertical-align:top}
+table.ref th{color:var(--color-text-tertiary);font-weight:var(--font-weight-semibold);font-size:var(--font-size-sm);text-transform:uppercase}
+table.ref td b{color:var(--color-text-primary)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Surfaces</a>
+  <div class="gtitle">Grid sizing menu</div><span class="gtag">Surface</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">The view-bar <b>grid-sizing</b> pill and its popover — the Columns × Rows steppers, the three sizing modes (Fit / Pages / Snap-scroll) with their hint strings, and the (non-Fit) scroll-direction toggle. Verbatim from <code>shell/viewbar/GridSizingControl.tsx</code>.</p>
+
+  <div class="gsec"><h2>The pill trigger</h2>
+  <p class="gsub">Shows the active mode's icon + label + chevron. Takes the accent <code>--active</code> tint in any non-Fit mode.</p>
+  <div class="grow">
+    <div class="cell"><button class="pill-button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> Fit <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gcap">Fit mode (default, no --active)</span></div>
+    <div class="cell"><button class="pill-button active"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg> Pages <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gcap">Pages mode → --active tint</span></div>
+    <div class="cell"><button class="pill-button active"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg> Snap-scroll <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><span class="gcap">Snap-scroll mode → --active tint</span></div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>The popover — Fit mode</h2>
+  <p class="gsub">Header <b>Grid sizing &amp; scroll</b>; steppers for Columns (1–30) and Rows (1–20); the mode picker. In <b>Fit</b>, Rows auto-grows to ceil(N/cols) and the decrement floors there — no direction toggle. The active mode has an accent left-border + a trailing dot.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="pop">
+        <span class="dim-label">Grid sizing &amp; scroll</span>
+        <div class="steppers">
+          <div class="step-row"><span class="dim-label">Columns</span><div class="step-ctl"><button class="step-btn" aria-label="Decrease Columns"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="step-val">3</span><button class="step-btn" aria-label="Increase Columns"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div></div>
+          <div class="step-row"><span class="dim-label">Rows</span><div class="step-ctl"><button class="step-btn" disabled aria-label="Decrease Rows"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="step-val">4</span><button class="step-btn" aria-label="Increase Rows"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div></div>
+        </div>
+        <div class="modes">
+          <button class="mode on"><span class="mode-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="mode-txt"><span class="mode-label">Fit</span><span class="mode-hint">Everything on one screen — cells shrink to fit. No scrolling.</span></span><span class="mode-dot"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg></span></button>
+          <button class="mode"><span class="mode-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></span><span class="mode-txt"><span class="mode-label">Pages</span><span class="mode-hint">Whole cells only — flip a full screen at a time.</span></span></button>
+          <button class="mode"><span class="mode-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><span class="mode-txt"><span class="mode-label">Snap-scroll</span><span class="mode-hint">Whole cells only — scroll, snapping to complete rows or columns.</span></span></button>
+        </div>
+      </div>
+      <span class="gcap">Fit · Rows decrement disabled (floored at natural rows) · no direction</span>
+    </div>
+
+    <div class="cell">
+      <div class="pop">
+        <span class="dim-label">Grid sizing &amp; scroll</span>
+        <div class="steppers">
+          <div class="step-row"><span class="dim-label">Columns</span><div class="step-ctl"><button class="step-btn" aria-label="Decrease Columns"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="step-val">3</span><button class="step-btn" aria-label="Increase Columns"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div></div>
+          <div class="step-row"><span class="dim-label">Rows</span><div class="step-ctl"><button class="step-btn" aria-label="Decrease Rows"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="step-val">2</span><button class="step-btn" aria-label="Increase Rows"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div></div>
+        </div>
+        <div class="modes">
+          <button class="mode"><span class="mode-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="mode-txt"><span class="mode-label">Fit</span><span class="mode-hint">Everything on one screen — cells shrink to fit. No scrolling.</span></span></button>
+          <button class="mode on"><span class="mode-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></span><span class="mode-txt"><span class="mode-label">Pages</span><span class="mode-hint">Whole cells only — flip a full screen at a time.</span></span><span class="mode-dot"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg></span></button>
+          <button class="mode"><span class="mode-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><span class="mode-txt"><span class="mode-label">Snap-scroll</span><span class="mode-hint">Whole cells only — scroll, snapping to complete rows or columns.</span></span></button>
+        </div>
+        <div class="dir-row">
+          <span class="dim-label">Scroll Direction</span>
+          <div class="dir-seg" role="group" aria-label="Scroll Direction">
+            <button class="dir-btn on" aria-pressed="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg> Vertical</button>
+            <button class="dir-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg> Horizontal</button>
+          </div>
+        </div>
+      </div>
+      <span class="gcap">Pages / Snap-scroll · Rows = stored window · Direction toggle appears</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>Mode hint strings (verbatim)</h2>
+  <table class="ref">
+    <tr><th>Mode</th><th>Hint (SIZING_MODES, GridSizingControl.tsx:21-25)</th></tr>
+    <tr><td><b>Fit</b></td><td>Everything on one screen — cells shrink to fit. No scrolling.</td></tr>
+    <tr><td><b>Pages</b></td><td>Whole cells only — flip a full screen at a time.</td></tr>
+    <tr><td><b>Snap-scroll</b></td><td>Whole cells only — scroll, snapping to complete rows or columns.</td></tr>
+  </table>
+  <p class="note">C×R is the per-screen <b>window</b>, not total capacity — shrinking never orphans cells (they spread across more pages / a longer scroll), so resizes apply immediately with no active-cell floor. Steppers: Columns min 1 / max 30, Rows min 1 / max 20 (in Fit, Rows min is the natural row count ceil(N/cols) and the shown value is max(stored, natural)). The Direction toggle sets both the scroll axis and reading order, so they can't contradict; it only appears in Pages / Snap-scroll.</p>
+  </div>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

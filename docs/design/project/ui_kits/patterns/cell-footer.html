@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cell footer · Panoptly Patterns</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:32px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsecnote{color:var(--color-text-tertiary);font-size:var(--font-size-sm);margin:0 0 14px;line-height:var(--font-leading-normal)}
+.gcol{display:flex;flex-direction:column;gap:14px}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:6px}
+.gtile{width:340px;border:1px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden;background:var(--color-surface-cell)}
+.gtile__body{height:44px;background:var(--color-bg-page)}
+
+/* ══ .cell-tile__footer — celltile.css:4-133 (token-named 1:1) ══
+   Rendered in normal flow here; in-app it's position:absolute at the cell's bottom. */
+.cell-tile__footer{display:flex;align-items:center;gap:8px;padding:0 8px;height:24px;background:var(--color-surface-hover);border-top:1px solid var(--color-border-subtle);font:11px/1 var(--font-family-ui)}
+.cell-tile__footer-alert{background:rgba(255,90,82,0.13)}
+.cell-tile__geo{color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+.cell-tile__geo-wrap{display:flex;align-items:baseline;gap:5px;min-width:0;max-width:55%}
+.cell-tile__geo-country-code{flex:none;color:var(--color-text-primary);font-weight:700;letter-spacing:0.02em}
+.cell-tile__geo-city{color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell-tile__spacer{flex:1;min-width:4px}
+.cell-tile__ip{border:none;background:transparent;padding:0;color:var(--color-text-primary);font:11.5px/1 var(--font-family-mono);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.cell-tile__ip:hover{color:var(--color-accent)}
+.cell-tile__ip--real{color:var(--color-status-loading)}
+.cell-tile__badge{flex:none;border:1px solid var(--color-border-subtle);border-radius:4px;padding:2px 4px;color:var(--color-text-tertiary);font:600 9.5px/1 var(--font-family-ui);letter-spacing:0.04em}
+.cell-tile__mute{color:var(--color-status-loading);border-color:color-mix(in srgb,var(--color-status-loading) 40%,transparent)}
+.is-hover.cell-tile__ip{color:var(--color-accent)}
+
+.ganat{display:flex;flex-direction:column;gap:8px;font-size:var(--font-size-base);color:var(--color-text-secondary);max-width:440px}
+.ganat > div{display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+.ganat code{font-family:var(--font-family-mono);color:var(--color-text-primary);font-size:11px}
+.gnum{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--color-accent-strong);color:#fff;font:700 9px/1 var(--font-family-mono);flex:none}
+.grow{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Patterns</a>
+  <div class="gtitle">Cell footer</div><span class="gtag">geo · IP · device</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">The per-cell footer (celltile.css:4&ndash;133) sits at the bottom edge of a cell on the same <code>--color-surface-hover</code> surface as the chrome, with a top border. It shows the exit <b>geo</b> (split bold country code + dim city, or a unified status string), a spacer, an optional <b>MUTE</b> badge, the clickable <b>exit IP</b> (mono, hover accent; amber <code>--real</code> when the cell is direct), and a <b>DSK/MOB</b> device badge. An enforced real-IP leak tints the footer red (<code>--footer-alert</code>).</p>
+
+<div class="gsec"><h2>Anatomy — split geo</h2>
+<div class="grow">
+  <div>
+    <div class="gtile">
+      <div class="gtile__body"></div>
+      <div class="cell-tile__footer">
+        <span class="cell-tile__geo-wrap"><span class="cell-tile__geo-country-code">US</span><span class="cell-tile__geo-city">New York</span></span>
+        <span class="cell-tile__spacer"></span>
+        <button class="cell-tile__ip">198.51.100.24</button>
+        <span class="cell-tile__badge">DSK</span>
+      </div>
+    </div>
+    <div class="gcap">.cell-tile__footer · 24px* · gap 8 · pad 0 8 &nbsp;(*height follows content in-app)</div>
+  </div>
+  <div class="ganat">
+    <div><span class="gnum">1</span><div><code>.cell-tile__geo-wrap</code> — bold 2-letter <code>country-code</code> (--text 700) + ellipsized dim <code>city</code>. max-width 55%.</div></div>
+    <div><span class="gnum">2</span><div><code>.cell-tile__ip</code> — borderless button, 11.5px mono tabular-nums; hovers to accent. Click copies.</div></div>
+    <div><span class="gnum">3</span><div><code>.cell-tile__badge</code> — DSK / MOB device badge, 9.5px, faint. <code>--mute</code> variant recolors amber.</div></div>
+  </div>
+</div></div>
+
+<div class="gsec"><h2>Geo — split vs unified</h2>
+<p class="gsecnote">A verified cell shows the split country-code + city. A cell with no resolved geo shows a unified status line via <code>.cell-tile__geo</code> (Verifying… / Parked / Proxy down).</p>
+<div class="gcol">
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer"><span class="cell-tile__geo-wrap"><span class="cell-tile__geo-country-code">DE</span><span class="cell-tile__geo-city">Frankfurt am Main</span></span><span class="cell-tile__spacer"></span><button class="cell-tile__ip">203.0.113.42</button><span class="cell-tile__badge">MOB</span></div></div>
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer"><span class="cell-tile__geo">Verifying&hellip;</span><span class="cell-tile__spacer"></span><button class="cell-tile__ip">&mdash;</button></div></div>
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer"><span class="cell-tile__geo">Proxy down</span><span class="cell-tile__spacer"></span></div></div>
+</div>
+<div class="gcap">Top: split geo. Middle: unified &ldquo;Verifying&hellip;&rdquo;. Bottom: unified &ldquo;Proxy down&rdquo;.</div>
+</div>
+
+<div class="gsec"><h2>Exit IP — normal vs real (direct)</h2>
+<p class="gsecnote">A proxied cell shows its exit IP in the default text color. A <b>direct</b> cell (no proxy) shows the real public IP in amber via <code>.cell-tile__ip--real</code> — a warning that traffic is unmasked.</p>
+<div class="gcol">
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer"><span class="cell-tile__geo-wrap"><span class="cell-tile__geo-country-code">GB</span><span class="cell-tile__geo-city">London</span></span><span class="cell-tile__spacer"></span><button class="cell-tile__ip">185.199.108.153</button><span class="cell-tile__badge">DSK</span></div></div>
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer"><span class="cell-tile__geo-wrap"><span class="cell-tile__geo-country-code">US</span><span class="cell-tile__geo-city">Your location</span></span><span class="cell-tile__spacer"></span><button class="cell-tile__ip cell-tile__ip--real">72.14.201.9</button><span class="cell-tile__badge">DSK</span></div></div>
+</div>
+<div class="gcap">Bottom: <code>--real</code> amber exit IP (direct cell, real IP exposed).</div>
+</div>
+
+<div class="gsec"><h2>MUTE badge &amp; footer-alert tint</h2>
+<p class="gsecnote">A muted cell adds the amber <code>.cell-tile__mute</code> badge. An enforced real-IP leak tints the whole footer red (<code>.cell-tile__footer-alert</code>).</p>
+<div class="gcol">
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer"><span class="cell-tile__geo-wrap"><span class="cell-tile__geo-country-code">FR</span><span class="cell-tile__geo-city">Paris</span></span><span class="cell-tile__spacer"></span><span class="cell-tile__badge cell-tile__mute">MUTE</span><button class="cell-tile__ip">51.158.24.7</button><span class="cell-tile__badge">DSK</span></div></div>
+  <div class="gtile"><div class="gtile__body"></div><div class="cell-tile__footer cell-tile__footer-alert"><span class="cell-tile__geo">Real IP exposed</span><span class="cell-tile__spacer"></span><button class="cell-tile__ip cell-tile__ip--real">72.14.201.9</button><span class="cell-tile__badge">DSK</span></div></div>
+</div>
+<div class="gcap">Top: MUTE badge (amber). Bottom: <code>--footer-alert</code> red tint on an enforced leak.</div>
+</div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

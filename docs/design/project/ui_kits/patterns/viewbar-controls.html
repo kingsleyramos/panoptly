@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>View-bar controls · Panoptly Patterns</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:32px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsecnote{color:var(--color-text-tertiary);font-size:var(--font-size-sm);margin:0 0 14px;line-height:var(--font-leading-normal)}
+.grow{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.gcell{display:flex;flex-direction:column;gap:9px;align-items:flex-start;padding:16px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl)}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono)}
+/* popover-shell wrapper so the popover contents read as a real dropdown */
+.gpop{padding:12px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-2xl);box-shadow:var(--shadow-dropdown)}
+.gmodal{width:300px;padding:15px;background:var(--color-surface-panel);border:1px solid var(--color-border-default);border-radius:var(--radius-3xl);box-shadow:var(--shadow-window)}
+/* the view bar surface, so the pill + legend sit on the real chrome2 */
+.gviewbar{display:inline-flex;align-items:center;gap:10px;padding:0 12px;height:36px;background:var(--color-surface-chrome2);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md)}
+
+/* ══ .view-bar__control / .pill-button (26px in the view bar) — appshell.css:34, 425 ══ */
+.pill-button{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-btn-bg);color:var(--color-text-primary);font:500 12.5px/1 var(--font-family-ui);white-space:nowrap;cursor:pointer}
+.pill-button:hover{background:var(--color-btn-hover)}
+.pill-button__label{color:var(--color-text-secondary);font-size:11px;letter-spacing:0.04em;text-transform:uppercase}
+
+/* ══ Grid-sizing popover — appshell.css:691-845 ══ */
+.grid-sizing__popover{display:flex;flex-direction:column;gap:10px;min-width:230px}
+.grid-sizing__steppers{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--color-border-subtle)}
+.grid-sizing__step-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grid-sizing__step-label{font:12.5px/1 var(--font-family-ui);color:var(--color-text-secondary)}
+.grid-sizing__step-control{display:inline-flex;align-items:center;gap:4px}
+.grid-sizing__step-button{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-btn-bg);color:var(--color-text-secondary);cursor:pointer}
+.grid-sizing__step-button:hover:not(:disabled){background:var(--color-btn-hover);color:var(--color-text-primary)}
+.grid-sizing__step-button:disabled{opacity:0.4;cursor:not-allowed}
+.grid-sizing__step-value{min-width:24px;text-align:center;font:600 12.5px/1 var(--font-family-mono);color:var(--color-text-primary)}
+.grid-sizing__modes{display:flex;flex-direction:column;gap:3px}
+.grid-sizing__mode{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:8px 9px;border:1px solid transparent;border-left-width:2px;border-radius:var(--radius-md);background:transparent;text-align:left;cursor:pointer;width:100%}
+.grid-sizing__mode:hover{background:var(--color-btn-bg)}
+.grid-sizing__mode--active,.grid-sizing__mode--active:hover{border-left-color:var(--color-accent);background:var(--color-accent-soft)}
+.grid-sizing__mode-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;color:var(--color-text-secondary)}
+.grid-sizing__mode--active .grid-sizing__mode-icon{color:var(--color-accent)}
+.grid-sizing__mode-text{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.grid-sizing__mode-label{font:600 12.5px/1.2 var(--font-family-ui);color:var(--color-text-primary)}
+.grid-sizing__mode-hint{font:10.5px/1.4 var(--font-family-ui);color:var(--color-text-tertiary)}
+.grid-sizing__dir-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid var(--color-border-subtle)}
+.grid-sizing__dir-label{font:12.5px/1 var(--font-family-ui);color:var(--color-text-secondary)}
+.grid-sizing__dir-seg{display:flex;border:1px solid var(--color-border-default);border-radius:7px;overflow:hidden}
+.grid-sizing__dir-seg-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 9px;border:none;background:transparent;color:var(--color-text-secondary);font:600 11px/1 var(--font-family-ui);cursor:pointer}
+.grid-sizing__dir-seg-button + .grid-sizing__dir-seg-button{border-left:1px solid var(--color-border-default)}
+.grid-sizing__dir-seg-button--on,.grid-sizing__dir-seg-button--on:hover{background:var(--color-accent);color:#fff}
+
+/* ══ Columns modal — appshell.css:529-599 ══ */
+.columns{display:flex;flex-direction:column}
+.columns__hint{font:10px/1 var(--font-family-ui);color:var(--color-text-tertiary);margin-bottom:8px}
+.columns__hint svg{vertical-align:middle}
+.columns__row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-border-subtle);cursor:pointer;user-select:none}
+.columns__row:hover{background:var(--color-btn-hover)}
+.columns__row:last-child{border-bottom:none}
+.columns__row--dragging{opacity:0.4}
+.columns__row--drop-above{box-shadow:inset 0 2px 0 0 var(--color-accent)}
+.columns__row--drop-below{box-shadow:inset 0 -2px 0 0 var(--color-accent)}
+.columns__drag-handle{flex:none;display:inline-flex;align-items:center;color:var(--color-text-tertiary);cursor:grab;padding:0 2px;line-height:1}
+.columns__check{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--color-border-default);background:transparent;display:flex;align-items:center;justify-content:center;color:var(--color-text-primary);font:700 11px/1 var(--font-family-ui)}
+.columns__check--on{border-color:var(--color-accent);background:var(--color-accent);color:#fff}
+.columns__label{flex:1;font:13px/1 var(--font-family-ui);color:var(--color-text-primary)}
+
+/* ══ Status legend — appshell.css:636-660 ══ */
+.status-legend{display:inline-flex;align-items:center;gap:12px;flex-shrink:0}
+.status-legend__item{display:inline-flex;align-items:center;gap:5px;color:var(--color-text-secondary);font:12px/1 var(--font-family-ui);white-space:nowrap}
+.status-legend__count{color:var(--color-text-primary);font-weight:600;font-variant-numeric:tabular-nums}
+.status-legend__item--parked{padding-left:12px;border-left:1px solid var(--color-border-default)}
+.sl-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot--live{background:var(--color-status-live);box-shadow:0 0 7px var(--color-status-live)}
+.dot--loading{background:var(--color-status-loading);box-shadow:0 0 7px var(--color-status-loading)}
+.dot--idle{background:var(--color-status-idle)}
+.dot--dead{background:var(--color-status-dead);box-shadow:0 0 7px var(--color-status-dead)}
+.dot--crashed{background:var(--color-status-crashed);box-shadow:0 0 7px var(--color-status-crashed)}
+.dot--leak{background:var(--color-status-dead);box-shadow:0 0 7px var(--color-status-dead);animation:pan-pulse 1.6s ease-in-out infinite}
+@keyframes pan-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Patterns</a>
+  <div class="gtitle">View-bar controls</div><span class="gtag">row 2 chrome</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">The controls in the view-bar row (appshell.css). The 26px <b>grid-sizing pill</b> opens a popover with cols&times;rows <b>steppers</b>, a <b>mode picker</b> (accent left-border + hint on the active mode), and a <b>direction</b> segmented control. The <b>Columns</b> modal has drag-reorderable rows (handle + checkbox + drop-line indicators). The inline <b>status legend</b> tallies each status (dot + count + label), with Leak / Proxy-fail and a divided parked count.</p>
+
+<div class="gsec"><h2>Grid-sizing pill</h2>
+<p class="gsecnote">A non-Button control (<code>.pill-button.view-bar__control</code>) forced to the 26px view-bar height. Opens the sizing popover.</p>
+<div class="grow">
+  <div class="gcell"><div class="gviewbar"><button class="pill-button"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> <span class="pill-button__label">Grid</span> 3 &times; 3</button></div><span class="gcap">.pill-button.view-bar__control · 26px</span></div>
+</div></div>
+
+<div class="gsec"><h2>Grid-sizing popover</h2>
+<p class="gsecnote">Steppers (22px buttons) set the grid window; the mode picker highlights the active mode with an accent left-border + soft fill + hint text; the direction segmented control (accent-filled when on) appears for Pages / Snap-scroll.</p>
+<div class="grow">
+  <div class="gcell"><div class="gpop"><div class="grid-sizing__popover">
+    <div class="grid-sizing__steppers">
+      <div class="grid-sizing__step-row"><span class="grid-sizing__step-label">Columns</span><div class="grid-sizing__step-control"><button class="grid-sizing__step-button"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="grid-sizing__step-value">3</span><button class="grid-sizing__step-button"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div></div>
+      <div class="grid-sizing__step-row"><span class="grid-sizing__step-label">Rows</span><div class="grid-sizing__step-control"><button class="grid-sizing__step-button" disabled><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><span class="grid-sizing__step-value">1</span><button class="grid-sizing__step-button"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div></div>
+    </div>
+    <div class="grid-sizing__modes">
+      <button class="grid-sizing__mode grid-sizing__mode--active"><span class="grid-sizing__mode-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span><span class="grid-sizing__mode-text"><span class="grid-sizing__mode-label">Fit</span><span class="grid-sizing__mode-hint">Cells fill the grid area exactly.</span></span></button>
+      <button class="grid-sizing__mode"><span class="grid-sizing__mode-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></span><span class="grid-sizing__mode-text"><span class="grid-sizing__mode-label">Pages</span><span class="grid-sizing__mode-hint">Fixed cell size; page through overflow.</span></span></button>
+      <button class="grid-sizing__mode"><span class="grid-sizing__mode-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><span class="grid-sizing__mode-text"><span class="grid-sizing__mode-label">Snap-scroll</span><span class="grid-sizing__mode-hint">Fixed size; scroll snaps to rows.</span></span></button>
+    </div>
+    <div class="grid-sizing__dir-row"><span class="grid-sizing__dir-label">Direction</span><div class="grid-sizing__dir-seg"><button class="grid-sizing__dir-seg-button grid-sizing__dir-seg-button--on">Vertical</button><button class="grid-sizing__dir-seg-button">Horizontal</button></div></div>
+  </div></div><span class="gcap">.grid-sizing__popover</span></div>
+</div></div>
+
+<div class="gsec"><h2>Columns modal</h2>
+<p class="gsecnote">Table column visibility + order. Each row = drag handle + toggle checkbox (18px, accent-fill when on) + label. Drag-reorder dims the dragged row and draws an accent drop-line on the target edge.</p>
+<div class="grow">
+  <div class="gcell"><div class="gmodal"><div class="columns">
+    <div class="columns__hint"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg> Drag to reorder columns</div>
+    <div class="columns__row"><span class="columns__drag-handle"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="columns__check columns__check--on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="columns__label">Status</span></div>
+    <div class="columns__row columns__row--drop-above"><span class="columns__drag-handle"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="columns__check columns__check--on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="columns__label">Exit IP <span style="color:var(--color-accent);font-size:10px">&larr; drop above</span></span></div>
+    <div class="columns__row columns__row--dragging"><span class="columns__drag-handle"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="columns__check columns__check--on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="columns__label">Latency <span style="color:var(--color-text-tertiary);font-size:10px">(dragging)</span></span></div>
+    <div class="columns__row"><span class="columns__drag-handle"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></span><span class="columns__check"></span><span class="columns__label">Page title</span></div>
+  </div></div><span class="gcap">.columns (drag-reorder)</span></div>
+</div></div>
+
+<div class="gsec"><h2>Status legend</h2>
+<p class="gsecnote">Inline tallies in the view bar (<code>.status-legend__item</code>): a 7px status dot + bold count + label. Leak pulses. The parked tally trails behind a thin left divider (<code>--parked</code>).</p>
+<div class="grow">
+  <div class="gcell"><div class="gviewbar"><div class="status-legend">
+    <span class="status-legend__item"><span class="sl-dot dot--live"></span><span class="status-legend__count">6</span> Live</span>
+    <span class="status-legend__item"><span class="sl-dot dot--loading"></span><span class="status-legend__count">2</span> Loading</span>
+    <span class="status-legend__item"><span class="sl-dot dot--dead"></span><span class="status-legend__count">1</span> Proxy fail</span>
+    <span class="status-legend__item"><span class="sl-dot dot--leak"></span><span class="status-legend__count">1</span> Leak</span>
+    <span class="status-legend__item status-legend__item--parked"><span class="sl-dot dot--idle"></span><span class="status-legend__count">3</span> Parked</span>
+  </div></div><span class="gcap">.status-legend · dot + count + label</span></div>
+</div></div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

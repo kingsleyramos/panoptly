@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dialogs · Panoptly Surfaces</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 8px}
+.toc{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 8px}
+.toc a{font-size:var(--font-size-sm);color:var(--color-text-secondary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:3px 10px}
+.toc a:hover{border-color:var(--color-accent);color:var(--color-accent)}
+.gsec>h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:36px 0 6px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsub{color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 14px}
+.grow{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:8px;display:block}
+.cell{display:flex;flex-direction:column}
+.note{color:var(--color-text-tertiary);font-size:var(--font-size-sm);max-width:760px;margin-top:10px;line-height:var(--font-leading-normal)}
+
+/* ── Dialog (overlays.css analog) ── */
+.modal{background:var(--color-surface-panel);border:1px solid var(--color-border-default);border-radius:var(--radius-3xl);box-shadow:var(--shadow-window);overflow:hidden;display:flex;flex-direction:column}
+.mh{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--color-border-subtle)}
+.mh-txt{flex:1}
+.mh b{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold);display:block}
+.mh .desc{font-size:var(--font-size-base);color:var(--color-text-secondary);margin-top:3px;line-height:var(--font-leading-normal)}
+.mh .x{flex:none;color:var(--color-text-tertiary);cursor:pointer;display:inline-flex}
+.mb{padding:15px 16px;display:flex;flex-direction:column;gap:11px}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--color-border-subtle)}
+.mf.between{justify-content:space-between;align-items:center}
+
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--radius-lg);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-md);font-weight:var(--font-weight-semibold);cursor:pointer}
+.btn.sm{height:26px;padding:0 9px;font-size:var(--font-size-base)}
+.btn.primary{background:var(--color-accent-strong);border-color:var(--color-accent-strong);color:#fff}
+.btn.subtle{background:transparent;border-color:transparent;color:var(--color-text-secondary)}
+.btn.danger{background:transparent;border-color:var(--color-status-dead);color:var(--color-status-dead)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+.txt{font-size:var(--font-size-md);color:var(--color-text-secondary);line-height:var(--font-leading-normal)}
+.sub{font-size:var(--font-size-base);color:var(--color-text-tertiary)}
+.inp{height:30px;padding:0 10px;border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-canvas);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-base);width:100%;font-family:var(--font-family-mono)}
+.inp.invalid{border-color:var(--color-status-dead)}
+.field-label{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:5px;display:block}
+.hint{font-size:var(--font-size-sm);color:var(--color-text-tertiary);margin-top:4px}
+.err{font-size:var(--font-size-sm);color:var(--color-status-dead);margin-top:4px}
+.slbl{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+.section-head{padding-bottom:6px;border-bottom:1px solid var(--color-border-subtle)}
+
+/* starter cards */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{position:relative;display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid var(--color-border-default);border-radius:var(--radius-xl);background:var(--color-surface-cell);cursor:pointer;text-align:left}
+.card.accent{border-color:var(--color-accent-border);background:var(--color-accent-soft)}
+.card:hover{border-color:var(--color-accent)}
+.card-head{display:inline-flex;align-items:center;gap:8px;font-size:var(--font-size-md);font-weight:var(--font-weight-semibold)}
+.card-desc{font-size:var(--font-size-sm);color:var(--color-text-secondary);line-height:var(--font-leading-normal)}
+.reco{position:absolute;top:10px;right:10px;font-size:8px;font-weight:700;letter-spacing:.06em;color:var(--color-accent);background:var(--color-accent-soft);border:1px solid var(--color-accent-border);border-radius:4px;padding:1px 5px}
+
+/* chips (export) */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.echip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-secondary);font-size:var(--font-size-sm);font-weight:var(--font-weight-semibold);cursor:pointer}
+.echip .box{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border:1px solid var(--color-border-default);border-radius:3px;color:#fff}
+.echip.on{background:var(--color-accent-soft);border-color:var(--color-accent-border);color:var(--color-accent)}
+.echip.on .box{background:var(--color-accent-strong);border-color:var(--color-accent-strong)}
+.echip.danger{background:rgba(255,90,82,.10);border-color:rgba(255,90,82,.35);color:var(--color-status-dead)}
+.echip.danger .box{background:var(--color-status-dead);border-color:var(--color-status-dead)}
+.echip .i{color:var(--color-text-tertiary);display:inline-flex}
+.warn{display:flex;gap:9px;align-items:flex-start;padding:10px 11px;border-radius:var(--radius-md);border:1px solid rgba(255,90,82,.35);background:rgba(255,90,82,.08);font-size:var(--font-size-sm);line-height:var(--font-leading-normal);color:var(--color-text-secondary)}
+.warn .wi{flex:none;color:var(--color-status-dead);margin-top:1px}
+.preview{font-size:var(--font-size-base);color:var(--color-text-secondary)}
+
+/* checkbox rows */
+.crow{display:flex;align-items:center;gap:9px;font-size:var(--font-size-base)}
+.cbx{flex:none;width:16px;height:16px;border-radius:3px;border:1px solid var(--color-border-default);background:var(--color-canvas);display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.cbx.on{background:var(--color-accent-strong);border-color:var(--color-accent-strong)}
+.radio{flex:none;width:16px;height:16px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);display:inline-flex;align-items:center;justify-content:center}
+.radio.on{border-color:var(--color-accent)}
+.radio.on::after{content:"";width:8px;height:8px;border-radius:var(--radius-full);background:var(--color-accent)}
+.info-ic{color:var(--color-text-tertiary);display:inline-flex}
+
+/* status pill (launch-from-list) */
+.pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;font-family:var(--font-family-mono);font-size:9px;font-weight:700}
+.pill--ok{background:rgba(47,191,107,.14);color:var(--color-status-live)}
+.pill--warn{background:rgba(240,165,42,.14);color:var(--color-status-loading)}
+.pill--bad{background:rgba(255,90,82,.14);color:var(--color-status-dead)}
+.pill--neutral{background:var(--color-btn-bg);color:var(--color-text-tertiary)}
+.softpill{display:inline-flex;align-items:center;height:18px;padding:0 8px;border-radius:var(--radius-full);background:var(--color-accent-soft);color:var(--color-accent);font-size:10.5px;font-weight:var(--font-weight-semibold);text-transform:uppercase}
+.dangerpill{display:inline-flex;align-items:center;height:18px;padding:0 8px;border-radius:var(--radius-full);background:var(--color-status-dead);color:#fff;font-size:10.5px;font-weight:var(--font-weight-semibold);text-transform:uppercase}
+
+/* settings rows */
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0}
+.srow-label{font-size:var(--font-size-md);display:flex;align-items:center;gap:5px}
+.srow-hint{font-size:var(--font-size-sm);color:var(--color-text-tertiary)}
+.sw{width:44px;height:24px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);background:var(--color-btn-bg);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:1px;left:1px;width:20px;height:20px;border-radius:var(--radius-full);background:#fff}
+.sw.on{background:var(--color-accent-strong);border-color:var(--color-accent-strong)}
+.sw.on::after{left:21px}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.seg button{height:22px;padding:0 12px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.cred{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-md);border:1px solid var(--color-border-subtle);font-size:var(--font-size-base)}
+.cred.ok{color:var(--color-status-live)}
+.cred.warn{color:var(--color-status-loading)}
+
+/* status legend rows */
+.leg-row{display:grid;grid-template-columns:14px 74px 1fr;align-items:baseline;gap:10px;padding:4px 0}
+.leg-dot{width:7px;height:7px;border-radius:var(--radius-full);align-self:center}
+.leg-label{font-size:var(--font-size-base);font-weight:var(--font-weight-semibold)}
+.leg-desc{font-size:var(--font-size-sm);color:var(--color-text-secondary);line-height:var(--font-leading-normal)}
+.leg-group{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary);margin:6px 0 2px}
+
+/* missing creds row */
+.mc-row{display:flex;align-items:center;gap:10px}
+.mc-endpoint{font-family:var(--font-family-mono);font-size:var(--font-size-sm);color:var(--color-text-secondary);flex:none;min-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.no-store{font-size:var(--font-size-sm);color:var(--color-status-loading);line-height:var(--font-leading-normal)}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border:1px solid var(--color-border-default);border-radius:var(--radius-sm);background:var(--color-btn-bg);font-family:var(--font-family-mono);font-size:10px;color:var(--color-text-secondary)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Surfaces</a>
+  <div class="gtitle">Dialogs</div><span class="gtag">Surface</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">One section per modal, showing each dialog's notable internal states and key copy quoted verbatim. Compact renderings — this is a state reference, not pixel mockups. Every string is from <code>src/renderer/src/surfaces/*.tsx</code>.</p>
+  <div class="toc">
+    <a href="#starter">Starter</a><a href="#launch">Launch from list</a><a href="#settings">Settings</a><a href="#help">Help</a><a href="#export-results">Export Results</a><a href="#export-ws">Export Workspace</a><a href="#missing-creds">Missing creds</a><a href="#proxy-edit">Proxy edit</a><a href="#reset">Reset grid</a><a href="#legend">Status legend</a>
+  </div>
+
+  <!-- STARTER -->
+  <div class="gsec" id="starter"><h2>Starter — Welcome to Panoptly</h2>
+  <p class="gsub">First-run 2×2 on-ramp grid (width 680). The first card takes the accent tint; the third carries a RECOMMENDED tag. StarterDialog.tsx:26-57.</p>
+  <div class="cell">
+    <div class="modal" style="width:520px">
+      <div class="mh"><div class="mh-txt"><b>Welcome to Panoptly</b></div></div>
+      <div class="mb">
+        <span class="sub">A control room for isolated browsing at scale. How would you like to start?</span>
+        <div class="cards">
+          <div class="card accent"><span class="card-head"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg> Same URL · all cells</span><span class="card-desc">Enter one URL and launch it across every cell simultaneously — fastest way to start.</span></div>
+          <div class="card"><span class="card-head"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg> Import list</span><span class="card-desc">Paste URLs, proxies, and labels — each line becomes its own isolated cell.</span></div>
+          <div class="card"><span class="reco">RECOMMENDED</span><span class="card-head"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg> Set up proxies first</span><span class="card-desc">Create proxy pools in the left sidebar, then assign to cells. Ensures each cell gets its own isolated IP.</span></div>
+          <div class="card"><span class="card-head"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> Start blank</span><span class="card-desc">Explore the empty workspace and launch cells whenever you're ready.</span></div>
+        </div>
+      </div>
+    </div>
+    <span class="gcap">4 cards · card 1 accent · card 3 RECOMMENDED · no footer (cards dismiss)</span>
+  </div>
+  </div>
+
+  <!-- LAUNCH FROM LIST -->
+  <div class="gsec" id="launch"><h2>Launch from list — STATUS tones</h2>
+  <p class="gsub">The Import sheet's preview table STATUS column has two phases. <b>Pre-verify (parse-time):</b> ready / invalid / no URL. <b>Post-verify (probe):</b> live · {ms} / slow · {ms} / unreachable / timed out / auth error. Each maps to a tone (ok/warn/bad/neutral). ImportSheet.tsx:21-42, 374.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="modal" style="width:340px"><div class="mb" style="gap:8px">
+        <span class="slbl section-head">Pre-verify (parse-time)</span>
+        <div class="crow"><span class="pill pill--neutral">ready</span><span class="sub">valid, ready to launch</span></div>
+        <div class="crow"><span class="pill pill--bad">invalid</span><span class="sub">proxy line didn't parse</span></div>
+        <div class="crow"><span class="pill pill--bad">no URL</span><span class="sub">launches as a "NO URL SET" placeholder</span></div>
+      </div></div>
+      <span class="gcap">tones: ready=neutral · invalid/no-url=bad</span>
+    </div>
+    <div class="cell">
+      <div class="modal" style="width:340px"><div class="mb" style="gap:8px">
+        <span class="slbl section-head">Post-verify (probe)</span>
+        <div class="crow"><span class="pill pill--ok">live · 142ms</span><span class="sub">proxy reachable</span></div>
+        <div class="crow"><span class="pill pill--warn">slow · 2310ms</span><span class="sub">reachable but slow</span></div>
+        <div class="crow"><span class="pill pill--bad">unreachable</span><span class="sub">no route</span></div>
+        <div class="crow"><span class="pill pill--bad">timed out</span><span class="sub">never replied</span></div>
+        <div class="crow"><span class="pill pill--bad">auth error</span><span class="sub">407 / bad creds</span></div>
+      </div></div>
+      <span class="gcap">tones: live=ok · slow=warn · unreachable/timed-out/auth=bad</span>
+    </div>
+  </div>
+  <p class="note">Footer Verify button cycles copy: <b>Verify proxies</b> → <b>Verifying…</b> (spinner) → <b>Proxies verified</b> (check). Footer summary tallies e.g. "3 URLs · 3 proxies · 2 labels · 3 cells · 2 live · 1 auth". Grid toolbar: <b>Keep current</b> / <b>R × C</b> + a "{r}×{c} per screen" chip. Title "Launch from list"; the preview-empty line reads "Paste proxies and a URL to preview the cells that will launch."</p>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="gsec" id="settings"><h2>Settings — 8 sections (deep-linkable)</h2>
+  <p class="gsub">One scrollable column (width 720): Appearance · Defaults · Launch · Privacy · Crash recovery · Memory governor · Verification endpoint · Credential store. <code>initialTab='performance'</code> deep-links to Launch/Memory. Two sub-sections reveal on toggle (crash retries, governor sliders). SettingsDialog.tsx.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="modal" style="width:440px">
+        <div class="mh"><div class="mh-txt"><b>Settings</b></div><span class="x"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+        <div class="mb">
+          <span class="slbl section-head">Privacy</span>
+          <div class="srow"><span class="srow-label">WebRTC leak guard</span><span class="sw on"></span></div>
+          <div class="srow"><span class="srow-label">Block images &amp; media</span><span class="sw"></span></div>
+          <div class="srow"><span class="srow-label">Proxy enforcement warnings</span><span class="sw"></span></div>
+          <div class="srow"><span class="srow-label">Allow direct fallback <span class="dangerpill">DANGER</span></span><span class="sw"></span></div>
+          <span class="slbl section-head" style="margin-top:8px">Credential store</span>
+          <div class="cred ok"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Available — proxy passwords are stored encrypted</span></div>
+        </div>
+        <div class="mf"><button class="btn subtle">Cancel</button><button class="btn primary">Save settings</button></div>
+      </div>
+      <span class="gcap">Privacy section · DANGER pill on "Allow direct fallback" · cred store OK</span>
+    </div>
+    <div class="cell">
+      <div class="modal" style="width:400px"><div class="mb">
+        <span class="slbl section-head">Memory governor</span>
+        <p class="sub">These limits are specific to this machine and are <b>not saved</b> in workspace files.</p>
+        <div class="srow"><span class="srow-label">Auto-park over a cap</span><span class="sw on"></span></div>
+        <div class="srow" style="padding-left:12px"><div><span class="srow-label" style="font-size:var(--font-size-base)">Max awake cells</span></div><span class="sub" style="font-family:var(--font-family-mono)">32</span></div>
+        <div class="srow" style="padding-left:12px"><div><span class="srow-label" style="font-size:var(--font-size-base)">RAM budget</span></div><span class="sub" style="font-family:var(--font-family-mono)">8 GB</span></div>
+        <span class="slbl section-head" style="margin-top:8px">Credential store</span>
+        <div class="cred warn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span>Unavailable — proxy passwords won't persist on this system</span></div>
+      </div></div>
+      <span class="gcap">Governor (enabled → sub sliders) · cred store WARN variant</span>
+    </div>
+  </div>
+  <p class="note">Retry options are a 3 / 5 / 10 / ∞ segmented control; the crash "Max retries" + "Retry delay" sub-block only shows while Auto-recovery is on. Footer: Cancel / <b>Save settings</b>. Bottom link "Open the user guide". Appearance Theme applies live ("Applies immediately — no need to save.").</p>
+  </div>
+
+  <!-- HELP -->
+  <div class="gsec" id="help"><h2>Help — Panoptly: User Guide (F1)</h2>
+  <p class="gsub">A single scrollable guide (width 760) of titled sections: Quick Start · The Toolbar · Workspaces &amp; the Left Rail · Views · The Inspector · Per-Cell Browser Chrome · Rendering &amp; Viewport · Mirror / Co-pilot mode · Proxy Formats · Proxy Verification · Credential store · Parked Cells · Keyboard Shortcuts. Footer is a single primary <b>Close</b>. HelpDialog.tsx.</p>
+  <div class="cell">
+    <div class="modal" style="width:460px">
+      <div class="mh"><div class="mh-txt"><b>Panoptly: User Guide</b></div><span class="x"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+      <div class="mb" style="gap:8px">
+        <p class="txt" style="font-size:var(--font-size-base)">A multi-browser grid tool that opens many fully isolated browser sessions in one window. Each cell has its own proxy, cookies, and session…</p>
+        <span class="slbl">Keyboard Shortcuts</span>
+        <p class="sub"><b>Workspace:</b> <kbd>Ctrl+S</kbd> Save · <kbd>Ctrl+Shift+S</kbd> Save As · <kbd>Ctrl+O</kbd> Open</p>
+        <p class="sub"><b>Grid presets:</b> <kbd>Ctrl+1</kbd> 1×1 · <kbd>Ctrl+2</kbd> 2×2 · <kbd>Ctrl+3</kbd> 3×4 · <kbd>Ctrl+6</kbd> 5×6</p>
+        <p class="sub"><b>App:</b> <kbd>Ctrl+,</kbd> Settings · <kbd>F1</kbd> this guide · <kbd>Esc</kbd> close a dialog</p>
+      </div>
+      <div class="mf"><button class="btn primary">Close</button></div>
+    </div>
+    <span class="gcap">scrollable, keyboard-focusable region · single Close · lede + shortcuts excerpt</span>
+  </div>
+  </div>
+
+  <!-- EXPORT RESULTS -->
+  <div class="gsec" id="export-results"><h2>Export Results</h2>
+  <p class="gsub">Pick columns + Only-live + format, then Save to file (width 460). Columns are checkboxes; format is a radio group. Save disabled with 0 columns. ExportResultsDialog.tsx + exportData.ts.</p>
+  <div class="cell">
+    <div class="modal" style="width:420px">
+      <div class="mh"><div class="mh-txt"><b>Export Results</b></div><span class="x"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+      <div class="mb">
+        <span class="sub">Exports a table of each cell's exit IP, location and status: the 8 ticked columns as a CSV file.</span>
+        <span class="slbl">Columns</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Slot</span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Label <span class="info-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Proxy</span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Exit IP</span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Location</span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>URL</span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Browser status</span>
+          <span class="crow"><span class="cbx on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Proxy status</span>
+        </div>
+        <span class="crow" style="margin-top:2px"><span class="cbx"></span>Only live cells <span class="info-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></span>
+        <span class="slbl">Format</span>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <span class="crow"><span class="radio on"></span>CSV (comma-separated)</span>
+          <span class="crow"><span class="radio"></span>TSV (tab-separated, for spreadsheets)</span>
+          <span class="crow"><span class="radio"></span>JSON</span>
+        </div>
+      </div>
+      <div class="mf"><button class="btn subtle">Cancel</button><button class="btn primary">Save to file…</button></div>
+    </div>
+    <span class="gcap">8 columns (all on) · Only live cells · CSV/TSV/JSON radios · Save to file…</span>
+  </div>
+  </div>
+
+  <!-- EXPORT WORKSPACE -->
+  <div class="gsec" id="export-ws"><h2>Export Workspace — Passwords DANGER + cleartext warning</h2>
+  <p class="gsub">Chip groups (Cells &amp; layout / App settings) choose which non-secret fields travel; <b>Passwords</b> is the one danger chip. Ticking it reveals the cleartext warning. Title is "Save Workspace As" in saveAs mode. Live preview: "N cells × M fields". ExportWorkspaceDialog.tsx + workspaceExport.ts.</p>
+  <div class="cell">
+    <div class="modal" style="width:440px">
+      <div class="mh"><div class="mh-txt"><b>Export Workspace</b></div><span class="x"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+      <div class="mb">
+        <span class="sub">Save a shareable copy — choose what to include below. Grid layout, cells, and your view/table layout always travel.</span>
+        <span class="slbl">Cells &amp; layout</span>
+        <div class="chips">
+          <span class="echip on"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Nicknames <span class="i"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></span>
+          <span class="echip on"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>URLs</span>
+          <span class="echip on"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Proxies (host:port)</span>
+          <span class="echip danger"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Passwords <span class="i"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></span>
+          <span class="echip on"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Emulation &amp; viewport</span>
+          <span class="echip on"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Session mode</span>
+        </div>
+        <span class="slbl">App settings</span>
+        <div class="chips"><span class="echip on"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>App settings</span></div>
+        <div class="warn"><span class="wi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span><b>Proxy passwords will be written in cleartext.</b> Anyone who opens this file can read them. Untick "Passwords" to keep secrets in your system credential store (whoever opens it re-enters them).</span></div>
+        <div class="preview">Preview: <b>42 cells × 7 fields</b></div>
+        <span class="hint">Machine-resource settings (memory limits, window size) are never saved.</span>
+      </div>
+      <div class="mf"><button class="btn subtle">Cancel</button><button class="btn primary">Export…</button></div>
+    </div>
+    <span class="gcap">6 cell chips + settings chip · Passwords danger (ticked → warning shows) · preview N×M</span>
+  </div>
+  <p class="note">Confirm button label: <b>Export…</b> (share) / <b>Save As…</b> (saveAs, title becomes "Save Workspace As"). All chips default ON (including Passwords, per owner). The warning block (role=alert) only renders while Passwords is ticked.</p>
+  </div>
+
+  <!-- MISSING CREDS -->
+  <div class="gsec" id="missing-creds"><h2>Re-enter proxy passwords — cred-store-unavailable note</h2>
+  <p class="gsub">Prompt after opening a shared workspace (width 520). Per-proxy rows (<code>user@host:port</code> + password field); a note appears when no OS credential store is available. Save disabled until a password is entered. MissingCredsDialog.tsx.</p>
+  <div class="cell">
+    <div class="modal" style="width:460px">
+      <div class="mh"><div class="mh-txt"><b>Re-enter proxy passwords</b></div><span class="x"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+      <div class="mb">
+        <span class="sub">This workspace uses 2 authenticated proxies whose password isn't stored on this machine. Enter them to use these cells — or skip and add later (the cells stay parked until then).</span>
+        <span class="no-store">No system credential store is available on this device, so any password you enter here is kept only for this session — it won't persist after you quit.</span>
+        <div class="mc-row"><span class="mc-endpoint">user1@gw.example.com:8080</span><input class="inp" type="password" placeholder="Password" style="font-family:var(--font-family-ui)"></div>
+        <div class="mc-row"><span class="mc-endpoint">user2@gw.example.com:8081</span><input class="inp" type="password" placeholder="Password" style="font-family:var(--font-family-ui)"></div>
+      </div>
+      <div class="mf"><button class="btn subtle">Skip</button><button class="btn primary" disabled>Save passwords</button></div>
+    </div>
+    <span class="gcap">per-proxy rows · cred-store-unavailable note · Skip / Save passwords (disabled until entry)</span>
+  </div>
+  </div>
+
+  <!-- PROXY EDIT -->
+  <div class="gsec" id="proxy-edit"><h2>Proxy edit — valid / invalid</h2>
+  <p class="gsub">Fix a failed cell's proxy in place (width 460). Title includes the 1-based cell number. Save disabled until the line parses; an invalid line shows the red error. ProxyEditDialog.tsx.</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="modal" style="width:380px">
+        <div class="mh"><div class="mh-txt"><b>Edit proxy (cell 7)</b></div></div>
+        <div class="mb"><div><span class="field-label">Proxy</span><input class="inp" value="user:pass@gw.example.com:8080"><div class="hint">Saving relaunches this cell through the new proxy.</div></div></div>
+        <div class="mf"><button class="btn subtle">Cancel</button><button class="btn primary">Save &amp; relaunch</button></div>
+      </div>
+      <span class="gcap">valid line → Save enabled</span>
+    </div>
+    <div class="cell">
+      <div class="modal" style="width:380px">
+        <div class="mh"><div class="mh-txt"><b>Edit proxy (cell 7)</b></div></div>
+        <div class="mb"><div><span class="field-label">Proxy</span><input class="inp invalid" value="not-a-proxy"><div class="err">Expected user:pass@host:port or host:port</div></div></div>
+        <div class="mf"><button class="btn subtle">Cancel</button><button class="btn primary" disabled>Save &amp; relaunch</button></div>
+      </div>
+      <span class="gcap">invalid → red input + error · Save disabled</span>
+    </div>
+  </div>
+  </div>
+
+  <!-- RESET GRID -->
+  <div class="gsec" id="reset"><h2>Reset grid?</h2>
+  <p class="gsub">Destructive confirm from the Launch chevron (width 440). Danger confirm button; copy pluralizes the cell count. ResetGridDialog.tsx.</p>
+  <div class="cell">
+    <div class="modal" style="width:400px">
+      <div class="mh"><div class="mh-txt"><b>Reset grid?</b></div></div>
+      <div class="mb"><p class="txt">This closes <strong style="color:var(--color-text-primary)">all 42 cells</strong> and empties the grid. This can't be undone. Nothing else changes — your workspace name, settings, parked cells, and saved sessions are untouched.</p></div>
+      <div class="mf"><button class="btn subtle">Cancel</button><button class="btn danger">Reset grid</button></div>
+    </div>
+    <span class="gcap">danger confirm · "all N cells" (or "every cell" at 0)</span>
+  </div>
+  </div>
+
+  <!-- STATUS LEGEND -->
+  <div class="gsec" id="legend"><h2>Status legend</h2>
+  <p class="gsub">Reference for every cell status + the two session sub-states (width 480). Opened from the view-bar "?" icon. StatusLegendDialog.tsx:7-20.</p>
+  <div class="cell">
+    <div class="modal" style="width:460px">
+      <div class="mh"><div class="mh-txt"><b>Status legend</b><span class="desc">What each cell status means.</span></div></div>
+      <div class="mb" style="gap:2px">
+        <div class="leg-group">Browser status</div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-live)"></span><span class="leg-label">Live</span><span class="leg-desc">Browser running, page loaded.</span></div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-loading)"></span><span class="leg-label">Loading</span><span class="leg-desc">Navigation or resources in progress.</span></div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-idle)"></span><span class="leg-label">Idle</span><span class="leg-desc">Slot empty — no session. Click to launch.</span></div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-dead)"></span><span class="leg-label">Dead</span><span class="leg-desc">Failed to load — proxy error, timeout, or refused. Fix the proxy and reload.</span></div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-crashed)"></span><span class="leg-label">Crashed</span><span class="leg-desc">The browser process died. Auto-recovers with backoff.</span></div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-idle)"></span><span class="leg-label">Parked</span><span class="leg-desc">Set aside dormant — config kept, zero memory. Restore from the rail.</span></div>
+        <div class="leg-row"><span class="leg-dot" style="background:var(--status-dead)"></span><span class="leg-label">Direct (leak)</span><span class="leg-desc">Proxy invalid — your real IP would be exposed. Fail-closed: the cell stays dead unless you opt into direct fallback.</span></div>
+        <div class="leg-group">Session</div>
+        <div class="leg-row"><span></span><span class="leg-label">Persistent</span><span class="leg-desc">Cookies and storage survive closing; restored on reopen.</span></div>
+        <div class="leg-row"><span></span><span class="leg-label">Ephemeral</span><span class="leg-desc">Everything is wiped on close; each launch is fresh.</span></div>
+      </div>
+    </div>
+    <span class="gcap">7 browser statuses + 2 session sub-states (no dot) · no footer</span>
+  </div>
+  </div>
+
+  <p class="note" style="margin-top:36px">All dialogs use the shared <code>Dialog</code> primitive (Radix): overlay + content fade .12s, a 2px-blur backdrop, an Escape/backdrop close, and a 16px Close button. Footers are right-aligned Cancel + primary. Widths above match each surface's <code>width</code> prop (rendered narrower here for the reference). Not shown as separate dialogs: <b>Columns</b> (a drag-reorder modal) and <b>New session / workspace</b> live under <code>../workspace/</code>.</p>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

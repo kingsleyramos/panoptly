@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search dropdown · Panoptly Surfaces</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:34px 0 0}
+.gsec>h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 6px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsub{color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:720px;margin:0 0 16px}
+.grow{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:8px}
+.gcol{display:flex;flex-direction:column}
+
+/* ── the search box (appshell.css: .search 30px, dropdown 360px) ── */
+.search{position:relative;display:flex;align-items:center;gap:6px;height:30px;width:360px;padding:0 8px;background:var(--color-canvas);border:1px solid var(--color-border-default);border-radius:var(--radius-md)}
+.search.focus{border-color:var(--color-accent);box-shadow:0 0 0 3px var(--color-accent-soft)}
+.search__icon{display:inline-flex;color:var(--color-text-tertiary)}
+.search__input{flex:1;border:0;background:transparent;color:var(--color-text-primary);font:inherit;font-size:var(--font-size-md);outline:none}
+.search__input.mono{font-family:var(--font-family-mono)}
+.search__clear{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:0;background:transparent;color:var(--color-text-tertiary);cursor:pointer;border-radius:var(--radius-sm)}
+.search__clear:hover{color:var(--color-text-primary);background:var(--color-btn-hover)}
+
+/* panel */
+.search__panel{position:relative;width:360px;margin-top:6px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-2xl);box-shadow:var(--shadow-dropdown);overflow:hidden}
+.search__tips{padding:12px}
+.search__group+.search__group{margin-top:12px}
+.search__group-label{display:block;font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:7px}
+.search__chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-secondary);font-size:11.5px;font-weight:var(--font-weight-semibold);cursor:default}
+.chip.example{cursor:pointer}
+.chip.example:hover{border-color:var(--color-accent);color:var(--color-accent)}
+.chip.muted{background:transparent;border-color:var(--color-border-subtle);color:var(--color-text-tertiary)}
+
+.search__summary{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--color-border-subtle)}
+.search__count{font-family:var(--font-family-mono);font-size:var(--font-size-sm);color:var(--color-text-secondary)}
+.search__spacer{flex:1}
+.search__query{font-family:var(--font-family-mono);font-size:var(--font-size-sm);color:var(--color-text-tertiary)}
+.search__results{padding:5px}
+.search__row{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border:0;background:transparent;text-align:left;border-radius:var(--radius-md);cursor:pointer}
+.search__row:hover{background:var(--color-btn-bg)}
+.search__dot{flex:none;width:7px;height:7px;border-radius:var(--radius-full)}
+.search__dot.live{box-shadow:0 0 7px var(--color-status-live)}
+.search__row-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.search__row-name{font-size:var(--font-size-base);color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-family-mono)}
+.search__row-meta{font-size:var(--font-size-sm);color:var(--color-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search__hl{background:var(--color-accent-soft);color:var(--color-accent);border-radius:2px}
+.search__badge{flex:none;padding:2px 6px;border-radius:4px;background:var(--color-bg-app);color:var(--color-text-tertiary);font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.search__more{padding:7px 10px;font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono)}
+
+.search__empty{display:flex;flex-direction:column;align-items:center;gap:5px;padding:24px 16px;text-align:center}
+.search__empty-icon{color:var(--color-text-tertiary)}
+.search__empty-title{font-size:var(--font-size-md);font-weight:var(--font-weight-semibold)}
+.search__empty-hint{font-size:var(--font-size-sm);color:var(--color-text-tertiary);max-width:250px}
+.search__clear-link{margin-top:4px;border:0;background:transparent;color:var(--color-accent);font:inherit;font-size:var(--font-size-sm);cursor:pointer}
+
+.search__footer{display:flex;gap:14px;padding:8px 12px;border-top:1px solid var(--color-border-subtle);background:var(--color-surface-chrome2)}
+.kh{display:inline-flex;align-items:center;gap:5px;font-size:var(--font-size-sm);color:var(--color-text-tertiary)}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border:1px solid var(--color-border-default);border-radius:var(--radius-sm);background:var(--color-btn-bg);font-family:var(--font-family-mono);font-size:10px;font-weight:var(--font-weight-semibold);color:var(--color-text-secondary)}
+
+table.fieldref{border-collapse:collapse;font-size:var(--font-size-base);width:100%;max-width:720px}
+table.fieldref th,table.fieldref td{text-align:left;padding:6px 12px;border-bottom:1px solid var(--color-border-subtle);vertical-align:top}
+table.fieldref th{color:var(--color-text-tertiary);font-weight:var(--font-weight-semibold);font-size:var(--font-size-sm);text-transform:uppercase;letter-spacing:.03em}
+table.fieldref td code{font-family:var(--font-family-mono);color:var(--color-accent);font-size:var(--font-size-sm)}
+.note{color:var(--color-text-tertiary);font-size:var(--font-size-sm);max-width:720px;margin-top:10px;line-height:var(--font-leading-normal)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Surfaces</a>
+  <div class="gtitle">Search dropdown</div><span class="gtag">Surface</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">The toolbar's live-search field (<code>Search cells…</code>) and its dropdown. This documents <b>every state</b>, including a result row for <b>each field type you can match</b> so you can see what searching a label vs. a status vs. an IP vs. a URL looks like. Strings verbatim from <code>SearchBox.tsx</code> + <code>searchCells.ts</code>.</p>
+
+  <!-- FIELD REFERENCE -->
+  <div class="gsec"><h2>Match fields &amp; priority</h2>
+    <p class="gsub">A query is tested against seven fields in a fixed priority order; the <b>first</b> field that contains the query wins and its name becomes the result-row badge (<code>matchField</code>, searchCells.ts:93-104).</p>
+    <table class="fieldref">
+      <tr><th>#</th><th>Field chip</th><th>Matched against</th><th>Badge</th></tr>
+      <tr><td>1</td><td>Label</td><td>User label, else zero-padded number (<code>"01"</code>)</td><td><span class="search__badge">label</span></td></tr>
+      <tr><td>2</td><td>Status</td><td>Capitalized status (<code>Live</code>, <code>Loading</code>, <code>Idle</code>, <code>Dead</code>, <code>Crashed</code>)</td><td><span class="search__badge">status</span></td></tr>
+      <tr><td>3</td><td>Country / city</td><td><code>"DE Berlin"</code> or the combined geo string</td><td><span class="search__badge">geo</span></td></tr>
+      <tr><td>4</td><td>Exit IP</td><td>Verified exit IP</td><td><span class="search__badge">ip</span></td></tr>
+      <tr><td>5</td><td>Proxy host</td><td><code>host:port</code></td><td><span class="search__badge">proxy</span></td></tr>
+      <tr><td>6</td><td>URL</td><td>Full page URL (row leads with the URL when this matches)</td><td><span class="search__badge">url</span></td></tr>
+      <tr><td>7</td><td>Page title</td><td>Page <code>&lt;title&gt;</code></td><td><span class="search__badge">title</span></td></tr>
+    </table>
+  </div>
+
+  <!-- STATE 1: EMPTY / TIPS -->
+  <div class="gsec"><h2>State 1 — Empty (tips)</h2>
+    <p class="gsub">Shown when the field is focused but empty (<code>query === ''</code>). Two chip groups: <b>Search across</b> (the 7 muted, non-clickable field chips, <code>SearchBox.tsx:12</code>) and <b>Try</b> (4 clickable example queries that pre-fill the box, <code>:13</code>).</p>
+    <div class="grow">
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input" placeholder="Search cells…" aria-label="Search cells (empty)">
+        </div>
+        <div class="search__panel">
+          <div class="search__tips">
+            <div class="search__group">
+              <span class="search__group-label">Search across</span>
+              <div class="search__chips">
+                <span class="chip muted">Label</span><span class="chip muted">Status</span><span class="chip muted">Country / city</span><span class="chip muted">Exit IP</span><span class="chip muted">Proxy host</span><span class="chip muted">URL</span><span class="chip muted">Page title</span>
+              </div>
+            </div>
+            <div class="search__group">
+              <span class="search__group-label">Try</span>
+              <div class="search__chips">
+                <span class="chip example">live</span><span class="chip example">US</span><span class="chip example">gateway.io</span><span class="chip example">198.51</span>
+              </div>
+            </div>
+          </div>
+          <div class="search__footer">
+            <span class="kh"><span class="kbd">&#8629;</span> filter grid</span>
+            <span class="kh"><span class="kbd">esc</span> clear</span>
+          </div>
+        </div>
+        <span class="gcap">query === '' → tips</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATE 2: RESULTS -->
+  <div class="gsec"><h2>State 2 — Results</h2>
+    <p class="gsub">Once the user types, the panel swaps to a summary line — <b>N of M cells</b> + the quoted query — over up to <b>7</b> result rows (<code>SEARCH_RESULT_CAP</code>). Each row: a status dot (glows when live), the primary name (mono, matched substring highlighted), a meta line, and the matched-field badge. Overflow collapses to <b>+ N more matches</b>. Below, one panel per matched field so you can see how each search type renders.</p>
+
+    <div class="grow">
+      <!-- 2a: label match -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="scraper" aria-label="Search: label match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">3 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"scraper"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name"><span class="search__hl">scraper</span>-de-01</span><span class="search__row-meta">Live · DE Berlin · 185.60.216.35</span></span><span class="search__badge">label</span></button>
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name"><span class="search__hl">scraper</span>-us-04</span><span class="search__row-meta">Live · US New York · 104.28.7.11</span></span><span class="search__badge">label</span></button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: label · dot glows (live)</span>
+      </div>
+
+      <!-- 2b: status match -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="dead" aria-label="Search: status match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">2 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"dead"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot" style="background:var(--status-dead)"></span><span class="search__row-body"><span class="search__row-name">proxy-ru-09</span><span class="search__row-meta"><span class="search__hl">Dead</span> · Proxy down</span></span><span class="search__badge">status</span></button>
+            <button class="search__row"><span class="search__dot" style="background:var(--status-dead)"></span><span class="search__row-body"><span class="search__row-name">07</span><span class="search__row-meta"><span class="search__hl">Dead</span></span></span><span class="search__badge">status</span></button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: status · dot = --status-dead</span>
+      </div>
+
+      <!-- 2c: geo match (US example) -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="US" aria-label="Search: geo match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">9 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"US"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">checkout-01</span><span class="search__row-meta">Live · <span class="search__hl">US</span> New York · 104.28.7.11</span></span><span class="search__badge">geo</span></button>
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">checkout-02</span><span class="search__row-meta">Live · <span class="search__hl">US</span> Los Angeles · 45.83.91.7</span></span><span class="search__badge">geo</span></button>
+          </div>
+          <div class="search__more">+ 7 more matches</div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: geo · shows "+ N more matches" cap</span>
+      </div>
+
+      <!-- 2d: ip match (198.51 example) -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="198.51" aria-label="Search: IP match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">1 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"198.51"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">edge-uk-03</span><span class="search__row-meta">Live · GB London · <span class="search__hl">198.51</span>.100.24</span></span><span class="search__badge">ip</span></button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: ip · meta carries the exit IP</span>
+      </div>
+
+      <!-- 2e: proxy match (gateway.io example) -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="gateway.io" aria-label="Search: proxy host match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">4 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"gateway.io"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">pool-a-01</span><span class="search__row-meta">Live · DE Berlin · 185.60.216.35 · <span class="search__hl">gateway.io</span>:8080</span></span><span class="search__badge">proxy</span></button>
+            <button class="search__row"><span class="search__dot" style="background:var(--status-loading)"></span><span class="search__row-body"><span class="search__row-name">pool-a-02</span><span class="search__row-meta">Loading · Verifying… · <span class="search__hl">gateway.io</span>:8081</span></span><span class="search__badge">proxy</span></button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: proxy · meta appends host:port</span>
+      </div>
+
+      <!-- 2f: url match -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="checkout" aria-label="Search: URL match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">2 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"checkout"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">https://shop.example.com/<span class="search__hl">checkout</span></span><span class="search__row-meta">Live · edge-uk-03</span></span><span class="search__badge">url</span></button>
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">https://store.acme.io/<span class="search__hl">checkout</span>/cart</span><span class="search__row-meta">Live · edge-us-08</span></span><span class="search__badge">url</span></button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: url · row LEADS with URL, meta = status · label</span>
+      </div>
+
+      <!-- 2g: title match -->
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="Dashboard" aria-label="Search: page title match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">1 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"Dashboard"</span></div>
+          <div class="search__results">
+            <button class="search__row"><span class="search__dot live" style="background:var(--status-live)"></span><span class="search__row-body"><span class="search__row-name">admin-01</span><span class="search__row-meta">Live · US Chicago · 162.19.4.2 · <span class="search__hl">Dashboard</span> · Acme</span></span><span class="search__badge">title</span></button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">field: title · meta appends the page title</span>
+      </div>
+    </div>
+    <p class="note">Highlighting: <b>every</b> case-insensitive occurrence of the query inside the shown text is wrapped in <code>.search__highlight</code> (<code>Highlighted</code>, SearchBox.tsx:27-48). The status dot colour comes from <code>STATUS_VAR[statusKey]</code>, falling back to <code>var(--faint)</code>; it only glows for live rows.</p>
+  </div>
+
+  <!-- STATE 3: NO MATCH -->
+  <div class="gsec"><h2>State 3 — No match</h2>
+    <p class="gsub">When <code>matchCount === 0</code>: the summary still reads <b>0 of M cells</b>, and the body shows a centered empty state with a search glyph, the title, a hint, and a <b>Clear search</b> link. All strings verbatim (<code>SearchBox.tsx:238-256</code>).</p>
+    <div class="grow">
+      <div class="gcol">
+        <div class="search focus">
+          <span class="search__icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+          <input class="search__input mono" value="zzzzz" aria-label="Search: no match" readonly>
+          <button class="search__clear" aria-label="Clear search"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="search__panel">
+          <div class="search__summary"><span class="search__count">0 of 42 cells</span><span class="search__spacer"></span><span class="search__query">"zzzzz"</span></div>
+          <div class="search__empty">
+            <span class="search__empty-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
+            <span class="search__empty-title">No cells match</span>
+            <span class="search__empty-hint">Try a label, status, country code, IP, proxy host, URL, or page title.</span>
+            <button class="search__clear-link">Clear search</button>
+          </div>
+          <div class="search__footer"><span class="kh"><span class="kbd">&#8629;</span> filter grid</span><span class="kh"><span class="kbd">esc</span> clear</span></div>
+        </div>
+        <span class="gcap">matchCount === 0</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="note" style="margin-top:34px">Keyboard: <b>Enter</b> commits the query as a pinned grid filter (the <code>⌕ N of M</code> scope chip appears in the view bar) and closes the panel; <b>Escape</b> clears + closes. While the panel is open the native cell views are hidden (<code>onOverlayOpenChange</code>). The committed-filter scope chip is documented on the <a href="modes.html" style="color:var(--color-accent)">Modes</a> page.</p>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

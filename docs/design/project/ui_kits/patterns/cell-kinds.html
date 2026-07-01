@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cell kinds · Panoptly Patterns</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:32px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsecnote{color:var(--color-text-tertiary);font-size:var(--font-size-sm);margin:0 0 14px;line-height:var(--font-leading-normal)}
+.grow{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:8px}
+.gstate{display:flex;flex-direction:column}
+
+/* Cell tile shell — border always 1px --border; body area is where the kind renders */
+.cell-tile{position:relative;display:flex;flex-direction:column;width:280px;height:200px;box-sizing:border-box;overflow:hidden;border-radius:var(--radius-xl);border:1px solid var(--color-border-default)}
+.cell-tile__live{background:var(--color-surface-cell)}
+.cell-tile__placeholder{background:var(--color-surface-cell);opacity:0.78}
+.cell-tile__parked{background:var(--color-surface-hover)}
+/* chrome mini-strip so the tile reads like a real cell */
+.mini-chrome{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;flex:none;background:var(--color-surface-hover);border-bottom:1px solid var(--color-border-subtle)}
+.mini-chrome__dot{width:7px;height:7px;border-radius:50%;flex:none}
+.mini-chrome__park{flex:none;display:inline-flex;color:var(--color-text-secondary)}
+.mini-chrome__name{flex:1;min-width:0;font:600 10.5px/1 var(--font-family-mono);letter-spacing:-0.3px;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot--live{background:var(--color-status-live);box-shadow:0 0 7px var(--color-status-live)}
+.dot--idle{background:var(--color-status-idle)}
+
+/* ══ Mirror badge overlay — celltile.css:283-323 ══ */
+.cell-tile__mirror-badge{position:absolute;top:6px;left:6px;max-width:60%;display:flex;align-items:center;gap:4px;z-index:11;user-select:none;pointer-events:none}
+.cell-tile__leader-pill{font-size:10px;font-weight:600;letter-spacing:0.04em;color:#fff;background:var(--color-accent-strong);padding:1px 6px;border-radius:9999px}
+.cell-tile__lead-button{font-size:10px;font-weight:600;letter-spacing:0.04em;color:var(--color-text-secondary);background:var(--color-surface-panel);border:1px solid var(--color-border-default);padding:1px 6px;border-radius:9999px;cursor:pointer;pointer-events:auto}
+.cell-tile__lead-button:hover{background:var(--color-btn-hover)}
+
+/* ══ Parked card — celltile.css:195-236 ══ */
+.cell-tile__parked-inner{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px;text-align:center;background:var(--color-canvas)}
+.cell-tile__parked-host{font:10px/1.2 var(--font-family-mono);color:var(--color-text-secondary);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell-tile__parked-reason{font:9.5px/1.3 var(--font-family-ui);color:var(--color-text-tertiary);letter-spacing:0.2px}
+.cell-tile__parked-detail{margin-top:3px;font:9px/1.35 var(--font-family-ui);color:var(--color-text-tertiary);max-width:92%}
+.cell-tile__parked-actions{display:flex;gap:6px;margin-top:7px}
+
+/* ══ No-URL body — celltile.css:160-193 ══ */
+.cell-tile__no-url{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;background:var(--color-canvas)}
+.cell-tile__no-url-icon{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;border:1.5px dashed var(--color-text-tertiary);font-size:13px;color:var(--color-text-tertiary);opacity:0.55}
+.cell-tile__no-url-label{font:700 9px/1 var(--font-family-mono);letter-spacing:0.4px;color:var(--color-text-tertiary)}
+.cell-tile__no-url-hint{margin-top:-4px;font:8.5px/1.3 var(--font-family-ui);color:var(--color-text-tertiary);opacity:0.7}
+
+/* Button primitive (sm) for Activate / Delete — controls.css:4-69 (token-named) */
+.btn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:var(--radius-lg);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-primary);font:600 12.5px/1 var(--font-family-ui);cursor:pointer}
+.btn.sm{height:24px;font-size:11px;padding:0 8px}
+.btn.primary{background:var(--color-accent-strong);border-color:var(--color-accent-strong);color:#fff}
+.btn.danger{background:transparent;border-color:var(--color-status-dead);color:var(--color-status-dead)}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Patterns</a>
+  <div class="gtitle">Cell kinds</div><span class="gtag">mirror · parked · no-URL</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">The special cell body states beyond a live browser (celltile.css:160&ndash;323). The floating <b>mirror badge</b> (LEADER pill or a clickable Lead button, overlaid top-left when the chrome is hidden), the <b>parked card</b> (host / reason / detail + Activate / Delete), and the <b>no-URL placeholder</b> (dashed BlockedIcon + &ldquo;NO URL SET&rdquo; + hint). Each is shown inside a real cell tile.</p>
+
+<div class="gsec"><h2>Mirror badge (floating overlay)</h2>
+<p class="gsecnote">Overlays the top-left of a cell when its chrome is hidden. The leader shows a solid <code>.cell-tile__leader-pill</code>; followers show a clickable <code>.cell-tile__lead-button</code> that re-enables pointer events (the badge container is <code>pointer-events:none</code>). Both are a deliberate 10px.</p>
+<div class="grow">
+  <div class="gstate">
+    <div class="cell-tile cell-tile__live">
+      <div class="cell-tile__mirror-badge"><span class="cell-tile__leader-pill">LEADER</span></div>
+      <div style="flex:1;background:var(--color-bg-page)"></div>
+    </div>
+    <div class="gcap">.cell-tile__leader-pill · leader</div>
+  </div>
+  <div class="gstate">
+    <div class="cell-tile cell-tile__live">
+      <div class="cell-tile__mirror-badge"><button class="cell-tile__lead-button">Lead</button></div>
+      <div style="flex:1;background:var(--color-bg-page)"></div>
+    </div>
+    <div class="gcap">.cell-tile__lead-button · follower</div>
+  </div>
+</div></div>
+
+<div class="gsec"><h2>Parked card</h2>
+<p class="gsecnote">A suspended cell holds its slot with a card explaining why it was parked (host + reason + detail) and offering Activate / Delete (celltile.css:195&ndash;236). The tile chrome shows a &#9208; park glyph in place of the status dot.</p>
+<div class="grow">
+  <div class="gstate">
+    <div class="cell-tile cell-tile__parked">
+      <div class="mini-chrome"><span class="mini-chrome__park"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></span><span class="mini-chrome__name">gateway-uk-04</span></div>
+      <div class="cell-tile__parked-inner">
+        <div class="cell-tile__parked-host">gw.uk.example.net:8080</div>
+        <div class="cell-tile__parked-reason">PARKED &middot; MEMORY GOVERNOR</div>
+        <div class="cell-tile__parked-detail">Suspended to free RAM. Reactivate to resume the session.</div>
+        <div class="cell-tile__parked-actions"><button class="btn sm primary">Activate</button><button class="btn sm danger">Delete</button></div>
+      </div>
+    </div>
+    <div class="gcap">.cell-tile__parked (host / reason / detail + actions)</div>
+  </div>
+</div></div>
+
+<div class="gsec"><h2>No-URL placeholder</h2>
+<p class="gsecnote">A configured-but-not-launched cell (no browser). Dimmed to 0.78; the body shows a 28px dashed <b>BlockedIcon</b>, a &ldquo;NO URL SET&rdquo; label (9px mono), and a hint (celltile.css:160&ndash;193).</p>
+<div class="grow">
+  <div class="gstate">
+    <div class="cell-tile cell-tile__placeholder">
+      <div class="mini-chrome"><span class="mini-chrome__dot dot--idle"></span><span class="mini-chrome__name">slot-09</span></div>
+      <div class="cell-tile__no-url">
+        <span class="cell-tile__no-url-icon"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></svg></span>
+        <span class="cell-tile__no-url-label">NO URL SET</span>
+        <span class="cell-tile__no-url-hint">Click to set a URL and launch</span>
+      </div>
+    </div>
+    <div class="gcap">.cell-tile__no-url (dashed BlockedIcon + label + hint)</div>
+  </div>
+</div></div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

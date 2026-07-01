@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Badge family · Panoptly Patterns</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec{margin:32px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsecnote{color:var(--color-text-tertiary);font-size:var(--font-size-sm);margin:0 0 14px;line-height:var(--font-leading-normal)}
+.grow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.gcell{display:flex;flex-direction:column;gap:9px;align-items:flex-start;padding:16px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);min-width:150px}
+.gspec{display:flex;flex-direction:column;gap:2px}
+.gcls{font-size:11px;color:var(--color-text-primary);font-family:var(--font-family-mono)}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);line-height:1.4;max-width:230px}
+.gsize{font-size:10px;color:var(--color-accent);font-family:var(--font-family-mono)}
+/* stage the tiny badges on their real cell-header surface so contrast reads true */
+.gstage{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--radius-md);background:var(--color-surface-hover);border:1px solid var(--color-border-subtle)}
+
+/* ══ BESPOKE BADGE CLASSES — translated 1:1 from source CSS (token-named) ══ */
+
+/* .pill (primitive) — controls.css:115 · 600 10.5 / 0 7 / full */
+.pill{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 7px;border-radius:var(--radius-full);font:var(--font-weight-semibold) 10.5px/1 var(--font-family-ui);letter-spacing:var(--font-tracking-badge)}
+.pill--solid{background:var(--color-accent-strong);color:#fff}
+.pill--outline{border:1px solid var(--color-accent-border);color:var(--color-accent)}
+.pill--soft{background:var(--color-accent-soft);color:var(--color-accent)}
+
+/* .table-view__pill — tableview.css:243 · 600 10.5 / 0 7 / 5px · dynamic proxy status */
+.table-view__pill{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:5px;font:600 10.5px/1 var(--font-family-ui);letter-spacing:0.03em;white-space:nowrap}
+.tvp--verified{color:var(--color-status-live);background:color-mix(in srgb,var(--color-status-live) 15%,transparent)}
+.tvp--leak{color:var(--color-status-dead);background:color-mix(in srgb,var(--color-status-dead) 15%,transparent)}
+.tvp--down{color:var(--color-status-dead);background:color-mix(in srgb,var(--color-status-dead) 12%,transparent)}
+.tvp--checking{color:var(--color-status-loading);background:color-mix(in srgb,var(--color-status-loading) 14%,transparent)}
+.tvp--direct{color:var(--color-text-tertiary);background:var(--color-btn-bg)}
+
+/* .table-view__result-badge — tableview.css:234 · 700 9.5 mono / 2 6 / sm(4px) · canvas bg + colored code */
+.table-view__result-badge{display:inline-block;padding:2px 6px;border-radius:var(--radius-sm);background:var(--color-canvas);font:700 9.5px/1 var(--font-family-mono);font-variant-numeric:tabular-nums}
+
+/* .import-sheet__stat — import.css:323 · 700 9 mono / 2 6 / 5px · status-tinted */
+.import-sheet__stat{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;font:700 9px/1.3 var(--font-family-mono);white-space:nowrap}
+.iss--ok{color:var(--color-status-live);background:color-mix(in srgb,var(--color-status-live) 14%,transparent)}
+.iss--warn{color:var(--color-status-loading);background:color-mix(in srgb,var(--color-status-loading) 14%,transparent)}
+.iss--bad{color:var(--color-status-dead);background:color-mix(in srgb,var(--color-status-dead) 14%,transparent)}
+.iss--neutral{color:var(--color-text-tertiary);background:var(--color-btn-bg)}
+
+/* .cell-chrome__role — cellchrome.css:73 · 700 8.5 mono / 1 6 / full */
+.cell-chrome__role{display:inline-flex;flex:none;padding:1px 6px;border-radius:var(--radius-full);font:700 8.5px/1.2 var(--font-family-mono);letter-spacing:0.04em}
+.ccr--leader{background:var(--color-accent-strong);color:#fff}
+.ccr--sync{background:transparent;color:var(--color-accent);border:1px solid var(--color-accent-line)}
+
+/* .cell-tile__leader-pill — celltile.css:300 · 600 10 / 1 6 / full · floating LEADER */
+.cell-tile__leader-pill{display:inline-flex;font-size:10px;font-weight:600;letter-spacing:0.04em;color:#fff;background:var(--color-accent-strong);padding:1px 6px;border-radius:9999px}
+
+/* .cell-chrome__leak--loud — cellchrome.css:50 · 700 8 mono / 1 5 / 3px · #ff5a52 bg, white, pulse */
+.cell-chrome__leak--loud{display:inline-flex;align-items:center;gap:3px;flex:none;padding:1px 5px;border-radius:3px;background:#ff5a52;color:#fff;font:700 8px/1.2 var(--font-family-mono);animation:leakPulse 2s ease-in-out infinite}
+/* .cell-chrome__leak--quiet — cellchrome.css:62 · 600 8 mono / 1 5 / 3px · amber outline */
+.cell-chrome__leak--quiet{display:inline-flex;flex:none;padding:1px 5px;border-radius:3px;background:rgba(243,165,42,0.1);border:1px solid rgba(243,165,42,0.3);color:#f3a52a;font:600 8px/1.2 var(--font-family-mono)}
+@keyframes leakPulse{0%,100%{opacity:1}50%{opacity:0.55}}
+
+/* .cell-tile__badge (+--mute) — celltile.css:68 · 600 9.5 / 2 4 / 4px */
+.cell-tile__badge{display:inline-flex;flex:none;border:1px solid var(--color-border-subtle);border-radius:4px;padding:2px 4px;color:var(--color-text-tertiary);font:600 9.5px/1 var(--font-family-ui);letter-spacing:0.04em}
+.cell-tile__badge--mute{color:var(--color-status-loading);border-color:color-mix(in srgb,var(--color-status-loading) 40%,transparent)}
+
+/* .search__badge — appshell.css:202 · 700 8.5 / 2 6 / 4px · page bg, dim · matched-field name */
+.search__badge{display:inline-flex;flex:none;font:700 8.5px/1 var(--font-family-ui);letter-spacing:0.4px;padding:2px 6px;border-radius:4px;background:var(--color-bg-page);color:var(--color-text-secondary)}
+
+/* .scope-chip (+__clear) — appshell.css:287 · 600 11 mono / h22 / full · accent-soft */
+.scope-chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 4px 0 9px;border-radius:var(--radius-full);border:1px solid var(--color-accent-line);background:var(--color-accent-soft);color:var(--color-accent);font:600 11px/1 var(--font-family-mono);white-space:nowrap}
+.scope-chip__count{font-variant-numeric:tabular-nums}
+.scope-chip__clear{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:none;border-radius:50%;background:transparent;color:var(--color-accent);cursor:pointer}
+.scope-chip__clear:hover{background:color-mix(in srgb,var(--color-accent) 22%,transparent)}
+
+/* .import-sheet__grid-chip — import.css:47 · 700 12.5 mono · accent · R×C */
+.import-sheet__grid-chip{display:inline-flex;font:700 12.5px/1 var(--font-family-mono);color:var(--color-accent);white-space:nowrap}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Patterns</a>
+  <div class="gtitle">Badge family</div><span class="gtag">12 classes</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div><div class="gwrap">
+<p class="gblurb">Panoptly ships a whole family of small capsule/badge classes at <b>different sizes and weights</b> — not variants of one <code>Pill</code>. Each is scoped to its own surface and tuned for its density: cell-chrome badges shrink to 8&ndash;8.5px mono to fit the 28px header strip, table pills sit at 10.5px, import stats at 9px mono. Every specimen below is rendered at its <b>real</b> size / font / padding / color, taken from source CSS (cited under each). The tiny in-chrome badges are staged on the actual <code>--color-surface-hover</code> cell-header surface so their contrast reads true.</p>
+
+<div class="gsec"><h2>Primitive · Pill</h2>
+<p class="gsecnote">The base <code>Pill</code> primitive. All the bespoke badges below are separate classes, not sizes of this one.</p>
+<div class="grow">
+  <div class="gcell"><span class="pill pill--solid">LEADER</span><div class="gspec"><span class="gcls">.pill (solid)</span><span class="gsize">600 · 10.5px · 18h · pad 0 7 · full</span><span class="gcap">Primitive · controls.css:115. status / role / type / DANGER.</span></div></div>
+  <div class="gcell"><span class="pill pill--outline">SYNC</span><div class="gspec"><span class="gcls">.pill (outline)</span><span class="gsize">600 · 10.5px</span><span class="gcap">accent-border outline variant.</span></div></div>
+  <div class="gcell"><span class="pill pill--soft">HTTP</span><div class="gspec"><span class="gcls">.pill (soft)</span><span class="gsize">600 · 10.5px</span><span class="gcap">accent-soft fill variant.</span></div></div>
+</div></div>
+
+<div class="gsec"><h2>Table view</h2>
+<p class="gsecnote">Used in the dense operator table (<code>TableView</code>). The proxy-status pill recolors dynamically per verification state.</p>
+<div class="grow">
+  <div class="gcell"><span class="table-view__pill tvp--verified">VERIFIED</span><div class="gspec"><span class="gcls">.table-view__pill</span><span class="gsize">600 · 10.5px · 18h · pad 0 7 · r5</span><span class="gcap">Proxy status in the table. tableview.css:243. Dynamic color.</span></div></div>
+  <div class="gcell"><span class="table-view__pill tvp--leak">LEAK</span><div class="gspec"><span class="gcls">.table-view__pill (leak)</span><span class="gsize">600 · 10.5px</span><span class="gcap">Real-IP exposed.</span></div></div>
+  <div class="gcell"><span class="table-view__pill tvp--down">DOWN</span><div class="gspec"><span class="gcls">.table-view__pill (down)</span><span class="gsize">600 · 10.5px</span><span class="gcap">Proxy not responding.</span></div></div>
+  <div class="gcell"><span class="table-view__pill tvp--checking">CHECKING</span><div class="gspec"><span class="gcls">.table-view__pill (checking)</span><span class="gsize">600 · 10.5px</span><span class="gcap">Verifying exit IP.</span></div></div>
+  <div class="gcell"><span class="table-view__pill tvp--direct">DIRECT</span><div class="gspec"><span class="gcls">.table-view__pill (direct)</span><span class="gsize">600 · 10.5px</span><span class="gcap">No proxy on this cell.</span></div></div>
+  <div class="gcell"><span class="table-view__result-badge" style="color:var(--color-status-live)">200</span><div class="gspec"><span class="gcls">.table-view__result-badge</span><span class="gsize">700 · 9.5px mono · pad 2 6 · r4</span><span class="gcap">HTTP status code. tableview.css:234. Canvas bg, colored code.</span></div></div>
+  <div class="gcell"><span class="table-view__result-badge" style="color:var(--color-status-dead)">404</span><div class="gspec"><span class="gcls">.table-view__result-badge</span><span class="gsize">700 · 9.5px mono</span><span class="gcap">Error-status code color.</span></div></div>
+</div></div>
+
+<div class="gsec"><h2>Import sheet · status stat</h2>
+<p class="gsecnote">Launch-from-list preview. <code>.import-sheet__stat</code> tints by parse/verify state — ready / live / slow / invalid (import.css:323).</p>
+<div class="grow">
+  <div class="gcell"><span class="import-sheet__stat iss--ok">READY</span><div class="gspec"><span class="gcls">.import-sheet__stat--ok</span><span class="gsize">700 · 9px mono · pad 2 6 · r5</span><span class="gcap">ready / live.</span></div></div>
+  <div class="gcell"><span class="import-sheet__stat iss--warn">SLOW</span><div class="gspec"><span class="gcls">.import-sheet__stat--warn</span><span class="gsize">700 · 9px mono</span><span class="gcap">slow / warning.</span></div></div>
+  <div class="gcell"><span class="import-sheet__stat iss--bad">INVALID</span><div class="gspec"><span class="gcls">.import-sheet__stat--bad</span><span class="gsize">700 · 9px mono</span><span class="gcap">invalid / bad.</span></div></div>
+  <div class="gcell"><span class="import-sheet__stat iss--neutral">EMPTY</span><div class="gspec"><span class="gcls">.import-sheet__stat--neutral</span><span class="gsize">700 · 9px mono</span><span class="gcap">neutral / no data.</span></div></div>
+</div></div>
+
+<div class="gsec"><h2>Cell chrome · role &amp; leak badges</h2>
+<p class="gsecnote">The smallest badges in the app — sized to fit the 28px cell-header strip. Staged on the real <code>--color-surface-hover</code> header surface.</p>
+<div class="grow">
+  <div class="gcell"><span class="gstage"><span class="cell-chrome__role ccr--leader">LEADER</span></span><div class="gspec"><span class="gcls">.cell-chrome__role--leader</span><span class="gsize">700 · 8.5px mono · pad 1 6 · full</span><span class="gcap">Mirror leader (filled). cellchrome.css:73.</span></div></div>
+  <div class="gcell"><span class="gstage"><span class="cell-chrome__role ccr--sync">SYNC</span></span><div class="gspec"><span class="gcls">.cell-chrome__role--sync</span><span class="gsize">700 · 8.5px mono</span><span class="gcap">Mirror follower (outline).</span></div></div>
+  <div class="gcell"><span class="gstage"><span class="cell-chrome__leak--loud"><svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> 203.0.113.7</span></span><div class="gspec"><span class="gcls">.cell-chrome__leak--loud</span><span class="gsize">700 · 8px mono · pad 1 5 · r3 · pulse</span><span class="gcap">Enforced leak: red bg, white, ⚠ + real IP. cellchrome.css:50.</span></div></div>
+  <div class="gcell"><span class="gstage"><span class="cell-chrome__leak--quiet">203.0.113.7</span></span><div class="gspec"><span class="gcls">.cell-chrome__leak--quiet</span><span class="gsize">600 · 8px mono · pad 1 5 · r3</span><span class="gcap">Quiet leak: amber outline, real IP. cellchrome.css:62.</span></div></div>
+</div></div>
+
+<div class="gsec"><h2>Cell tile · device / mute badges &amp; floating leader</h2>
+<p class="gsecnote">Footer device badges and the floating LEADER pill that overlays a cell when its chrome is hidden.</p>
+<div class="grow">
+  <div class="gcell"><span class="gstage"><span class="cell-tile__badge">DSK</span></span><div class="gspec"><span class="gcls">.cell-tile__badge</span><span class="gsize">600 · 9.5px · pad 2 4 · r4</span><span class="gcap">Desktop emulation. celltile.css:68.</span></div></div>
+  <div class="gcell"><span class="gstage"><span class="cell-tile__badge">MOB</span></span><div class="gspec"><span class="gcls">.cell-tile__badge</span><span class="gsize">600 · 9.5px</span><span class="gcap">Mobile emulation.</span></div></div>
+  <div class="gcell"><span class="gstage"><span class="cell-tile__badge cell-tile__badge--mute">MUTE</span></span><div class="gspec"><span class="gcls">.cell-tile__badge--mute</span><span class="gsize">600 · 9.5px · amber</span><span class="gcap">Muted cell.</span></div></div>
+  <div class="gcell"><span class="cell-tile__leader-pill">LEADER</span><div class="gspec"><span class="gcls">.cell-tile__leader-pill</span><span class="gsize">600 · 10px · pad 1 6 · full</span><span class="gcap">Floating leader overlay (deliberate 10px). celltile.css:300.</span></div></div>
+</div></div>
+
+<div class="gsec"><h2>Search &amp; scope chips</h2>
+<p class="gsecnote">The matched-field badge inside the search dropdown, and the committed-search scope chip in the view bar.</p>
+<div class="grow">
+  <div class="gcell"><span class="search__badge">PROXY HOST</span><div class="gspec"><span class="gcls">.search__badge</span><span class="gsize">700 · 8.5px · pad 2 6 · r4</span><span class="gcap">Which field a search result matched. appshell.css:202.</span></div></div>
+  <div class="gcell"><span class="scope-chip"><span>&#8981;</span><span class="scope-chip__count">8 of 24</span><button class="scope-chip__clear" aria-label="Clear"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span><div class="gspec"><span class="gcls">.scope-chip (+__clear)</span><span class="gsize">600 · 11px mono · 22h · full</span><span class="gcap">Committed-search scope + dismiss. appshell.css:287.</span></div></div>
+  <div class="gcell"><span class="import-sheet__grid-chip">5 &times; 6</span><div class="gspec"><span class="gcls">.import-sheet__grid-chip</span><span class="gsize">700 · 12.5px mono · accent</span><span class="gcap">R&times;C dimension chip in the import toolbar. import.css:47.</span></div></div>
+</div></div>
+
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>

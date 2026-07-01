@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proxy verification · Panoptly Surfaces</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 24px}
+.gsec>h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:34px 0 6px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.gsub{color:var(--color-text-secondary);font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:760px;margin:0 0 16px}
+.grow{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+
+/* inspector verification section (inspector.css analog) */
+.insp{width:300px;background:var(--color-surface-panel);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);padding:14px;display:flex;flex-direction:column}
+.insp__sec-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.insp__sec-label{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+.insp__sec-action{margin-left:auto;border:0;background:transparent;color:var(--color-accent);font:inherit;font-size:var(--font-size-sm);cursor:pointer}
+.verify-box{border-radius:var(--radius-md);padding:10px 11px;border:1px solid var(--color-border-subtle);margin-bottom:9px}
+.verify-box.ok{background:rgba(47,191,107,.09);border-color:rgba(47,191,107,.28)}
+.verify-box.warn{background:rgba(240,165,42,.09);border-color:rgba(240,165,42,.30)}
+.verify-box.bad{background:rgba(255,90,82,.10);border-color:rgba(255,90,82,.30)}
+.verify-box.pending{background:var(--color-btn-bg);border-color:var(--color-border-subtle)}
+.verify-title{display:flex;align-items:center;gap:6px;font-size:var(--font-size-md);font-weight:var(--font-weight-bold);letter-spacing:.02em}
+.verify-info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:0;background:transparent;color:currentColor;opacity:.7;cursor:help;padding:0}
+.verify-meta{margin-top:4px;font-family:var(--font-family-mono);font-size:var(--font-size-sm);color:var(--color-text-tertiary)}
+.kv{display:flex;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px solid var(--color-border-subtle)}
+.kv .k{color:var(--color-text-secondary);font-size:var(--font-size-base)}
+.kv .v{margin-left:auto;font-family:var(--font-family-mono);font-variant-numeric:tabular-nums;color:var(--color-text-primary);font-size:var(--font-size-sm)}
+.kv .v.btn{border:0;background:transparent;color:var(--color-text-primary);cursor:pointer;font-family:var(--font-family-mono);font-size:var(--font-size-sm)}
+.checks{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+.check{display:flex;align-items:center;gap:8px;font-size:var(--font-size-base);color:var(--color-text-secondary)}
+.check .ic{display:inline-flex}
+.check .ok{color:var(--color-status-live)}
+.check .off{color:var(--color-status-dead)}
+.help{margin-top:10px;padding:10px 11px;background:var(--color-surface-chrome2);border:1px solid var(--color-border-subtle);border-radius:var(--radius-md);font-size:var(--font-size-sm);line-height:var(--font-leading-normal);color:var(--color-text-secondary)}
+.help b{color:var(--color-text-primary);text-transform:uppercase;letter-spacing:.03em;font-size:var(--font-size-xs)}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono);margin-top:6px;display:block}
+.stale{color:var(--color-status-loading)}
+.note{color:var(--color-text-tertiary);font-size:var(--font-size-sm);max-width:760px;margin-top:14px;line-height:var(--font-leading-normal)}
+.cell{display:flex;flex-direction:column}
+</style></head>
+<body><div class="gtopbar">
+  <a class="home" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Surfaces</a>
+  <div class="gtitle">Proxy verification</div><span class="gtag">Surface</span>
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent"><button data-accent-btn="cyan" title="cyan" onclick="setAccent('cyan')" style="background:#3b9bff"></button><button data-accent-btn="violet" title="violet" onclick="setAccent('violet')" style="background:#8b80ff"></button><button data-accent-btn="green" title="green" onclick="setAccent('green')" style="background:#2fbf6b"></button><button data-accent-btn="amber" title="amber" onclick="setAccent('amber')" style="background:#f0a52a"></button></div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>
+<div class="gwrap">
+  <p class="gblurb">The inspector's <b>Proxy verification</b> section — the headline verdict box (title + colour + ⓘ help), the exit IP / geo / latency rows, and the checks list. Five verdict states, each shown with its <b>exact verbatim help string</b>. Verified against <code>shell/inspector/LiveView.tsx:117-315</code>.</p>
+
+  <div class="gsec"><h2>The five verdict states</h2>
+  <p class="gsub">State is derived (LiveView.tsx:136-137): <code>isDead</code> → <b>DOWN</b>; a configured proxy egressing on the real IP → <b>REAL IP EXPOSED</b>; no proxy egressing direct → <b>DIRECT</b>; a masked proxy → <b>WORKING</b>; otherwise <b>VERIFYING…</b>. The ⓘ tooltip carries the plain-language help; hover the ⓘ below to read it, or see the help block under each card.</p>
+  <div class="grow">
+
+    <!-- WORKING -->
+    <div class="cell">
+      <div class="insp">
+        <div class="insp__sec-head"><span class="insp__sec-label">Proxy verification</span><button class="insp__sec-action">Re-test</button></div>
+        <div class="verify-box ok">
+          <div class="verify-title" style="color:var(--status-live)">WORKING <span class="verify-info" title='Traffic exits through the proxy and its exit IP differs from your real IP, so your real IP stays hidden.'><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+          <div class="verify-meta">185.60.216.35 · Berlin, Germany</div>
+        </div>
+        <div class="kv"><span class="k">Exit IP</span><button class="v btn">185.60.216.35</button></div>
+        <div class="kv"><span class="k">Geo</span><span class="v">Berlin, Germany</span></div>
+        <div class="kv"><span class="k">Latency</span><span class="v">142 ms</span></div>
+        <div class="checks">
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Traffic proxied</div>
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Geo matches proxy</div>
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Real IP hidden</div>
+        </div>
+        <div class="help"><b>ⓘ help</b><br>Traffic exits through the proxy and its exit IP differs from your real IP, so your real IP stays hidden.</div>
+      </div>
+      <span class="gcap">ok → title WORKING · color --status-live · with-proxy checks</span>
+    </div>
+
+    <!-- DIRECT -->
+    <div class="cell">
+      <div class="insp">
+        <div class="insp__sec-head"><span class="insp__sec-label">Proxy verification</span><button class="insp__sec-action">Re-test</button></div>
+        <div class="verify-box warn">
+          <div class="verify-title" style="color:var(--status-loading)">DIRECT <span class="verify-info" title='No proxy on this cell, so it connects through your real network. The address below is your actual public IP, visible to every site you open in this cell. Add a proxy to mask it.'><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+          <div class="verify-meta">203.0.113.7 · Austin, USA</div>
+        </div>
+        <div class="kv"><span class="k">Exit IP</span><button class="v btn">203.0.113.7</button></div>
+        <div class="kv"><span class="k">Geo</span><span class="v">Austin, USA</span></div>
+        <div class="checks">
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Exit IP detected</div>
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+        </div>
+        <div class="help"><b>ⓘ help</b><br>No proxy on this cell, so it connects through your real network. The address below is your actual public IP, visible to every site you open in this cell. Add a proxy to mask it.</div>
+      </div>
+      <span class="gcap">warn → DIRECT · --status-loading · without-proxy checks (2)</span>
+    </div>
+
+    <!-- REAL IP EXPOSED -->
+    <div class="cell">
+      <div class="insp">
+        <div class="insp__sec-head"><span class="insp__sec-label">Proxy verification</span><button class="insp__sec-action">Re-test</button></div>
+        <div class="verify-box bad">
+          <div class="verify-title" style="color:var(--status-dead)">REAL IP EXPOSED <span class="verify-info" title='This cell has a proxy configured, but its exit IP equals your real public IP, so traffic is NOT being masked. Your real IP is exposed to every site opened here. The proxy is down, misconfigured, or not carrying traffic. Fix or remove the proxy.'><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+          <div class="verify-meta">203.0.113.7 · Austin, USA</div>
+        </div>
+        <div class="kv"><span class="k">Exit IP</span><button class="v btn">203.0.113.7</button></div>
+        <div class="kv"><span class="k">Geo</span><span class="v">Austin, USA</span></div>
+        <div class="checks">
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Traffic proxied</div>
+          <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Geo matches proxy</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Real IP hidden</div>
+        </div>
+        <div class="help"><b>ⓘ help</b><br>This cell has a proxy configured, but its exit IP equals your real public IP, so traffic is NOT being masked. Your real IP is exposed to every site opened here. The proxy is down, misconfigured, or not carrying traffic. Fix or remove the proxy.</div>
+      </div>
+      <span class="gcap">leak → REAL IP EXPOSED · --status-dead · "Traffic proxied" fails</span>
+    </div>
+
+    <!-- DOWN -->
+    <div class="cell">
+      <div class="insp">
+        <div class="insp__sec-head"><span class="insp__sec-label">Proxy verification</span><button class="insp__sec-action">Re-test</button></div>
+        <div class="verify-box bad">
+          <div class="verify-title" style="color:var(--status-dead)">DOWN <span class="verify-info" title='The proxy is not responding, so this cell has no verified exit. Check the proxy details below.'><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+          <!-- pv is dead: no meta line, KV rows show a dash -->
+        </div>
+        <div class="kv"><span class="k">Exit IP</span><button class="v btn">—</button></div>
+        <div class="kv"><span class="k">Geo</span><span class="v">—</span></div>
+        <div class="checks">
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Traffic proxied</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>WebRTC no leak</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Geo matches proxy</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Real IP hidden</div>
+        </div>
+        <div class="help"><b>ⓘ help</b><br>The proxy is not responding, so this cell has no verified exit. Check the proxy details below.</div>
+      </div>
+      <span class="gcap">bad → DOWN · dead: no meta, KV = "—"</span>
+    </div>
+
+    <!-- VERIFYING -->
+    <div class="cell">
+      <div class="insp">
+        <div class="insp__sec-head"><span class="insp__sec-label">Proxy verification</span><button class="insp__sec-action">Re-test</button></div>
+        <div class="verify-box pending">
+          <div class="verify-title" style="color:var(--dim)">VERIFYING… <span class="verify-info" title="Checking this cell's exit IP."><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+        </div>
+        <div class="kv"><span class="k">Exit IP</span><button class="v btn">Verifying…</button></div>
+        <div class="kv"><span class="k">Geo</span><span class="v">Verifying…</span></div>
+        <div class="checks">
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Traffic proxied</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>WebRTC no leak</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Geo matches proxy</div>
+          <div class="check"><span class="ic off"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Real IP hidden</div>
+        </div>
+        <div class="help"><b>ⓘ help</b><br>Checking this cell's exit IP.</div>
+      </div>
+      <span class="gcap">pending → VERIFYING… · color --dim · KV = "Verifying…"</span>
+    </div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>Checks list — with-proxy vs. without-proxy</h2>
+  <p class="gsub">The checks list is <b>conditional on <code>hasProxy</code></b> (LiveView.tsx:117-130). Each row's pass/fail reflects real probe state, not config.</p>
+  <div class="grow">
+    <div class="insp" style="gap:4px">
+      <span class="insp__sec-label" style="margin-bottom:6px">With proxy (4 checks)</span>
+      <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>Traffic proxied</b> — verified &amp; not direct</div>
+      <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>WebRTC no leak</b> — real ICE probe surfaced no real IP</div>
+      <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>Geo matches proxy</b> — spoofed location's country == proxy country</div>
+      <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>Real IP hidden</b> — verified, real-IP-compared, non-leak</div>
+    </div>
+    <div class="insp" style="gap:4px">
+      <span class="insp__sec-label" style="margin-bottom:6px">Without proxy (2 checks)</span>
+      <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>Exit IP detected</b> — verified &amp; an IP was returned</div>
+      <div class="check"><span class="ic ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><b>WebRTC no leak</b> — real ICE probe surfaced no real IP</div>
+    </div>
+  </div>
+  </div>
+
+  <div class="gsec"><h2>Stale reading — "(last known)"</h2>
+  <p class="gsub">When the shown exit IP came from the last-known cache (a fresh fetch failed), the meta line appends <code> · last known</code> and the ⓘ help is suffixed. Verbatim (LiveView.tsx:160-162, :292).</p>
+  <div class="grow">
+    <div class="cell">
+      <div class="insp">
+        <div class="insp__sec-head"><span class="insp__sec-label">Proxy verification</span><button class="insp__sec-action">Re-test</button></div>
+        <div class="verify-box ok">
+          <div class="verify-title" style="color:var(--status-live)">WORKING <span class="verify-info"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+          <div class="verify-meta">185.60.216.35 · Berlin, Germany<span class="stale"> · last known</span></div>
+        </div>
+        <div class="kv"><span class="k">Exit IP</span><button class="v btn">185.60.216.35</button></div>
+        <div class="kv"><span class="k">Geo</span><span class="v">Berlin, Germany</span></div>
+        <div class="help"><b>ⓘ help (full, stale)</b><br>Traffic exits through the proxy and its exit IP differs from your real IP, so your real IP stays hidden. <span class="stale">(Showing the last confirmed reading — it could not be refreshed just now, so it may be out of date.)</span></div>
+      </div>
+      <span class="gcap">stale → meta " · last known" + help suffix</span>
+    </div>
+  </div>
+  </div>
+
+  <p class="note">Section header carries a <b>Re-test</b> action (<code>c.verify(slotIndex)</code>) that re-runs the probe without relaunching. A sixth, non-titled sub-state exists: when a proxied cell couldn't be compared against the real IP (offline / echo down), <code>verifyState</code> is still <b>ok</b> but the ⓘ help switches to <i>"Traffic exits through the proxy, but your real IP could not be fetched just now, so a leak could not be ruled out. It will re-check automatically."</i> (<code>leakUnverified</code>, LiveView.tsx:154-155). Latency only renders when verified and <code>latencyMs != null</code>.</p>
+</div>
+<script>
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+</script></body></html>
