@@ -195,10 +195,14 @@ A CSS grid of **CellCard**s. Each card:
 - **Header (28px):** status dot (glow; live/loading pulse; parked shows ParkIcon), nick (mono, editable),
   role badge (**LEADER** solid / **SYNC** outline) or leak badge (**⚠ real-ip**), and — on live cells — a
   bare Lucide action row: **ReloadIcon, SoloIcon, MuteIcon/UnmuteIcon, ParkIcon, CloseIcon**.
-- **Body:** live → page view (striped placeholder in mockups) + domain; loading → shimmer bar + spinner +
-  "loading · N%"; dead/error → red overlay ("Error" + reason + Reload); crashed → "CRASHED · auto-recovering
-  · attempt N"; idle → "idle · no session / click to launch"; no-URL → dashed "NO URL SET / click URL to add
-  one".
+- **Body (by tile kind, not a per-status design):** a **live** cell's body is the **native Chrome viewport**
+  — its own rendered page, and on a failed load **Chrome's own native error page** (404, redirect loop,
+  timeout, …). Panoptly draws nothing in the viewport; the browser status is carried only by the header dot
+  (and, in the table, the Browser-status label + Request-result code — see §Statuses & errors). The **only**
+  custom overlay is **crashed** ("This cell crashed" + Relaunch, since a dead renderer has no page to show).
+  Non-live kinds render their own body: **no-URL** → dashed "NO URL SET / click URL to add one"; **parked** →
+  host + reason + Activate/Delete; **empty** → a launch hint. (There is no "loading · N%", "dead overlay", or
+  "idle · no session" body — those were never in the app.)
 - **Footer (22px, mono):** country code (bold) + city + exit IP (click to copy) + device (DSK/MOB); amber
   **MUTE** badge if muted; a faint red tint on a leak.
 - Clicking a card selects it (drives the inspector). Hover = accent border; selected = accent ring; mirror
