@@ -53,6 +53,38 @@ the wrong body-states originated) — though it's a temp file, not committed.
 
 ---
 
+## E. Pills / badges — the primitive is single-size; the app's badge FAMILY is not
+
+**Truth (code):** the `Pill` primitive (`ui/Pill.tsx`) takes only `variant` (solid/outline/soft) + `color`
+— **no `size` prop, no size modifier class exists in `src`.** It is one fixed size:
+`height 18px · padding 0 7px · font 600 10.5px · radius-pill` (`controls.css:115-127`). So documenting Pill
+sizes would be inventing them.
+
+**However** the app renders many pill/badge-shaped elements at different sizes — these are **distinct
+bespoke classes**, not `Pill`. The real, complete inventory (verbatim from CSS):
+
+| Class | Size (font · padding · radius) | Role | Cite |
+|---|---|---|---|
+| `.pill` (primitive) | 600 10.5px · 0 7px · pill | status/role/type/DANGER chips (inspector, import, settings) | `controls.css:115` |
+| `.table-view__pill` | 600 10.5px · 0 7px · 5px | table proxy-status (VERIFIED/LEAK/DOWN/CHECKING/DIRECT) | `tableview.css:243` |
+| `.table-view__result-badge` | 700 9.5px mono · 2px 6px · sm | HTTP status-code chip | `tableview.css:234` |
+| `.import-sheet__stat` | 700 9px mono · 2px 6px · 5px | import preview STATUS (ok/warn/bad) | `import.css:323` |
+| `.cell-chrome__role` (LEADER/SYNC) | 700 8.5px mono · 1px 6px · pill | cell header mirror role | `cellchrome.css:73` |
+| `.cell-tile__leader-pill` | 600 10px · 1px 6px · pill | floating LEADER (chrome hidden) | `celltile.css:300` |
+| `.cell-chrome__leak--loud` | 700 8px mono · 1px 5px · 3px | loud real-IP leak | `cellchrome.css:50` |
+| `.cell-chrome__leak--quiet` | 600 8px mono · 1px 5px · 3px | quiet real-IP | `cellchrome.css:62` |
+| `.cell-tile__badge` (DSK/MOB/MUTE) | 600 9.5px · 2px 4px · 4px | cell footer device / mute | `celltile.css:68` |
+
+**Suggestion (needs your OK — this is "creating," so noting first):** the gallery `pill.html` currently
+shows the primitive's 3 variants only. To let you *see all the sizes*, add a **"Badge family"** section that
+renders each of the classes above at its real size, clearly labeled as **distinct components, not Pill
+sizes** (and add a one-line note to `Pill.prompt.md` / the readme that Pill itself is single-size). This is
+all grounded in the CSS above — no invention. Confirm and I'll add it. (If instead you expected `Pill` to
+have a size scale, that would be a **code** change, out of scope for docs — flag it and I'll note it as a
+proposed component enhancement.)
+
+---
+
 ## C. Genuine representation conventions (can't be literal — need your OK)
 
 ### C1. How to depict a live cell's native browser body
