@@ -36,26 +36,59 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
           <div style="width:12px;height:12px;border-radius:50%;background:#28c840;"></div>
         </div>
       </sc-if>
-      <div style="display:flex;align-items:center;gap:6px;margin-left:{{nameMargin}};white-space:nowrap;flex:none;">
+      <div onClick="{{toggleSaveMenu}}" title="Workspace menu — rename, save, open, export" style="display:flex;align-items:center;gap:7px;margin-left:{{nameMargin}};white-space:nowrap;flex:none;height:30px;padding:0 9px;border-radius:7px;cursor:pointer;" style-hover="background:var(--btn,#2a2f38);">
+        <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;flex:none;"></span>
         <span style="font-size:13px;font-weight:600;color:var(--text,#e7ebf2);">ops-pool-3</span>
-        <span title="Unsaved changes" style="width:6px;height:6px;border-radius:50%;background:var(--accent,#3b9bff);"></span>
+        <span title="Unsaved changes" style="width:6px;height:6px;border-radius:50%;background:var(--accent,#3b9bff);flex:none;"></span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="m6 9 6 6 6-6"/></svg>
       </div>
 
-      <div style="display:flex;align-items:center;gap:5px;flex:none;">
-        <button onClick="{{openImport}}" title="Launch or import cells — paste URLs and proxies to spin up isolated browsers" style="height:30px;padding:0 12px;border-radius:7px;border:1px solid var(--accent,#3b9bff);background:var(--accent,#3b9bff);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;" style-hover="filter:brightness(1.08);">Launch <span style="opacity:.75;font-size:9px;">▾</span></button>
-        <button onClick="{{verifyAll}}" title="Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks" style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Verify all</button>
-        <button onClick="{{reloadAll}}" title="Reload the current page in every live cell" style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--text,#e7ebf2);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">Reload all</button>
-        <button onClick="{{muteAll}}" title="{{muteAllTitle}}" style="height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:{{muteAllColor}};font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);">{{muteAllLabel}}</button>
+      <!-- Launch split button -->
+      <div style="display:flex;align-items:center;flex:none;">
+        <button onClick="{{openImport}}" title="Launch or import cells — paste URLs and proxies to spin up isolated browsers" style="height:30px;padding:0 13px;border-radius:7px 0 0 7px;border:1px solid var(--accent,#3b9bff);background:var(--accent,#3b9bff);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;" style-hover="filter:brightness(1.08);">Launch</button>
+        <button onClick="{{toggleLaunchMenu}}" title="Launch options" style="height:30px;width:24px;border-radius:0 7px 7px 0;border:1px solid var(--accent,#3b9bff);border-left:1px solid rgba(255,255,255,.25);background:var(--accent,#3b9bff);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="filter:brightness(1.08);">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <sc-if value="{{launchMenuOpen}}" hint-placeholder-val="{{false}}">
+        <div onClick="{{closeLaunchMenu}}" style="position:fixed;inset:0;z-index:45;"></div>
+        <div style="position:absolute;top:48px;left:150px;z-index:46;width:210px;background:var(--chrome,#1b1e24);border:1px solid var(--border,#2a2f37);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;padding:5px;">
+          <div onClick="{{activateParked}}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:12.5px;color:var(--text,#e7ebf2);" style-hover="background:var(--btn,#2a2f38);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#3b9bff)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+            Activate parked (3)
+          </div>
+          <div onClick="{{deleteParked}}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:12.5px;color:var(--text,#e7ebf2);" style-hover="background:var(--btn,#2a2f38);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            Delete parked (3)
+          </div>
+          <div style="height:1px;background:var(--border,#2a2f37);margin:4px 2px;"></div>
+          <div onClick="{{openResetGrid}}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:12.5px;color:#ff5a52;" style-hover="background:rgba(255,90,82,.1);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset grid…
+          </div>
+        </div>
+      </sc-if>
+      <!-- icon-only batch ops -->
+      <div style="display:flex;align-items:center;gap:3px;flex:none;">
+        <button onClick="{{verifyAll}}" title="Verify all cells — refreshes exit IP, geo, latency, and the leak checks" style="height:30px;width:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        </button>
+        <button onClick="{{reloadAll}}" title="{{reloadAllTitle}}" style="height:30px;width:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+        <button onClick="{{muteAll}}" title="{{muteAllTitle}}" style="height:30px;width:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:{{muteAllColor}};cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="background:var(--btnh,#333a45);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+        </button>
       </div>
 
       <div style="width:1px;height:22px;background:var(--border,#2a2f37);margin:0 3px;flex:none;"></div>
 
       <div style="position:relative;flex:1 1 90px;min-width:0;">
         <div style="display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--canvas,#101318);width:100%;box-sizing:border-box;" style-focus-within="border-color:var(--accent,#3b9bff)">
-          <span style="color:var(--faint,#626b78);font-size:13px;flex:none;">⌕</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
           <input value="{{filterText}}" onInput="{{onFilterInput}}" onFocus="{{onSearchFocus}}" onBlur="{{onSearchBlur}}" onKeyDown="{{onSearchKey}}" placeholder="Search cells…" style="border:none;background:transparent;outline:none;color:var(--text,#e7ebf2);font-size:12.5px;width:100%;font-family:inherit;min-width:0;" />
           <sc-if value="{{showSearchClear}}" hint-placeholder-val="{{false}}">
-            <span onClick="{{clearSearch}}" title="Clear" style="flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--faint,#626b78);cursor:pointer;background:var(--btn,#2a2f38);" style-hover="color:var(--text,#e7ebf2)">✕</span>
+            <span onClick="{{clearSearch}}" title="Clear" style="flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--faint,#626b78);cursor:pointer;background:var(--btn,#2a2f38);" style-hover="color:var(--text,#e7ebf2)"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
           </sc-if>
         </div>
 
@@ -94,7 +127,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
               <!-- no match -->
               <sc-if value="{{searchNoMatch}}" hint-placeholder-val="{{false}}">
                 <div style="padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">
-                  <span style="font-size:18px;opacity:.5;">⌕</span>
+                  <span style="opacity:.5;color:var(--faint,#626b78);display:flex;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg></span>
                   <span style="font-size:12.5px;font-weight:600;color:var(--text,#e7ebf2);">No cells match</span>
                   <span style="font-size:11px;color:var(--faint,#626b78);">Try a label, status, country code, IP, or proxy host.</span>
                   <span onClick="{{clearSearch}}" style="margin-top:2px;font-size:11.5px;color:var(--accent,#3b9bff);cursor:pointer;padding:4px 12px;border-radius:6px;border:1px solid var(--accent-line,rgba(59,155,255,.5));" style-hover="background:var(--accent-soft,rgba(59,155,255,.12))">Clear search</span>
@@ -136,7 +169,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
         <div onClick="{{toggleEmul}}" style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);cursor:pointer;flex:none;" style-hover="border-color:var(--dim,#9aa3b1);">
           <span style="font-size:10px;color:var(--faint,#626b78);font-weight:700;letter-spacing:.3px;">EMUL</span>
           <span style="font-size:11.5px;font-weight:600;color:var(--dim,#9aa3b1);white-space:nowrap;">{{emulPillLabel}}</span>
-          <span style="font-size:9px;color:var(--faint,#626b78);">▾</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="m6 9 6 6 6-6"/></svg>
         </div>
         <sc-if value="{{emulOpen}}" hint-placeholder-val="{{false}}">
           <div style="position:absolute;top:calc(100% + 6px);right:0;z-index:36;background:var(--chrome,#1b1e24);border:1px solid var(--border,#2a2f37);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.4);width:340px;overflow:hidden;">
@@ -204,17 +237,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
         </sc-if>
       </div>
 
-      <div onClick="{{toggleMirror}}" title="{{mirrorActive?'Mirror mode on — click to exit':'Mirror mode off — click to start'}}" style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid {{mirrorPillBorder}};background:{{mirrorPillBg}};cursor:pointer;flex:none;" style-hover="filter:brightness(1.1);">
+      <div style="display:flex;align-items:center;gap:4px;flex:none;">
+        <div onClick="{{toggleMirror}}" title="{{mirrorActive?'Mirror mode on — click to exit':'Mirror mode off — click to start'}}" style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid {{mirrorPillBorder}};background:{{mirrorPillBg}};cursor:pointer;" style-hover="filter:brightness(1.1);">
+          <sc-if value="{{mirrorActive}}" hint-placeholder-val="{{true}}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#3b9bff)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
+          </sc-if>
+          <sc-if value="{{mirrorInactive}}" hint-placeholder-val="{{false}}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--dim,#9aa3b1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
+          </sc-if>
+          <span style="font-size:11.5px;font-weight:600;color:{{mirrorPillColor}};white-space:nowrap;">{{mirrorPillLabel}}</span>
+        </div>
         <sc-if value="{{mirrorActive}}" hint-placeholder-val="{{true}}">
-          <span style="width:7px;height:7px;border-radius:50%;background:var(--accent,#3b9bff);animation:pulse 1.6s ease-in-out infinite;flex:none;"></span>
+          <button onClick="{{mirrorPrev}}" title="Point followers at the previous cell" style="height:30px;width:26px;border-radius:7px;border:1px solid var(--accent-line,rgba(59,155,255,.5));background:var(--accent-soft,rgba(59,155,255,.14));color:var(--accent,#3b9bff);cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="filter:brightness(1.1);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+          <button onClick="{{mirrorNext}}" title="Point followers at the next cell" style="height:30px;width:26px;border-radius:7px;border:1px solid var(--accent-line,rgba(59,155,255,.5));background:var(--accent-soft,rgba(59,155,255,.14));color:var(--accent,#3b9bff);cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="filter:brightness(1.1);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
         </sc-if>
-        <sc-if value="{{mirrorInactive}}" hint-placeholder-val="{{false}}">
-          <span style="width:7px;height:7px;border-radius:50%;background:var(--dim,#9aa3b1);flex:none;"></span>
-        </sc-if>
-        <span style="font-size:11.5px;font-weight:600;color:{{mirrorPillColor}};white-space:nowrap;">{{mirrorPillLabel}}</span>
       </div>
 
-      <button onClick="{{openSettings}}" style="height:30px;width:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);" title="Settings">⚙</button>
+      <button onClick="{{openSettings}}" style="height:30px;width:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);" title="Settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button onClick="{{toggleFullscreen}}" title="Toggle fullscreen" style="height:30px;width:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+      </button>
       <div onClick="{{toggleTheme}}" style="display:flex;align-items:center;height:30px;border-radius:7px;border:1px solid var(--border,#2a2f37);background:var(--canvas,#101318);overflow:hidden;cursor:pointer;font-size:11px;font-weight:600;flex:none;">
         <span style="padding:0 9px;line-height:28px;background:{{darkTabBg}};color:{{darkTabColor}};">Dark</span>
         <span style="padding:0 9px;line-height:28px;background:{{lightTabBg}};color:{{lightTabColor}};">Light</span>
@@ -231,7 +275,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 
     <!-- ============ SCOPE BAR ============ -->
     <div style="height:37px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--chrome2,#22262e);border-bottom:1px solid var(--border,#2a2f37);font-size:12px;">
-      <button onClick="{{openExportData}}" title="Export cell data" style="height:28px;padding:0 11px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">⬇ Export…</button>
+      <button onClick="{{openExportData}}" title="Export cell data" style="height:28px;padding:0 11px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export…</button>
       <div style="display:flex;border:1px solid var(--border,#2a2f37);border-radius:6px;overflow:hidden;flex:none;">
         <sc-for list="{{viewOpts}}" as="vo" hint-placeholder-count="2">
           <span onClick="{{vo.onClick}}" style="padding:3px 11px;font-size:11px;font-weight:600;cursor:pointer;background:{{vo.bg}};color:{{vo.color}};border-right:1px solid var(--border,#2a2f37);white-space:nowrap;">{{vo.label}}</span>
@@ -247,19 +291,29 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
           <span onClick="{{openGridPicker}}" title="Set custom grid size or number of cells" style="padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:var(--dim,#9aa3b1);border-right:1px solid var(--border,#2a2f37);" style-hover="color:var(--text,#e7ebf2);">Custom…</span>
         </div>
         <div style="position:relative;">
-          <span onClick="{{toggleLayoutMenu}}" title="Grid sizing & scrolling" style="display:flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11px;font-weight:600;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);"><span style="font-family:system-ui;font-size:13px;">{{layoutModeIcon}}</span>{{layoutModeName}}<span style="font-size:8px;margin-left:1px;">▾</span></span>
+          <span onClick="{{toggleLayoutMenu}}" title="Grid sizing & scrolling" style="display:flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:1px solid var(--border,#2a2f37);border-radius:6px;background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11px;font-weight:600;cursor:pointer;" style-hover="color:var(--text,#e7ebf2);">
+            <sc-if value="{{isFitMode}}" hint-placeholder-val="{{true}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></sc-if>
+            <sc-if value="{{isPagesMode}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></sc-if>
+            <sc-if value="{{isSnapMode}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></sc-if>
+            {{layoutModeName}}
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:1px;"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
           <sc-if value="{{layoutMenuOpen}}" hint-placeholder-val="{{false}}">
             <div onClick="{{closeLayoutMenu}}" style="position:fixed;inset:0;z-index:35;"></div>
             <div style="position:absolute;top:31px;left:0;z-index:36;width:266px;background:var(--panel,#181b20);border:1px solid var(--border,#2a2f37);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.5);overflow:hidden;">
               <div style="padding:10px 13px 5px;font-size:9.5px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">GRID SIZING &amp; SCROLL</div>
               <sc-for list="{{layoutModes}}" as="lm" hint-placeholder-count="3">
                 <div onClick="{{lm.onClick}}" style="display:flex;align-items:flex-start;gap:10px;padding:9px 13px;cursor:pointer;background:{{lm.bg}};border-left:2px solid {{lm.bar}};" style-hover="background:var(--btn,#2a2f38);">
-                  <span style="font-family:system-ui;font-size:14px;color:{{lm.iconColor}};width:16px;text-align:center;flex:none;line-height:1.4;">{{lm.icon}}</span>
+                  <span style="color:{{lm.iconColor}};width:16px;display:flex;justify-content:center;flex:none;margin-top:1px;">
+                    <sc-if value="{{lm.isFit}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></sc-if>
+                    <sc-if value="{{lm.isPages}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></sc-if>
+                    <sc-if value="{{lm.isSnap}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></sc-if>
+                  </span>
                   <div style="flex:1;">
                     <div style="font-size:12.5px;font-weight:600;color:{{lm.nameColor}};">{{lm.name}}</div>
                     <div style="font-size:10.5px;color:var(--dim,#9aa3b1);margin-top:2px;line-height:1.4;">{{lm.desc}}</div>
                   </div>
-                  <sc-if value="{{lm.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);font-size:11px;flex:none;margin-top:2px;">●</span></sc-if>
+                  <sc-if value="{{lm.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);flex:none;margin-top:3px;display:flex;"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/></svg></span></sc-if>
                 </div>
               </sc-for>
               <sc-if value="{{showDirToggle}}" hint-placeholder-val="{{false}}">
@@ -277,27 +331,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
       </div>
       </sc-if>
       <sc-if value="{{showTable}}" hint-placeholder-val="{{false}}">
-        <button onClick="{{toggleColVis}}" style="height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">Columns ▾</button>
+        <button onClick="{{toggleColVis}}" style="height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border,#2a2f37);background:var(--btn,#2a2f38);color:var(--dim,#9aa3b1);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex:none;display:flex;align-items:center;gap:5px;" style-hover="background:var(--btnh,#333a45);color:var(--text,#e7ebf2);">Columns<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       </sc-if>
       <div style="position:relative;">
-        <span onClick="{{toggleSortDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;">Sort: <b style="color:var(--text,#e7ebf2);font-weight:600;">{{sortByLabel}}</b> <span style="color:var(--faint,#626b78);">▾</span></span>
+        <span onClick="{{toggleSortDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:4px;">Sort: <b style="color:var(--text,#e7ebf2);font-weight:600;">{{sortByLabel}}</b><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
         <sc-if value="{{sortDropOpen}}" hint-placeholder-val="{{false}}">
           <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:35;background:var(--chrome,#1b1e24);border:1px solid var(--border,#2a2f37);border-radius:9px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:144px;">
             <sc-for list="{{sortOpts}}" as="so" hint-placeholder-count="5">
-              <div onClick="{{so.onClick}}" style="padding:8px 14px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;" style-hover="background:var(--cellhead,#23272f);"><span style="color:var(--text,#e7ebf2);">{{so.label}}</span><sc-if value="{{so.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);font-size:11px;">✓</span></sc-if></div>
+              <div onClick="{{so.onClick}}" style="padding:8px 14px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;" style-hover="background:var(--cellhead,#23272f);"><span style="color:var(--text,#e7ebf2);">{{so.label}}</span><sc-if value="{{so.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);display:flex;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></sc-if></div>
             </sc-for>
           </div>
         </sc-if>
       </div>
       <div style="position:relative;">
-        <span onClick="{{toggleFilterDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;">Filter <sc-if value="{{hasAnyFilter}}" hint-placeholder-val="{{false}}"><span style="min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent,#3b9bff);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;">{{activeFilterCount}}</span></sc-if><span style="color:var(--faint,#626b78);">▾</span></span>
+        <span onClick="{{toggleFilterDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg>Filter <sc-if value="{{hasAnyFilter}}" hint-placeholder-val="{{false}}"><span style="min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent,#3b9bff);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;">{{activeFilterCount}}</span></sc-if><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
         <sc-if value="{{filterDropOpen}}" hint-placeholder-val="{{false}}">
           <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:35;background:var(--chrome,#1b1e24);border:1px solid var(--border,#2a2f37);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.35);width:320px;overflow:hidden;">
             <!-- header -->
             <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px 10px;border-bottom:1px solid var(--border,#2a2f37);">
               <span style="font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--faint,#626b78);">FILTERS</span>
               <sc-if value="{{hasAnyFilter}}" hint-placeholder-val="{{false}}">
-                <span onClick="{{clearAllFilters}}" style="font-size:11px;color:var(--accent,#3b9bff);cursor:pointer;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--accent-soft,rgba(59,155,255,.12));" style-hover="opacity:.8;">✕ Clear all</span>
+                <span onClick="{{clearAllFilters}}" style="font-size:11px;color:var(--accent,#3b9bff);cursor:pointer;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--accent-soft,rgba(59,155,255,.12));display:flex;align-items:center;gap:4px;" style-hover="opacity:.8;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Clear all</span>
               </sc-if>
             </div>
             <!-- status -->
@@ -353,32 +407,40 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
         </sc-if>
       </div>
       <sc-if value="{{hasFilter}}" hint-placeholder-val="{{false}}">
-        <span style="display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:5px;background:var(--accent-soft,rgba(59,155,255,.18));border:1px solid var(--accent-line,rgba(59,155,255,.5));font-size:11px;font-weight:700;color:var(--accent,#3b9bff);">⌕ {{filteredCount}} of {{totalCount}}<span onClick="{{onFilterClear}}" style="cursor:pointer;opacity:.7;margin-left:2px;" style-hover="opacity:1;">✕</span></span>
+        <span style="display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:5px;background:var(--accent-soft,rgba(59,155,255,.18));border:1px solid var(--accent-line,rgba(59,155,255,.5));font-size:11px;font-weight:700;color:var(--accent,#3b9bff);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>{{filteredCount}} of {{totalCount}}<span onClick="{{onFilterClear}}" style="cursor:pointer;opacity:.7;margin-left:2px;display:flex;" style-hover="opacity:1;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></span>
       </sc-if>
       <div style="position:relative;">
-        <span onClick="{{toggleLabelDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;">Label: <b style="color:var(--text,#e7ebf2);font-weight:600;">{{labelModeLabel}}</b> <span style="color:var(--faint,#626b78);">▾</span></span>
+        <span onClick="{{toggleLabelDrop}}" style="color:var(--dim,#9aa3b1);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:4px;">Label: <b style="color:var(--text,#e7ebf2);font-weight:600;">{{labelModeLabel}}</b><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
         <sc-if value="{{labelDropOpen}}" hint-placeholder-val="{{false}}">
           <div style="position:absolute;top:calc(100% + 6px);left:0;z-index:35;background:var(--chrome,#1b1e24);border:1px solid var(--border,#2a2f37);border-radius:9px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.3);min-width:180px;">
             <sc-for list="{{labelOpts}}" as="lo" hint-placeholder-count="4">
-              <div onClick="{{lo.onClick}}" style="padding:8px 14px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;" style-hover="background:var(--cellhead,#23272f);"><span style="color:var(--text,#e7ebf2);">{{lo.label}}</span><sc-if value="{{lo.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);font-size:11px;">✓</span></sc-if></div>
+              <div onClick="{{lo.onClick}}" style="padding:8px 14px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;" style-hover="background:var(--cellhead,#23272f);"><span style="color:var(--text,#e7ebf2);">{{lo.label}}</span><sc-if value="{{lo.active}}" hint-placeholder-val="{{false}}"><span style="color:var(--accent,#3b9bff);display:flex;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></sc-if></div>
             </sc-for>
           </div>
         </sc-if>
       </div>
-      <span onClick="{{selectBtnClick}}" style="display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;cursor:pointer;font-weight:600;font-size:11.5px;background:{{selectBtnBg}};color:{{selectBtnColor}};border:1px solid var(--border,#2a2f37);">▤ {{selectBtnLabel}}</span>
+      <span onClick="{{selectBtnClick}}" style="display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:6px;cursor:pointer;font-weight:600;font-size:11.5px;background:{{selectBtnBg}};color:{{selectBtnColor}};border:1px solid var(--border,#2a2f37);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>{{selectBtnLabel}}</span>
 
       <div style="flex:1;"></div>
 
-      <div style="display:flex;align-items:center;gap:13px;">
+      <div style="display:flex;align-items:center;gap:12px;">
         <sc-for list="{{counts}}" as="ct" hint-placeholder-count="5">
           <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim,#9aa3b1);">
-            <span style="width:8px;height:8px;border-radius:50%;background:{{ct.c}};"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:{{ct.c}};box-shadow:0 0 7px {{ct.c}};"></span>
             <b style="color:var(--text,#e7ebf2);font-weight:600;font-family:'IBM Plex Mono',monospace;">{{ct.n}}</b> {{ct.label}}
           </span>
         </sc-for>
+        <sc-if value="{{hasLeak}}" hint-placeholder-val="{{true}}">
+          <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#ff5a52;animation:pulse 1.6s ease-in-out infinite;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#ff5a52;box-shadow:0 0 8px #ff5a52;"></span>
+            <b style="font-weight:700;font-family:'IBM Plex Mono',monospace;">{{leakCount}}</b> Leak
+          </span>
+        </sc-if>
         <span style="width:1px;height:16px;background:var(--border,#2a2f37);"></span>
-        <span style="font-size:11.5px;color:var(--dim,#9aa3b1);">⏸ <b style="color:var(--text,#e7ebf2);font-weight:600;font-family:'IBM Plex Mono',monospace;">3</b> parked</span>
-        <span onClick="{{toggleStatusLegend}}" title="Status legend" style="width:20px;height:20px;border-radius:50%;border:1px solid var(--border,#2a2f37);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--faint,#626b78);cursor:pointer;" style-hover="color:var(--text,#e7ebf2);border-color:var(--dim,#9aa3b1);">?</span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--dim,#9aa3b1);">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--faint,#626b78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+          <b style="color:var(--text,#e7ebf2);font-weight:600;font-family:'IBM Plex Mono',monospace;">3</b> parked</span>
+        <span onClick="{{toggleStatusLegend}}" title="Status legend" style="width:20px;height:20px;border-radius:50%;border:1px solid var(--border,#2a2f37);display:flex;align-items:center;justify-content:center;color:var(--faint,#626b78);cursor:pointer;" style-hover="color:var(--text,#e7ebf2);border-color:var(--dim,#9aa3b1);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
       </div>
     </div>
 

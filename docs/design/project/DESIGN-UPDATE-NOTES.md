@@ -223,8 +223,81 @@ To be confirmed and listed in Phase 6. Candidates noted so far:
       solid-fill accent) + `--table-surface` semantic to `colors.css`/`colors-light.css`; annotated
       `--h-scopebar` (View Bar; live 36px); refreshed `colors-accent.card.html` with the solid-fill swatch.
       Other token files + specimens already 1:1 with `theme/tokens.css`. _Commit + stop._
-- [ ] **Phase 2** — icons (readme) + component trios + specimens (Lucide). _Commit + stop._
-- [ ] **Phase 3** — re-author every `ui_kits/workspace/*.html` + README index; add new screens. _Commit + stop._
-- [ ] **Phase 4** — master `.dc.html` / Standalone re-author, integrating new states. _Commit + stop._
-- [ ] **Phase 5** — markdown specs (readme / engineering-handoff / interaction-map / grid-sizing). _Commit + stop._
-- [ ] **Phase 6** — finalize this changelog (what changed, new surfaces, Lucide switch, stale binaries, bugs). _Commit._
+- [x] **Phase 2** — icons (readme) + component trios + specimens (Lucide).
+- [x] **Phase 3** — re-authored every `ui_kits/workspace/*.html` + README index; added new screens.
+- [~] **Phase 4** — root copies synced; `No-URL Cell State.html` + `grid-sizing-dropdown.html` done.
+      **`Panoptly Workspace.dc.html` is only PARTIALLY converted** (toolbar batch ops + brand menu done,
+      bindings intact) — cells/inspector/rail/dialogs still hold Unicode glyphs + the stale rail PARKED
+      section; **`Panoptly Workspace Standalone.html` still pending**. Needs a finishing pass (a
+      session limit interrupted the agent). Tracked as follow-up.
+- [x] **Phase 5** — markdown specs (readme / engineering-handoff / interaction-map / grid-sizing).
+- [x] **Phase 6** — changelog below.
+
+---
+
+## 9. Changelog — what changed (final)
+
+### (a) Per area
+- **Tokens** (`tokens/*.css`) — already 1:1 with `theme/tokens.css`; added the A11y solid-fill accent
+  (`--accent-strong #1f6feb`, `--accent-rgb`) and the `--table-surface` semantic; annotated the View-Bar
+  height. Refreshed the accent guideline specimen.
+- **readme.md** — foundations refreshed (View-Bar rename, inline status legend, accent A11y), the
+  **Iconography** section rewritten from the Unicode table to the **Lucide semantic set**, component list +
+  naming reconciliations, and a current File Index.
+- **Components** (`components/**`) — every trio re-authored to the shipped primitives, icon props changed
+  from Unicode strings to `React.ReactNode` (Lucide elements), and all `*.card.html` specimens now render
+  **real inline Lucide SVGs**. Design→code names reconciled: **Toggle**=`Switch`, **StatusDot**=`Dot`,
+  **Modal**=`Dialog`; **Badge/Banner/EmptyState/StatCounter/CollapsibleSection/WindowControls** documented
+  as composed patterns; **Select / Popover / RadioGroup** added as new primitives. (Button variants
+  default/primary/subtle/danger; IconButton subtle/bordered/primary + active/danger; Toast gained the
+  `loading` kind.)
+- **UI-kit mockups** (`ui_kits/workspace/*.html`) — all re-authored to the current app with Lucide inline
+  SVGs and the current chrome (icon-only toolbar, 36px View Bar with the Leak count, parked-in-grid). New
+  screens added: **inspector.html** (the five verify states + ⓘ), **proxy-edit.html**, **reset-grid.html**.
+  **workspaces.html** re-framed as the toolbar workspace menu; **grid-shrink-confirm.html** re-framed as a
+  removed-flow note pointing to Reset grid. README screen index updated.
+- **Masters** — the root copies `No-URL Cell State.html` + `grid-sizing-dropdown.html` synced to their
+  updated ui-kit versions. `Panoptly Workspace.dc.html` was **partially** re-authored (toolbar batch ops
+  → icon-only, brand menu; all `{{…}}`/`<sc-if>`/`<sc-for>` bindings + `support.js`/`x-dc` wrapper
+  preserved) but its cells/inspector/rail/dialogs still need conversion, and
+  `Panoptly Workspace Standalone.html` is still pending — **a finishing pass is required** (interrupted by
+  a session limit). This is the one incomplete item of the sync.
+- **Specs** — `engineering-handoff.md` rebuilt (current cell-status + verify-state systems, region
+  controls, the real 16-item modal inventory, component→usage map); `interaction-map.md` reconciled
+  (icon-only batch ops, Launch menu, inspector verify + ⓘ, status-bar Fail-closed/WebRTC, parked-in-grid,
+  workspace menu, Export Results); `grid-sizing-redesign.md` already current (its §15 is authoritative).
+
+### (b) New states / surfaces now integrated (look here first)
+- The inspector **proxy-verification** set: **WORKING / DIRECT / REAL IP EXPOSED / DOWN / VERIFYING…**, each
+  with an **ⓘ** explainer — see `ui_kits/workspace/inspector.html`.
+- The View-Bar inline **status legend** with the pulsing **Leak** count (and Proxy-fail) + `⏸ N parked`.
+- **Parked-in-grid**: parked cells are tiles with Activate/Delete (no rail PARKED list).
+- Icon-only toolbar batch ops + the **Launch split button** menu (Activate/Delete parked, Reset grid…).
+- New dialogs: **Starter** (4-card onboarding), **Reset grid**, **Export Results**, **Proxy edit**, plus
+  the workspace **brand menu**.
+
+### (c) Icon system → Lucide
+The Unicode-glyph convention is fully retired. All icons are now **lucide-react** under semantic names
+(`ui/icons`); docs adopt this — mockups/specimens render real inline Lucide SVGs (v1.21 path data), and the
+readme documents the semantic set + that the underlying library is lucide-react.
+
+### (d) Not faithfully updatable / stale binaries (for the designer to refresh)
+- `uploads/**` (`draw-*.png`) and `screenshots/*.png` are PNGs — **cannot** be regenerated in a docs-only
+  pass. Many predate the redesign (they show the old text-button toolbar / scope bar / rail PARKED list).
+  **Refresh these** against the updated mockups. `uploads/design-gap-review.md` may also be stale.
+- The `.thumbnail` / `__bundler_thumbnail` templates were preserved.
+
+### (e) Suspected UI bugs found (flagged, NOT enshrined)
+- **`dead` vs `error`** cell statuses render identically (both red, label "Error"). Confirmed intentional
+  in the source (`cellStatus.ts` comment: `error` "displayed the same as dead") — noted, not invented as a
+  difference.
+- **Bulk-bar "Mute"** action uses `UnmuteIcon` (Volume2) rather than `MuteIcon` — likely an icon mismatch;
+  reproduced as-is in `select-mode.html` with an inline note. Worth a code check.
+- **Leak label wording** differs by surface: the Status-legend dialog calls it **"Direct"**, while the cell
+  grid badge reads **"real-ip"** and the inspector reads **"REAL IP EXPOSED"**. Intentional-looking but
+  worth aligning.
+- Token `--h-scopebar` is `37px` (matches `theme/tokens.css`) but the live View Bar renders at **36px**
+  (`VIEWBAR_HEIGHT`) — the CSS token is unused by the layout. Cosmetic; flagged.
+- Some shipped dialog copy uses **em dashes** (StarterDialog, ImportSheet, etc.). The mockups mirror the
+  shipped copy faithfully (code is truth). If you want them normalized per the no-em-dash preference,
+  that's a separate copy pass in `src/` (out of scope for this docs-only sync).
