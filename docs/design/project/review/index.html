@@ -83,7 +83,7 @@ svg{display:block}
 
   <!-- 2 -->
   <div class="card">
-    <div class="hd"><span class="num">02</span><span class="ti">Same fabrication propagated elsewhere</span><span class="pill" style="background:var(--color-status-dead)">FABRICATION</span></div>
+    <div class="hd"><span class="num">02</span><span class="ti">Same fabrication propagated elsewhere</span><span class="pill" style="background:var(--color-status-live)">FIXED</span></div>
     <div class="body">
       <p class="desc">The status-border + fake-body model is also in <span class="cite">readme.md §Cards</span>, <span class="cite">engineering-handoff.md §6.4</span>, and all 5 <span class="cite">ui_kits/workspace/*.html</span> mockups (green/red tile borders, “loading · N%”, “idle · no session”). None exist in code.</p>
       <div class="cmp">
@@ -94,7 +94,7 @@ svg{display:block}
           <div class="tile"><div class="hh"><span class="dd"></span><span class="nick">persona-ldn-04</span></div><div class="bd">native browser view<br>(not in the DOM)</div></div>
         </div>
       </div>
-      <div class="rec"><b>Recommendation:</b><span>Correct the grid tiles to a neutral 1px border and drop the invented bodies — awaiting your go (audit-first vs fix-now). See item&nbsp;03 for the table nuance.</span></div>
+      <div class="rec"><b>Status:</b><span>Done — the 5 workspace mockups (grid tiles), <span class="cite">readme §Cards</span>, and <span class="cite">engineering-handoff §6.4</span> were corrected to neutral borders + the Chrome-viewport body; table-row accent bars kept (item&nbsp;03).</span></div>
     </div>
   </div>
 
@@ -172,6 +172,41 @@ svg{display:block}
         <li><b>View Bar height</b>: token <span class="cite">--h-scopebar 37px</span> vs live <span class="cite">VIEWBAR_HEIGHT 36px</span> (constants.ts). The CSS token is unused by layout — cosmetic.</li>
         <li><b>Em dashes</b> in dialog copy are mirrored faithfully from the shipped strings (code is truth). Normalizing them would be a separate <span class="cite">src/</span> copy pass.</li>
       </ul>
+    </div>
+  </div>
+
+  <!-- 8 -->
+  <div class="card">
+    <div class="hd"><span class="num">08</span><span class="ti">The viewport is Chrome — no custom error screens</span><span class="pill" style="background:var(--color-status-live)">CONFIRMED</span></div>
+    <div class="body">
+      <p class="desc">Decided: a cell's page area is <b>Chrome itself</b>. On a 404 / redirect loop / timeout it shows <b>Chrome's own built-in error page</b> — Panoptly designs no error screens there. Our chrome / footer / inspector / table carry the status. In the docs, a basic labeled placeholder stands in for Chrome's page. Fully documented in <a href="../ui_kits/surfaces/statuses-and-errors.html">statuses-and-errors.html</a> with the real 47-entry catalog. <span class="cite">CellTile.tsx:177-179</span></p>
+      <div class="cmp">
+        <div class="col good"><h4>✓ Live viewport</h4><div class="tile" style="width:auto"><div class="hh"><span class="dl"></span><span class="nick">persona-ny-01</span></div><div class="bd striped">example.com</div></div></div>
+        <div class="col good"><h4>✓ Error viewport (Chrome's page)</h4><div class="tile" style="width:auto"><div class="hh"><span class="dd"></span><span class="nick">persona-ldn-04</span></div><div class="bd">Chrome error page<br>HTTP 404 · Page not found</div></div></div>
+      </div>
+      <div class="rec"><b>Status:</b><span>Done — the 5 workspace mockups + readme + engineering-handoff were corrected to this model (tiles neutral, no invented bodies).</span></div>
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="card">
+    <div class="hd"><span class="num">09</span><span class="ti">Crashed overlay — the one intentional exception</span><span class="pill" style="background:var(--color-status-loading);color:#23170a">YOUR CALL</span></div>
+    <div class="body">
+      <p class="desc">The <b>only</b> custom overlay on a live viewport. When the renderer <i>process</i> dies, Chrome has no page to show, so the cell paints a recovery overlay. <span class="cite">CellTile.tsx:294-318</span></p>
+      <div class="cmp">
+        <div class="col"><h4>The overlay</h4><div class="tile" style="width:auto"><div class="hh"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:var(--color-status-crashed);box-shadow:0 0 7px var(--color-status-crashed)"></span><span class="nick">persona-tok-02</span></div><div class="bd" style="background:color-mix(in srgb,var(--color-status-crashed) 7%,var(--color-canvas));align-items:flex-start;text-align:left;font-style:normal"><b style="color:var(--color-text-primary)">This cell crashed</b><span>The renderer stopped responding.</span></div></div></div>
+        <div class="col"><h4>Why it's kept</h4><p style="font-size:var(--font-size-base);color:var(--color-text-secondary);line-height:1.6;margin:0">A dead renderer has no page for Chrome to render, so there's nothing to fall back to. Also carries the auto-recovery copy ("Reloading automatically (attempt N of M)").</p></div>
+      </div>
+      <div class="rec"><b>Recommendation:</b><span>Keep it (the justified exception to "no overlays"). Your call: keep or strip.</span></div>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="card">
+    <div class="hd"><span class="num">10</span><span class="ti">Two statuses render identically: dead + error</span><span class="pill" style="background:var(--color-status-loading);color:#23170a">RECOMMEND MERGE</span></div>
+    <div class="body">
+      <p class="desc">Code has both <span class="cite">dead</span> and <span class="cite">error</span>, mapped to the same red dot + "Error" label — the one status value with no distinct visual. <span class="cite">cellStatus.ts</span></p>
+      <div class="rec"><b>Recommendation:</b><span>Collapse to a single <code>error</code> in <span class="cite">src</span>. The docs show both today (code truth) and will follow once merged.</span></div>
     </div>
   </div>
 
