@@ -1,0 +1,5 @@
+# Install artifacts — not committed. Run `npm install` to restore.
+node_modules/
+package-lock.json
+
+# dist/ IS committed — it is the portable deliverable (generated exports).

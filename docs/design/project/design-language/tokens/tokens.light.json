@@ -1,0 +1,48 @@
+{
+  "$description": "Panoptly design language — LIGHT theme overrides. Merged over tokens.json for the light build. Only surfaces, borders, text, accent-fill alphas, table-surface and window shadow change; the status palette and accent hues are shared with dark.",
+  "color": {
+    "$type": "color",
+    "bg": {
+      "deep": { "$value": "#c6cbd6" },
+      "app":  { "$value": "#fafbfc" },
+      "page": { "$value": "#fafbfc" }
+    },
+    "canvas": { "$value": "#dcdfe8" },
+    "surface": {
+      "rail":    { "$value": "#f0f1f5" },
+      "panel":   { "$value": "#f8f9fc" },
+      "chrome":  { "$value": "#f6f7f9" },
+      "chrome2": { "$value": "#eeeef2" },
+      "scope":   { "$value": "#eeeef2" },
+      "cell":    { "$value": "#ffffff" },
+      "hover":   { "$value": "#f3f4f7" }
+    },
+    "border": {
+      "subtle":  { "$value": "#dde0e8" },
+      "default": { "$value": "#c8ccd4" }
+    },
+    "btn": {
+      "bg":    { "$value": "#ffffff" },
+      "hover": { "$value": "#e9ebf0" }
+    },
+    "text": {
+      "primary":   { "$value": "#191d25" },
+      "secondary": { "$value": "#4d5768" },
+      "tertiary":  { "$value": "#8c95a4" }
+    },
+    "accent": {
+      "soft":       { "$value": "rgba(59, 155, 255, 0.13)" },
+      "soft-hover": { "$value": "rgba(59, 155, 255, 0.20)" },
+      "line":       { "$value": "rgba(59, 155, 255, 0.55)" }
+    },
+    "table-surface": { "$value": "#ffffff" }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "window": { "$value": "0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06)" }
+  },
+  "gradient": {
+    "$type": "other",
+    "bg-desktop": { "$value": "linear-gradient(160deg, #dde1e9, #c6cbd6)" }
+  }
+}
