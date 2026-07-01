@@ -199,7 +199,9 @@ A CSS grid of **CellCard**s. Each card:
   — its own rendered page, and on a failed load **Chrome's own native error page** (404, redirect loop,
   timeout, …). Panoptly draws nothing in the viewport; the browser status is carried only by the header dot
   (and, in the table, the Browser-status label + Request-result code — see §Statuses & errors). The **only**
-  custom overlay is **crashed** ("This cell crashed" + Relaunch, since a dead renderer has no page to show).
+  Panoptly-drawn cell body is the **crashed underlay** ("This cell crashed" + Relaunch): the DOM tile sits
+  *behind* the native view, and when the dead renderer's view is hidden the DOM shows through — it's revealed,
+  not painted on top.
   Non-live kinds render their own body: **no-URL** → dashed "NO URL SET / click URL to add one"; **parked** →
   host + reason + Activate/Delete; **empty** → a launch hint. (There is no "loading · N%", "dead overlay", or
   "idle · no session" body — those were never in the app.)

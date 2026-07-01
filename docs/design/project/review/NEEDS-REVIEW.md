@@ -136,10 +136,12 @@ bars), then audit the rest?
 
 ## F. Status / error items (from the viewport = Chrome decision)
 
-### F1. The crashed overlay — the one intentional exception
-`CellTile.tsx:294-318` paints a custom "This cell crashed / Relaunch" overlay on the viewport. This is the
-ONLY custom overlay, and it's justified: when the renderer *process* dies there is no page for Chrome to
-render. **Recommendation:** keep it. Your call: keep (recommended) or also strip it.
+### F1. Crashed is an UNDERLAY, not an overlay — RESOLVED
+The DOM cell content sits *behind* the native browser view. On crash, `CellTile.tsx:206-212` hides the dead
+native view (`setBodyVisible(false)`) and the DOM beneath (`CellTile.tsx:294-318`) **shows through** with the
+"This cell crashed / Relaunch" message. So it's revealed underneath, not painted on top. Docs updated to say
+"underlay" throughout. (Minor: the code's own comment calls it "overlay" — a wording tidy-up in `src` if
+wanted; no UI impact.)
 
 ### F2. `dead` and `error` should be one status
 `cellStatus.ts` maps both `dead` and `error` to red / "Error" (identical). **Docs show both** (code truth).

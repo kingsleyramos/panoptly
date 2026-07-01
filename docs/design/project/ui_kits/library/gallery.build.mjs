@@ -361,7 +361,7 @@ const PROPS = {
   ],
   cellcard: [
     R('isLive / isPlaceholder / isParked', 'boolean', '—', 'Selects the tile KIND: live (chrome + footer, native body) · no-URL placeholder · parked card. None of them = empty slot.'),
-    R('browserStatus', "'live'|'loading'|'idle'|'dead'|'error'|'crashed'", '—', 'Sets the header DOT color (the only per-status visual — the border never changes). crashed also shows the recovery overlay.'),
+    R('browserStatus', "'live'|'loading'|'idle'|'dead'|'error'|'crashed'", '—', 'Sets the header DOT color (the only per-status visual — the border never changes). crashed reveals the recovery underlay (DOM shown behind the hidden native view).'),
     R('muted', 'boolean', 'false', 'Footer MUTE badge + the mute icon goes amber-active.'),
     R('mirrorEnabled + isLeader', 'boolean', 'false', 'LEADER (solid) / SYNC (outline) badge + a solid / dashed accent ring.'),
     R('proxyVerified.direct + hasProxy + proxyEnforce', 'booleans', '—', 'Drives the leak signal: quiet amber IP, or loud red ⚠ badge + red ring when enforcement is on.'),
@@ -655,7 +655,7 @@ const noUrlBody = `<div class="bd"><span style="width:28px;height:28px;border-ra
 const dotOnly = (dot, nick, park) => `<div class="cardcell" style="width:150px">${cHead(dot, nick, { actions: false, park })}</div>`
 
 add({ id: 'cellcard', name: 'CellCard (grid tile)', cat: 'Data',
-  blurb: "A grid slot. Its border is always 1px --border (never status-colored), and a live cell's page is a native browser view that isn't in the DOM. The tile has four KINDS; browser status shows only via the header dot; the only body overlay is 'crashed'.",
+  blurb: "A grid slot. Its border is always 1px --border (never status-colored), and a live cell's page is a native browser view that isn't in the DOM. The tile has four KINDS; browser status shows only via the header dot; the only Panoptly-drawn body is the 'crashed' underlay (the DOM behind the native view, revealed when the dead renderer is hidden).",
   body:
     sec('Anatomy — live cell',
       cell('header (dot · nick · actions) + native body + footer',
@@ -667,7 +667,7 @@ add({ id: 'cellcard', name: 'CellCard (grid tile)', cat: 'Data',
       cell('empty', `<div class="cardcell empty" style="min-height:132px;justify-content:center"><div style="margin:auto;padding:16px;text-align:center;color:var(--color-text-secondary);font-size:var(--font-size-sm);max-width:150px">Use the Launch button in the top bar to add cells</div></div>`)) +
     sec('Header status dot — the ONLY per-status visual (border & body never change)',
       dotOnly('live', 'live') + dotOnly('loading', 'loading') + dotOnly('idle', 'idle') + dotOnly('dead', 'dead → "error"') + dotOnly('crashed', 'crashed') + dotOnly('', 'parked', true)) +
-    sec('Crashed overlay — the only body overlay (load failures use Chromium’s native error page)',
+    sec('Crashed underlay — the only Panoptly-drawn body (revealed behind the hidden native view; load failures use Chrome’s native error page)',
       cell('', `<div class="cardcell">${cHead('crashed', 'persona-tok-02')}<div class="bd" style="background:color-mix(in srgb, var(--color-status-crashed) 7%, var(--color-surface-cell));align-items:flex-start;text-align:left;padding:0 14px;gap:5px;color:var(--color-text-secondary)"><span style="color:var(--color-status-crashed)">${ic('LiveIcon', 22)}</span><div style="font-size:var(--font-size-md);font-weight:600;color:var(--color-text-primary)">This cell crashed</div><div style="font-size:var(--font-size-sm)">The renderer stopped responding. Relaunch to recover.</div><button class="btn primary sm">Reload</button></div>${cFoot('JP', 'Tokyo', '133.18.74.5')}</div>`)) +
     sec('Header badges',
       cell('mirror LEADER', `<div class="cardcell" style="width:150px">${cHead('live', 'lead', { role: `<span class="rolepill leader">LEADER</span>`, actions: false })}</div>`) +

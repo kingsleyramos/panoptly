@@ -98,7 +98,8 @@ Cell cards: `background: #1d2128`, `border: 1px solid var(--color-border-default
 status-colored**; status shows only via the header dot), `border-radius: 9px`, `overflow: hidden`. Header
 strip (status dot + mono nick + Lucide action icons), a **body that is the native Chrome viewport** (its own
 page, incl. Chrome's native error page on a failed load — Panoptly draws nothing there; the one exception is
-the crashed overlay), and a footer (geo + exit IP + device, in IBM Plex Mono). Selection / mirror / leak
+the crashed **underlay**, the DOM revealed behind the hidden native view when the renderer dies), and a
+footer (geo + exit IP + device, in IBM Plex Mono). Selection / mirror / leak
 signals are **outlines** drawn outside the border, not the border color.
 Dropdowns/popovers: `background: #1b1e24`, `1px solid #2a2f37`, radius 9–12px, `box-shadow: 0 12px 40px
 rgba(0,0,0,.4)`.

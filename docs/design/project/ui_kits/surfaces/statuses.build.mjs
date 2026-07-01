@@ -18,7 +18,7 @@ const STATUSES = [
   { key: 'idle', label: 'Idle', color: 'idle', glow: false, meaning: 'Browser is open but no page has been loaded yet.', when: 'A cell launched/restored without a saved URL.', dot: 'gray, no glow' },
   { key: 'dead', label: 'Error', color: 'dead', glow: true, meaning: 'The last navigation failed to load (a real did-fail-load error, or a server 4xx/5xx).', when: 'Navigation failed. The viewport shows Chrome’s native error page; the reason comes from the load-error catalog below.', dot: 'red + glow' },
   { key: 'error', label: 'Error', color: 'dead', glow: true, meaning: 'Explicit error state — rendered identically to "dead".', when: 'Same visual as dead. (Flagged in review: collapse dead + error into one "error".)', dot: 'red + glow' },
-  { key: 'crashed', label: 'Crashed', color: 'crashed', glow: true, meaning: 'The renderer process died. The one case with a custom overlay (Chrome has no page to show).', when: 'render-process-gone. Shows "This cell crashed / Relaunch" and auto-recovers with backoff.', dot: 'purple + glow' },
+  { key: 'crashed', label: 'Crashed', color: 'crashed', glow: true, meaning: 'The renderer process died. The one case where Panoptly shows its own cell content — an underlay revealed when the dead native view is hidden (Chrome has no page to show).', when: 'render-process-gone. Reveals "This cell crashed / Relaunch" and auto-recovers with backoff.', dot: 'purple + glow' },
   { key: 'empty', label: '(empty)', color: 'idle', glow: false, meaning: 'No browser is running in this slot.', when: 'An unused grid position.', dot: 'faint' },
 ]
 // Cell KINDS that aren't a browser status (documented in cell-kinds.html): no-URL placeholder, parked.
@@ -152,7 +152,7 @@ td.hl{color:var(--color-text-primary)}td.dt{font-size:var(--font-size-sm)}
 <div class="seg"><button data-t="dark" onclick="st('dark')">Dark</button><button data-t="light" onclick="st('light')">Light</button></div></div>
 <div class="wrap">
   <p class="lead">Every cell status and load outcome, grounded in code. <b>The cell viewport is Chrome itself</b> — on a 404, redirect loop, timeout, etc. it shows <b>Chrome's own built-in error page</b>. Panoptly designs <b>no</b> error screens in the viewport; our chrome strip, footer, inspector, and table reflect the state. The placeholders below carry a <b>basic label</b> standing in for Chrome's page.</p>
-  <div class="note"><b>Model:</b> viewport = Chrome (incl. its native error pages) · our UI (dot, footer, inspector, table) = the status signal. The only custom viewport overlay is <b>crashed</b> (Chrome has no page to show). Source: <code>cellStatus.ts</code>, <code>loadErrorCatalog.ts</code>, <code>CellTile.tsx</code>.</div>
+  <div class="note"><b>Model:</b> viewport = Chrome (incl. its native error pages) · our UI (dot, footer, inspector, table) = the status signal. Panoptly draws nothing on top of the viewport; the only case it shows its own cell content is <b>crashed</b> — an <b>underlay</b> revealed when the dead native view is hidden (Chrome has no page to show). Source: <code>cellStatus.ts</code>, <code>loadErrorCatalog.ts</code>, <code>CellTile.tsx</code>.</div>
 
   <h2>Browser statuses · meaning &amp; conditions</h2>
   <div class="grid">${statusCards}</div>
@@ -160,10 +160,10 @@ td.hl{color:var(--color-text-primary)}td.dt{font-size:var(--font-size-sm)}
   <h2>Viewport = Chrome's page (basic labeled placeholders)</h2>
   <div class="tiles">${examples}</div>
 
-  <h2>The one custom overlay — crashed</h2>
+  <h2>The crashed underlay</h2>
   <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
     <div class="crash"><div class="th"><span class="dot" style="background:var(--color-status-crashed);box-shadow:0 0 7px var(--color-status-crashed)"></span><span class="tn">persona-tok-02</span></div><div class="cb"><b>This cell crashed</b><span>The renderer stopped responding. Relaunch to recover.</span><button class="btn">Reload</button></div></div>
-    <p class="lead" style="flex:1;min-width:260px">The exception to "no overlays": when the renderer <i>process</i> dies there is no page for Chrome to show, so the cell paints this recovery overlay. Copy varies: <i>"Reloading automatically (attempt N of M)."</i> · <i>"Recovery failed after M attempts. Relaunch to recover."</i> · <i>"The renderer stopped responding. Relaunch to recover."</i> <b>(Flagged in review for your keep/remove call.)</b></p>
+    <p class="lead" style="flex:1;min-width:260px">This is not painted on top of Chrome — it's an <b>underlay</b>. The DOM cell content always sits <i>behind</i> the native browser view; when the renderer <i>process</i> dies, Panoptly hides the dead native view (<code>setBodyVisible(false)</code>) and the DOM beneath shows through with this recovery message. Copy varies: <i>"Reloading automatically (attempt N of M)."</i> · <i>"Recovery failed after M attempts. Relaunch to recover."</i> · <i>"The renderer stopped responding. Relaunch to recover."</i></p>
   </div>
 
   <h2>Table "Request result" badge</h2>

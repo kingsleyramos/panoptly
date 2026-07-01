@@ -77,7 +77,7 @@ svg{display:block}
           <div class="tile"><div class="hh"><span class="dl"></span><span class="nick">persona-ny-01</span></div><div class="bd">native browser view<br>(not in the DOM)</div></div>
         </div>
       </div>
-      <div class="rec"><b>Recommendation:</b><span>Done — <span class="cite">ui_kits/library/cellcard.html</span> rewritten to Anatomy → four kinds → header dot (only per-status visual) → crashed overlay → rings. No status borders, no fake bodies.</span></div>
+      <div class="rec"><b>Recommendation:</b><span>Done — <span class="cite">ui_kits/library/cellcard.html</span> rewritten to Anatomy → four kinds → header dot (only per-status visual) → crashed underlay → rings. No status borders, no fake bodies.</span></div>
     </div>
   </div>
 
@@ -190,14 +190,14 @@ svg{display:block}
 
   <!-- 9 -->
   <div class="card">
-    <div class="hd"><span class="num">09</span><span class="ti">Crashed overlay — the one intentional exception</span><span class="pill" style="background:var(--color-status-loading);color:#23170a">YOUR CALL</span></div>
+    <div class="hd"><span class="num">09</span><span class="ti">Crashed = an underlay, not an overlay</span><span class="pill" style="background:var(--color-status-live)">CLARIFIED</span></div>
     <div class="body">
-      <p class="desc">The <b>only</b> custom overlay on a live viewport. When the renderer <i>process</i> dies, Chrome has no page to show, so the cell paints a recovery overlay. <span class="cite">CellTile.tsx:294-318</span></p>
+      <p class="desc">It's <b>not</b> painted on top of Chrome. The DOM cell content always sits <i>behind</i> the native browser view; when the renderer <i>process</i> dies, Panoptly hides the dead native view (<span class="cite">setBodyVisible(false)</span>) and the DOM beneath <b>shows through</b> with the recovery message — an <b>underlay</b> revealed, not an overlay. <span class="cite">CellTile.tsx:206-212, 294-318</span></p>
       <div class="cmp">
         <div class="col"><h4>The overlay</h4><div class="tile" style="width:auto"><div class="hh"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:var(--color-status-crashed);box-shadow:0 0 7px var(--color-status-crashed)"></span><span class="nick">persona-tok-02</span></div><div class="bd" style="background:color-mix(in srgb,var(--color-status-crashed) 7%,var(--color-canvas));align-items:flex-start;text-align:left;font-style:normal"><b style="color:var(--color-text-primary)">This cell crashed</b><span>The renderer stopped responding.</span></div></div></div>
         <div class="col"><h4>Why it's kept</h4><p style="font-size:var(--font-size-base);color:var(--color-text-secondary);line-height:1.6;margin:0">A dead renderer has no page for Chrome to render, so there's nothing to fall back to. Also carries the auto-recovery copy ("Reloading automatically (attempt N of M)").</p></div>
       </div>
-      <div class="rec"><b>Recommendation:</b><span>Keep it (the justified exception to "no overlays"). Your call: keep or strip.</span></div>
+      <div class="rec"><b>Resolved:</b><span>Kept and re-described as an <b>underlay</b> across the docs. (The code's own comment calls it "overlay" — a wording nit in <span class="cite">src</span> if you want to tidy it.)</span></div>
     </div>
   </div>
 
