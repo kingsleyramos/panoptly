@@ -1,23 +1,35 @@
 # Panoptly — Engineering Handoff & Functional Specification
 
-> The complete functional reference for building Panoptly from the ground up. Pair this with `readme.md` (design foundations) and the `components/` library (UI primitives). Where this document names a component (e.g. **Modal**, **CellCard**), it refers to the implementation in `components/`.
+> The complete functional reference for building Panoptly's UI. Pair this with `readme.md` (design
+> foundations) and the `components/` library (UI primitives). Where this document names a component
+> (e.g. **Modal**, **CellCard**), it refers to the entry in `components/`. This spec describes
+> **what the user sees and does** — appearance, controls, copy, states, and outcomes — not internal wiring.
 
 ---
 
 ## 1. What Panoptly is
 
-Panoptly is a **desktop control room for running many isolated browser sessions at once**. Each session — called a **cell** — is a real, sandboxed browser instance with its own cookies, storage, fingerprint, and (critically) its own **proxy**, giving it a distinct exit IP and geo-location. Operators use it to monitor and drive dozens of browsers simultaneously from a single grid.
+Panoptly is a **desktop control room for running many isolated browser sessions at once**. Each session —
+a **cell** — is a real, sandboxed browser with its own cookies, storage, fingerprint, and (critically) its
+own **proxy**, giving it a distinct exit IP and geo-location. Operators monitor and drive dozens of browsers
+simultaneously from a single grid.
 
-**Who uses it:** automation engineers, QA/geo-testing teams, ad-verification and brand-protection analysts, and anyone who needs many concurrent, network-isolated browser identities.
+**Who uses it:** automation engineers, QA/geo-testing teams, ad-verification and brand-protection analysts —
+anyone who needs many concurrent, network-isolated browser identities.
 
 **The core mental model:**
 - A **workspace** is a saved set of cells + their layout + app settings (e.g. `ops-pool-3`).
 - A **cell** = one browser + one proxy + one identity (geo, locale, viewport, device).
-- Cells live in a **grid** (visual, N×M tiles), a **table** (dense, sortable rows), or a **split** (table over grid).
+- Cells live in a **grid** (visual tiles), a **table** (dense rows), or a **split** (table over grid).
 - A **proxy pool** is a named bucket of proxies you draw from when assigning cells.
-- **Parking** a cell sets it aside dormant (config kept, zero memory) without deleting it.
+- **Parking** a cell sets it aside dormant (config kept, zero memory) without deleting it. Parked cells stay
+  in place in the grid/table as parked tiles you can Activate or Delete.
 
-**The central promise — fail-closed isolation:** if a cell's proxy is broken or missing, the cell does **not** silently fall back to the user's real IP. It stays dead until the proxy is fixed, or the user explicitly opts into direct fallback (a flagged DANGER setting). Everything in the UI reinforces this: warning labels, the import note "Broken proxies fail closed", and the security copy throughout.
+**The central promise — fail-closed isolation:** if a cell's proxy is broken or missing, the cell does
+**not** silently fall back to your real IP. It stays dead until the proxy is fixed, or you explicitly opt
+into direct fallback (a DANGER-flagged setting). The UI reinforces this everywhere: the inspector's
+**REAL IP EXPOSED** / **DIRECT** verify states, the status-bar **Fail-closed** indicator, and the
+credential/security copy throughout.
 
 ---
 
@@ -28,288 +40,344 @@ Panoptly is a **desktop control room for running many isolated browser sessions 
 | **Cell** | One isolated browser session (browser + proxy + identity). The atomic unit. |
 | **Slot** | A position in the grid (1-indexed). A cell occupies a slot. |
 | **Workspace** | A named, saved configuration of cells + layout + settings. |
-| **Pool** | A named group of proxies (e.g. "US Residential · 240"). |
-| **Park** | Set a cell aside dormant — config preserved, frees memory. Lives in the rail. |
+| **Pool** | A named group of proxies. |
+| **Park** | Set a cell aside dormant — config preserved, frees memory. Stays in the grid as a parked tile. |
 | **Solo** | Full-screen a single cell into a real browser-chrome view. |
 | **Mirror** | Drive one **leader** cell; all **follower** cells replay its navigation. |
 | **Emulation** | The device/viewport/geo identity applied to a cell or all cells. |
 | **Exit IP** | The public IP a cell's traffic appears to originate from (via its proxy). |
 | **Governor** | The memory manager that caps how many cells are "awake" at once. |
-| **Direct / leak** | A cell connecting via the real IP (no working proxy). Surfaced as a warning. |
+| **Direct / leak** | A cell connecting via the real IP (no working proxy). Surfaced loudly as a warning. |
 
 ---
 
-## 3. Cell status system
+## 3. Cell status & proxy-verification systems
 
-Status is the single most important signal in the product. It drives the cell border color, the status dot, badges, table styling, and the scope-bar counts.
+### 3.1 Cell status
+Status is the most important signal in the product. It drives the cell border, the status dot, badges,
+table row styling, and the View-Bar status legend.
 
-| Status | Color | Dot | Meaning | Recovery |
-|--------|-------|-----|---------|----------|
-| **Live** | `#33c46b` green | pulsing + glow | Browser running, page loaded | — |
-| **Loading** | `#f3a52a` amber | glow | Navigation/resource in progress | shows progress % |
-| **Idle** | `#7b8694` gray | no glow | Slot empty, no session | click to launch |
-| **Dead** | `#ff5a52` red | glow | Failed to load — proxy error, timeout, refused | Reload button |
-| **Crashed** | `#cf5ce8` purple | glow | Browser process died | auto-recovers w/ backoff |
-| **Parked** | `#626b78` gray | — | Set aside dormant, zero memory | restore from rail |
-| **⚠ Direct** | `#ff5a52` red | pulsing | Proxy invalid, real IP exposed | fail-closed: dead unless opt-in |
+| Status | Label | Color | Dot | Meaning | Recovery |
+|--------|-------|-------|-----|---------|----------|
+| **Live** | Live | `#33c46b` green | pulsing + glow | Browser running, page loaded | — |
+| **Loading** | Loading | `#f3a52a` amber | pulsing + glow | Navigation / resources in progress | shows "loading · N%" |
+| **Idle** | Idle | `#7b8694` gray | no glow | Slot empty, no session | click to launch |
+| **Dead** | Error | `#ff5a52` red | glow | Failed to load — proxy error, timeout, refused | Reload |
+| **Error** | Error | `#ff5a52` red | glow | Explicit error (renders identically to Dead) | Reload |
+| **Crashed** | Crashed | `#cf5ce8` purple | glow | Browser process died | auto-recovers w/ backoff |
+| **Parked** | — | gray | ⏸ ParkIcon | Set aside dormant, zero memory | Activate from the tile |
 
-Two **session-persistence** sub-states annotate a cell:
-- **⚷ Persistent** — cookies + storage survive closing, restored on reopen.
-- **◌ Ephemeral** — everything wiped on close; each launch is fresh.
+An **empty** slot (no cell) is faint and not counted. A cell added without a URL shows a distinct **no-URL**
+tile (dashed "NO URL SET") — separate from idle. See the **Status legend** dialog (`?`) for the user-facing
+copy.
 
-The full reference is shown to users in the **Status Legend** modal (opened from the `?` button in the scope bar).
+### 3.2 Proxy-verification states (inspector + table)
+Verification answers "is this cell's traffic really going through its proxy, and is the real IP hidden?" The
+inspector's **Proxy verification** block shows one of five states, each with a one-line explanation behind an
+**ⓘ** info button:
 
-> **Note — import-preview statuses are a separate set.** The launch sheet's preview table (§7.1) has its own STATUS values, distinct from the cell states above: parse-time `ready` / `invalid` / `duplicate` / `auth error` / `no URL` / `unchecked`, and (after **Verify proxies**) the probe results `live · Nms` / `slow · Nms` / `unreachable` / `timed out`. These describe a *proxy line*, not a running cell.
+| State | Color | Meaning (the ⓘ copy) |
+|-------|-------|----------------------|
+| **WORKING** | green | "Traffic exits through the proxy and exit IP differs from real IP." |
+| **DIRECT** | amber | "No proxy, connects via real network. Real IP visible to every site." |
+| **REAL IP EXPOSED** | red | "Proxy configured but exit IP = real IP. Real IP is exposed." |
+| **DOWN** | red | "Proxy not responding. Check proxy details below." |
+| **VERIFYING…** | dim | "Checking exit IP." |
+
+The table view condenses these to a **Proxy status** badge: `VERIFIED` / `DIRECT` / `LEAK` / `DOWN` /
+`CHECKING` / `—`. A cell whose configured proxy resolves to the real IP also shows a loud **⚠ real-ip** badge
+on its grid tile and a red ring.
+
+### 3.3 Session sub-states
+Two session-persistence modes annotate a cell: **Persistent** (cookies + storage survive closing, restored
+on reopen) and **Ephemeral** (everything wiped on close; each launch is fresh).
+
+> **Import-preview statuses are a separate set.** The Launch-from-list preview table has its own STATUS
+> values, distinct from cell states: parse-time `ready` / `invalid` / `duplicate` / `auth error` /
+> `no URL`, and (after **Verify proxies**) the probe results `live · Nms` / `slow · Nms` / `unreachable` /
+> `timed out`. These describe a *proxy line*, not a running cell.
 
 ---
 
 ## 4. Security & privacy model
 
-This is product-critical — get it right.
+Product-critical — reflected throughout the UI:
 
-1. **Passwords never touch disk.** Proxy passwords go to the **OS credential store** (Keychain / Credential Manager / Secret Service). They are never written to workspace files or exports. Surfaced everywhere: import footer, onboarding footer, missing-credentials modal, export warnings.
-2. **Fail-closed by default.** Broken proxy ⇒ cell stays dead. Never auto-fallback to real IP.
-3. **Allow direct fallback** is an explicit, DANGER-flagged toggle (Settings → Privacy). Off by default.
-4. **Proxy enforcement warnings** toggle (Settings → Privacy): OFF ⇒ direct connections show a quiet gray label; ON ⇒ loud red `⚠ DIRECT`. Off by default.
-5. **Exports surface secret risk.** Including the proxy column or passwords in an export shows a red warning; the export is treated as a secrets file. Excluding passwords shows a green reassurance and prompts re-entry on import.
-6. **WebRTC leak guard** (Settings → Privacy) prevents the real IP leaking via WebRTC even behind a proxy.
+1. **Passwords never travel in the clear by default.** Proxy passwords go to the OS credential store, not
+   workspace files. Surfaced in: the Export Workspace **Passwords** DANGER chip + cleartext warning, the
+   **Missing credentials** dialog, and the Settings credential-store status.
+2. **Fail-closed by default.** Broken proxy ⇒ cell stays dead. Never auto-fallback to the real IP. The
+   status bar reads **Fail-closed**; the inspector shows **REAL IP EXPOSED** / **DIRECT** rather than
+   silently connecting.
+3. **Allow direct fallback** is an explicit, DANGER-flagged toggle (Settings → Privacy). Off by default;
+   when on, the status bar reads **Fail-open**.
+4. **Proxy enforcement warnings** (Settings → Privacy): controls whether a direct connection shows a quiet
+   amber label or the loud red **⚠ real-ip** treatment.
+5. **Exports surface secret risk.** Including passwords in a workspace export flips the **Passwords** chip
+   red and shows a cleartext warning; excluding them shows reassurance and prompts re-entry on import.
+6. **WebRTC leak guard** (Settings → Privacy) prevents the real IP leaking via WebRTC even behind a proxy;
+   the status bar shows **WebRTC guard on/off**.
 
 ---
 
 ## 5. Information architecture
 
-The app is a single full-window shell (macOS or Windows chrome) with these regions, top to bottom:
+A single full-window shell (macOS or Windows chrome) with these regions, top to bottom:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ TITLE BAR / TOOLBAR (52px)                                    │  ← launch, search, emul, mirror, settings, theme
+│ TOOLBAR (52px)                                                │  ← brand menu, Launch▾, batch ops, search, Emul, Mirror, settings
 ├─────────────────────────────────────────────────────────────┤
-│ SCOPE BAR (37px)                                              │  ← view toggle, grid size, sort/filter/label, counts
+│ VIEW BAR (36px)                                               │  ← Grid/Split/Table, Export, grid-sizing, filter, Select, status legend
 ├──────────┬───────────────────────────────────┬──────────────┤
 │ LEFT     │                                   │ RIGHT        │
 │ RAIL     │   CELL GRID / TABLE / SPLIT        │ INSPECTOR    │
 │ (212px)  │   (flexible)                       │ (304px)      │
-│          │                                   │              │
 ├──────────┴───────────────────────────────────┴──────────────┤
-│ STATUS BAR (28px, expandable)                                 │  ← memory governor, awake count
+│ STATUS BAR (28px, expandable)                                 │  ← memory governor, Fail-closed, WebRTC guard, CPU/RAM
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Overlays render on top: modals (z-50), confirmations/onboarding (z-60), solo view (z-48), bulk-action bar (z-47), toasts (z-45).
+Overlays render on top: modals, the Solo view (full-screen), the bulk-action bar (select mode, above the
+status bar), and toasts (bottom-right).
 
 ---
 
 ## 6. Region reference — every control and what it does
 
-### 6.1 Title bar / toolbar (52px)
+### 6.1 Toolbar (52px)
 
 | Element | Type | Action |
 |---------|------|--------|
-| Traffic lights / window controls | OS chrome | macOS dots (close/min/max) or Windows ─ □ ✕. Driven by `platform` prop (auto/macOS/Windows). |
-| Workspace name + blue dot | label | Shows active workspace (`ops-pool-3`); blue dot = unsaved changes. |
-| **Launch ▾** | primary **Button** | Opens the **Import / launch-from-list** sheet. |
-| **Verify all** | secondary **Button** | Tooltip explains scope. Re-tests every cell's proxy, refreshing exit IPs + verification status; progress toast → summary. |
-| **Reload all** | secondary **Button** | Tooltip: reload the current page in every live cell. |
-| **Mute all** | ghost **Button** (toggle) | Mutes audio in all live cells, flips to **Unmute all** (amber) with an Undo toast; toggles back on click. Disabled (dim) when there are no live cells. Tooltip names the current action. |
-| Search field | **Input** (icon ⌕) | Focus opens the live **search dropdown**. Type to filter; ↵ filters the grid; esc clears. |
-| **EMUL** pill | **Pill** | Opens the **emulation popover** (device, viewport, location, scope, Apply). |
-| **Mirror** pill | **Pill** | Toggles mirror mode. Dot pulses + accent when active; shows follower count. |
-| **⚙** settings | **IconButton** | Opens the **Settings** modal. |
-| Dark / Light | segmented tabs | Toggles `theme`. |
+| Window controls | OS chrome | macOS traffic lights or Windows minimize/maximize/close. |
+| Workspace brand menu | menu button | Green live dot + workspace name (default "Untitled") + chevron → workspace menu (New session, Save, Save As…, Open…, Export Workspace…, Export Results…, Copy exit IPs, label modes, Full screen, Help, Quit). |
+| **Launch** | primary **split Button** | Main button opens the **Launch-from-list** sheet. Its chevron opens a menu: **Activate parked (N)**, **Delete parked (N)**, **Reset grid…**. |
+| Verify | **IconButton** (VerifyIcon) | Tooltip "Verify all cells". Re-tests every cell's proxy; refreshes exit IP, geo, latency, and the leak checks. |
+| Reload / Cancel | **IconButton** (ReloadIcon ↔ CloseIcon) | Reloads every live cell; while a batch is loading it becomes a Cancel (tooltip "Loading N — M done. Click to cancel"). |
+| Mute | **IconButton** (MuteIcon/UnmuteIcon) | Mutes/unmutes all live cells. Disabled (dim) when there are no live cells. |
+| Search field | **Input** (SearchIcon) | Placeholder "Search cells…". Focus opens the live search dropdown; type to filter; Enter applies a grid filter; Esc clears. Clear (CloseIcon) appears when text is present. |
+| **Emul** | **Pill** | Opens the emulation popover; label shows a summary (e.g. "Mobile · 375px · US"). |
+| **Mirror** | **Pill** | Toggles mirror mode; when active shows "Mirror · N" (accent) + back/forward nav arrows. Disabled with < 2 live cells. |
+| Settings | **IconButton** (SettingsIcon) | Opens the **Settings** modal. |
+| Fullscreen | **IconButton** | Toggles full screen (non-mac). |
 
-#### Live search dropdown (opens on search focus)
-- **Empty query:** shows "SEARCH ACROSS" field chips (nickname, status, country, IP, proxy host) and a "TRY" row of example **FilterChip**s that pre-fill the query.
-- **With query:** a summary bar (`N matches`), then result rows — each a status dot + highlighted nickname match + sub-line + a scope tag (which field matched). "+N more" if truncated.
-- **No match:** an **EmptyState** (⌕, "No cells match", hint, "Clear search").
-- **Footer:** **KeyHint**s — `↵ filter grid`, `esc clear`.
+**Search dropdown:** empty state shows "Search across" field chips (Label, Status, Country/city, Exit IP,
+Proxy host, URL, Page title) and a "Try" row of examples (live, US, gateway.io, 198.51). With a query: a
+"N of M cells" summary and result rows (status dot + highlighted nickname + meta + a match badge). No match:
+"No cells match". Footer **KeyHint**s: `↵ filter grid`, `esc clear`.
 
-### 6.2 Scope bar (37px)
+### 6.2 View Bar (36px)
 
 | Element | Type | Action |
 |---------|------|--------|
-| Grid / Split / Table | **SegmentedControl** | Three view modes: **Grid** (cell tiles), **Table** (dense rows), **Split** (table on top + grid below, draggable horizontal divider). |
-| **⬇ Export…** | **Button** | Opens **Export cell data** (grid view) or shares the row with Columns (table view). |
-| Grid presets `2×2 4×4 4×6 6×6` | segmented | Resize the grid to a preset. If shrinking would orphan cells, opens the **Grid shrink confirm**. |
-| **⛶ `<mode>` ▾** (grid/split) | **Menu** | Grid sizing & scroll: Fit / Horizontal / Vertical / Free. Fixed modes expose width/height steppers and drag-to-resize-all on cell edges. |
+| Grid / Split / Table | **SegmentedControl** | Switches the main view. Grid = tiles; Table = dense rows; Split = table pane over grid with a draggable divider. |
+| **Export…** | **Button** (DownloadIcon) | Opens **Export Results** (context: results in Table; workspace flow in Grid/Split). |
+| Grid-sizing pill | **Button** + **Menu** | Shows the mode icon + label (Fit / Pages / Snap-scroll) + chevron → the grid-sizing & scroll dropdown (steppers + mode + direction). Hidden in Table. |
+| Grid presets `1×1 / 3×3 / 4×4 / 6×5` | segmented | Set the per-screen window (cols × rows). Never orphans cells — they re-page / re-scroll. |
 | **Custom…** | text trigger | Opens the **Grid picker** modal. |
-| **Columns ▾** (table only) | **Button** | Opens the **Column visibility** modal. |
-| Sort: `<field>` ▾ | **Dropdown** + **Menu** | Pick sort field (Nickname, Status, Latency, Geo, CPU…). |
-| Filter ▾ | **Dropdown** | Opens the filter panel (status chips, geo, exit IP, URL, proxy host). Badge shows active count. |
-| Active-filter chip | **Badge** | `⌕ N of M` with an ✕ to clear. |
-| Label: `<mode>` ▾ | **Dropdown** + **Menu** | Choose the cell footer label mode (IP + URL, nickname, proxy, latency…). |
-| ▤ Select | toggle | Enters **select mode** (checkboxes + bulk-action bar). |
-| Status counts | **StatCounter** ×5 | Live / Loading / Idle / Dead / Crashed tallies + "⏸ N parked". |
-| **?** | **IconButton** | Opens the **Status legend** modal. |
-
-#### Filter panel (Filter ▾)
-Sections: BROWSER STATUS (6 status **FilterChip**s in a grid), GEO/LOCATION (input + chips), EXIT IP (mono input + chips), URL/DOMAIN (input + chips), PROXY HOST (mono input). Header has "✕ Clear all" when any filter is active.
+| Filter control | **Dropdown** | Status chips + geo/IP/URL/proxy fields; badge shows active count. |
+| Active-filter chip | **Badge** | `⌕ N of M` with a CloseIcon to clear (shown when a search/filter is committed). |
+| **Columns** | **Button** + dropdown | (Split/Table) Column show/hide + reorder. |
+| **Select** | toggle (SelectModeIcon) | Enters select mode (checkboxes + bulk-action bar). |
+| Status legend | inline **StatCounter**s | Live / Loading / Idle / Dead / Crashed counts (dot + count + label); **Proxy fail** (if > 0); **Leak** (pulsing, if > 0); `⏸ N parked` after a divider. |
 
 ### 6.3 Left rail (212px, collapsible to 26px)
 
-- **Header:** "WORKSPACE" **SectionLabel** + collapse chevron `‹`.
-- **Workspace card:** active workspace name + "Saved N min ago" + ▾ (opens **Save/Workspaces** menu).
-- **PROXY POOLS:** list of pools (color square + name + count). "+ New pool…" opens the **New pool** modal.
-- **PARKED · N:** dormant cells as dashed-border rows (checkbox + nick + geo + restore ↩ + discard ✕). Header has "↩ All" / "✕ All". When any are selected, "↩ Restore N" / "✕ Discard N" buttons appear.
-- **CREDENTIAL STORE:** a green status banner ("System credential store available").
+- **Header:** "WORKSPACE" **SectionLabel** + collapse chevron.
+- **Workspace:** editable workspace-name **Input** + "New session".
+- **Proxy pools:** a list of pools + "New pool" + a multi-line proxy editor.
+
+(Parked cells are no longer listed here — they stay in the grid/table as parked tiles.)
 
 ### 6.4 Cell grid (default view)
 
-A CSS grid of **CellCard**s (`repeat(cols,1fr) × repeat(rows,1fr)`, 12px gap, 14px padding). Each card:
-- **Header:** status dot, nick (mono, editable), role badge (LEADER/SYNC) or leak warning (⚠ real IP), session badge (⚷/◌), action icons (↻ reload, ⤢ solo, mute, ⏸ park, ✕ close).
-- **Page area:** live → striped page placeholder + domain + sync-leader/follower indicators; loading → shimmer bar + spinner + "loading · N%"; dead → error overlay (icon, headline, explanation, error code, Reload); crashed → "⚡ CRASHED · auto-recovering · attempt N" + progress; idle → "idle · no session / click to launch".
-- **Footer:** geo CC + city + exit IP (click to copy) + device badge, or other label modes; MUTE chip if muted.
-- Clicking a card selects it (drives the inspector). A parked banner appears above the grid when cells are parked.
+A CSS grid of **CellCard**s. Each card:
+- **Header (28px):** status dot (glow; live/loading pulse; parked shows ParkIcon), nick (mono, editable),
+  role badge (**LEADER** solid / **SYNC** outline) or leak badge (**⚠ real-ip**), and — on live cells — a
+  bare Lucide action row: **ReloadIcon, SoloIcon, MuteIcon/UnmuteIcon, ParkIcon, CloseIcon**.
+- **Body:** live → page view (striped placeholder in mockups) + domain; loading → shimmer bar + spinner +
+  "loading · N%"; dead/error → red overlay ("Error" + reason + Reload); crashed → "CRASHED · auto-recovering
+  · attempt N"; idle → "idle · no session / click to launch"; no-URL → dashed "NO URL SET / click URL to add
+  one".
+- **Footer (22px, mono):** country code (bold) + city + exit IP (click to copy) + device (DSK/MOB); amber
+  **MUTE** badge if muted; a faint red tint on a leak.
+- Clicking a card selects it (drives the inspector). Hover = accent border; selected = accent ring; mirror
+  leader = solid accent ring; follower = dashed ring; leak = red ring.
 
 ### 6.5 Table view
 
-A dense, horizontally-scrollable table (min-width 900px) with a sticky header. Columns (resizable, toggleable via Columns modal): # / checkbox, Status, Request result, Nickname (inline-editable), Proxy (inline-editable), Type, Exit IP (copy), Geo, City, Latency, CPU (**ProgressMeter**), RAM (**ProgressMeter**), URL (inline-editable), Quick actions (↻ mute ⤢ ⏸ ✕). Rows accent-bar on the left by status; hover-highlight. Empty filtered state uses **EmptyState**.
+A dense, horizontally-scrollable table with a sticky header. Columns (reorderable/toggleable): # / checkbox,
+Browser (status dot + label), URL (inline edit), **Proxy status** badge (VERIFIED/DIRECT/LEAK/DOWN/CHECKING),
+Latency, Geo, Exit IP (copy), Device, Page title, and a Quick-actions cluster (Reload/Mute/Solo/Park/Close/
+Verify). Sort headers show ArrowUp/ArrowDown; rows carry a left status accent bar and hover-highlight; parked
+rows show Activate/Delete; the empty filtered state uses **EmptyState**.
 
 ### 6.5b Split view
-The **Split** view mode (`view='split'`) shows the **table pane on top** and the **cell grid below**, separated by an 8px draggable horizontal divider (row-resize cursor, center grab-handle). Dragging sets `splitRatio` (clamped 0.15–0.85; default 0.5). Both panes share the left rail, right inspector, and status bar; the scope bar shows grid-sizing controls because the grid is visible.
+The table pane sits on top and the cell grid below, separated by an ~8px draggable horizontal divider
+(row-resize cursor, center grab-handle). Both panes share the rail, inspector, and status bar; the grid-
+sizing controls are visible because the grid is shown.
 
 ### 6.6 Right inspector (304px, collapsible)
 
-Shows the selected cell. Header: SLOT N + status **Badge** + role badge, nick (mono), and a control cluster — ← Back / ↻ Reload ▾ / → Fwd, ⤢ Solo / mute / ⏸ Park, mirror controls (Start mirror / Promote to leader / leader status). The reload ▾ opens an escalation **Menu** (normal / hard / clear cookies / clear all storage). Then collapsible accordion sections (each a SectionLabel header + chevron):
+Shows the selected cell. **Header:** "INSPECTOR" + collapse chevron. For a **live** cell:
+- **Identity / nav:** `# N` + status **Badge** + optional mirror badge; cell name (mono); a control cluster —
+  ArrowLeftIcon (back) / ArrowRightIcon (fwd) / ReloadIcon + reload-escalation **Menu** (Hard / +clear
+  cookies / +clear storage / Relaunch) / divider / SoloIcon / MuteIcon / ParkIcon / CloseIcon; and a mirror
+  action line ("Start mirror from this cell" / "Leading — live cells follow this one" + Stop / "Promote to
+  leader").
+- **Live page** (collapsible) — URL **Input** (Enter to load) + "Load URL" + page title.
+- **Proxy verification** (collapsible + "Re-test") — the colored verify block (WORKING / DIRECT / REAL IP
+  EXPOSED / DOWN / VERIFYING…) with an **ⓘ** explainer, exit IP (copy), geo, latency, and a checks list
+  (Traffic proxied / WebRTC no leak / Geo matches proxy / Real IP hidden).
+- **Proxy** (collapsible + "Edit") — scheme pill + host:port / username / label, or "No proxy on this cell".
+- **Identity & emulation** (collapsible) — Device / Viewport / Zoom / Location **Select**s + WebRTC guard;
+  a ◆ **OverrideMark** flags a per-cell override of the global default.
+- **Session & resources** (collapsible) — mode + CPU + RAM **ProgressMeter**s.
 
-1. **LIVE PAGE** — current URL + page title.
-2. **PROXY VERIFICATION** — status block (icon + status + sub), exit IP (copy), geo/latency, and a checklist (**Re-test** action).
-3. **PROXY** — type badge + host:port / username / password (show/hide) inputs + pool. **Edit** action.
-4. **IDENTITY & EMULATION** — device, viewport/zoom, geolocation (Change → geo picker), WebRTC guard, block images. ◆ marks per-cell overrides of the global default.
-5. **SESSION & RESOURCES** — mode, uptime, CPU + RAM **ProgressMeter**s.
+Placeholder (no-URL) shows an editable name + "+ Set URL"; parked shows reason/detail + Activate/Delete;
+with nothing selected: "Click a live cell to inspect its page, proxy, and identity."
 
 ### 6.7 Status bar (28px, expandable)
 
-Memory **Governor**: a dot + "Gov · 16/19 awake" + chevron to expand details. The governor caps awake cells (Settings → Memory Governor: max awake, RAM budget); excess cells are auto-parked.
+Left: the memory **Governor** — a dot + "Memory N live running" (or "N/M" when the governor caps) + a chevron
+to expand details; a "Relaunch N failed" appears when cells failed. Center: **Fail-closed** / **Fail-open**
+and **WebRTC guard on** / **off** (each with an explanatory tooltip). Right: "CPU N.N%" and "RAM N MB" with a
+small budget bar.
 
 ---
 
 ## 7. Modal & overlay reference
 
-Every dialog uses the **Modal** shell (overlay + blur + panel + header + scroll body + footer). Triggers, contents, and outcomes:
+Every dialog uses the **Modal** shell (dimmed + blurred overlay, centered panel, header with title +
+CloseIcon, scrollable body, footer). Triggers → contents → outcomes:
 
-### 7.1 Import / launch-from-list sheet
-**Trigger:** "Launch ▾" (toolbar), or onboarding "Import list" / "Same URL".
-**Purpose:** turn pasted lines (proxy + URL + optional label) into one cell each.
-**Layout (top→bottom):**
-1. **Toolbar** — GRID mode (**Auto fit** / **R × C** with manual cols×rows inputs) + live `→ N×M` chip; **GROW TO FIT** toggle; **IF OVER CAPACITY** policy (**⏸ Park overflow** / **↗ Expand grid**).
-2. **Three paste columns** — **Labels** (optional) · **Proxies** · **URLs**, each a mono **Textarea** with a synced line-number gutter. Proxies & URLs headers carry a **?** help tooltip. Columns are width-resizable (drag handles between them); a row-resize handle below sets the paste-box vs preview-table split.
-3. **Warnings** — amber ⚠ overflow banner (cells > capacity) and red ⛔ pairing-error banner (a proxy row has no URL → Launch disabled).
-4. **Preview table** — `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`, one row per parsed cell, index-aligned to the paste lines (blank lines kept as positional gaps).
-5. **Footer** — mono summary (`N URLs · N proxies · N labels · N cells` + status tallies) → **Verify proxies** / Cancel / **Launch N cells**.
-
-**Pairing is automatic** (no control): a single URL broadcasts to every cell; multiple URLs pair line-by-line by row index. **Verify proxies** runs a per-proxy probe that resolves the GEO + STATUS columns to live results (`live · Nms` / `slow · Nms` / `unreachable` / `timed out`); before verifying, STATUS shows only parse-time states (`ready` / `invalid` / `duplicate` / `auth error` / `no URL` / `unchecked`).
+### 7.1 Launch from list (ImportSheet)
+**Trigger:** Launch (toolbar) or the Starter "Import list" card. **Purpose:** turn pasted lines into cells.
+**Contents:** a GRID toolbar (**Keep current** / **R × C** segmented + a "rows×cols per screen" chip); three
+line-numbered mono paste columns **Labels · URLs · Proxies** (URLs & Proxies headers carry a help tooltip),
+pre-filled from the current cells; a preview table (# · LABEL · URL · PROXY · TYPE · GEO · STATUS, sortable)
+whose STATUS shows parse-time states, then live/slow/unreachable/timed-out after **Verify proxies**.
+**Footer:** a mono summary (`N URL(s) · N prox(ies) · N label(s) · N cell(s)` + tallies) → **Verify proxies** /
+**Clear all** / **Cancel** / **Apply**.
 
 ### 7.2 Grid picker
-**Trigger:** "Custom…" (scope bar).
-**Purpose:** set grid size precisely.
-**Contents:** Auto mode (target cell count → computes best cols×rows) or Manual mode (explicit cols×rows), live capacity readout, saved presets (add/delete). → Cancel / Apply.
+**Trigger:** "Custom…" (View Bar). **Purpose:** set the per-screen window precisely. **Contents:** **Auto fit**
+(target cell count → best cols×rows) or **R × C** (manual), saved presets (add/delete), live capacity readout
+→ **Apply**.
 
-### 7.3 Grid shrink confirm (z-60)
-**Trigger:** any grid resize that reduces capacity below the live cell count.
-**Purpose:** prevent accidental data loss.
-**Contents:** "This will park N cells" — shows active count vs new capacity. → Cancel / Confirm (parks overflow).
+### 7.3 Grid sizing & scroll (dropdown)
+**Trigger:** the grid-sizing pill (View Bar). **Contents:** Columns / Rows steppers; three mode buttons —
+**Fit** ("Everything on one screen — cells shrink to fit. No scrolling."), **Pages** ("Whole cells only —
+flip a full screen at a time."), **Snap-scroll** ("Whole cells only — scroll, snapping to complete rows or
+columns."); Pages/Snap-scroll add a **Direction** toggle (Vertical / Horizontal).
 
 ### 7.4 Column visibility
-**Trigger:** "Columns ▾" (table view).
-**Purpose:** show/hide table columns.
-**Contents:** a list/grid of column **Checkbox**es. → done.
+**Trigger:** "Columns" (Table/Split). **Contents:** a list of column **Checkbox**es + drag handles to
+reorder + "Reset to default" → Done.
 
-### 7.5 Save / Workspaces
-**Trigger:** workspace card ▾ (rail) or workspace name.
-**Purpose:** manage named workspaces.
-**Contents:** New workspace / New window / Onboarding entry, then a NAMED WORKSPACES list (load/rename/delete).
+### 7.5 Settings
+**Trigger:** SettingsIcon (toolbar) or Ctrl+,. **Sections:** **Appearance** (Theme Dark/Light);
+**Defaults** (default URL, density Compact/Cozy/Roomy, session Persistent/Ephemeral, default grid cols×rows,
+New-cell label Number/Dash, Active-cell name Hostname/Page title, restore-last-session **Toggle**);
+**Launch** (concurrency 1–16, inter-launch delay 0–2000ms **Slider**s); **Privacy** (WebRTC leak guard,
+clear cookies on launch, block images & media, proxy enforcement warnings, **Allow direct fallback**
+[DANGER] — **Toggle**s); **Crash recovery** (auto-recovery **Toggle** → max retries 3/5/10/∞, retry delay);
+**Memory governor** (auto-park **Toggle** → max awake, RAM budget, system cap %, RAM warning **Slider**s);
+**Verification endpoint** (mono URL **Input** + "Reset to default"); **Credential store** status; a link to
+the user guide. → **Cancel** / **Save settings**.
 
-### 7.6 Settings (720px)
-**Trigger:** ⚙ (toolbar).
-**Sections & controls:**
-- **DEFAULTS:** default URL, cell density (segmented), default session ⚷/◌ (segmented), default grid size (cols×rows), restore-last-session **Toggle**.
-- **LAUNCH:** concurrency slider (1–16), inter-launch delay slider (0–2000ms).
-- **PRIVACY:** WebRTC leak guard, clear cookies on launch, block images & media, proxy enforcement warnings (off by default), allow direct fallback (DANGER, off) — all **Toggle**s.
-- **CRASH RECOVERY:** auto-recovery **Toggle**, max retries (segmented).
-- **MEMORY GOVERNOR:** max awake cells slider, RAM budget slider (GB).
-- **VERIFICATION ENDPOINT:** the IP-echo service URL used to verify proxies.
-→ Cancel / Save settings.
+### 7.6 Help (user guide)
+**Trigger:** F1 / the Settings link / the brand menu. **Contents:** a scrollable guide (Quick Start, Toolbar,
+Workspaces & Rail, Views, Inspector, Per-cell chrome, Rendering & viewport, Mirror mode, Proxy formats,
+Proxy verification, Credential store, Parked cells, Keyboard shortcuts). → **Close**.
 
-### 7.7 Onboarding (first run, z-60)
-**Trigger:** first launch.
-**Purpose:** pick a starting path.
-**Contents:** 4 cards — "Same URL · all cells" (primary), "Import list", "Set up proxies first" (RECOMMENDED), "Skip for now". Footer reiterates the credential-store guarantee.
+### 7.7 Onboarding (Starter, first run)
+**Trigger:** first launch / "New session". **Contents:** "Welcome to Panoptly" + four cards — **Same URL ·
+all cells** (primary), **Import list**, **Set up proxies first** (RECOMMENDED), **Start blank**. Footer
+reiterates the credential-store guarantee.
 
-### 7.8 Solo view (z-48)
-**Trigger:** ⤢ on any cell or in the inspector.
-**Purpose:** full-screen one cell as a real browser.
-**Contents:** a browser chrome bar (editable nick, proxy type badge, editable proxy, ← → ↻ nav, URL bar with 🔒, mute, live status + exit IP + geo, **⤡ Exit**) over a full page area.
+### 7.8 Solo view
+**Trigger:** SoloIcon on any cell or in the inspector. **Contents:** a browser-chrome bar (editable nick,
+proxy scheme pill, editable proxy, back/forward/reload, URL bar with lock, mute, live status + exit IP + geo,
+exit) over a full page area.
 
 ### 7.9 Status legend
-**Trigger:** ? (scope bar).
-**Purpose:** explain all cell states. Lists all 7 states + persistent/ephemeral.
+**Trigger:** the `?` in the View Bar. **Contents:** all cell states (Live / Loading / Idle / Dead / Crashed /
+Parked / Direct-leak) with descriptions, plus Persistent / Ephemeral session types.
 
-### 7.10 Bulk-action bar (select mode, z-47)
-**Trigger:** ▤ Select (scope bar) or selecting cells.
-**Purpose:** act on many cells at once.
-**Contents:** selected count, quick-pick chips (all / live / dead / …), bulk action **Button**s (reload, mute, park, close, verify, emulate), **Done** to exit.
+### 7.10 Bulk-action bar (select mode)
+**Trigger:** Select (View Bar). **Contents:** "N selected" + quick-pick (All / Live / Dead / Crashed / Muted)
++ bulk actions (Reload / Mute / Verify / Park / Close) + **Done**.
 
-### 7.11 Toasts (z-45)
-**Trigger:** any consequential action.
-**Purpose:** confirm + offer undo. **Toast** with type color + optional undo action. Stacked bottom-right.
+### 7.11 Toasts
+**Trigger:** any consequential action. **Contents:** a card with a colored left border by kind (info /
+success / error / warning / loading), title + optional description + optional action link, auto-dismissing
+(loading persists). Stacked bottom-right.
 
-### 7.12 New pool
-**Trigger:** "+ New pool…" (rail).
-**Purpose:** create a named proxy pool.
+### 7.12 Export Results
+**Trigger:** Export… (Table). **Contents:** a two-column **Columns** checkbox grid (Status/Label/Proxy/Exit
+IP/Geo/Latency/URL/Page title), an "Only live cells" checkbox, and a **Format** RadioGroup (CSV / TSV /
+JSON). A cleartext warning appears if the Proxy column is included. → **Cancel** / **Save to file…**.
 
-### 7.13 Export cell data
-**Trigger:** ⬇ Export… (scope bar).
-**Purpose:** export the results table. Format (CSV/TSV/JSON), scope, column **Checkbox**es, row×col preview. Red ⚠ warning if the proxy column (with embedded creds) is included.
+### 7.13 Export Workspace
+**Trigger:** Export Workspace / Save As… (brand menu). **Contents:** grouped chip toggles (Cells & layout,
+App settings) with a red **Passwords** DANGER chip; a cleartext-password warning when Passwords is ticked; a
+"Preview: N cell(s) × M field(s)" line; a note that machine-resource settings are never saved. → **Cancel** /
+**Export…** (or **Save As…**).
 
-### 7.14 Export workspace
-**Trigger:** workspace export flow.
-**Purpose:** share a workspace. Format, cells & layout fields, app-settings fields, "limit to current filter", preview. Red warning if passwords included; green reassurance if excluded.
+### 7.14 Missing credentials
+**Trigger:** opening a shared workspace whose authenticated proxies lack stored passwords. **Contents:** a
+lede, an optional cred-store-unavailable note, and per-proxy rows (mono `username@host:port` + password
+**Input**). → **Skip** / **Save passwords**.
 
-### 7.15 Missing credentials
-**Trigger:** opening a shared workspace whose proxies have no stored passwords.
-**Purpose:** collect passwords into the credential store. Per-proxy password inputs (type badge + host:port + show/hide). → "Keep cells parked" / "Save to credential store → restore cells".
+### 7.15 Proxy edit
+**Trigger:** editing a cell's proxy (e.g. from a failed cell or the inspector Proxy "Edit"). **Contents:** a
+"Proxy" field (mono **Input**, placeholder `user:pass@host:port`, hint "Saving relaunches this cell through
+the new proxy.", error "Expected user:pass@host:port or host:port"). → **Cancel** / **Save & relaunch**.
+
+### 7.16 Reset grid
+**Trigger:** Launch chevron → "Reset grid…". **Contents:** "Reset grid?" — "This closes all N cells and
+empties the grid. This can't be undone. Nothing else changes — your workspace name, settings, parked cells,
+and saved sessions are untouched." → **Cancel** / **Reset grid** (danger).
 
 ---
 
 ## 8. Key flows (step by step)
 
-**A. First launch → cells running**
-Onboarding → "Import list" → Import sheet → paste proxies (+ optional labels) and a URL (one URL broadcasts to all; many pair line-by-line) → optionally **Verify proxies** (per-proxy probe resolves geo + live/slow/unreachable status) → choose grid (auto/manual) + grow/overflow policy → "Launch N cells" (disabled if any proxy row lacks a URL) → cells appear (loading → live/dead) → toast confirms.
+**A. First launch → cells running.** Starter → "Import list" → Launch-from-list sheet → paste proxies (+
+labels) and a URL (one URL broadcasts; many pair line-by-line) → optionally **Verify proxies** → set the
+per-screen window → **Apply** → cells appear (loading → live/dead) → toast confirms.
 
-**B. Broadcast one URL to all cells**
-Onboarding → "Same URL · all cells" → enter URL → all cells navigate together.
+**B. Broadcast one URL to all cells.** Starter → "Same URL · all cells" → enter URL → all cells navigate.
 
-**C. Mirror-drive many cells**
-Select a cell → inspector "Start mirror from this cell" (or Mirror pill) → that cell = LEADER, others = SYNC followers → navigate the leader (solo or inspector) → followers replay → "Promote to leader" reassigns → exit mirror.
+**C. Mirror-drive many cells.** Select a cell → inspector "Start mirror from this cell" (or the Mirror pill)
+→ that cell = LEADER, others = SYNC → navigate the leader → followers replay → "Promote to leader" reassigns.
 
-**D. Resize the grid safely**
-Scope bar preset / Custom… → Grid picker → Apply → if shrinking below live count → Grid shrink confirm → Confirm → overflow cells parked → toast with Undo.
+**D. Resize the grid.** View-Bar preset / Custom… → the grid re-pages or re-scrolls to the new per-screen
+window. Cells are never orphaned or auto-parked.
 
-**E. Triage a dead cell**
-Dead cell border = red → click → inspector → PROXY VERIFICATION "Re-test"; or edit PROXY host/creds → relaunch → live. Fail-closed means it never silently used the real IP.
+**E. Triage a dead cell.** Red border → click → inspector → **Proxy verification** "Re-test", or Proxy
+"Edit" → relaunch. **REAL IP EXPOSED** / **DIRECT** make it explicit the real IP was never silently used.
 
-**F. Bulk operate**
-▤ Select → check cells (or quick-pick "all dead") → bulk-action bar → Reload / Verify / Park / Close → Done.
+**F. Bulk operate.** Select → check cells (or quick-pick "Dead") → bulk bar → Reload / Verify / Park / Close
+→ Done.
 
-**G. Export safely**
-⬇ Export… → choose format + columns → heed the red secrets warning if proxy/passwords included → export. Workspace export defaults to excluding passwords (green reassurance).
+**G. Export safely.** Export Results → pick columns + format → heed the cleartext warning if the Proxy column
+is included. Export Workspace defaults to excluding passwords (reassurance) and flags them red if included.
 
-**H. Park & restore**
-Cell ⏸ → moves to rail PARKED (zero memory) → restore individually, by selection, or "↩ All".
+**H. Park & restore.** Cell ParkIcon → the tile becomes a parked tile (zero memory) → Activate to bring it
+back, or Delete; the Launch menu offers "Activate parked (N)" / "Delete parked (N)".
 
 ---
 
-## 9. State model (orientation for the engineer)
+## 9. What a cell surfaces (orientation)
 
-The reference DC keeps everything in one component's state. Production should decompose, but the shape is informative:
-
-- **Cells:** `id, nick, status, host, port, user, pass(→credStore), proxyType, pool, exitIp, geoCC, city, locale, tz, device, viewport, zoom, url, pageTitle, cpu, ram, latency, muted, session(persistent|ephemeral), uptime, retries, leader, follower, parked, selected, overrides{device,viewport,geo}`.
-- **Layout:** `gridCols, gridRows, savedPresets, activePreset, view(grid|table|split), tableColWidths, visibleColumns, sortBy, labelMode`.
-- **Filters:** `filterText, filterStatus[], filterGeo, filterExitIp, filterUrl, filterProxyHost`.
-- **Selection/modes:** `mode(inspect|select), selectedId, selectedIds[], mirrorActive, soloId`.
-- **Overlays:** one boolean per modal (`importOpen, gridPickerOpen, settingsOpen, …`), plus `toasts[]`.
-- **Settings:** defaults, launch (concurrency, delay), privacy toggles, crash recovery, governor (maxAwake, ramBudget), verifyEndpoint.
-- **App:** `theme(dark|light), accent, platform(auto|macOS|Windows), firstRun`.
+Each cell tile/inspector surfaces: nickname, status, proxy (scheme, host:port, username, label, pool), exit
+IP, geo (country, city), locale/timezone, device + viewport + zoom, URL + page title, CPU/RAM, latency,
+muted, session mode (persistent/ephemeral), uptime, mirror role (leader/follower), parked, and any per-cell
+emulation overrides (◆). Layout state the UI remembers: view mode (grid/table/split), the per-screen grid
+window + sizing mode + direction, table column order/visibility/sort, label mode, split ratio, and the
+active workspace + theme + accent.
 
 ---
 
@@ -317,40 +385,44 @@ The reference DC keeps everything in one component's state. Production should de
 
 | Component | Used in |
 |-----------|---------|
-| **Button** | toolbar actions, every modal footer, bulk bar, inspector |
-| **IconButton** | cell-header actions (bare), table row actions, window/settings controls |
-| **Badge** | cell status/role, table status, inspector header, type/device chips |
-| **StatusDot** | cell headers, table rows, search results, scope counts, legend |
-| **Input** | search, all filter/proxy/URL/IP fields, inline table edits |
-| **Textarea** | import paste area |
-| **Checkbox** | select mode, parked rows, column visibility, export fields |
-| **Toggle** | every Settings boolean |
-| **Slider** | Settings: concurrency, launch delay, max-awake, RAM budget |
-| **Pill** | EMUL + Mirror toolbar controls |
-| **SegmentedControl** | Grid/Split/Table, scopes, density, session, retries, theme |
+| **Button** | Launch (split), Export, every modal footer, bulk bar, inspector actions |
+| **IconButton** | toolbar batch ops, cell-header actions, table row actions, window/settings controls |
+| **Pill** | EMUL + Mirror toolbar controls, status/role/type/proxy-scheme chips (Badge pattern) |
+| **StatusDot** _(Dot)_ | cell headers, table rows, search results, View-Bar legend, status legend |
+| **Input** | search, workspace name, all filter/proxy/URL/IP fields, inline table edits |
+| **Textarea** | Launch-from-list paste columns, rail proxy editor |
+| **Checkbox** | select mode, column visibility, export fields |
+| **Toggle** _(Switch)_ | every Settings boolean |
+| **Slider** | Settings: concurrency, launch delay, max-awake, RAM budget, caps |
+| **SegmentedControl** | Grid/Split/Table, density, session, retries, theme, import GRID mode |
+| **RadioGroup** | Export Results format (CSV/TSV/JSON) |
+| **Select** | inspector emulation (device/viewport/zoom/location), settings pickers |
 | **SectionLabel** | every rail group, modal subsection, inspector section |
-| **WindowControls** | title-bar OS chrome (macOS dots / Windows buttons) |
+| **WindowControls** | title-bar OS chrome |
 | **Toast** | all transient action feedback |
-| **Banner** | import/export warnings, credential notes, DANGER callouts, rail status |
+| **Banner** | import/export warnings, credential notes, DANGER callouts |
 | **ProgressMeter** | inspector CPU/RAM, table CPU/RAM cells |
-| **Spinner** | cell loading state |
+| **Spinner** | cell loading, Verify-proxies in progress |
 | **EmptyState** | search no-match, filtered-table empty |
-| **Modal** | all 15 dialogs |
-| **Dropdown** | search, sort, filter, label, emulation, reload, geo popovers |
-| **Menu** | sort, label, reload-escalation lists |
+| **Modal** _(Dialog)_ | all dialogs |
+| **Menu** | workspace brand menu, Launch menu, sort/label/reload-escalation lists |
+| **Popover** | search, emulation, grid-sizing, filter dropdowns |
+| **Select / Dropdown** | inspector emulation, settings, sort/label |
 | **CellCard** | the grid |
-| **DataTable** | the table view (composes StatusDot/Badge/ProgressMeter/Input/IconButton in cells) |
-| **StatCounter** | scope-bar tallies |
+| **DataTable** | the table view |
+| **StatCounter** | View-Bar status legend |
 | **FilterChip** | filter panel, search examples |
 | **KeyHint** | search footer, help strips |
-| **KeyValueRow** | every inspector detail row (Network, Proxy, Identity, Session) |
-| **CollapsibleSection** | the inspector's five accordion sections |
+| **KeyValueRow** | every inspector detail row |
+| **CollapsibleSection** | the inspector's accordion sections |
 
 ---
 
-## 11. Build notes & gaps
+## 11. Build notes
 
-- **Not all interactions are wired in the reference** — the cell page area renders a placeholder, not a real browser. Production needs an embedded browser engine (CEF/Electron `<webview>`/Playwright-driven Chromium) per cell, with the proxy + fingerprint applied at the engine level.
-- **The reference table view, drag-resize, and split divider** are visually complete but their persistence is local-only. The **DataTable** primitive provides the structure; column resize/visibility/sort are wired at the app level (drive its `columns` from state).
-- **Accent theming:** the DC exposes an `accent` prop (Cyan `#3b9bff` / Violet `#8b80ff` / Green `#2fbf6b` / Amber `#f0a52a`), default Cyan. All four hues are tokenized in `tokens/colors.css` (`--color-accent-{cyan,violet,green,amber}`); `--color-accent` is the active hue and the soft/line/border alpha fills derive from it. Switching accent re-points `--color-accent` and recomputes the alphas.
-- **Light mode** is fully tokenized in `tokens/colors-light.css` — set `data-theme="light"` on a root element to activate. Components reference surface/text/border tokens via `var(--color-*)`, so they re-theme automatically; status colors are shared by design. Component hex literals that are *not* behind a token (e.g. the cell page-preview stripe, status-badge fills) stay constant across themes intentionally.
+- The mockups are a **visual reference**: live cell bodies render as a striped placeholder rather than a real
+  browser. In the app each cell is a real native browser view with its proxy + fingerprint applied.
+- **Accent theming:** four hues (Cyan `#3b9bff` default / Violet `#8b80ff` / Green `#2fbf6b` / Amber
+  `#f0a52a`), all tokenized in `tokens/colors.css`. `--accent-strong #1f6feb` backs solid white-text controls.
+- **Light mode** is fully tokenized in `tokens/colors-light.css` (`data-theme="light"`); status colors are
+  shared across themes by design.

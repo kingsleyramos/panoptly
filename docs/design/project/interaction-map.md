@@ -4,6 +4,10 @@
 >
 > Conventions: "opens X" = X overlay/popover appears; "→ state" = updates app state in place; "toast: …" = a Toast fires; "closes on" = how the surface dismisses. All popovers close on outside-click or re-clicking their trigger unless noted. All modals close on ✕, backdrop click, and Esc.
 >
+> **Icons are Lucide.** Glyphs below (↻ ⤢ ⏸ ✕ ⊙ ◆ …) are shorthand for the app's Lucide semantic icons
+> (ReloadIcon, SoloIcon, ParkIcon, CloseIcon, MirrorLeaderIcon, OverrideMarkIcon, …) — see `readme.md`
+> §Iconography. The former Unicode-glyph convention is retired.
+>
 > **Grid sizing / cell model:** the grid-sizing dropdown, cell-state model (empty pad vs active / no-URL vs URL), compaction, append, the Cells sheet, and Reset grid follow [`grid-sizing-redesign.md`](grid-sizing-redesign.md) (esp. §15). This map reflects that model; it supersedes the old Fit/Horizontal/Vertical/Free + grid-shrink-confirm rows.
 
 ---
@@ -12,13 +16,12 @@
 
 | Element | Result |
 |---|---|
-| Traffic lights (macOS) / ─ □ ✕ (Windows) | Window close/min/max (OS-level). ✕ on Windows hovers red. |
-| Workspace name `ops-pool-3` | No-op label. The blue dot = unsaved changes indicator (visual only). |
-| Workspace name area (rail card ▾) | See §3 — opens Save/Workspaces. |
-| **Launch** (split button) | The main button opens the **Cells sheet** (§7.1). Its **chevron** (`launch-menu`) opens a menu → **Reset grid…** → confirm → closes every cell (§7.16). |
-| **Verify all** | Tooltip: “Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks.” Re-tests every cell; cells briefly show verifying → refresh exit IP + verification. toast: “Verifying N cells…” (progress) then a summary toast. |
-| **Reload all** | Tooltip: “Reload the current page in every live cell.” Reloads every live cell (status → loading → live). toast: “Reloading N live cells…”. |
-| **Mute all** | Toggle. Tooltip: “Mute / Unmute audio in all live cells” (“No live cells to mute” when none). Click mutes every live cell (each footer shows a MUTE chip) and the button flips to **Unmute all** (amber) with an Undo toast; click again unmutes (info toast). Disabled (dim) when there are no live cells. |
+| Traffic lights (macOS) / min·max·close (Windows) | Window controls (OS-level). Close on Windows hovers red. |
+| Workspace brand menu (green dot + name + ▾) | Opens the **workspace menu** (New session, Save, Save As…, Open…, Export Workspace…, Export Results…, Copy exit IPs, label modes, Full screen, Help, Quit). Green dot = live; name defaults to "Untitled". |
+| **Launch** (split button) | The main button opens the **Cells sheet** (§7.1). Its **chevron** (`launch-menu`) opens a menu → **Activate parked (N)** / **Delete parked (N)** / **Reset grid…** (→ confirm → closes every cell, §7.16). |
+| **Verify** (IconButton, VerifyIcon) | Tooltip: “Verify all cells — re-test every cell's proxy.” Re-tests every cell; cells briefly verify → refresh exit IP, geo, latency, leak checks. toast: progress then summary. |
+| **Reload / Cancel** (IconButton, ReloadIcon ↔ CloseIcon) | Reloads every live cell (→ loading → live). While a batch is loading it becomes a Cancel (tooltip “Loading N — M done. Click to cancel”). |
+| **Mute** (IconButton, MuteIcon/UnmuteIcon) | Mutes/unmutes every live cell (each footer shows a MUTE badge) with an Undo toast. Disabled (dim) when there are no live cells. |
 | Search field — **focus** | Opens the **search dropdown** in empty state (field chips + TRY examples). |
 | Search field — **type** | Live-filters; dropdown switches to results / no-match. |
 | Search field — **Enter** | Applies the query as a grid filter; dropdown closes; scope bar shows `⌕ N of M` chip. |
@@ -27,29 +30,26 @@
 | Search result row | Selects that cell (inspector updates), closes dropdown, scrolls cell into view. |
 | Search "TRY" example chip | Pre-fills the query with that example → results update. |
 | Search "Clear search" (no-match) | Clears query. |
-| **EMUL** pill | Opens the **emulation popover** (§2). |
-| **Mirror** pill | Toggles mirror mode. ON → this becomes leader, live cells become followers; pill goes accent + pulsing dot + "Mirror · N followers". OFF → all cells independent. toast on each. |
-| **⚙** settings | Opens **Settings** modal (§7.6). |
-| Dark / Light tabs | Switches `theme` (instant re-theme). |
+| **Emul** pill | Opens the **emulation popover** (§2). Label shows a summary (e.g. "Mobile · 375px · US"). |
+| **Mirror** pill | Toggles mirror mode. ON → this becomes leader, live cells become followers; pill goes accent + "Mirror · N" and reveals ← / → nav arrows. OFF → all cells independent. Disabled with < 2 live cells. toast on each. |
+| **Settings** (IconButton, SettingsIcon) | Opens **Settings** modal (§7.6). |
+| **Fullscreen** (IconButton) | Toggles full screen (non-mac). |
 
-### 2. Emulation popover (from EMUL pill)
+### 2. Emulation popover (from Emul pill)
 | Element | Result |
 |---|---|
-| Device type tab (Desktop/Mobile/Tablet/None) | → selected device for the Apply scope. |
-| Viewport preset row | → selected viewport (active row gets accent border). |
-| Custom width input | → custom viewport width (px). |
-| Location/locale search | Filters the geo preset list below. |
-| Geo preset row | → selected location + locale + timezone. |
-| Scope toggle (All cells / Selected) | → which cells Apply targets. |
-| **Apply** | Applies device+viewport+geo to the scoped cells; closes popover. toast: "Emulation applied to N cells…". |
+| Render mode (Auto / Mobile / Desktop) | → selected device mode for the Apply scope. |
+| Viewport width (preset row or custom input) | → selected viewport width (px); active preset gets an accent border. |
+| Location (Auto / city list) | → selected location + locale + timezone ("Auto" = match each proxy). |
+| **Apply** | Applies the emulation to the scoped cells; closes the popover. toast: "Emulation applied to N cells…". |
 
 ---
 
-## 3. Scope bar
+## 3. View Bar
 
 | Element | Result |
 |---|---|
-| **⊞ Grid / ◫ Split / ☰ Table** segmented | Switches the main view (in place). **Grid** = cell grid only. **Table** = dense rows only. **Split** = table pane on top + grid below, divided by a draggable horizontal bar (see §7 split divider). Picking Grid also re-opens the inspector. |
+| **Grid / Split / Table** segmented | Switches the main view (in place). **Grid** = cell grid only. **Table** = dense rows only. **Split** = table pane on top + grid below, divided by a draggable horizontal bar (see §7 split divider). Picking Grid also re-opens the inspector. |
 | **⬇ Export…** | Opens **Export cell data** modal (§7.13). |
 | **▦ `<mode>` ▾** (grid/split only) | Opens the **grid sizing & scroll** menu: **Fit** (one screen, no scroll) / **Pages** (flip whole C×R screens with a pager) / **Snap-scroll** (scroll, snapping to whole rows/columns). Pages & Snap-scroll add a **Direction** toggle (`↓ Vertical` / `→ Horizontal`). No size steppers; no drag-to-resize. |
 | Grid preset `1×1 / 3×3 / 4×4 / 6×5` | Sets the **per-screen window** (cols × rows), not a capacity. Applies immediately and never orphans cells (no auto-park) — they just re-page / re-scroll. |
@@ -59,8 +59,8 @@
 | **Filter ▾** | Opens the **filter panel** (§4). Badge shows active filter count. |
 | Active-filter chip `⌕ N of M` ✕ | Clears all filters. |
 | **Label: `<mode>` ▾** | Opens the **label Menu** (IP+URL / Nickname / Proxy / Latency…). Picking → changes every cell's footer label, closes. |
-| **▤ Select** | Enters **select mode**: checkboxes appear on cells, bulk-action bar slides up (§7.10). Toggles to "Done" styling. |
-| Status counters (Live/Loading/…) | Display-only tallies. |
+| **Select** (SelectModeIcon) | Enters **select mode**: checkboxes appear on cells, bulk-action bar slides up (§7.10). Toggles to "Done" styling. |
+| Status legend (Live/Loading/Idle/Dead/Crashed counts) | Display-only tallies; each = dot + count + label. **Proxy fail** appears only when > 0; **Leak** appears (pulsing red) only when > 0; `⏸ N parked` trails after a divider. |
 | **?** | Opens the **Status legend** modal (§7.9). |
 
 ### 4. Filter panel (from Filter ▾)
@@ -80,16 +80,15 @@
 | Element | Result |
 |---|---|
 | Collapse chevron `‹` | Collapses rail to 26px strip; chevron flips to `›` to expand. |
-| Workspace card ▾ | Opens **Save/Workspaces** modal (§7.5). |
+| Workspace name (Input) | Inline-edit the active workspace name. |
+| **New session** | Starts a fresh session/workspace. |
 | Proxy pool row | Selects/scopes that pool (highlights). |
-| **+ New pool…** | Opens the **New pool** modal (§7.12). |
-| Parked row checkbox | Selects that parked cell → reveals "↩ Restore N / ✕ Discard N" buttons. |
-| Parked row ↩ | Restores that cell to the grid (status → loading). toast: "Restored …". |
-| Parked row ✕ | Discards that parked cell. toast with Undo. |
-| PARKED "↩ All" | Restores all parked cells. |
-| PARKED "✕ All" | Discards all parked. toast with Undo. |
-| "↩ Restore N" (selection) | Restores selected parked cells. |
-| "✕ Discard N" (selection) | Discards selected parked cells. |
+| **New pool** | Adds a proxy pool (name + default type + the paste editor below). |
+| Proxy editor (textarea) | Paste/edit the pool's proxy lines. |
+
+> Parked cells are **not** in the rail — they stay in the grid/table as parked tiles (Activate / Delete), and
+> the Launch chevron menu offers "Activate parked (N)" / "Delete parked (N)". Workspace management lives in the
+> toolbar **workspace brand menu** (§1), not a rail card.
 
 ---
 
@@ -142,7 +141,9 @@
 | **⟰ Promote to leader** (when cell is follower) | Makes this the leader; old leader becomes follower. toast. |
 | Leader status box **Exit** | Ends mirror mode. toast. |
 | Section header (LIVE PAGE / PROXY VERIFICATION / PROXY / IDENTITY & EMULATION / SESSION & RESOURCES) | Toggles that accordion section open/closed (chevron rotates). |
-| PROXY VERIFICATION **Re-test** | Re-runs proxy verification for this cell; status block + checklist refresh. |
+| PROXY VERIFICATION status block | Display-only; shows one of **WORKING** (green) / **DIRECT** (amber) / **REAL IP EXPOSED** (red) / **DOWN** (red) / **VERIFYING…** (dim), plus exit IP, geo, latency, and the checks list. |
+| PROXY VERIFICATION **ⓘ** (InfoIcon) | Tooltip explains the current verify state (e.g. WORKING = "Traffic exits through the proxy and exit IP differs from real IP"). |
+| PROXY VERIFICATION **Re-test** | Re-runs proxy verification for this cell; status block + checks refresh. |
 | Verification exit IP (click) | Copies exit IP. |
 | PROXY **Edit** | Reveals/enables the host/user/password inputs. |
 | Proxy password **Show/Hide** | Toggles password visibility. |
@@ -159,7 +160,11 @@
 
 | Element | Result |
 |---|---|
-| **Gov · 16/19 awake** (click) | Expands the memory-governor detail panel (status bar grows); chevron flips. Click again to collapse. |
+| Governor button ("Memory N live running" / "N/M", click) | Expands the memory-governor detail panel (status bar grows); chevron flips. Click again to collapse. |
+| **Relaunch N failed** (when any failed) | Relaunches the failed cells. |
+| **Fail-closed** / **Fail-open** | Display-only; tooltip explains proxy fallback behavior (Fail-open only when direct fallback is enabled). |
+| **WebRTC guard on** / **off** | Display-only; tooltip explains the WebRTC leak guard. |
+| CPU / RAM | Display-only live totals; RAM shows a small budget bar. |
 
 ---
 
@@ -169,7 +174,7 @@
 
 ### 7.1 Cells sheet — *opened by: Launch (main button), onboarding cards*
 > **Pre-filled from the current grid** — one line per cell, in grid order — so it is both the roster
-> view and the bulk editor. Layout: **toolbar** → **three paste columns** (Labels · Proxies · URLs) →
+> view and the bulk editor. Layout: **toolbar** → **three paste columns** (Labels · URLs · Proxies) →
 > **preview table** → **footer**.
 
 **Toolbar**
@@ -177,7 +182,7 @@
 |---|---|
 | GRID **Keep current / R × C** | Keep current = leave the per-screen window unchanged. R × C reveals manual cols × rows inputs (sets the window). |
 
-**Paste columns (Labels · Proxies · URLs — line-numbered, pre-filled from the grid)**
+**Paste columns (Labels · URLs · Proxies — line-numbered, pre-filled from the grid)**
 | Element | Result |
 |---|---|
 | Any textarea (typing) | Re-parses live → preview table + footer summary update. |
@@ -192,7 +197,7 @@
 | Extra line (beyond the current cells) | **Appends** a new cell at the end. |
 | Blank / removed line | **Never** closes a cell (close from the grid). |
 
-**Preview table** — columns `# · LABEL · PROXY · URL · TYPE · GEO · STATUS`
+**Preview table** — columns `# · LABEL · URL · PROXY · TYPE · GEO · STATUS`
 | Element | Result |
 |---|---|
 | Rows | One per line — **row N ↔ line N** (interior blanks shown as default-named, no-URL rows). |
@@ -227,14 +232,14 @@ re-page / re-scroll. There is no shrink confirm (and no auto-parking). See **§7
 |---|---|
 | Column checkbox | Shows/hides that table column live. |
 
-### 7.5 Save / Workspaces — *opened by: workspace card ▾*
+### 7.5 Workspace menu — *opened by: the toolbar workspace brand menu (§1)*
 | Element | Result |
 |---|---|
-| New workspace | Starts a fresh workspace. |
-| New window | Opens another workspace window. |
-| Onboarding entry | Re-opens onboarding. |
-| Named workspace row | Loads that workspace. |
-| Rename / delete | Edits the workspace list. |
+| New session | Starts a fresh workspace. |
+| Save / Save As… | Saves the workspace (Save As… → Export Workspace, §7.14). |
+| Open Workspace… | Loads a workspace from a file. |
+| Export Workspace… / Export Results… | Opens §7.14 / §7.13. |
+| Copy exit IPs / label modes / Full screen / Help / Quit | Utility actions. |
 
 ### 7.6 Settings — *opened by: ⚙*
 | Element | Result |
@@ -252,9 +257,9 @@ re-page / re-scroll. There is no shrink confirm (and no auto-parking). See **§7
 | Element | Result |
 |---|---|
 | Same URL · all cells | Broadcast-launch flow. |
-| Import list | Opens Import sheet. |
-| Set up proxies first (RECOMMENDED) | Opens Settings; closes onboarding. |
-| Skip for now | Closes to empty workspace. |
+| Import list | Opens the Cells sheet. |
+| Set up proxies first (RECOMMENDED) | Focuses the rail proxy-pools setup; closes onboarding. |
+| Start blank | Closes to an empty workspace. |
 
 ### 7.8 Solo view — *opened by: ⤢ on any cell/inspector*
 | Element | Result |
@@ -276,32 +281,30 @@ re-page / re-scroll. There is no shrink confirm (and no auto-parking). See **§7
 
 ### 7.11 Toasts | Element | Result | |---|---| | Action link (e.g. Undo) | Reverses the action. | | ✕ | Dismisses the toast. | (auto-dismiss after a few seconds.)
 
-### 7.12 New pool — *opened by: + New pool…* | name + proxy fields → **Create** adds the pool to the rail; **Cancel** closes.
+### 7.12 New pool — *added from the rail "New pool"* | name + default type + the paste editor → adds the pool to the rail.
 
-### 7.13 Export cell data — *opened by: ⬇ Export…*
+### 7.13 Export Results — *opened by: Export… (View Bar / workspace menu)*
 | Element | Result |
 |---|---|
-| Format CSV/TSV/JSON | → output format. |
-| Scope | → which cells. |
-| Column checkboxes | → which columns; preview updates. |
-| (proxy column included) | Red ⚠ Banner: treat file as secrets. |
-| **Cancel** / **Export …** | Closes / writes the file. |
+| Column checkboxes (Status/Label/Proxy/Exit IP/Geo/Latency/URL/Page title) | → which columns; the summary line updates. |
+| "Only live cells" checkbox | → skip empty slots. |
+| Format RadioGroup CSV/TSV/JSON | → output format. |
+| (proxy column included) | Red Banner: cleartext credentials, treat file as secrets. |
+| **Cancel** / **Save to file…** | Closes / writes the file. |
 
-### 7.14 Export workspace
+### 7.14 Export Workspace — *opened by: Export Workspace… / Save As… (workspace menu)*
 | Element | Result |
 |---|---|
-| Format | → output format. |
-| Cells & layout / app-settings field checkboxes | → what's included. |
-| "Limit to current filter" checkbox | → restrict to filtered cells. |
-| (include passwords) | Red ⚠ Banner; excluded → green ⚷ reassurance. |
-| **Cancel** / **Export …** | Closes / writes the file. |
+| Grouped chip toggles (Cells & layout / App settings) | → what's included; the "Preview: N cell(s) × M field(s)" line updates. |
+| **Passwords** chip (DANGER) | Ticking it turns the chip red and shows a cleartext-password warning Banner; unticked = passwords stay in the credential store. |
+| **Cancel** / **Export…** (or **Save As…**) | Closes / writes the file. |
 
 ### 7.15 Missing credentials — *opened by: opening a shared workspace w/o stored passwords*
 | Element | Result |
 |---|---|
-| Per-proxy password input + Show/Hide | Enters the password. |
-| **Keep cells parked** | Closes; cells stay parked (no creds). |
-| **Save to credential store → restore cells** | Saves to OS credential store; restores cells. |
+| Per-proxy password input | Enters the password for that `username@host:port`. |
+| **Skip** | Closes; cells stay parked until credentials are added. |
+| **Save passwords** | Saves to the OS credential store and uses the cells. |
 
 ### 7.16 Reset grid confirm — *opened by: Launch chevron → Reset grid…*
 | Element | Result |
