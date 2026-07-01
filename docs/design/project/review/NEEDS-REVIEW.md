@@ -22,7 +22,7 @@ placeholders stand in for Chrome's page.
 - `regions/` kit → **skip** (≈70% covered by `patterns/` + `surfaces/`).
 - Error screens → **document reality only**; do NOT propose custom per-error page designs.
 
-**New items for your call (below):** crashed overlay exception (§F1), dead+error merge (§F2), bulk Mute
+**New items for your call (below):** crashed underlay clarification (§F1), dead+error merge (§F2), bulk Mute
 icon (§F3), stale catalog comment (§F4), and the workspace-mockup cell-body correction (§B, expanded).
 
 ---
@@ -45,7 +45,7 @@ icon (§F3), stale catalog comment (§F4), and the workspace-mockup cell-body co
   (`celltile.css:238-281`).
 
 **Now:** `cellcard.html` rewritten to show Anatomy → the four kinds → the header dot (only per-status
-visual) → the crashed overlay → header badges (LEADER/SYNC/leak) → the relationship rings. Regenerated via
+visual) → the crashed underlay → header badges (LEADER/SYNC/leak) → the relationship rings. Regenerated via
 `gallery.build.mjs`.
 
 ---
