@@ -1,13 +1,13 @@
 /**
- * @startingPoint section="Components" subtitle="Banner — inline status / alert callout box" viewport="700x180"
+ * @startingPoint section="Components" subtitle="Banner — inline status / alert callout (composed pattern)" viewport="700x200"
  */
 export interface BannerProps {
-  /** info (blue) · success (green ✓) · warning (amber ⚠) · danger (red ⚠) · secure (green ⚷ credential note) */
+  /** info (accent) · success (green) · warning (amber) · danger (red) · secure (green credential note) */
   type?: 'info' | 'success' | 'warning' | 'danger' | 'secure';
-  /** Override the default icon for the type. Pass "" to hide it. */
-  icon?: string;
+  /** Override the default per-type Lucide icon. Pass null to hide it. */
+  icon?: React.ReactNode;
   /** Bold colored lead-in phrase before the body copy */
-  title?: string;
+  title?: React.ReactNode;
   children?: React.ReactNode;
   align?: 'start' | 'center';
   style?: React.CSSProperties;

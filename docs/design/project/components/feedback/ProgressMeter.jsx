@@ -1,38 +1,48 @@
 import React from 'react';
 
-/** Returns a health color from a 0–100 utilization value: green < 60, amber 60–85, red > 85. */
-export function meterColor(value) {
-  if (value > 85) return '#ff5a52';
-  if (value >= 60) return '#f3a52a';
-  return '#33c46b';
+/** Returns a health color from a 0–100 utilization value: green < 60, amber 60–85, red ≥ 85. */
+export function meterColor(pct) {
+  if (pct < 60) return 'var(--color-status-live, #33c46b)';
+  if (pct < 85) return 'var(--color-status-loading, #f3a52a)';
+  return 'var(--color-status-dead, #ff5a52)';
 }
 
 export function ProgressMeter({
-  label,
-  value = 0,
-  max = 100,
+  value,
   display,
+  label,
   color,
-  height = 5,
-  labelWidth = 32,
+  novisual,
   style: extra,
 }) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const pct = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   const barColor = color || meterColor(pct);
+  const nv = novisual ? '' : undefined;
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', ...extra }}>
-      {label && (
-        <span style={{ fontSize: '11px', color: 'var(--color-text-secondary, #9aa3b1)', width: labelWidth + 'px', flexShrink: 0 }}>
-          {label}
-        </span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0, ...extra }}>
+      {(label != null || display != null) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+          {label != null && (
+            <span style={{ fontSize: '11px', color: 'var(--color-text-secondary, #9aa3b1)' }}>
+              {label}
+            </span>
+          )}
+          {display != null && (
+            <span data-novisual={nv} style={{
+              fontSize: '11px',
+              color: 'var(--color-text-primary, #e7ebf2)',
+              fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)',
+              fontVariantNumeric: 'tabular-nums',
+            }}>
+              {display}
+            </span>
+          )}
+        </div>
       )}
-      <div style={{ flex: 1, height: height + 'px', borderRadius: '3px', background: 'var(--color-border-default, #2a2f37)', overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: pct + '%', background: barColor, borderRadius: '3px', transition: 'width .3s' }} />
+      <div style={{ height: '3px', borderRadius: 'var(--radius-pill, 999px)', background: 'var(--color-btn-bg, #23272f)', overflow: 'hidden' }}>
+        <div data-novisual={nv} style={{ height: '100%', width: pct + '%', background: barColor, borderRadius: 'var(--radius-pill, 999px)', transition: 'width .2s ease' }} />
       </div>
-      <span style={{ fontSize: '11px', fontWeight: 700, fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)', color: barColor, textAlign: 'right', flexShrink: 0 }}>
-        {display != null ? display : Math.round(pct) + '%'}
-      </span>
     </div>
   );
 }

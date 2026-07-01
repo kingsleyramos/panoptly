@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="700x820" name="Data Display" subtitle="CellCard, DataTable, KeyValueRow, CollapsibleSection, StatCounter, FilterChip, KeyHint" -->
+<!-- @dsCard group="Components" viewport="700x900" name="Data Display" subtitle="CellCard, DataTable, KeyValueRow, CollapsibleSection, StatCounter, FilterChip, KeyHint" -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -19,99 +19,305 @@ body { background: #0f1217; font-family: -apple-system, BlinkMacSystemFont, 'Seg
 .section:last-child { border-bottom: none; }
 .lbl { font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #646d7a; margin-bottom: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+svg { display: inline-block; vertical-align: middle; }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script type="text/babel">
 const ns = window.Panoptly || {};
-const { CellCard, StatCounter, FilterChip, KeyHint, KeyValueRow, CollapsibleSection, DataTable, Badge, StatusDot, ProgressMeter } = ns;
+
+// ── Inline Lucide icons (lucide-react v1.21) ────────────────────────────────
+// The app draws every icon from a semantic registry (ReloadIcon, ParkIcon, …)
+// re-exporting lucide-react — NEVER Unicode. These inline SVGs mirror that set
+// (stroke=currentColor inherits text color; size sets width/height).
+const P = { xmlns:'http://www.w3.org/2000/svg', viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:2, strokeLinecap:'round', strokeLinejoin:'round' };
+const Svg = (size, children) => <svg {...P} width={size} height={size}>{children}</svg>;
+const Icon = {
+  Reload:  (s=16) => Svg(s, <><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></>),
+  Solo:    (s=16) => Svg(s, <><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></>),
+  Unmute:  (s=16) => Svg(s, <><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></>),
+  Mute:    (s=16) => Svg(s, <><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></>),
+  Park:    (s=16) => Svg(s, <><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></>),
+  Close:   (s=16) => Svg(s, <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>),
+  Verify:  (s=16) => Svg(s, <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></>),
+  Warning: (s=16) => Svg(s, <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></>),
+  Blocked: (s=16) => Svg(s, <><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></>),
+  Live:    (s=16) => Svg(s, <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>),
+  ArrowUp: (s=16) => Svg(s, <><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></>),
+  ArrowDown:(s=16)=> Svg(s, <><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></>),
+  ChevronDown:(s=16)=>Svg(s, <path d="m6 9 6 6 6-6"/>),
+  Override:(s=16) => Svg(s, <path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>),
+};
+
+// ── Local demo primitives (self-contained specimen; not the DS bundle) ──────
+const V = { live:'#33c46b', loading:'#f3a52a', idle:'#7b8694', dead:'#ff5a52', crashed:'#cf5ce8' };
+
+function CellCard({ nick, status='live', noUrl, geoCC, city, exitIp, domain, mobile, selected, muted, mirrorRole, leak, realIp, progress, crashMsg }) {
+  const c = V[status] || V.live;
+  const glow = status !== 'idle';
+  const pulse = status === 'live' || status === 'loading';
+  const leakLoud = leak === 'loud';
+  const border = selected ? '#3b9bff' : leakLoud ? V.dead : (status === 'live' || status === 'idle') ? '#2a2f37' : c;
+  const ib = { display:'inline-flex', alignItems:'center', color:'inherit' };
+  return (
+    <div style={{ display:'flex', flexDirection:'column', minHeight:0, background:'#1d2128', border:`1.5px solid ${border}`, borderRadius:9, overflow:'hidden', opacity: status==='idle'&&!noUrl?.7:1, boxShadow: selected?'0 0 0 1px rgba(59,155,255,.2)':'none' }}>
+      <div style={{ height:28, flex:'none', display:'flex', alignItems:'center', gap:6, padding:'0 8px', borderBottom:'1px solid #23272f' }}>
+        <span style={{ width:7, height:7, borderRadius:'50%', flexShrink:0, background:c, boxShadow: glow?`0 0 7px ${c}`:'none', animation: pulse?'pan-pulse 1.6s ease-in-out infinite':'none' }} />
+        <span style={{ fontSize:10.5, fontWeight:600, color: status==='idle'?'#9aa3b1':'#e7ebf2', fontFamily:'IBM Plex Mono, monospace', flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', letterSpacing:'-.3px' }}>{nick}</span>
+        {mirrorRole && <span style={{ fontSize:8, fontWeight: mirrorRole==='leader'?800:700, padding:'1px 5px', borderRadius:3, flexShrink:0, background: mirrorRole==='leader'?'#3b9bff':'rgba(59,155,255,.18)', color: mirrorRole==='leader'?'#fff':'#3b9bff', border: mirrorRole==='sync'?'1px solid rgba(59,155,255,.5)':'none' }}>{mirrorRole==='leader'?'LEADER':'SYNC'}</span>}
+        {leak==='loud' && <span title="Proxy leak — exit IP equals your real IP" style={{ display:'inline-flex', alignItems:'center', gap:2, fontSize:8, fontWeight:700, padding:'1px 4px', borderRadius:3, flexShrink:0, background:'rgba(255,90,82,.15)', color:V.dead, fontFamily:'IBM Plex Mono, monospace' }}>{Icon.Warning(9)} {realIp}</span>}
+        {leak==='quiet' && <span title="Connecting via your real IP" style={{ fontSize:8, fontWeight:600, flexShrink:0, color:V.loading, fontFamily:'IBM Plex Mono, monospace' }}>{realIp}</span>}
+        {!noUrl && status!=='crashed' && (
+          <span style={{ display:'flex', gap:6, color:'#646d7a', flexShrink:0 }}>
+            <span title="Reload" style={ib}>{Icon.Reload(14)}</span>
+            <span title="Solo view" style={ib}>{Icon.Solo(14)}</span>
+            <span title={muted?'Unmute':'Mute'} style={{ ...ib, color: muted?V.loading:'inherit' }}>{muted?Icon.Mute(14):Icon.Unmute(14)}</span>
+            <span title="Park" style={ib}>{Icon.Park(14)}</span>
+            <span title="Close" style={ib}>{Icon.Close(14)}</span>
+          </span>
+        )}
+      </div>
+      <div style={{ flex:1, minHeight:0, position:'relative', background:'#0e1014', overflow:'hidden' }}>
+        {noUrl ? (
+          <div style={{ position:'absolute', inset:0, margin:8, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:5, border:'1px dashed #2a2f37', borderRadius:5, color:'#646d7a' }}>
+            {Icon.Blocked(18)}
+            <div style={{ fontSize:9.5, fontWeight:700, letterSpacing:'.5px', color:'#9aa3b1' }}>NO URL SET</div>
+            <div style={{ fontSize:9, color:'#646d7a' }}>click URL to add one</div>
+          </div>
+        ) : status==='loading' ? (
+          <>
+            <div style={{ position:'absolute', top:0, left:0, right:0, height:2.5, overflow:'hidden', background:'#23272f' }}><div style={{ position:'absolute', top:0, bottom:0, width:'38%', background:V.loading, animation:'pan-shimmer 1.2s linear infinite' }} /></div>
+            <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:8 }}>
+              <span style={{ width:20, height:20, borderRadius:'50%', border:'2px solid #23272f', borderTopColor:V.loading, animation:'pan-spin .85s linear infinite' }} />
+              <span style={{ fontSize:9, fontFamily:'IBM Plex Mono, monospace', color:'#9aa3b1' }}>loading · {progress ?? 0}%</span>
+            </div>
+          </>
+        ) : status==='crashed' ? (
+          <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:6, padding:10, textAlign:'center' }}>
+            <span style={{ color:V.crashed }}>{Icon.Live(24)}</span>
+            <div style={{ fontSize:10, fontWeight:700, color:'#e7ebf2' }}>This cell crashed</div>
+            <div style={{ fontSize:9, color:'#646d7a' }}>{crashMsg || 'CRASHED · auto-recovering'}</div>
+          </div>
+        ) : (status==='dead' || status==='error') ? (
+          <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:7 }}>
+            <div style={{ fontSize:11, fontWeight:700, color:V.dead }}>Error</div>
+            <span style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:10, color:'#3b9bff', fontWeight:600 }}>{Icon.Reload(12)} Reload</span>
+          </div>
+        ) : status==='idle' ? (
+          <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4 }}>
+            <span style={{ fontSize:9.5, color:'#646d7a', fontFamily:'IBM Plex Mono, monospace' }}>idle · no session</span>
+            <span style={{ fontSize:9, color:'#646d7a', opacity:.7 }}>click to launch</span>
+          </div>
+        ) : (
+          <div style={{ position:'absolute', inset:0, display:'flex', flexDirection:'column', padding:8, gap:6 }}>
+            <div style={{ flex:1, borderRadius:4, border:'1px solid #23272f', background:'repeating-linear-gradient(135deg,#23272f,#23272f 5px,transparent 5px,transparent 11px)', display:'flex', alignItems:'center', justifyContent:'center' }}>{domain && <span style={{ fontSize:8, fontFamily:'IBM Plex Mono, monospace', color:'#646d7a' }}>{domain}</span>}</div>
+            <div style={{ height:5, width:'78%', borderRadius:3, background:'#23272f' }} />
+            <div style={{ height:5, width:'60%', borderRadius:3, background:'#23272f' }} />
+          </div>
+        )}
+      </div>
+      <div style={{ height:22, flex:'none', display:'flex', alignItems:'center', gap:6, padding:'0 8px', background: leakLoud?'rgba(255,90,82,.08)':'#1d2128', borderTop:'1px solid #23272f', fontFamily:'IBM Plex Mono, monospace', fontSize:10 }}>
+        <span style={{ fontWeight:700, color:'#e7ebf2' }}>{geoCC}</span>
+        <span style={{ color:'#646d7a', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', maxWidth:64 }}>{city}</span>
+        <span style={{ flex:1 }} />
+        {muted && <span style={{ fontSize:8, fontWeight:700, padding:'1px 4px', borderRadius:3, background:'rgba(243,165,42,.15)', color:V.loading }}>MUTE</span>}
+        <span style={{ color: selected?'#3b9bff':'#9aa3b1', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', maxWidth:96 }}>{exitIp || '—'}</span>
+        <span title={mobile?'Mobile':'Desktop'} style={{ fontSize:8, fontWeight:700, padding:'1px 4px', borderRadius:3, background:'#23272f', color:'#646d7a' }}>{mobile?'MOB':'DSK'}</span>
+      </div>
+    </div>
+  );
+}
+
+const PSTATUS = {
+  verified:{ label:'VERIFIED', color:V.live }, leak:{ label:'LEAK', color:V.dead }, down:{ label:'DOWN', color:V.dead },
+  checking:{ label:'CHECKING', color:V.loading }, none:{ label:'DIRECT', color:'#646d7a' }, unknown:{ label:'—', color:'#646d7a' },
+};
+
+function TableDemo() {
+  const [sort, setSort] = React.useState({ key:'num', dir:'asc' });
+  const toggle = (k) => setSort(s => s.key===k ? { key:k, dir:s.dir==='asc'?'desc':'asc' } : { key:k, dir:'asc' });
+  const cols = [
+    { id:'num', label:'#', w:40, sticky:true, sortable:true, mono:true },
+    { id:'status', label:'Browser', w:92, sortable:true },
+    { id:'url', label:'URL', sortable:true, mono:true },
+    { id:'pstatus', label:'Proxy status', w:98 },
+    { id:'latency', label:'Latency', w:66, sortable:true, mono:true },
+    { id:'geo', label:'Geo', w:44, mono:true },
+    { id:'ip', label:'Exit IP', w:104, mono:true },
+    { id:'actions', label:'Actions', w:150 },
+  ];
+  const rows = [
+    { i:1, num:'01', status:'live', sl:'LIVE', url:'checkout.store.io', pstatus:'verified', latency:'142ms', geo:'US', ip:'198.51.100.42', mobile:false },
+    { i:2, num:'02', status:'loading', sl:'LOAD', url:'app.acme.dev', pstatus:'checking', latency:'—', geo:'US', ip:'', mobile:true },
+    { i:3, num:'03', status:'live', sl:'LIVE', url:'banking.co.uk', pstatus:'leak', latency:'88ms', geo:'GB', ip:'203.0.113.9', mobile:false },
+    { i:4, num:'04', status:'dead', sl:'DEAD', url:'gateway.io', pstatus:'down', latency:'—', geo:'AU', ip:'—', mobile:false },
+    { i:5, num:'05', status:'idle', sl:'IDLE', url:'—', pstatus:'none', latency:'—', geo:'DE', ip:'', mobile:false },
+  ];
+  const th = (c) => {
+    const active = c.sortable && c.id===sort.key;
+    return (
+      <span key={c.id} onClick={c.sortable?()=>toggle(c.id):undefined} style={{ display:'inline-flex', alignItems:'center', gap:3, padding:8, fontSize:9, fontWeight:700, letterSpacing:'.5px', textTransform:'uppercase', color: active?'#9aa3b1':'#646d7a', cursor:c.sortable?'pointer':'default', whiteSpace:'nowrap', overflow:'hidden', position:c.sticky?'sticky':undefined, left:c.sticky?0:undefined, background:c.sticky?'#23272f':undefined, zIndex:c.sticky?6:undefined }}>
+        {c.label}{active && (sort.dir==='asc'?Icon.ArrowUp(11):Icon.ArrowDown(11))}
+      </span>
+    );
+  };
+  const template = cols.map(c => c.w ? c.w+'px' : '1fr').join(' ');
+  return (
+    <div style={{ border:'1px solid #2a2f37', borderRadius:8, overflow:'auto', maxHeight:230 }}>
+      <div style={{ minWidth:640 }}>
+        <div style={{ position:'sticky', top:0, zIndex:5, display:'grid', gridTemplateColumns:template, background:'#23272f', borderBottom:'2px solid #2a2f37' }}>{cols.map(th)}</div>
+        {rows.map(r => {
+          const ps = PSTATUS[r.pstatus];
+          return (
+            <div key={r.i} style={{ position:'relative', display:'grid', gridTemplateColumns:template, minHeight:36, alignItems:'center', borderBottom:'1px solid #23272f', overflow:'hidden' }}>
+              <span style={{ position:'absolute', left:0, top:0, bottom:0, width:3, background: r.status==='idle'?'transparent':V[r.status] }} />
+              <span style={{ padding:'0 8px', fontSize:11, fontFamily:'IBM Plex Mono, monospace', color:'#646d7a', position:'sticky', left:0, background:'#181b20' }}>{r.num}</span>
+              <span style={{ padding:'0 8px', fontSize:11, color:'#9aa3b1', display:'inline-flex', alignItems:'center', gap:6 }}><span style={{ width:7, height:7, borderRadius:'50%', background:V[r.status] }} />{r.sl}</span>
+              <span style={{ padding:'0 8px', fontSize:11, fontFamily:'IBM Plex Mono, monospace', color:'#9aa3b1', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.url}</span>
+              <span style={{ padding:'0 8px' }}><span style={{ fontSize:9, fontWeight:700, letterSpacing:'.4px', padding:'2px 6px', borderRadius:4, color:ps.color, background:`color-mix(in srgb, ${ps.color} 16%, transparent)` }}>{ps.label}</span></span>
+              <span style={{ padding:'0 8px', fontSize:11, fontFamily:'IBM Plex Mono, monospace', color:'#9aa3b1' }}>{r.latency}</span>
+              <span style={{ padding:'0 8px', fontSize:11, fontFamily:'IBM Plex Mono, monospace', color:'#e7ebf2', fontWeight:600 }}>{r.geo}</span>
+              <span style={{ padding:'0 8px', fontSize:11, fontFamily:'IBM Plex Mono, monospace', color:'#9aa3b1' }}>{r.ip || (r.status==='loading'?'Verifying…':'—')}</span>
+              <span style={{ padding:'0 6px', display:'inline-flex', gap:4, color:'#646d7a' }}>
+                {[Icon.Reload, Icon.Solo, r.mobile?Icon.Mute:Icon.Unmute, Icon.Park, Icon.Close].map((mk,idx) => (
+                  <span key={idx} style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', width:24, height:24, borderRadius:6, border:'1px solid #2a2f37', background:'#2a2f38' }}>{mk(13)}</span>
+                ))}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function KVRow({ label, value, valueColor, mono=true, override, action }) {
+  return (
+    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'4px 0', fontSize:12.5 }}>
+      <span style={{ color:'#9aa3b1', flexShrink:0 }}>{label}</span>
+      <span style={{ display:'flex', alignItems:'center', gap:6, minWidth:0 }}>
+        <span style={{ color: valueColor||'#e7ebf2', fontFamily: mono?'IBM Plex Mono, monospace':'inherit', fontVariantNumeric:'tabular-nums', textAlign:'right', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{value}</span>
+        {override && <span title="Override — differs from the global default" style={{ display:'inline-flex', color:V.loading }}>{Icon.Override(9)}</span>}
+        {action && <span style={{ fontSize:9.5, color:'#3b9bff', fontWeight:600, flexShrink:0, cursor:'pointer' }}>{action}</span>}
+      </span>
+    </div>
+  );
+}
+
+function Accordion({ label, action, open: o0=true, children }) {
+  const [open, setOpen] = React.useState(o0);
+  return (
+    <div style={{ borderTop:'1px solid #2a2f37' }}>
+      <div style={{ display:'flex', alignItems:'center', gap:7, padding:'10px 12px', cursor:'pointer' }}>
+        <span onClick={()=>setOpen(o=>!o)} style={{ display:'inline-flex', alignItems:'center', gap:7, flex:1 }}>
+          <span style={{ display:'inline-flex', color:'#646d7a', transform: open?'none':'rotate(-90deg)', transition:'transform .12s' }}>{Icon.ChevronDown(12)}</span>
+          <span style={{ fontSize:10, fontWeight:700, letterSpacing:'.7px', color:'#646d7a' }}>{label}</span>
+        </span>
+        {action && <span style={{ fontSize:11, color:'#3b9bff', fontWeight:600 }}>{action}</span>}
+      </div>
+      {open && <div style={{ padding:'0 12px 13px' }}>{children}</div>}
+    </div>
+  );
+}
+
+function StatCounter({ color, icon, pulse, count, label }) {
+  return (
+    <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:11.5, color:'#9aa3b1' }}>
+      {icon ? <span style={{ display:'inline-flex', color:'#646d7a' }}>{icon}</span>
+            : <span style={{ width:8, height:8, borderRadius:'50%', background:color, animation: pulse?'pan-pulse 1.6s ease-in-out infinite':'none' }} />}
+      <b style={{ color:'#e7ebf2', fontWeight:600, fontFamily:'IBM Plex Mono, monospace' }}>{count}</b>{label}
+    </span>
+  );
+}
+
+function FilterChip({ label, active, muted, mono, onClick }) {
+  const border = active?'rgba(59,155,255,.5)': muted?'#333a44':'#2a2f37';
+  const bg = active?'rgba(59,155,255,.12)': muted?'transparent':'#2a2f38';
+  const color = active?'#3b9bff': muted?'#646d7a':'#9aa3b1';
+  const Tag = onClick?'button':'span';
+  return <Tag onClick={onClick} style={{ display:'inline-flex', alignItems:'center', height:24, padding:'0 10px', borderRadius:999, cursor:onClick?'pointer':'default', whiteSpace:'nowrap', fontSize: mono?11:11.5, fontWeight:500, fontFamily: mono?'IBM Plex Mono, monospace':'inherit', border:`1px solid ${border}`, background:bg, color }}>{label}</Tag>;
+}
+
+function KeyHint({ keyLabel, description }) {
+  return (
+    <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:11, color:'#646d7a' }}>
+      <span style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', minWidth:16, height:16, padding:'0 4px', fontFamily:'IBM Plex Mono, monospace', fontSize:10, fontWeight:600, lineHeight:1, borderRadius:4, border:'1px solid #2a2f37', background:'#2a2f38', color:'#9aa3b1' }}>{keyLabel}</span>
+      {description}
+    </span>
+  );
+}
 
 function Demo() {
   const [geo, setGeo] = React.useState('US');
-  if (!CellCard) return <div style={{ padding: 20, color: '#646d7a', fontSize: 12 }}>Bundle loading…</div>;
   return (
     <div>
       <div className="section">
         <div className="lbl">CELL CARD</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, height: 180 }}>
-          <CellCard nick="persona-nyc-01" status="live" geoCC="US" city="New York" exitIp="198.51.100.42" domain="checkout.store.io" selected badge={{ label: 'LEADER', variant: 'leader' }} />
-          <CellCard nick="persona-lax-01" status="loading" progress={63} geoCC="US" city="Los Angeles" exitIp="198.51.100.55" />
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:12, height:184 }}>
+          <CellCard nick="persona-nyc-01" status="live" geoCC="US" city="New York" exitIp="198.51.100.42" domain="checkout.store.io" selected mirrorRole="leader" />
+          <CellCard nick="persona-lax-01" status="loading" progress={63} geoCC="US" city="Los Angeles" exitIp="198.51.100.55" mobile />
           <CellCard nick="persona-par-01" status="idle" geoCC="FR" city="Paris" />
-          <CellCard nick="persona-lon-01" status="live" muted geoCC="GB" city="London" exitIp="81.2.69.142" domain="banking.co.uk" badge={{ label: 'SYNC', variant: 'sync' }} />
+          <CellCard nick="persona-lon-01" status="live" muted geoCC="GB" city="London" exitIp="81.2.69.142" domain="banking.co.uk" mirrorRole="sync" />
+        </div>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:12, height:150, marginTop:12 }}>
+          <CellCard nick="persona-syd-01" status="dead" geoCC="AU" city="Sydney" />
+          <CellCard nick="persona-tok-01" status="crashed" geoCC="JP" city="Tokyo" crashMsg="attempt 1 of 3" />
+          <CellCard nick="persona-ber-01" status="live" leak="loud" realIp="203.0.113.9" geoCC="DE" city="Berlin" exitIp="203.0.113.9" domain="acme.dev" />
+          <CellCard nick="persona-new-01" noUrl geoCC="" city="" />
         </div>
       </div>
 
       <div className="section">
         <div className="lbl">DATA TABLE</div>
-        {DataTable && <div style={{ border: '1px solid #2a2f37', borderRadius: 8, overflow: 'hidden' }}>
-          <DataTable
-            minWidth={620}
-            style={{ maxHeight: 200 }}
-            columns={[
-              { key: 'slot', label: '#', width: 40, mono: true },
-              { label: 'Status', width: 96, render: r => StatusDot ? <StatusDot status={r.status} label={r.statusLabel} /> : r.statusLabel },
-              { key: 'nick', label: 'Nickname', width: 130, mono: true },
-              { label: 'Type', width: 74, render: r => Badge ? <Badge variant="accent-soft">{r.type}</Badge> : r.type },
-              { key: 'exitIp', label: 'Exit IP', width: 116, mono: true },
-              { key: 'geo', label: 'Geo', width: 50, mono: true },
-              { label: 'CPU', render: r => ProgressMeter ? <ProgressMeter value={r.cpu} height={3} /> : r.cpu },
-            ]}
-            rows={[
-              { id:1, slot:'01', status:'live', statusLabel:'LIVE', nick:'persona-nyc-01', type:'SOCKS5', exitIp:'198.51.100.42', geo:'US', cpu:18, accent:'#33c46b' },
-              { id:2, slot:'02', status:'loading', statusLabel:'LOAD', nick:'persona-lax-01', type:'SOCKS5', exitIp:'198.51.100.55', geo:'US', cpu:9, accent:'#f3a52a' },
-              { id:3, slot:'03', status:'dead', statusLabel:'DEAD', nick:'persona-syd-01', type:'HTTP', exitIp:'—', geo:'AU', cpu:0, accent:'#ff5a52' },
-              { id:4, slot:'04', status:'live', statusLabel:'LIVE', nick:'persona-ber-01', type:'SOCKS5', exitIp:'104.21.45.82', geo:'DE', cpu:22, accent:'#33c46b' },
-            ]}
-          />
-        </div>}
+        <TableDemo />
       </div>
 
       <div className="section">
         <div className="lbl">KEY VALUE ROW · COLLAPSIBLE SECTION</div>
-        <div style={{ maxWidth: 300, border: '1px solid #2a2f37', borderRadius: 8, overflow: 'hidden', background: '#181b20' }}>
-          {CollapsibleSection && <CollapsibleSection label="NETWORK" action={{ label: 'Re-test', onClick: () => {} }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-              {KeyValueRow && <KeyValueRow label="Exit IP" value="198.51.100.42" mono valueColor="#3b9bff" onValueClick={() => {}} />}
-              {KeyValueRow && <KeyValueRow label="Latency" value="142ms" mono valueColor="#33c46b" />}
-              {KeyValueRow && <KeyValueRow label="Viewport" value="1440×900" mono override />}
-              {KeyValueRow && <KeyValueRow label="Geolocation" value="New York" action={{ label: 'Change', onClick: () => {} }} />}
-            </div>
-          </CollapsibleSection>}
-          {CollapsibleSection && <CollapsibleSection label="SESSION & RESOURCES" defaultOpen={false}>
-            <div style={{ color:'#646d7a', fontSize:11 }}>Collapsed by default — click to expand.</div>
-          </CollapsibleSection>}
+        <div style={{ maxWidth:320, border:'1px solid #2a2f37', borderRadius:8, overflow:'hidden', background:'#181b20' }}>
+          <Accordion label="PROXY VERIFICATION" action="Re-test">
+            <KVRow label="Exit IP" value="198.51.100.42" valueColor="#3b9bff" />
+            <KVRow label="Latency" value="142ms" valueColor="#33c46b" />
+            <KVRow label="Viewport / zoom" value="1440×900 · 100%" override />
+            <KVRow label="Geolocation" value="New York · en-US" action="Change" />
+          </Accordion>
+          <Accordion label="SESSION & RESOURCES" open={false}>
+            <div style={{ color:'#646d7a', fontSize:11 }}>Collapsed — click to expand.</div>
+          </Accordion>
         </div>
       </div>
 
       <div className="section">
-        <div className="lbl">STAT COUNTER</div>
+        <div className="lbl">STAT COUNTER · VIEW-BAR STATUS LEGEND</div>
         <div className="row">
-          <StatCounter color="#33c46b" count={11} label="Live" />
-          <StatCounter color="#f3a52a" count={2} label="Loading" />
-          <StatCounter color="#7b8694" count={1} label="Idle" />
-          <StatCounter color="#ff5a52" count={1} label="Dead" />
-          <StatCounter color="#cf5ce8" count={1} label="Crashed" />
-          <span style={{ width: 1, height: 16, background: '#2a2f37' }} />
-          <StatCounter count="⏸ 3" label="parked" />
+          <StatCounter color={V.live} count={11} label="Live" />
+          <StatCounter color={V.loading} count={2} label="Loading" pulse />
+          <StatCounter color={V.idle} count={1} label="Idle" />
+          <StatCounter color={V.dead} count={1} label="Dead" />
+          <StatCounter color={V.crashed} count={1} label="Crashed" />
+          <StatCounter color={V.dead} count={2} label="Proxy fail" />
+          <StatCounter color={V.dead} count={1} label="Leak" pulse />
+          <span style={{ width:1, height:16, background:'#2a2f37' }} />
+          <StatCounter icon={Icon.Park(11)} count={3} label="parked" />
         </div>
       </div>
 
       <div className="section">
         <div className="lbl">FILTER CHIP</div>
         <div className="row">
-          <FilterChip label="US" active={geo === 'US'} onClick={() => setGeo('US')} />
-          <FilterChip label="DE" active={geo === 'DE'} onClick={() => setGeo('DE')} />
-          <FilterChip label="JP" active={geo === 'JP'} onClick={() => setGeo('JP')} />
+          <FilterChip label="US" active={geo==='US'} onClick={() => setGeo('US')} />
+          <FilterChip label="DE" active={geo==='DE'} onClick={() => setGeo('DE')} />
+          <FilterChip label="JP" active={geo==='JP'} onClick={() => setGeo('JP')} />
           <FilterChip label="198.51.100.x" mono onClick={() => {}} />
           <FilterChip label="status:dead" mono active onClick={() => {}} />
-          <FilterChip label="gateway.io" mono onClick={() => {}} />
+          <FilterChip label="Exit IP" muted />
         </div>
       </div>
 
       <div className="section">
         <div className="lbl">KEY HINT</div>
-        <div className="row" style={{ gap: 16 }}>
+        <div className="row" style={{ gap:16 }}>
           <KeyHint keyLabel="↵" description="filter grid" />
           <KeyHint keyLabel="esc" description="clear" />
           <KeyHint keyLabel="⌘K" description="search" />

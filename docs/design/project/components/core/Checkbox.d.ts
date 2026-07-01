@@ -1,7 +1,9 @@
 export interface CheckboxProps {
-  checked?: boolean;
-  onChange?: (checked: boolean) => void;
-  /** Box size in px. Default 16. Use 14 in dense rail rows, 18 in modals. */
-  size?: number;
-  style?: React.CSSProperties;
+  /** true / false, or `'indeterminate'` for a mixed (partial-selection) state */
+  checked?: boolean | 'indeterminate';
+  onCheckedChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  id?: string;
+  'aria-label'?: string;
+  className?: string;
 }

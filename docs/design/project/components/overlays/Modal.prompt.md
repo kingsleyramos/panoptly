@@ -1,18 +1,18 @@
-The shell for every centered dialog in Panoptly — Import, Settings, Grid picker, Export, New pool, Status legend, Missing credentials, confirmations. Dims + blurs the workspace behind it.
+The shell for every centered dialog in Panoptly — Import, Settings, Grid picker, Export results, Help, Status legend, Missing credentials, Reset-grid confirm. Dims + blurs the workspace behind it. Ships in code as **`Dialog`** (`ui/Dialog.tsx`, built on Radix Dialog); the design name is Modal. Opening it hides the native cell `WebContentsView`s (which composite above the DOM) so the panel is never occluded.
 
 ```jsx
 <Modal
-  title="Export cell data"
-  subtitle="Export the results table — proxy status, exit IPs, geo, latency and more."
-  width={580}
+  title="Export results"
+  description="Export the results table — proxy status, exit IPs, geo, latency and more."
+  width={520}
   onClose={close}
   footer={<>
-    <Button variant="secondary" size="xl" onClick={close}>Cancel</Button>
-    <Button variant="primary" size="xl" onClick={confirm}>Export CSV</Button>
+    <Button variant="secondary" onClick={close}>Cancel</Button>
+    <Button variant="primary" onClick={confirm}>Export</Button>
   </>}
 >
   {/* modal body — sections, field pickers, etc. */}
 </Modal>
 ```
 
-**Widths in use:** 440 (legend/confirm), 520 (new pool, missing creds), 580 (export), 720 (settings), `92%`+`height="90%"` (import sheet). The header holds title + subtitle + ✕; the body scrolls; the footer is a right-aligned `flex` of buttons (often with a left-aligned secondary note via `justify-content: space-between` — override the footer container when needed). Backdrop is `rgba(0,0,0,.45)` + 3px blur; z-index 50 (60 for confirmations stacked on top).
+**Default width 520px**, clamped to the viewport; dialogs range ~440–1240px (e.g. 440 legend/confirm, 520 export, wider Settings + Import sheets). The header holds the title (15px / 600) + a **CloseIcon** IconButton, with a bottom border; the body scrolls (max-height ~`calc(100vh - 64px)`); the footer is a right-aligned `flex` (gap 8px) of buttons. Backdrop is `rgba(0,0,0,.5)` + ~2px blur. Closes on the X, backdrop click, or Esc. Radix layers it above the app (overlay z 70 / content 71); stacked confirmations sit on top.

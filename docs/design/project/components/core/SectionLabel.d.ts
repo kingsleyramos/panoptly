@@ -1,6 +1,7 @@
+/**
+ * @startingPoint section="Components" subtitle="SectionLabel — uppercase micro-heading; 700 9.5px, 0.5px tracking, --faint" viewport="700x80"
+ */
 export interface SectionLabelProps {
   children?: React.ReactNode;
-  /** normal = .5px (default), wide = .7px (rail headers like WORKSPACE) */
-  tracking?: 'normal' | 'wide';
-  style?: React.CSSProperties;
+  className?: string;
 }

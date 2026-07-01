@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ArrowUpIcon, ArrowDownIcon } from '../icons'; // Lucide sort arrows
 
 function Row({ columns, row, template, index, rowHeight }) {
   const [hover, setHover] = useState(false);
@@ -20,6 +21,7 @@ function Row({ columns, row, template, index, rowHeight }) {
         transition: 'background .1s',
       }}
     >
+      {/* Left status accent bar (3px), painted per-row from its browser status. */}
       {row.accent && <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '3px', background: row.accent }} />}
       {columns.map((col, ci) => {
         const content = col.render ? col.render(row, index) : row[col.key];
@@ -49,6 +51,9 @@ function Row({ columns, row, template, index, rowHeight }) {
 export function DataTable({
   columns = [],
   rows = [],
+  sortKey,
+  sortDir = 'asc',
+  onSort,
   minWidth = 900,
   rowHeight = 36,
   emptyState,
@@ -71,25 +76,34 @@ export function DataTable({
           background: 'var(--color-surface-hover, #23272f)',
           borderBottom: '2px solid var(--color-border-default, #2a2f37)',
         }}>
-          {columns.map((col, i) => (
-            <span
-              key={col.key != null ? col.key : i}
-              style={{
-                padding: '8px',
-                fontSize: '9px',
-                fontWeight: 700,
-                letterSpacing: '.5px',
-                textTransform: 'uppercase',
-                color: 'var(--color-text-tertiary, #646d7a)',
-                textAlign: col.align || 'left',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {col.label}
-            </span>
-          ))}
+          {columns.map((col, i) => {
+            const active = col.sortable && col.key != null && col.key === sortKey;
+            return (
+              <span
+                key={col.key != null ? col.key : i}
+                onClick={col.sortable && onSort && col.key != null ? () => onSort(col.key) : undefined}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  padding: '8px',
+                  fontSize: '9px',
+                  fontWeight: 700,
+                  letterSpacing: '.5px',
+                  textTransform: 'uppercase',
+                  color: active ? 'var(--color-text-secondary, #9aa3b1)' : 'var(--color-text-tertiary, #646d7a)',
+                  textAlign: col.align || 'left',
+                  cursor: col.sortable && onSort ? 'pointer' : 'default',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {col.label}
+                {active && (sortDir === 'asc' ? <ArrowUpIcon size={11} /> : <ArrowDownIcon size={11} />)}
+              </span>
+            );
+          })}
         </div>
 
         {/* rows / empty */}

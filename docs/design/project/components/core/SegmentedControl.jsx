@@ -1,46 +1,72 @@
 import React from 'react';
 
-const HEIGHT = { sm: '26px', md: '28px', lg: '30px' };
-const FS     = { sm: '11px', md: '11px', lg: '12px' };
-
-export function SegmentedControl({ options = [], value, onChange, size = 'md' }) {
+// Radix ToggleGroup, single-select. Radix emits '' when the active item is
+// re-clicked; the component ignores that so a selection is always kept.
+export function SegmentedControl({
+  options = [],
+  value,
+  onValueChange,
+  'aria-label': ariaLabel,
+  style: extra,
+}) {
   return (
-    <div style={{
-      display: 'inline-flex',
-      border: '1px solid var(--color-border-default, #2a2f37)',
-      borderRadius: 'var(--radius-md, 6px)',
-      overflow: 'hidden',
-      height: HEIGHT[size] || HEIGHT.md,
-      flexShrink: 0,
-    }}>
-      {options.map((opt, i) => {
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      style={{
+        display: 'inline-flex',
+        gap: '2px',
+        padding: '2px',
+        background: 'var(--color-btn-bg, #2a2f38)',
+        border: '1px solid var(--color-border-default, #2a2f37)',
+        borderRadius: 'var(--radius-lg, 7px)',
+        flexShrink: 0,
+      }}
+    >
+      {options.map((opt) => {
         const active = opt.value === value;
         return (
-          <span
+          <button
             key={opt.value}
-            onClick={() => onChange && onChange(opt.value)}
+            aria-label={opt['aria-label']}
+            aria-pressed={active}
+            data-testid={opt.testid}
+            // ignore Radix's '' de-select — always keep a selection
+            onClick={() => onValueChange && opt.value !== value && onValueChange(opt.value)}
             style={{
-              padding: '0 11px',
-              fontSize: FS[size] || FS.md,
-              fontWeight: 600,
+              height: '20px',
+              padding: '0 10px',
+              borderRadius: 'var(--radius-md, 6px)',
+              border: 'none',
+              fontWeight: 500,
+              fontSize: '12.5px',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
+              gap: '5px',
               whiteSpace: 'nowrap',
               userSelect: 'none',
-              background: active ? 'var(--color-accent, #3b9bff)' : 'transparent',
+              background: active ? 'var(--accent-strong, #1f6feb)' : 'transparent',
               color: active ? '#fff' : 'var(--color-text-secondary, #9aa3b1)',
-              borderRight: i < options.length - 1
-                ? '1px solid var(--color-border-default, #2a2f37)'
-                : 'none',
               transition: 'background .1s, color .1s',
             }}
           >
             {opt.label}
-          </span>
+          </button>
         );
       })}
     </div>
   );
 }
+
+// Usage — label is a ReactNode (text, or icon+text):
+//   <SegmentedControl
+//     value={view}
+//     onValueChange={setView}
+//     options={[
+//       { value: 'grid', label: 'Grid' },
+//       { value: 'split', label: 'Split' },
+//       { value: 'table', label: 'Table' },
+//     ]}
+//   />

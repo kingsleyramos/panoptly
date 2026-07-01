@@ -1,9 +1,9 @@
-The ALLCAPS structural divider label used to title every section, panel group, and modal subsection.
+The uppercase structural micro-heading that titles rail groups, inspector sections, and modal subsections. Renders a single `<span class="section-label">`.
 
 ```jsx
-<SectionLabel tracking="wide">PROXY POOLS</SectionLabel>
+<SectionLabel>PROXY POOLS</SectionLabel>
 <SectionLabel>BROWSER STATUS</SectionLabel>
 <SectionLabel>VIEWPORT PRESETS</SectionLabel>
 ```
 
-9.5px, weight 700, tertiary color, uppercase. Use `tracking="wide"` (.7px) for the rail's top-level group headers (WORKSPACE, PROXY POOLS, PARKED), `normal` (.5px) for in-modal subsections. Content should already read as a label — this component does not add an icon or divider line; pair with `margin-bottom: 8–12px` before the group's content.
+Uppercase, font weight 700, 9.5px/1, letter-spacing 0.5px, color `--faint` (tertiary). Tracking is fixed at 0.5px — there is no `tracking` prop. The component renders only the label type: it adds no icon or divider line, and the surrounding head/layout (spacing before the group's content) stays with the caller.

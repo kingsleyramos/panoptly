@@ -1,22 +1,22 @@
 import React from 'react';
 
-const TRACKING = { normal: '.5px', wide: '.7px' };
-
-export function SectionLabel({
-  children,
-  tracking = 'normal',
-  style: extra,
-}) {
+// Structural micro-heading — renders <span class="section-label">.
+// Tracking is a fixed 0.5px (no tracking prop).
+export function SectionLabel({ children, style: extra }) {
   return (
-    <div style={{
-      fontSize: 'var(--text-xs, 9.5px)',
-      fontWeight: 700,
-      letterSpacing: TRACKING[tracking] || TRACKING.normal,
-      color: 'var(--color-text-tertiary, #646d7a)',
-      textTransform: 'uppercase',
-      ...extra,
-    }}>
+    <span
+      className="section-label"
+      style={{
+        fontSize: '9.5px',
+        lineHeight: 1,
+        fontWeight: 700,
+        letterSpacing: '0.5px',
+        color: 'var(--color-text-tertiary, #646d7a)',
+        textTransform: 'uppercase',
+        ...extra,
+      }}
+    >
       {children}
-    </div>
+    </span>
   );
 }

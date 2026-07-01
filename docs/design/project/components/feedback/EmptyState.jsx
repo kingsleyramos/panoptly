@@ -20,7 +20,7 @@ export function EmptyState({
       padding: '24px 16px',
       ...extra,
     }}>
-      {icon && <span style={{ fontSize: '18px', opacity: 0.5, color: 'var(--color-text-secondary, #9aa3b1)' }}>{icon}</span>}
+      {icon && <span style={{ display: 'inline-flex', opacity: 0.5, color: 'var(--color-text-secondary, #9aa3b1)' }}>{icon}</span>}
       {title && (
         <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary, #e7ebf2)' }}>
           {title}

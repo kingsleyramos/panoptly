@@ -1,9 +1,9 @@
 export interface EmptyStateProps {
-  /** Large muted icon character */
-  icon?: string;
-  title?: string;
+  /** Large muted Lucide icon element (e.g. <SearchIcon size={18} />). */
+  icon?: React.ReactNode;
+  title?: React.ReactNode;
   /** Secondary explanatory line */
-  hint?: string;
+  hint?: React.ReactNode;
   /** Optional clear/reset action */
   actionLabel?: string;
   onAction?: () => void;

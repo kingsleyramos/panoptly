@@ -1,5 +1,9 @@
+// Design name "Toggle"; ships in code as `Switch.tsx` (Radix Switch).
 export interface ToggleProps {
   checked?: boolean;
-  onChange?: (checked: boolean) => void;
-  style?: React.CSSProperties;
+  onCheckedChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  id?: string;
+  'aria-label'?: string;
+  className?: string;
 }

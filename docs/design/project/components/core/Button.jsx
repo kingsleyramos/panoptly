@@ -1,57 +1,70 @@
 import React, { useState } from 'react';
+import { VerifyIcon, MuteIcon, CloseIcon, ChevronDownIcon } from '../icons';
 
 const VARIANTS = {
-  primary: {
-    border: '1px solid var(--color-accent, #3b9bff)',
-    background: 'var(--color-accent, #3b9bff)',
-    color: '#fff',
-  },
-  secondary: {
+  default: {
     border: '1px solid var(--color-border-default, #2a2f37)',
     background: 'var(--color-btn-bg, #2a2f38)',
     color: 'var(--color-text-primary, #e7ebf2)',
+    hoverBg: 'var(--color-btn-hover, #343b46)',
   },
-  ghost: {
-    border: '1px solid var(--color-border-default, #2a2f37)',
+  primary: {
+    border: '1px solid var(--accent-strong, #1f6feb)',
+    background: 'var(--accent-strong, #1f6feb)',
+    color: '#fff',
+    // hover lightens the accent fill
+    hoverFilter: 'brightness(1.08)',
+  },
+  subtle: {
+    border: '1px solid transparent',
     background: 'transparent',
     color: 'var(--color-text-secondary, #9aa3b1)',
+    hoverBg: 'var(--color-btn-bg, #2a2f38)',
+    hoverColor: 'var(--color-text-primary, #e7ebf2)',
   },
   danger: {
-    border: '1px solid rgba(255,90,82,.35)',
-    background: 'rgba(255,90,82,.08)',
-    color: 'var(--color-danger, #ff5a52)',
-  },
-  'accent-ghost': {
-    border: '1px solid var(--color-accent-border-strong, rgba(59,155,255,.5))',
-    background: 'var(--color-accent-soft, rgba(59,155,255,.12))',
-    color: 'var(--color-accent, #3b9bff)',
+    border: '1px solid rgba(255,90,82,.45)',
+    background: 'transparent',
+    color: 'var(--status-dead, #ff5a52)',
+    hoverBg: 'rgba(255,90,82,.10)',
   },
 };
 
-const HEIGHT  = { sm: '26px', md: '28px', lg: '30px', xl: '32px' };
-const PADDING = { sm: '0 8px', md: '0 10px', lg: '0 12px', xl: '0 14px' };
-const FONT    = { sm: '11px', md: '11px', lg: '12.5px', xl: '12.5px' };
+const HEIGHT  = { sm: '26px', md: '30px' };
+const PADDING = { sm: '0 9px', md: '0 12px' };
+const FONT    = { sm: '12px', md: '13px' };
 
 export function Button({
-  variant = 'secondary',
+  variant = 'default',
   size = 'md',
   disabled = false,
-  icon,
+  iconLeft,
+  iconRight,
   children,
   onClick,
   style: extra,
 }) {
   const [hovered, setHovered] = useState(false);
-  const vs = VARIANTS[variant] || VARIANTS.secondary;
+  const vs = VARIANTS[variant] || VARIANTS.default;
+  const hoverStyle = hovered && !disabled
+    ? {
+        background: vs.hoverBg || vs.background,
+        color: vs.hoverColor || vs.color,
+        filter: vs.hoverFilter || 'none',
+      }
+    : null;
 
   return (
     <button
       style={{
         height: HEIGHT[size] || HEIGHT.md,
         padding: PADDING[size] || PADDING.md,
-        borderRadius: 'var(--radius-lg, 7px)',
+        border: vs.border,
+        background: vs.background,
+        color: vs.color,
+        borderRadius: 'var(--radius-control, 7px)',
         fontSize: FONT[size] || FONT.md,
-        fontWeight: 600,
+        fontWeight: 500,
         fontFamily: 'inherit',
         display: 'inline-flex',
         alignItems: 'center',
@@ -62,9 +75,8 @@ export function Button({
         boxSizing: 'border-box',
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.45 : 1,
-        filter: hovered && !disabled ? 'brightness(1.08)' : 'none',
-        transition: 'filter .1s, opacity .1s',
-        ...vs,
+        transition: 'background .1s, color .1s, filter .1s, opacity .1s',
+        ...hoverStyle,
         ...extra,
       }}
       onClick={disabled ? undefined : onClick}
@@ -72,8 +84,15 @@ export function Button({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {icon && <span style={{ fontSize: '13px', lineHeight: 1, flexShrink: 0 }}>{icon}</span>}
+      {iconLeft && <span style={{ display: 'inline-flex', flexShrink: 0 }}>{iconLeft}</span>}
       {children}
+      {iconRight && <span style={{ display: 'inline-flex', flexShrink: 0 }}>{iconRight}</span>}
     </button>
   );
 }
+
+// Usage — icons are Lucide elements, not glyph strings:
+//   <Button variant="primary" iconRight={<ChevronDownIcon size={14} />}>Launch</Button>
+//   <Button variant="default" iconLeft={<VerifyIcon size={14} />}>Verify all</Button>
+//   <Button variant="subtle" iconLeft={<MuteIcon size={14} />}>Mute all</Button>
+//   <Button variant="danger" iconLeft={<CloseIcon size={14} />}>Discard</Button>

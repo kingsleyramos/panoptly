@@ -7,4 +7,4 @@ The label↔value detail row that fills the inspector's sections (Network, Proxy
 <KeyValueRow label="Geolocation" value="New York · en-US" action={{ label: 'Change', onClick: openGeoPicker }} />
 ```
 
-Label is secondary text on the left; value is primary (or `valueColor` for health/status) on the right. Use `mono` for any machine value. The `◆` `override` marker flags a per-cell value that differs from the global default. `onValueClick` makes the value copy-on-click (exit IP, proxy string); `action` adds a trailing accent link (Change, Edit, Re-test). Stack rows in a `flex` column with ~7px gap inside a CollapsibleSection.
+Label is secondary text on the left; value is primary (or `valueColor` for health/status) mono, tabular-nums, right-aligned and ellipsized. Use `mono` for any machine value. The `override` marker (amber **OverrideMarkIcon**, a Lucide diamond) flags a per-cell value that differs from the global default. `onValueClick` makes the value copy-on-click (exit IP, proxy string); `action` adds a trailing accent link (Change, Edit, Re-test). Rows are 12.5px with 4px vertical padding; stack them directly inside a CollapsibleSection.

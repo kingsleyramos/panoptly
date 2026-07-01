@@ -1,21 +1,28 @@
-Inline tab/option switcher for binary or ternary view-mode choices. Used throughout Panoptly for Grid/Table view, All Cells/Selected, scope options, Dark/Light theme, and device-type toggles.
+Radix ToggleGroup single-select switcher for binary or ternary choices. Used throughout Panoptly for the Grid/Split/Table view switch, density, session, retries, Dark/Light theme, and similar option toggles.
 
 ```jsx
 <SegmentedControl
-  options={[{ value: 'grid', label: 'Grid' }, { value: 'table', label: 'Table' }]}
   value={view}
-  onChange={setView}
+  onValueChange={setView}
+  options={[
+    { value: 'grid', label: 'Grid' },
+    { value: 'split', label: 'Split' },
+    { value: 'table', label: 'Table' },
+  ]}
 />
 
 <SegmentedControl
-  options={[{ value: 'all', label: 'All cells' }, { value: 'sel', label: 'Selected' }]}
-  value={scope}
-  onChange={setScope}
+  value={theme}
+  onValueChange={setTheme}
+  options={[
+    { value: 'dark', label: 'Dark', 'aria-label': 'Dark theme' },
+    { value: 'light', label: 'Light', 'aria-label': 'Light theme' },
+  ]}
 />
 ```
 
-**Use cases:** Grid/Table view toggle, emulation scope, Dark/Light theme, filter scope.
+Single-select: Radix emits `''` when the active item is re-clicked, and the component ignores it so a selection is always kept.
 
-Keep labels short (≤10 chars each). For 4+ options or long labels, use a dropdown instead.
+**Style.** The track carries a `--btn` background, a 1px `--border`, and `--radius-lg` (7px) with 2px padding and a 2px gap between items. Each segment is 20px tall (~26px overall control), padded `0 10px`, `--radius-md` (6px), font weight 500 / 12.5px, in `--dim`. Hover on an unselected segment lightens it (`--btnh` background, `--text`). The **selected** segment fills with `--accent-strong` (#1f6feb) and white text. Focus-visible draws a 2px `--accent` outline on the item.
 
-**Sizes:** `sm` 26px in compact panel contexts, `md` 28px (default, toolbar), `lg` 30px for prominent dialogs.
+`label` is a ReactNode — pass plain text, or an icon + text. Options may also carry an `aria-label` and a `testid`. Keep labels short; for 4+ options or long labels, prefer a dropdown. There is no size prop — the control is a single ~26px height.

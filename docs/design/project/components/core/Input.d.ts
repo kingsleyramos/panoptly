@@ -1,14 +1,12 @@
 export interface InputProps {
   value?: string;
-  onInput?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
-  /** Leading icon character — use ⌕ for search fields */
-  icon?: string;
-  /** Switch to IBM Plex Mono — always true for IPs, proxies, URLs, ports */
+  /** IBM Plex Mono data typeface — always true for IPs, proxies, URLs, ports */
   mono?: boolean;
+  /** Sets aria-invalid + a red (`--status-dead`) border for validation errors */
+  invalid?: boolean;
   disabled?: boolean;
-  size?: 'sm' | 'md' | 'lg';
   style?: React.CSSProperties;
-  inputStyle?: React.CSSProperties;
+  // …plus any other native <input> attribute (type, name, onFocus, maxLength, etc.).
 }

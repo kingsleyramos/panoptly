@@ -1,12 +1,23 @@
+/**
+ * @startingPoint section="Components" subtitle="Slider — Radix single-thumb; 4px track, --accent range fill, 14px thumb; readout composed by caller" viewport="700x90"
+ */
 export interface SliderProps {
-  value?: number;
+  /** Current value (single thumb). */
+  value: number;
+  /** Fires with the new numeric value on drag/keypress. */
+  onValueChange: (value: number) => void;
+  /** Lower bound. Default 0. */
   min?: number;
+  /** Upper bound. Default 100. */
   max?: number;
+  /** Step increment. Default 1. */
   step?: number;
-  onChange?: (value: number) => void;
-  /** Override the readout text, e.g. "500ms" or "12 GB". Defaults to the raw value. */
-  display?: string;
-  /** Fixed width for the readout so the track doesn't jump. Default 42. */
-  valueWidth?: number;
-  style?: React.CSSProperties;
+  disabled?: boolean;
+  className?: string;
+  /**
+   * Accessible name — the primitive renders no visible label. The numeric
+   * readout is composed by the caller (Settings pairs a SectionLabel + a
+   * mono value span with the Slider); this component is track+thumb only.
+   */
+  'aria-label'?: string;
 }

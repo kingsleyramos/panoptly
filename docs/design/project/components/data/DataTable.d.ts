@@ -11,6 +11,10 @@ export interface DataTableColumn {
   align?: 'left' | 'center' | 'right';
   /** Monospace the cell content (IPs, hosts, latency, geo) */
   mono?: boolean;
+  /** Sticky-left column (the leading `#` / select-checkbox anchor). */
+  sticky?: boolean;
+  /** Header is a sort toggle; shows an ArrowUp/ArrowDown when it's the active sort. */
+  sortable?: boolean;
   /** Custom cell renderer — return any node (Badge, StatusDot, ProgressMeter, inline Input, IconButton row…) */
   render?: (row: any, index: number) => React.ReactNode;
 }
@@ -27,6 +31,11 @@ export interface DataTableRow {
 export interface DataTableProps {
   columns: DataTableColumn[];
   rows: DataTableRow[];
+  /** Active sort column key + direction (drives the header arrow). */
+  sortKey?: string;
+  sortDir?: 'asc' | 'desc';
+  /** Toggle sort on a sortable header (by its `key`). */
+  onSort?: (key: string) => void;
   /** Min width before horizontal scroll kicks in. Default 900. */
   minWidth?: number;
   /** Row min-height in px. Default 36. */

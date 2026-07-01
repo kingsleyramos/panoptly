@@ -1,20 +1,19 @@
 /**
- * @startingPoint section="Components" subtitle="Modal — centered sheet shell with header, scroll body, footer" viewport="700x420"
+ * @startingPoint section="Components" subtitle="Modal — centered dialog shell (ships as Dialog)" viewport="700x420"
  */
 export interface ModalProps {
   open?: boolean;
-  title?: string;
-  subtitle?: string;
-  /** Renders the ✕ close affordance and is called on click */
+  /** Header title, 15px / 600. */
+  title?: React.ReactNode;
+  /** Optional description line under the title (Radix Dialog.Description). */
+  description?: React.ReactNode;
   onClose?: () => void;
   children?: React.ReactNode;
-  /** Footer node — usually a right-aligned Cancel + primary Button pair */
+  /** Footer node — usually a right-aligned Cancel + primary Button pair (flex-end, gap 8). */
   footer?: React.ReactNode;
-  /** Panel width (px or CSS string). Default 580. */
-  width?: number | string;
-  /** Optional fixed height; otherwise content-sized up to viewport */
-  height?: number | string;
-  /** Backdrop blur. Default true. */
+  /** Panel width in px, clamped to the viewport. Default 520. */
+  width?: number;
+  /** Backdrop blur. Default true (~2px). */
   blur?: boolean;
   style?: React.CSSProperties;
 }

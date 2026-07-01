@@ -1,26 +1,22 @@
-A list of selectable rows for inside a Dropdown — the sort, label-mode, and reload-escalation menus.
+The dropdown menu — a portaled panel of selectable rows. Ships as Radix primitives (`ui/Menu.tsx`): compose a `<Menu>` (root + trigger) with a `<MenuContent>` of rows. Used by the sort menu, label-mode menu, the launch split-button menu (**Reset grid…**), and the reload-escalation menu.
 
 ```jsx
-<Dropdown width={180}>
-  <Menu
-    value={sortBy}
-    onSelect={setSortBy}
-    items={[
-      { value: 'nick',    label: 'Nickname' },
-      { value: 'status',  label: 'Status' },
-      { value: 'latency', label: 'Latency' },
-      { value: 'geo',     label: 'Geo' },
-    ]}
-  />
-</Dropdown>
-
-{/* reload escalation — icons, hints, divider, danger row */}
-<Menu items={[
-  { label: 'Normal reload', icon: '↻', divider: true },
-  { label: 'Hard reload', icon: '⚡', hint: '(bypass cache)', divider: true },
-  { label: 'Clear cookies + reload', icon: '⌫', divider: true },
-  { label: 'Clear all storage + reload', icon: '⊗', danger: true },
-]} />
+<Menu>
+  <MenuTrigger asChild><Pill label="SORT" value="Latency" /></MenuTrigger>
+  <MenuContent>
+    <MenuLabel>Sort by</MenuLabel>
+    <MenuRadioGroup value={sortBy} onValueChange={setSortBy}>
+      <MenuRadioItem value="nick">Nickname</MenuRadioItem>
+      <MenuRadioItem value="latency">Latency</MenuRadioItem>
+    </MenuRadioGroup>
+    <MenuSeparator />
+    <MenuCheckboxItem checked={desc} onCheckedChange={setDesc}>Descending</MenuCheckboxItem>
+    <MenuSeparator />
+    <MenuItem shortcut="⌘R">Normal reload</MenuItem>
+    <MenuItem shortcut="(bypass cache)">Hard reload</MenuItem>
+    <MenuItem danger>Clear all storage + reload</MenuItem>
+  </MenuContent>
+</Menu>
 ```
 
-Selected rows (value === `value`) get a trailing ✓. `danger` rows render red for destructive escalations. Rows hover to the surface-hover background. Place inside `Dropdown`; rows are full-bleed and the dropdown clips the corners.
+**Panel:** portaled, `min-width` ~184px, 4px padding, panel background + 1px border, 8px radius, dropdown shadow, offset ~6px from the trigger. **Rows** are ~30px tall (8px padding, 6px radius) and lighten to `--btn` on hover; disabled rows are faint and inert. `MenuItem` takes `danger` (red label, red-tinted hover) and a trailing dim `shortcut`. `MenuCheckboxItem` shows a leading **CheckIcon** when checked; `MenuRadioItem` a filled 7px **CircleIcon** when selected (both indented 26px for the indicator). `MenuSeparator` is a 1px divider; `MenuLabel` is an uppercase faint group heading.

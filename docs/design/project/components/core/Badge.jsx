@@ -1,54 +1,41 @@
 import React from 'react';
+import { Pill } from './Pill';
+import { MirrorLeaderIcon, PointerIcon, MuteIcon, WarningIcon } from '../icons';
 
-const STATUS = {
-  live:    { background: '#33c46b',               color: '#fff' },
-  loading: { background: 'rgba(243,165,42,.15)',   color: '#f3a52a', border: '1px solid rgba(243,165,42,.3)' },
-  idle:    { background: 'rgba(123,134,148,.15)',  color: '#7b8694', border: '1px solid rgba(123,134,148,.3)' },
-  dead:    { background: '#ff5a52',               color: '#fff' },
-  crashed: { background: 'rgba(207,92,232,.15)',  color: '#cf5ce8', border: '1px solid rgba(207,92,232,.3)' },
+// "Badge" is NOT a separate primitive — it is the status/role/type badge PATTERN
+// realized with the `Pill` primitive. This wrapper simply maps a status or a semantic
+// role to Pill props (variant + color) and, for roles, a default Lucide icon.
+
+// Cell lifecycle status → a `soft` Pill in the status color.
+const STATUS_COLOR = {
+  live:    '#33c46b',
+  loading: '#f3a52a',
+  idle:    '#7b8694',
+  dead:    '#ff5a52',
+  crashed: '#cf5ce8',
 };
 
-const VARIANT = {
-  leader:       { background: 'var(--color-accent, #3b9bff)',                              color: '#fff' },
-  sync:         { background: 'var(--color-accent-soft, rgba(59,155,255,.18))',            color: 'var(--color-accent, #3b9bff)', border: '1px solid var(--color-accent-border-strong, rgba(59,155,255,.5))' },
-  mute:         { background: 'rgba(243,165,42,.15)',                                      color: '#f3a52a' },
-  warn:         { background: '#ff5a52',                                                   color: '#fff' },
-  'accent-soft':{ background: 'var(--color-accent-soft, rgba(59,155,255,.18))',            color: 'var(--color-accent, #3b9bff)' },
-  neutral:      { background: 'var(--color-canvas, #0f1217)',                              color: 'var(--color-text-secondary, #9aa3b1)', border: '1px solid var(--color-border-default, #2a2f37)' },
+// Semantic roles → Pill variant + color (+ default icon).
+const ROLE = {
+  leader:        { variant: 'solid',   color: 'var(--accent-strong, #1f6feb)', icon: <MirrorLeaderIcon size={11} /> },
+  sync:          { variant: 'outline', color: 'var(--accent, #3b9bff)',        icon: <PointerIcon size={11} /> },
+  mute:          { variant: 'soft',    color: '#f3a52a',                        icon: <MuteIcon size={11} /> },
+  warn:          { variant: 'solid',   color: 'var(--status-dead, #ff5a52)',   icon: <WarningIcon size={11} /> },
+  'accent-soft': { variant: 'soft',    color: 'var(--accent, #3b9bff)' },
+  neutral:       { variant: 'soft',    color: 'var(--dim, #9aa3b1)' },
 };
 
-const SIZE_FS  = { sm: '8px',   md: '8.5px', lg: '10px' };
-const SIZE_PAD = { sm: '1px 4px', md: '1px 5px', lg: '2px 7px' };
+export function Badge({ status, variant, icon, children, style: extra }) {
+  const props = status
+    ? { variant: 'soft', color: STATUS_COLOR[status] || STATUS_COLOR.idle }
+    : (ROLE[variant] || ROLE.neutral);
 
-export function Badge({
-  status,
-  variant,
-  size = 'md',
-  pulse = false,
-  children,
-  style: extra,
-}) {
-  const vs = status
-    ? (STATUS[status]  || STATUS.idle)
-    : (VARIANT[variant] || VARIANT.neutral);
+  const leadingIcon = icon !== undefined ? icon : props.icon;
 
   return (
-    <span style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '3px',
-      fontSize: SIZE_FS[size]  || SIZE_FS.md,
-      fontWeight: 700,
-      padding: SIZE_PAD[size] || SIZE_PAD.md,
-      borderRadius: 'var(--radius-xs, 3px)',
-      fontFamily: 'var(--font-mono, "IBM Plex Mono", monospace)',
-      letterSpacing: 'var(--tracking-badge, .3px)',
-      whiteSpace: 'nowrap',
-      animation: pulse ? 'pan-pulse 2s ease-in-out infinite' : 'none',
-      ...vs,
-      ...extra,
-    }}>
+    <Pill variant={props.variant} color={props.color} style={extra}>
+      {leadingIcon}
       {children}
-    </span>
+    </Pill>
   );
 }

@@ -1,129 +1,235 @@
 # Panoptly Design System
 
 ## Overview
-Panoptly is a browser cell grid management application — a dense, data-rich tool for orchestrating multiple proxied browser sessions simultaneously. Used by operators and automation engineers managing pools of browser instances tied to geo-located proxy configurations. The core workspace lets users monitor, control, and configure browser "cells" in a grid or table view, with real-time status, network metrics, session management, and proxy configuration.
+Panoptly is a browser-cell grid management application — a dense, data-rich desktop control room for
+running many independently-proxied Chromium sessions at once. Operators and automation engineers use it to
+monitor, drive, and configure pools of browser "cells", each with its own cookies, fingerprint, and proxy
+(so each has a distinct exit IP and geo). The core workspace shows the cells in a grid, a dense table, or a
+split of both, with real-time status, proxy verification, per-cell identity/emulation, mirror-driving, and
+memory governance.
 
 **Key product surfaces:**
-- **Workspace** — browser cell grid with toolbar, scope bar, left rail (proxy pools / parked), cell grid (4×4–N×N), table view, right inspector, solo view, and a collection of overlays/modals (import, emulation, settings, export, grid picker).
+- **Workspace** — the single-window shell: a top **Toolbar**, a **View Bar** (view mode + grid sizing +
+  filter + status legend), a collapsible left **Rail** (workspace + proxy pools), the **cell grid / table /
+  split** views, a right **Inspector**, and a bottom **Status Bar**. Plus a **Solo** view, a **Select**
+  (bulk) mode, and a set of dialogs (Starter/onboarding, Launch-from-list, Settings, Help, Export
+  workspace, Export results, Missing credentials, Proxy edit, Reset grid, Status legend).
 
 ## Sources
-- Primary: `Panoptly Workspace.dc.html` (main application DC, ~3000 lines)
-- Supporting: `Panoptly Workspace Standalone.html`, `Panoptly Workspace (canva).dc.html`, `Panoptly Workspace (export).dc.html`
+- Primary: `Panoptly Workspace.dc.html` (main application DC).
+- Supporting: `Panoptly Workspace Standalone.html`, plus the per-screen kits in `ui_kits/workspace/`.
+- Reconciled against the shipped React implementation under `src/renderer/` (source of truth).
 
 ## For engineers
-**`engineering-handoff.md`** is the complete functional spec — product purpose, vocabulary, the cell status system, the security model, every region's controls, all 15 modals (trigger → contents → outcome), key user flows, the state model, and a component→usage map. Read it alongside this file to build Panoptly from the ground up.
+**`engineering-handoff.md`** is the complete functional spec — product purpose, vocabulary, the cell-status
+system, the proxy-verification/leak states, the security model, every region's controls, the modal
+inventory (trigger → contents → outcome), key flows, and a component→usage map. Read it alongside this file.
 
 ---
 
 ## Content Fundamentals
 
-**Tone:** Dense, operational, low-latency prose. This is a tool for professionals — copy is utilitarian, precise, and action-oriented. No marketing fluff.
+**Tone:** Dense, operational, low-latency prose. This is a tool for professionals — copy is utilitarian,
+precise, and action-oriented. No marketing fluff.
 
-**Casing:** UI labels use ALLCAPS for section headers (e.g. `WORKSPACE`, `PROXY POOLS`, `BROWSER STATUS`, `VIEWPORT PRESETS`). Buttons and action text use Title Case or Sentence case (`Launch`, `Verify all`, `Reload all`). Status labels are ALLCAPS monospace (`LIVE`, `DEAD`, `CRASHED`, `LEADER`, `SYNC`, `MUTE`).
+**Casing:** Section headers are ALLCAPS (`WORKSPACE`, `PROXY POOLS`, `BROWSER STATUS`, `LIVE PAGE`,
+`PROXY VERIFICATION`). Buttons and actions use Title/Sentence case (`Launch`, `Verify proxies`, `Save
+settings`, `Re-test`). Machine-state labels are ALLCAPS (`WORKING`, `DIRECT`, `REAL IP EXPOSED`, `DOWN`,
+`VERIFYING…`, `LEADER`, `SYNC`, `MUTE`, `NO URL SET`).
 
-**Voice:** Informational → passive, machine-generated tone. Error messages and toasts lean on technical detail: `"Mirror mode on · this cell is now the leader · all live cells will follow"`. Separators use `·` (middle dot), not `|`.
+**Voice:** Informational, machine-generated. Explanations lean technical (the proxy-verify ⓘ reads
+"Traffic exits through the proxy and exit IP differs from real IP"). Separators use `·` (middle dot).
 
-**Emoji:** Not used in UI. Unicode characters are used as icons (↻ reload, ⤢ expand, ⏸ park, ✕ close, ⌕ search, ▾ chevron-down, ← → nav, ↩ restore, ⊙ mirror, ⚠ warning).
+**Icons:** The UI is fully icon-driven via **lucide-react**, referenced through a semantic registry (see
+Iconography). No emoji. A handful of glyph-like status marks (⚠ leak, ⏸ parked count) still appear inline
+in copy, but every interactive icon is a Lucide glyph.
 
-**Numbers:** Monospace (`IBM Plex Mono`) for all machine-readable values — IPs, slot indices, latency (ms), CPU/RAM %, port numbers, counts.
+**Numbers:** Monospace (`IBM Plex Mono`) for all machine-readable values — IPs, slot indices, latency (ms),
+CPU/RAM, ports, counts, geo codes, proxy strings.
 
-**Placeholder/empty states:** Short, lowercase, functional — `"idle · no session"`, `"click to launch"`, `"No cells match"`. Not whimsical or branded.
+**Placeholder/empty states:** Short, lowercase, functional — `idle · no session`, `click to launch`,
+`No cells match`, `No proxy on this cell`. Not whimsical or branded.
 
 ---
 
 ## Visual Foundations
 
 ### Color
-Dark-first. The dark theme is the product; a light mode ships alongside it. Backgrounds layer from near-black up through subtle dark grays — never true white in dark mode. A full **light theme** is tokenized in `tokens/colors-light.css` — activate by setting `data-theme="light"` on any root element. Status colors and the accent palette are shared across both themes; only surfaces, borders, text, and accent-fill alphas remap.
+Dark-first. The dark theme is the product; a full **light theme** ships alongside it (activate with
+`data-theme="light"` on any root). Backgrounds layer from near-black (`#0e1014` app field) up through
+subtle grays to the cell card (`#1d2128`) — never true white in dark mode. Only surfaces, borders, text,
+and accent-fill alphas remap for light; the status palette and accent hue are shared.
 
-**Selectable accent.** The accent is not a single fixed blue — the product ships four interchangeable accent hues that the user picks: **Cyan `#3b9bff`** (default), **Violet `#8b80ff`**, **Green `#2fbf6b`**, and **Amber `#f0a52a`**. They share lightness and chroma and vary only by hue. `--color-accent` is whichever hue is active; the soft/line/border alpha fills are derived from it. All four are declared in `tokens/colors.css`.
+**Selectable accent.** The accent is user-selectable across four interchangeable hues that share lightness
+and chroma: **Cyan `#3b9bff`** (default), **Violet `#8b80ff`**, **Green `#2fbf6b`**, **Amber `#f0a52a`**.
+`--color-accent` is whichever is active; the soft/line/border alphas derive from it. A darker **solid-fill
+accent `#1f6feb`** (`--accent-strong`) backs solid white-text controls (primary buttons, checked
+checkbox/switch, active segment) so they pass WCAG AA; the bright accent is for outlines, tints, focus
+rings, and on-dark accent text.
 
-See `tokens/colors.css` (dark, the `:root` default) and `tokens/colors-light.css` (light overrides) for all values.
+See `tokens/colors.css` (dark, the `:root` default) and `tokens/colors-light.css` (light overrides).
 
-**Theme & tweak props.** The main workspace DC exposes three top-level props (surfaced as Tweaks): `theme` (`dark` | `light`, default `dark`), `accent` (`Cyan` | `Violet` | `Green` | `Amber`, default `Cyan`), and `platform` (`auto` | `macOS` | `Windows`, default `auto` — controls the window-control style).
+**Theme & accent.** Theme is `dark | light` (default dark); accent is `Cyan | Violet | Green | Amber`
+(default Cyan). Window-control style follows the platform (macOS traffic lights vs Windows buttons).
 
 ### Typography
-- **UI font:** System sans-serif (`-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui`). Weights 500 and 600 dominate.
-- **Monospace:** `IBM Plex Mono` at 400/500/600 — used pervasively for all data values: nicks, IPs, proxies, URLs, slot indices, latency, CPU/RAM, geo codes.
-- **Scale:** 8px (micro-badges) → 9.5px (section caps labels) → 11px (small labels) → 12–12.5px (body) → 13px (inputs) → 15px (inspector headings).
-- **Section labels:** 9–10px, `font-weight: 700`, `letter-spacing: .5–.7px`, ALLCAPS, `color: var(--color-text-tertiary)`. This pattern is used everywhere as a structural divider.
+- **UI font:** System sans (`-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui`). Weights 500/600
+  dominate.
+- **Monospace:** `IBM Plex Mono` (400/500/600) for all data values — nicks, IPs, proxies, URLs, slot
+  indices, latency, CPU/RAM, geo codes.
+- **Scale:** 8px (micro-badges) → 9.5px (caps section labels) → 11px (small labels) → 12.5–13px (body /
+  inputs) → 15px (inspector/modal headings) → 18px (empty-state callouts).
+- **Section labels:** ~9.5px, `font-weight: 700`, `letter-spacing: .5px`, ALLCAPS,
+  `color: var(--color-text-tertiary)` — the structural micro-heading used everywhere.
 
 ### Spacing
-Based on a 4px grid. Common values: 4, 8, 12, 14, 16, 20. Component heights are standardized (26/28/30/32px buttons, 28/30/32px inputs). Panel widths: left rail 212px, right inspector 304px.
+4px grid (4, 8, 12, 16, 20, 24, 32, 40). Standardized component heights (26/28/30/32px buttons,
+28/30/32px inputs). Chrome: Toolbar 52px, **View Bar ~36px**, Status Bar 28px, cell chrome strip 28px,
+cell footer 22px. Panel widths: left rail 212px, right inspector 304px (collapsed side strips 26px).
 
 ### Borders & Radius
-Always `1px solid var(--color-border-default)` or `var(--color-border-subtle)`. Never 2px except table headers. Radius scale: 3px (micro-badges), 6px (small buttons/inputs), 7px (primary buttons), 9px (cell cards), 11–12px (large dropdowns, main chrome).
+`1px solid var(--color-border-default)` / `var(--color-border-subtle)` throughout; cell cards use a
+1.5px border whose color carries the status signal. Radius scale: 3px (micro-badges), 4px (tiny), 6px
+(inputs/small buttons), 7px (primary buttons/segments), 9px (cell cards), 11–12px (large dropdowns / main
+chrome), full (pills/dots).
 
 ### Cards
-Cell cards: `background: #1d2128`, `border: 1.5px solid <statusColor or border>`, `border-radius: 9px`, `overflow: hidden`. They have a header strip (nick + status dot + action icons), a content area (page preview or state overlay), and a footer (geo + IP in IBM Plex Mono).
-
-Dropdowns/popovers: `background: #1b1e24`, `border: 1px solid #2a2f37`, `border-radius: 9–12px`, `box-shadow: 0 12px 40px rgba(0,0,0,.4)`.
+Cell cards: `background: #1d2128`, `border: 1.5px solid <statusColor or border>`, `border-radius: 9px`,
+`overflow: hidden`. Header strip (status dot + mono nick + Lucide action icons), a body (native page view
+or a state overlay), and a footer (geo + exit IP + device, in IBM Plex Mono).
+Dropdowns/popovers: `background: #1b1e24`, `1px solid #2a2f37`, radius 9–12px, `box-shadow: 0 12px 40px
+rgba(0,0,0,.4)`.
 
 ### Shadows
-Light use. Main chrome uses a deep shadow (`0 30px 90px rgba(0,0,0,.6)`). Dropdowns use `0 12px 40px rgba(0,0,0,.4)`. Small popovers `0 8px 24px rgba(0,0,0,.3)`. Cell cards get border-based elevation (no card shadow in grid — border color carries the state signal).
+Light use. Main chrome/window: `0 30px 90px rgba(0,0,0,.6)`. Dropdowns: `0 12px 40px rgba(0,0,0,.4)`.
+Small popovers/tooltips: `0 8px 24px rgba(0,0,0,.3)`. Cards: `0 2px 8px rgba(0,0,0,.24)`. Grid cells carry
+no card shadow — the border color is the elevation + state signal.
 
 ### Status Glow
-Status dots carry a `box-shadow: 0 0 7px <statusColor>` glow. Glows omitted for idle (gray).
+Status dots carry a `box-shadow: 0 0 7px <statusColor>` glow. Idle (gray) has no glow.
 
-### Hover States
-Buttons: `filter: brightness(1.08)`. Surface hover: background shifts one layer up the surface hierarchy (e.g. `#23272f` → `#2a2f38`). Text hover: opacity or color shift toward `--color-text-primary`. Destructive hover: red tint `rgba(255,90,82,.18)`.
+### Hover / Focus / Active
+- **Hover** — buttons/pills brighten or fill up one surface layer; bare icons shift toward
+  `--color-text-primary` (or accent/red for intent). Destructive hover uses a red tint.
+- **Focus** — inputs/textareas/search swap their border to the accent line (no glow ring); interactive
+  controls get a 2px accent `outline` on `:focus-visible`.
+- **Active / selected** — accent-soft fill + accent border + accent text (active segment, active filter
+  chip, toggled-on icon button, selected inspector target); solid controls use `--accent-strong`. The
+  selected/inspected cell adds an accent ring.
+- **Disabled** — `opacity: .4–.5`, `cursor: not-allowed`, no hover.
+- **Loading** — `pan-spin` spinner + `pan-shimmer` bar + "loading · N%".
 
 ### Animations
-Four keyframes (all defined in `tokens/motion.css`):
-- `pan-pulse` — opacity breathe (1 → 0.3 → 1), used on live dots, warning badges.
-- `pan-shimmer` — translateX sweep, used on loading progress bar.
-- `pan-spin` — full rotation, used on loading spinner.
-- `pan-floaty` — gentle translate(7px, -6px), used on mirror follower indicator.
+Four keyframes (`tokens/motion.css`): `pan-pulse` (opacity breathe — live/loading dots, leak badge),
+`pan-shimmer` (loading bar sweep), `pan-spin` (spinner), `pan-floaty` (mirror follower drift).
 
 ### Transparency / Blur
-No backdrop-filter blur anywhere. Transparency is used for: accent soft fills (`rgba(<accent>,.20)` in dark, `.13` in light), status tints (e.g. `rgba(51,196,107,.08)` for success banner), progress/glow effects.
+Modal overlays use a light backdrop blur (~2px). Otherwise transparency is used for accent soft fills
+(`.20` dark / `.13` light), status tints (leak footer, banner fills), and glow.
 
 ### Imagery
-None — the product is fully data-driven. Cell "page previews" are represented by a striped placeholder pattern (`repeating-linear-gradient`), not real screenshots.
+None — the product is data-driven. Live cell bodies are real native browser views in the app; mockups
+represent them with a striped `repeating-linear-gradient` placeholder, not screenshots.
 
 ---
 
 ## Interaction States
-Every interactive primitive implements these states consistently:
-
-- **Hover** — buttons/pills brighten (`filter: brightness(1.08–1.1)`); surfaces step one layer up the surface hierarchy (`#23272f → #2a2f38`); bare icons and text shift toward `--color-text-primary` (or accent/red for intent); chips shift secondary→primary text.
-- **Focus** — inputs, textareas, and the search field swap their border to `--color-accent`. (No glow ring — border color is the focus signal.)
-- **Active / selected** — accent fill or accent-soft fill + accent border + accent text (segmented control active segment, selected cell, active filter chip, toggled-on icon button). The selected cell additionally gets a `0 0 0 1px` accent glow ring.
-- **Disabled** — `opacity: 0.4–0.5`, `cursor: not-allowed`, no hover response.
-- **Loading** — `pan-spin` spinner + `pan-shimmer` top bar + "loading · N%" text.
+Every interactive primitive implements Hover / Focus / Active-selected / Disabled consistently (see above).
+Status is **never color-only** — every status pairs its color with a text label (Live/Loading/Idle/Error/
+Crashed), and the leak states add an explicit ⚠ **WarningIcon** and the words `REAL IP EXPOSED`.
 
 ## Accessibility notes (for production)
-The reference is a visual system; when productionizing, layer these on:
-- **Contrast** — primary text on dark surfaces (`#e7ebf2` on `#1d2128`) and on light (`#191d25` on `#fff`) clear AA. Tertiary text (`#626b78`/`#8c95a4`) is for non-essential metadata only — never sole-carrier of meaning.
-- **Status is never color-only** — every status pairs the color with a text label (LIVE/DEAD/…), and dead/direct add an explicit ⚠ glyph. Keep that pairing.
-- **Hit targets** — toolbar/table icon buttons are 27–30px; bump to ≥32px touch targets if a touch surface is added. Cell-header bare icons are dense by design (desktop-only).
-- **Keyboard** — segmented controls, menu rows, and pills should be real `<button>`/`role` elements with focus rings in production (the reference uses spans for layout fidelity). The search dropdown already documents `↵`/`esc` via **KeyHint**.
-- **Motion** — honor `prefers-reduced-motion`: disable `pan-pulse`/`pan-shimmer`/`pan-floaty` and keep state legible without animation.
+- **Contrast** — primary text on dark (`#e7ebf2` on `#1d2128`) and light (`#191d25` on `#fff`) clears AA.
+  Solid accent controls use `--accent-strong #1f6feb` (white text ~4.65:1). Tertiary text is metadata-only.
+- **Keyboard** — controls are real focusable elements with a 2px accent `:focus-visible` outline; the
+  search dropdown documents `↵`/`esc` via **KeyHint**; dialogs trap focus and close on Esc.
+- **Motion** — honor `prefers-reduced-motion`: the app neutralizes `pan-pulse`/`pan-shimmer`/`pan-floaty`
+  and keeps state legible without animation.
 
 ## Iconography
-No icon font or SVG icon system. All icons are Unicode characters used as text spans:
+Every icon is a **lucide-react** glyph, re-exported under a **semantic name** from a central registry
+(`src/renderer/src/ui/icons`). Components import the `*Icon` names — never `lucide-react` directly — so a
+glyph swap is a one-line change. The former Unicode-glyph convention (↻ ⤢ ⏸ ✕ …) is fully replaced.
 
-| Char | Use |
-|------|-----|
-| ↻ | Reload |
-| ⤢ | Solo / expand |
-| ⏸ | Park |
-| ✕ | Close / discard |
-| ✓ | Confirm / active checkmark |
-| ⌕ | Search |
-| ▾ | Dropdown chevron |
-| ← → | Back / forward navigation |
-| ↩ | Restore |
-| ⊙ | Mirror start |
-| ⊗ | Clear all |
-| ⚠ | Warning (IP leak) |
-| ⚡ | Crashed / hard reload |
-| ‹ › | Collapse / expand panel |
-| ⌫ | Clear |
-| ⬇ | Export / download |
-| ▤ | Select mode |
+**Per-cell actions**
 
-All at 11–14px in `color: var(--color-text-tertiary)` by default, shifting to `--color-text-primary` or `--color-accent` / `#ff5a52` on hover.
+| Semantic name | Lucide glyph | Used for |
+|---|---|---|
+| `ReloadIcon` | RotateCw | Reload a cell / Reload-all |
+| `SoloIcon` / `UnsoloIcon` | Maximize2 / Minimize2 | Solo (expand) / Exit solo |
+| `MuteIcon` / `UnmuteIcon` | VolumeX / Volume2 | Muted / audio on |
+| `ParkIcon` | Pause | Park a cell |
+| `CloseIcon` | X | Close / cancel / discard |
+| `VerifyIcon` | ShieldCheck | Verify proxy / proxy OK |
+
+**Navigation / chrome**
+
+| Semantic name | Lucide glyph | Used for |
+|---|---|---|
+| `SettingsIcon` | Settings | Open Settings |
+| `HelpIcon` | CircleHelp | Open the user guide |
+| `SearchIcon` | Search | Search field |
+| `DownloadIcon` | Download | Export / download |
+| `CopyIcon` | Copy | Copy exit IP |
+| `SelectModeIcon` | ListChecks | Enter Select mode |
+| `FilterIcon` / `ClearFilterIcon` | Funnel / ListX | Filter / clear filter |
+| `PointerIcon` | MousePointer2 | Mirror pill |
+| `ResetIcon` | RotateCcw | Reset |
+| `EnterIcon` | CornerDownLeft | Load URL (Enter) |
+
+**Status / decorative**
+
+| Semantic name | Lucide glyph | Used for |
+|---|---|---|
+| `ProxyOkIcon` / `ProxyAlertIcon` | ShieldCheck / ShieldAlert | Proxy healthy / alert |
+| `ShieldIcon` | Shield | Proxy / privacy |
+| `WarningIcon` | TriangleAlert | Leak / warning |
+| `BlockedIcon` | Ban | Blocked / direct |
+| `LiveIcon` | Zap | Live (decorative) |
+| `MirrorLeaderIcon` | Crown | Mirror leader |
+| `OverrideMarkIcon` | Diamond | Per-cell override mark (◆) |
+| `InfoIcon` | Info | Info / explainer (ⓘ) |
+| `SpinnerIcon` | Loader2 | Loading spinner |
+| `RocketIcon` | Rocket | Launch (Starter card) |
+| `DragHandleIcon` | GripVertical | Drag handle (columns/resize) |
+
+**Grid-sizing modes**
+
+| Semantic name | Lucide glyph | Used for |
+|---|---|---|
+| `FitModeIcon` | LayoutGrid | Grid sizing: Fit |
+| `PagesModeIcon` | Square | Grid sizing: Pages |
+| `ScrollModeIcon` | ChevronsUpDown | Grid sizing: Snap-scroll |
+
+**Window / generic** — `WindowMaximizeIcon` (Square), `LayoutGridIcon` (LayoutGrid), `FullscreenIcon` /
+`ExitFullscreenIcon` (Maximize2 / Minimize2).
+**Arrows & chevrons** — `ArrowUp/Down/Left/Right`, `ChevronUp/Down/Left/Right` (sort, nav, pagers, collapse).
+**Shapes** — `PlusIcon` (add cell/new), `MinusIcon` (indeterminate), `CheckIcon`, `CircleIcon` (active dot),
+`ListIcon` (import list).
+
+Default rendering: `stroke: currentColor`, sized per context (cell/table action ~14px, toolbar ~15–16px,
+micro ~11–12px), tinted from `--color-text-tertiary` and shifting to primary / accent / `#ff5a52` on hover.
+
+---
+
+## Component library
+
+Primitives live under `components/{core,data,feedback,overlays}`, each a trio (`<Name>.jsx` +
+`<Name>.d.ts` + `<Name>.prompt.md`) plus a group `*.card.html` specimen. A few design names differ from the
+code primitive; the mapping is noted so the reference and the app stay reconcilable.
+
+**core/** — Button · IconButton · Pill · Input · Textarea · Checkbox · **Toggle** _(ships as `Switch`)_ ·
+Slider · SegmentedControl · SectionLabel · **StatusDot** _(ships as `Dot`)_ · WindowControls _(in the
+shell)_. *(Badge is documented as a styled pill/span pattern, not a standalone primitive.)*
+
+**data/** — CellCard _(the grid tile)_ · DataTable _(the table view)_ · StatCounter _(the inline View-Bar
+status legend)_ · FilterChip · KeyHint · KeyValueRow · CollapsibleSection _(the inspector accordion
+pattern)_.
+
+**feedback/** — Toast · ProgressMeter · Spinner · Banner _(alert pattern)_ · EmptyState _(composed pattern)_.
+
+**overlays/** — **Modal** _(ships as `Dialog`)_ · Menu · **Select** · **Popover** · **RadioGroup** ·
+Dropdown _(umbrella pattern over Menu/Select/Popover)_.
 
 ---
 
@@ -143,46 +249,52 @@ styles.css            Root CSS entry — @imports all token files
 guidelines/
   colors-surfaces.card.html   Dark surface hierarchy
   colors-status.card.html     Five status colors
-  colors-accent.card.html     Selectable accent hues (cyan/violet/green/amber) + text hierarchy
+  colors-accent.card.html     Selectable accent hues + alpha fills + solid-fill accent + text hierarchy
+  colors-light.card.html      Light surface hierarchy
   type-scale.card.html        Font size scale
   type-mono.card.html         IBM Plex Mono specimens
   type-labels.card.html       Caps section-label pattern
   spacing-scale.card.html     Spacing bar scale
   spacing-radius.card.html    Border radius tokens
+  spacing-components.card.html Component-height tokens
   shadows.card.html           Shadow elevation levels
   motion.card.html            Keyframe animations
 
 components/
-  core/
-    Button · IconButton · Badge · StatusDot · Input · Textarea
-    Checkbox · Toggle · Slider · Pill · SegmentedControl · SectionLabel · WindowControls
-    core.card.html
-  feedback/
-    Toast · Banner · ProgressMeter · Spinner · EmptyState
-    feedback.card.html
-  overlays/
-    Modal · Dropdown · Menu
-    overlays.card.html
-  data/
-    CellCard · DataTable · StatCounter · FilterChip · KeyHint · KeyValueRow · CollapsibleSection
-    data.card.html
+  core/     Button · IconButton · Pill · Input · Textarea · Checkbox · Toggle · Slider ·
+            SegmentedControl · SectionLabel · StatusDot · WindowControls · core.card.html
+  data/     CellCard · DataTable · StatCounter · FilterChip · KeyHint · KeyValueRow ·
+            CollapsibleSection · data.card.html
+  feedback/ Toast · Banner · ProgressMeter · Spinner · EmptyState · feedback.card.html
+  overlays/ Modal · Menu · Select · Popover · RadioGroup · Dropdown · overlays.card.html
   (each component is a trio: <Name>.jsx + <Name>.d.ts + <Name>.prompt.md)
 
 ui_kits/
   workspace/
-    README.md          UI-kit guide + screen index
-    index.html         Workspace grid view (the starting point)
-    table-view.html    Dense table view
-    split-view.html    Table (top) + grid (bottom) with draggable divider
-    solo-view.html     Single cell expanded full-screen with browser chrome
-    search-dropdown.html  Toolbar search → live-filter dropdown states + interactions
-    select-mode.html   Grid + bulk-action bar (checkboxes, quick-pick, bulk ops)
-    import-sheet.html  Launch / import-from-list sheet
-    settings.html      Settings modal
-    onboarding.html    First-run onboarding
-    export-workspace.html  Export modal
-    light-theme.html   Grid view in the light theme
+    README.md               UI-kit guide + screen index
+    index.html              Workspace grid view (the starting point)
+    table-view.html         Dense table view
+    split-view.html         Table (top) + grid (bottom) with a draggable divider
+    solo-view.html          Single cell full-screen with browser chrome
+    inspector.html          The right inspector across states (Live incl. verify/leak + ⓘ, Parked, empty)
+    search-dropdown.html    Toolbar search → live-filter dropdown states
+    select-mode.html        Grid + bulk-action bar
+    import-sheet.html       Launch-from-list sheet
+    grid-sizing-dropdown.html  Grid sizing & scroll (Fit / Pages / Snap-scroll + Direction)
+    grid-picker.html        Grid picker (Custom… per-screen window)
+    column-visibility.html  Table column show/hide + reorder
+    status-legend.html      Cell-status legend dialog
+    settings.html           Settings dialog
+    onboarding.html         First-run Starter dialog (4 paths)
+    export-data.html        Export results dialog
+    export-workspace.html   Export workspace dialog
+    missing-credentials.html Re-enter proxy passwords dialog
+    proxy-edit.html         Edit-proxy dialog
+    reset-grid.html         Reset-grid confirm
+    no-url-cell.html        The no-URL cell state
+    light-theme.html        Grid view in the light theme
 
 engineering-handoff.md  Full functional spec & flow reference (for engineers)
 interaction-map.md      Exhaustive click-by-click element → result map
+grid-sizing-redesign.md The grid-sizing / cell-model spec (Fit/Pages/Snap-scroll, per-screen window)
 ```

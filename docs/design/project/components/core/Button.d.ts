@@ -1,14 +1,16 @@
 /**
- * @startingPoint section="Components" subtitle="Button — primary, secondary, ghost, danger, accent-ghost variants" viewport="700x120"
+ * @startingPoint section="Components" subtitle="Button — default, primary, subtle, danger variants; sm/md sizes" viewport="700x120"
  */
 export interface ButtonProps {
   /** Visual style variant */
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent-ghost';
-  /** Height tier: sm=26px, md=28px, lg=30px, xl=32px */
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  variant?: 'default' | 'primary' | 'subtle' | 'danger';
+  /** Height tier: sm=26px, md=30px */
+  size?: 'sm' | 'md';
   disabled?: boolean;
-  /** Optional leading icon — Unicode character or emoji */
-  icon?: string;
+  /** Optional leading icon — a Lucide icon element, e.g. `<ReloadIcon size={14} />` */
+  iconLeft?: React.ReactNode;
+  /** Optional trailing icon — a Lucide icon element, e.g. `<ChevronDownIcon size={14} />` */
+  iconRight?: React.ReactNode;
   children?: React.ReactNode;
   onClick?: () => void;
   style?: React.CSSProperties;

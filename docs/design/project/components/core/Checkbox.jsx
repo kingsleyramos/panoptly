@@ -1,34 +1,51 @@
 import React from 'react';
+import { CheckIcon, MinusIcon } from '../icons';
 
+// Radix-based (Checkbox.Root) in the app. Fixed 16×16 — no size prop.
+// Checked OR indeterminate → --accent-strong fill + border. Indicator is a
+// white Lucide icon: CheckIcon when checked, MinusIcon when indeterminate.
 export function Checkbox({
   checked = false,
-  onChange,
-  size = 16,
-  style: extra,
+  onCheckedChange,
+  disabled = false,
+  id,
+  'aria-label': ariaLabel,
+  className,
 }) {
+  const on = checked === true || checked === 'indeterminate';
+
   return (
-    <span
-      onClick={() => onChange && onChange(!checked)}
+    <button
+      type="button"
+      role="checkbox"
+      id={id}
+      aria-label={ariaLabel}
+      aria-checked={checked === 'indeterminate' ? 'mixed' : checked}
+      disabled={disabled}
+      className={className}
+      onClick={() => onCheckedChange && onCheckedChange(!(checked === true))}
       style={{
-        width: size + 'px',
-        height: size + 'px',
+        width: '16px',
+        height: '16px',
+        padding: 0,
         borderRadius: 'var(--radius-sm, 4px)',
-        border: `1.5px solid ${checked ? 'var(--color-accent, #3b9bff)' : 'var(--color-text-tertiary, #646d7a)'}`,
-        background: checked ? 'var(--color-accent, #3b9bff)' : 'transparent',
+        border: `1px solid ${on ? 'var(--accent-strong, #1f6feb)' : 'var(--border, #2a2f37)'}`,
+        background: on ? 'var(--accent-strong, #1f6feb)' : 'var(--page, #0f1217)',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        cursor: 'pointer',
+        cursor: disabled ? 'default' : 'pointer',
         color: '#fff',
-        fontSize: Math.round(size * 0.62) + 'px',
-        fontWeight: 800,
-        lineHeight: 1,
+        opacity: disabled ? 0.5 : 1,
         transition: 'background .1s, border-color .1s',
-        ...extra,
       }}
     >
-      {checked ? '✓' : ''}
-    </span>
+      {checked === 'indeterminate' ? (
+        <MinusIcon size={12} strokeWidth={3} />
+      ) : checked ? (
+        <CheckIcon size={12} strokeWidth={3} />
+      ) : null}
+    </button>
   );
 }

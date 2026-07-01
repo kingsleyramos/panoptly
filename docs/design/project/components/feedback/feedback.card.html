@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="700x560" name="Feedback" subtitle="Toast, Banner, ProgressMeter, Spinner, EmptyState" -->
+<!-- @dsCard group="Components" viewport="700x620" name="Feedback" subtitle="Toast, Banner, ProgressMeter, Spinner, EmptyState" -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -26,6 +26,10 @@ body { background: #0f1217; font-family: -apple-system, BlinkMacSystemFont, 'Seg
 const ns = window.Panoptly || {};
 const { Toast, Banner, ProgressMeter, Spinner, EmptyState } = ns;
 
+// Inline Lucide glyphs (from lucide-inline.md) for the card demo props.
+const Svg = (p) => <svg xmlns="http://www.w3.org/2000/svg" width={p.s||16} height={p.s||16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{p.children}</svg>;
+const SearchGlyph = (s) => <Svg s={s}><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></Svg>;
+
 function Demo() {
   if (!Toast) return <div style={{ padding: 20, color: '#646d7a', fontSize: 12 }}>Bundle loading…</div>;
   return (
@@ -33,9 +37,11 @@ function Demo() {
       <div className="section">
         <div className="lbl">TOAST</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Toast type="success" message="Mirror mode on · this cell is now the leader" onDismiss={() => {}} />
-          <Toast type="info" message="3 cells parked" actionLabel="Undo" onAction={() => {}} onDismiss={() => {}} />
-          <Toast type="error" message="Proxy host unreachable — cell stays dead" onDismiss={() => {}} />
+          <Toast kind="loading" message="Verifying proxy…" onDismiss={() => {}} />
+          <Toast kind="success" message="Mirror mode on" description="This cell leads · all live cells follow" onDismiss={() => {}} />
+          <Toast kind="info" message="3 cells parked" action={{ label: 'Undo', onClick: () => {} }} onDismiss={() => {}} />
+          <Toast kind="warning" message="12 cells exceed the 9-cell grid — extras parked" onDismiss={() => {}} />
+          <Toast kind="error" message="Proxy host unreachable — cell stays dead" onDismiss={() => {}} />
         </div>
       </div>
 
@@ -45,32 +51,32 @@ function Demo() {
           {Banner && <Banner type="warning">12 cells exceed the 9-cell grid — extras will be parked.</Banner>}
           {Banner && <Banner type="danger" title="Passwords will be written in plaintext.">This file becomes a secrets file — share only over a trusted channel.</Banner>}
           {Banner && <Banner type="secure" title="Passwords excluded.">Credentials stay in your system credential store.</Banner>}
-          {Banner && <Banner type="success" icon="✓" align="center">System credential store available</Banner>}
+          {Banner && <Banner type="success" align="center">System credential store available</Banner>}
         </div>
       </div>
 
       <div className="section">
         <div className="lbl">PROGRESS METER</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 280 }}>
-          <ProgressMeter label="CPU" value={12} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 280 }}>
+          <ProgressMeter label="CPU" value={12} display="12%" />
           <ProgressMeter label="RAM" value={71} display="1.4 GB" />
-          <ProgressMeter label="NET" value={93} />
+          <ProgressMeter label="NET" value={93} display="93%" />
         </div>
       </div>
 
       <div className="section">
         <div className="lbl">SPINNER</div>
         <div className="row" style={{ alignItems: 'center' }}>
+          <Spinner size={14} />
           <Spinner size={16} />
-          <Spinner size={20} />
-          <Spinner size={26} />
-          <Spinner size={20} color="#cf5ce8" />
+          <Spinner size={22} />
+          <Spinner size={16} color="#cf5ce8" />
         </div>
       </div>
 
       <div className="section">
         <div className="lbl">EMPTY STATE</div>
-        <EmptyState icon="⌕" title="No cells match" hint="Try a nickname, status, country code, IP, or proxy host." actionLabel="Clear search" onAction={() => {}} />
+        <EmptyState icon={SearchGlyph(18)} title="No cells match" hint="Try a label, status, country code, IP, proxy host, URL, or page title." actionLabel="Clear search" onAction={() => {}} />
       </div>
     </div>
   );

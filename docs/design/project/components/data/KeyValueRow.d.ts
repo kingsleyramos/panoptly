@@ -7,7 +7,7 @@ export interface KeyValueRowProps {
   valueColor?: string;
   /** Monospace the value — for IPs, viewports, hosts, locales, latency */
   mono?: boolean;
-  /** Show the ◆ amber override marker (per-cell value differs from global default) */
+  /** Show the amber override marker (OverrideMarkIcon — per-cell value differs from the global default) */
   override?: boolean;
   /** Click handler on the value (e.g. copy exit IP) */
   onValueClick?: () => void;

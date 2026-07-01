@@ -1,61 +1,50 @@
-import React, { useState } from 'react';
+import React from 'react';
+
+// The current primitive is a small capsule chip: a variant + a color + children.
+// `color` sets the `--pill-c` CSS var; each variant reads it differently.
+//   solid   — fill = --pill-c (default --accent-strong), white text.
+//   outline — --pill-c/--accent text + 55%-alpha colored border, transparent bg.
+//   soft    — 16%-alpha tint of --pill-c/--accent bg + colored text. (default)
+function withAlpha(color, alpha) {
+  // doc-only helper; the shipped CSS uses color-mix() on --pill-c.
+  return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
+}
 
 export function Pill({
-  label,
-  value,
-  icon,
-  dotColor,
-  dotPulse = false,
-  active = false,
-  caret = true,
-  onClick,
+  variant = 'soft',
+  color,
+  children,
   style: extra,
 }) {
-  const [hovered, setHovered] = useState(false);
+  const c = color || 'var(--accent, #3b9bff)';
+  const strong = color || 'var(--accent-strong, #1f6feb)';
+
+  const variantStyle =
+    variant === 'solid'
+      ? { background: strong, color: '#fff', border: '1px solid transparent' }
+      : variant === 'outline'
+        ? { background: 'transparent', color: c, border: `1px solid ${withAlpha(c, 0.55)}` }
+        : { background: withAlpha(c, 0.16), color: c, border: '1px solid transparent' };
 
   return (
-    <div
-      onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+    <span
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '6px',
-        height: '30px',
-        padding: '0 10px',
-        borderRadius: 'var(--radius-lg, 7px)',
-        border: `1px solid ${active ? 'var(--color-accent-border-strong, rgba(59,155,255,.5))' : 'var(--color-border-default, #2a2f37)'}`,
-        background: active ? 'var(--color-accent-soft, rgba(59,155,255,.18))' : 'var(--color-btn-bg, #2a2f38)',
-        cursor: 'pointer',
-        flexShrink: 0,
+        gap: '4px',
+        height: '18px',
+        padding: '0 7px',
+        borderRadius: 'var(--radius-pill, 999px)',
+        fontSize: '10.5px',
+        fontWeight: 600,
+        letterSpacing: '0.04em',
+        textTransform: 'uppercase',
         whiteSpace: 'nowrap',
-        filter: hovered ? 'brightness(1.1)' : 'none',
-        transition: 'filter .1s',
+        ...variantStyle,
         ...extra,
       }}
     >
-      {dotColor && (
-        <span style={{
-          width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0,
-          background: dotColor,
-          animation: dotPulse ? 'pan-pulse 1.6s ease-in-out infinite' : 'none',
-        }} />
-      )}
-      {icon && <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary, #646d7a)' }}>{icon}</span>}
-      {label && (
-        <span style={{
-          fontSize: '10px', fontWeight: 700, letterSpacing: '.3px',
-          color: 'var(--color-text-tertiary, #646d7a)',
-        }}>{label}</span>
-      )}
-      {value && (
-        <span style={{
-          fontSize: '11.5px', fontWeight: 600,
-          color: active ? 'var(--color-accent, #3b9bff)' : 'var(--color-text-secondary, #9aa3b1)',
-        }}>{value}</span>
-      )}
-      {caret && <span style={{ fontSize: '9px', color: 'var(--color-text-tertiary, #646d7a)' }}>▾</span>}
-    </div>
+      {children}
+    </span>
   );
 }
