@@ -21,13 +21,19 @@ test('per-cell location override + global emulation mode persist in the workspac
     { u: ipEcho.url, p: proxy.hostPort },
   )
   await cells.waitForCell('/json')
-  await mainWindow.evaluate(() => window.panoptly.cell.setLocation(0, 'fr-par'))
+  await mainWindow.evaluate(() =>
+    window.panoptly.cell.setIdentity(0, {
+      geoPosture: 'spoof',
+      geoSource: { kind: 'preset', presetId: 'fr-par' },
+    }),
+  )
   // Let the renderer's debounced UI-state push (incl. emulation mode) reach main.
   await mainWindow.waitForTimeout(600)
 
   // ── SAVED: the snapshot file carries both customizations ──
   const file = (await mainWindow.evaluate(() => window.panoptly.session.snapshot())) as SessionFile
-  expect(file.cells.find((c) => c.slotIndex === 0)?.locationOverride).toBe('fr-par')
+  const savedGeo = file.cells.find((c) => c.slotIndex === 0)?.identityOverride?.geoSource
+  expect(savedGeo).toEqual({ kind: 'preset', presetId: 'fr-par' })
   expect(file.ui?.emulation?.mode).toBe('desktop')
 
   // ── RESTORED: re-opening the file re-applies them ──

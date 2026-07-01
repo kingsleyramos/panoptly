@@ -18,11 +18,23 @@ import type {ParkedCell} from './cellRegistry';
 import {cellOrder} from './gridLayout';
 import {labelBySlot, frozenDefaultName, crashRetries} from './cellLifecycle';
 import {redactProxy} from '../shared/proxyCreds';
-import {cellOverrides, cellLocationOverride, effectiveLocation} from './cellEmulation';
+import {cellOverrides, cellIdentityOverride, effectiveIdentityInfo} from './cellEmulation';
 import {gridRows, gridCols, gap} from './gridState';
 import {safeSend} from './rendererPush';
 import {reconcileMirrorLeader} from './mirror';
 import type {GridStatePayload, CellInfo} from '../shared/types';
+
+/** The per-cell identity fields for a live cell's CellInfo (M-13). */
+function identityFields(slotIndex: number): Pick<CellInfo,
+    'identityOverride' | 'effectiveIdentity' | 'effectiveIdentityLabel' | 'geoCountry'> {
+    const info = effectiveIdentityInfo(slotIndex);
+    return {
+        identityOverride: cellIdentityOverride.get(slotIndex),
+        effectiveIdentity: info.resolved,
+        effectiveIdentityLabel: info.label,
+        geoCountry: info.geoCountry ?? undefined,
+    };
+}
 
 export function buildGridState(): GridStatePayload {
     const cells: CellInfo[] = [];
@@ -59,9 +71,8 @@ export function buildGridState(): GridStatePayload {
             loadError: a?.loadError,
             crashAttempt: a?.status === 'crashed' ? (crashRetries.get(i) ?? 0) : undefined,
             override: a ? cellOverrides.get(i) : undefined,
-            // M-13: per-cell location override + the location actually applied.
-            locationOverride: a ? cellLocationOverride.get(i) : undefined,
-            effectiveLocationLabel: a ? (effectiveLocation(i)?.label ?? undefined) : undefined,
+            // M-13: per-cell identity override + the resolved identity actually applied.
+            ...(a ? identityFields(i) : {}),
             // Why a parked cell was set aside — drives the in-grid parked card.
             parkReason: pk?.reason,
             // The specific governor condition (cap / breached threshold), if any.

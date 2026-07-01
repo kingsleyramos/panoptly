@@ -6,7 +6,8 @@
 
 import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
 import { type LayoutMode, type GridDir } from '../../../shared/layout'
-import type { WorkspaceUiState, EmulationMode } from '../../../shared/types'
+import type { WorkspaceUiState, EmulationMode, IdentityConfig } from '../../../shared/types'
+import { identityFromLegacyLocationId, sanitizeIdentityConfig, isIdentityEmpty } from '../../../shared/locations'
 import type { WorkspaceExportSelection } from '../../../shared/workspaceExport'
 
 const KEY = {
@@ -18,7 +19,8 @@ const KEY = {
   recentUrls: 'panoptly.recentUrls',
   emulationMode: 'panoptly.emulationMode',
   viewportWidth: 'panoptly.viewportWidth',
-  locationId: 'panoptly.locationId',
+  identity: 'panoptly.identity',
+  locationId: 'panoptly.locationId', // legacy (migrated to identity on read)
   proxyText: 'panoptly.proxyText',
   railWidth: 'panoptly.railWidth',
   inspectorWidth: 'panoptly.inspectorWidth',
@@ -253,13 +255,22 @@ export function setViewportWidth(width: number): void {
   write(KEY.viewportWidth, width)
 }
 
-/** Global location-override id. null = off. Persists across restarts. */
-export function getLocationId(): string | null {
-  const v = read<unknown>(KEY.locationId, null)
-  return typeof v === 'string' && v.length > 0 ? v : null
+/** Global identity default (geo posture/source, locale, timezone, locks). Persists
+ *  across restarts. Migrates the legacy `locationId` key on first read. */
+export function getIdentity(): IdentityConfig {
+  const v = read<unknown>(KEY.identity, null)
+  if (v && typeof v === 'object') return sanitizeIdentityConfig(v)
+  // Migrate a legacy locationId string, then persist it under the new key.
+  const legacy = read<unknown>(KEY.locationId, null)
+  if (typeof legacy === 'string' && legacy) {
+    const migrated = identityFromLegacyLocationId(legacy)
+    write(KEY.identity, migrated)
+    return migrated
+  }
+  return {}
 }
-export function setLocationId(id: string | null): void {
-  write(KEY.locationId, id)
+export function setIdentity(cfg: IdentityConfig): void {
+  write(KEY.identity, cfg)
 }
 
 /** Launch-bar proxy text (the "current proxies"). Restored on next launch. */
@@ -293,7 +304,7 @@ export function collectWorkspaceUiState(): WorkspaceUiState {
     chromeVisible: getChromeVisible(),
     showProxyLabels: getShowProxyLabels(),
     table: { hidden: cols.hidden, order: cols.order, widths: cols.widths },
-    emulation: { mode: getEmulationMode(), viewportWidth: getViewportWidth(), locationId: getLocationId() },
+    emulation: { mode: getEmulationMode(), viewportWidth: getViewportWidth(), identity: getIdentity() },
   }
 }
 
@@ -322,7 +333,11 @@ export function applyWorkspaceUiState(ui: WorkspaceUiState | undefined): void {
     if (ui.emulation.mode === 'mobile' || ui.emulation.mode === 'desktop' || ui.emulation.mode === 'off')
       setEmulationMode(ui.emulation.mode)
     if (typeof ui.emulation.viewportWidth === 'number') setViewportWidth(ui.emulation.viewportWidth)
-    setLocationId(ui.emulation.locationId ?? null)
+    // v3 files carry a structured identity; older files carry a legacy locationId.
+    const migrated = ui.emulation.identity
+      ? sanitizeIdentityConfig(ui.emulation.identity)
+      : identityFromLegacyLocationId(ui.emulation.locationId ?? null)
+    if (!isIdentityEmpty(migrated)) setIdentity(migrated)
   }
 }
 

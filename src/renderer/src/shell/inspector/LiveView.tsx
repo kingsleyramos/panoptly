@@ -32,9 +32,9 @@ import {
 import { ProxyEditDialog } from '../../surfaces/ProxyEditDialog'
 import { cellName } from '../../lib/cellName'
 import { VIEWPORT_PRESETS } from '../../../../shared/emulation'
-import { LOCATIONS } from '../../../../shared/locations'
 import type { EmulationMode, ReloadMode } from '../../../../shared/types'
 import { InspectorFrame, Section, LivePage } from './InspectorParts'
+import { IdentityControls } from './IdentityControls'
 import { copy, safeHost, RAM_METER_REF_MB, ZOOM_PRESETS, STATUS_LABEL } from './inspectorHelpers'
 import type { InspectorCell, InspectorProps } from './Inspector.types'
 import './inspector.css'
@@ -47,8 +47,6 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
     disableWebRtc,
     emulationMode,
     viewportWidth,
-    locationLabel,
-    locationCountry,
     stats,
     onCollapse,
     newCellLabelMode,
@@ -82,9 +80,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const geoMatchesProxy =
     verified &&
     !direct &&
-    !!locationCountry &&
+    !!cell.geoCountry &&
     !!pv?.countryCode &&
-    locationCountry.toUpperCase() === pv.countryCode.toUpperCase()
+    cell.geoCountry.toUpperCase() === pv.countryCode.toUpperCase()
   const reload = (mode: ReloadMode): void => void c.reload(slotIndex, mode)
   const relaunch = (reuse: boolean): void => void c.launch(slotIndex, proxy?.raw ?? '', navState?.url ?? 'about:blank', reuse)
 
@@ -102,13 +100,6 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const deviceOverridden = ov?.device !== undefined
   const deviceLabel = (ov?.device ?? emulationMode) === 'mobile' ? 'Mobile' : 'Desktop'
   const globalDeviceLabel = emulationMode === 'mobile' ? 'Mobile' : 'Desktop'
-  // M-13: per-cell location override. Default (no override) auto-matches the proxy
-  // (or the global override); a per-cell choice forces a city — for locale testing.
-  const locOverridden = !!cell.locationOverride
-  const effLoc = cell.effectiveLocationLabel
-  const locLabel = locOverridden ? (effLoc ?? 'Custom') : effLoc ? `Default · ${effLoc}` : 'Default · Real'
-  const autoLocLabel = 'Default (auto-match proxy / global)'
-
   // H-3: the WebRTC check reflects a REAL in-cell ICE probe once it has run
   // (webrtcChecked) — green only when it surfaced no real IP — instead of being
   // green purely from the global setting. Before the probe runs (frame not yet
@@ -396,27 +387,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </MenuContent>
           </Menu>
         </KeyValueRow>
-        <KeyValueRow
-          label={<>Location{locOverridden && <span className="inspector__override-mark" title="Overrides the auto / global default"><OverrideMarkIcon size={8} fill="currentColor" aria-hidden /></span>}</>}
-        >
-          <Menu onOpenChange={cellsOverlay}>
-            <MenuTrigger asChild>
-              <button className="inspector__key-value-menu-btn" aria-label="Set this cell's spoofed location">
-                {locLabel}
-                <ChevronDownIcon size={12} />
-              </button>
-            </MenuTrigger>
-            <MenuContent align="end">
-              <MenuItem onSelect={() => void c.setLocation(slotIndex, null)}>{autoLocLabel}</MenuItem>
-              <MenuSeparator />
-              {LOCATIONS.map((l) => (
-                <MenuItem key={l.id} onSelect={() => void c.setLocation(slotIndex, l.id)}>
-                  {l.label}
-                </MenuItem>
-              ))}
-            </MenuContent>
-          </Menu>
-        </KeyValueRow>
+        <IdentityControls cell={cell} geoMatchesProxy={geoMatchesProxy} />
         <KeyValueRow label="WebRTC guard" value={disableWebRtc ? 'On' : 'Off'} />
       </Section>
 

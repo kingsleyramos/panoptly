@@ -96,10 +96,11 @@ export const DESKTOP_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 /**
- * Permissions denied to every cell session. Note: `geolocation` here is the
- * native Permissions API — it does NOT affect the JS navigator.geolocation spoof
- * (which is injected at document-start via buildGeoInjection), so both paths are
- * necessary and independent.
+ * Permissions denied to every cell session. Note: `geolocation` is listed here as
+ * the hardened default, but `applySessionHardening` overrides it per-cell — it is
+ * GRANTED when the cell's effective geo posture is 'spoof'/'unavailable' so the
+ * engine-level CDP geolocation override (setGeolocationOverride) can surface fake
+ * coords; denied (this default) when the posture is 'block'.
  */
 export const DENIED_CELL_PERMISSIONS = new Set<string>([
     'media', // camera + microphone
@@ -145,4 +146,7 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   onboardingSeen: false,
   newCellLabelMode: 'number' as const,
   activeCellNameMode: 'hostname' as const,
+  // defaultIdentity omitted ⇒ new cells inherit the transient global / AUTO.
+  cityGeocoderEnabled: false, // opt-in; offline dataset covers the common cases
+  cityGeocoderUrl: 'https://nominatim.openstreetmap.org/search',
 };

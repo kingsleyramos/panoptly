@@ -188,7 +188,11 @@ describe('workspace UI-state round-trip (apply → collect)', () => {
       inspectorWidth: 300, inspectorCollapsed: false,
       chromeVisible: false, showProxyLabels: true,
       table: { hidden: ['cpu'], order: ['url', 'proxy'], widths: { url: 120 } },
-      emulation: { mode: 'desktop', viewportWidth: 1440, locationId: 'us-nyc' },
+      emulation: {
+        mode: 'desktop',
+        viewportWidth: 1440,
+        identity: { geoPosture: 'spoof', geoSource: { kind: 'preset', presetId: 'us-ny' } },
+      },
     })
     const out = collectWorkspaceUiState()
     expect(out.viewMode).toBe('table')
@@ -199,7 +203,11 @@ describe('workspace UI-state round-trip (apply → collect)', () => {
     expect(out.chromeVisible).toBe(false)
     expect(out.showProxyLabels).toBe(true)
     expect(out.table).toEqual({ hidden: ['cpu'], order: ['url', 'proxy'], widths: { url: 120 } })
-    expect(out.emulation).toEqual({ mode: 'desktop', viewportWidth: 1440, locationId: 'us-nyc' })
+    expect(out.emulation).toEqual({
+      mode: 'desktop',
+      viewportWidth: 1440,
+      identity: { geoPosture: 'spoof', geoSource: { kind: 'preset', presetId: 'us-ny' } },
+    })
   })
 
   it('ignores an absent field (keeps the current value)', () => {

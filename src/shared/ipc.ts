@@ -179,18 +179,21 @@ export const IPC = {
   // Viewport state push (main -> renderer): { width } (0 = auto)
   VIEWPORT_STATE: 'viewport:state',
 
-  // Location override: spoof geolocation + locale to a city (renderer -> main)
+  // Global identity default: geolocation posture/source + locale + timezone
+  // (renderer -> main). Payload: { identity: IdentityConfig }.
   SET_LOCATION: 'location:set',
-  // Location state push (main -> renderer): { locationId } (null = off)
+  // Identity state push (main -> renderer): { identity } ({} = inherit/AUTO)
   LOCATION_STATE: 'location:state',
+  // Worldwide city search (renderer -> main, invoke): { query, limit } -> CityHit[]
+  SEARCH_CITIES: 'cities:search',
 
   // Pre-launch proxy health test (renderer -> main, invoke): returns results[]
   PROXIES_TEST: 'proxies:test',
 
   // Per-cell override (viewport / zoom) on top of the global emulation defaults
   SET_CELL_OVERRIDE: 'cell:set-override',
-  // Per-cell location override (M-13): a city id, or null to reset to AUTO/inherit.
-  SET_CELL_LOCATION: 'cell:set-location',
+  // Per-cell identity override (M-13): an IdentityConfig, or null to reset to inherit/AUTO.
+  SET_CELL_IDENTITY: 'cell:set-identity',
 
   // ── Mirror / Co-pilot mode ────────────────────────────────────────────────
   // Enter/exit the mode + choose the leader (renderer -> main, invoke)

@@ -12,9 +12,9 @@
 import {ipcMain} from 'electron';
 import {IPC} from '../../shared/ipc';
 import {
-    emulationMode, viewportWidth, locationId,
-    setEmulationMode, setViewportWidth, setLocationId,
-    cellOverrides, cellLocationOverride,
+    emulationMode, viewportWidth, globalIdentity,
+    setEmulationMode, setViewportWidth, setGlobalIdentity,
+    cellOverrides, cellIdentityOverride,
     effectiveDevice, emulationUserAgent,
     syncCellEmulation, applyEmulationToAll, applyCellIdentity,
 } from '../cellEmulation';
@@ -22,13 +22,15 @@ import {activeCells} from '../cellRegistry';
 import {soloedSlot} from '../gridState';
 import {getSoloViewBounds, getCellViewBounds} from '../gridLayout';
 import {safeSend} from '../rendererPush';
-import {findLocation} from '../../shared/locations';
+import {sanitizeIdentityConfig, isIdentityEmpty} from '../../shared/locations';
+import {searchCitiesHybrid} from '../citySearch';
+import {getSettings} from '../settingsStore';
 import {clampViewportWidth} from '../../shared/emulation';
 import type {
     SetEmulationModeArgs, EmulationModeStatePayload,
     SetViewportWidthArgs, ViewportStatePayload,
-    SetLocationArgs, LocationStatePayload,
-    CellSetLocationArgs,
+    SetIdentityArgs, IdentityStatePayload,
+    CellSetIdentityArgs, SearchCitiesArgs, CityHit,
     CellOverridePatch,
 } from '../../shared/types';
 
@@ -67,17 +69,17 @@ export function registerEmulationHandlers(): void {
         },
     );
 
-    ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetLocationArgs): void => {
-        // Only accept ids we know; anything else clears the override.
-        setLocationId(findLocation(args.locationId) ? args.locationId : null);
-        // Geo spoof applies to live cells immediately; Accept-Language takes effect
-        // on each cell's next request/reload (the header handler reads it live).
+    ipcMain.handle(IPC.SET_LOCATION, (_e, args: SetIdentityArgs): void => {
+        // Sanitize untrusted renderer input before it can reach CDP.
+        setGlobalIdentity(sanitizeIdentityConfig(args?.identity));
+        // Engine overrides apply to live cells immediately; Accept-Language takes
+        // effect on each cell's next request/reload (the header handler reads it live).
         for (const cell of activeCells.values()) {
             void applyCellIdentity(cell.view.webContents, cell.slotIndex);
         }
         safeSend(IPC.LOCATION_STATE, {
-            locationId,
-        } as LocationStatePayload);
+            identity: globalIdentity,
+        } as IdentityStatePayload);
     });
 
     ipcMain.handle(IPC.SET_CELL_OVERRIDE, (_e, a: CellOverridePatch): void => {
@@ -111,13 +113,25 @@ export function registerEmulationHandlers(): void {
         _pushGridState(); // reflect the override's ◆ marker in the inspector
     });
 
-    // M-13: set (or clear) a cell's per-cell location override. null/unknown ⇒ reset to
-    // AUTO (match its proxy) / inherit the global override.
-    ipcMain.handle(IPC.SET_CELL_LOCATION, (_e, a: CellSetLocationArgs): void => {
-        if (a.locationId && findLocation(a.locationId)) cellLocationOverride.set(a.slotIndex, a.locationId);
-        else cellLocationOverride.delete(a.slotIndex);
+    // M-13: set (or clear) a cell's per-cell identity override. null / empty ⇒ reset to
+    // inherit the global default (else AUTO-match its proxy).
+    ipcMain.handle(IPC.SET_CELL_IDENTITY, (_e, a: CellSetIdentityArgs): void => {
+        const clean = a.identity ? sanitizeIdentityConfig(a.identity) : null;
+        if (clean && !isIdentityEmpty(clean)) cellIdentityOverride.set(a.slotIndex, clean);
+        else cellIdentityOverride.delete(a.slotIndex);
         const cell = activeCells.get(a.slotIndex);
         if (cell && !cell.view.webContents.isDestroyed()) applyCellIdentity(cell.view.webContents, a.slotIndex);
         _pushGridState();
+    });
+
+    // Worldwide city search for the Location picker: offline dataset by default,
+    // augmented by the opt-in geocoder when enabled in Settings.
+    ipcMain.handle(IPC.SEARCH_CITIES, async (_e, a: SearchCitiesArgs): Promise<CityHit[]> => {
+        const s = getSettings();
+        const limit = Math.min(Math.max(1, a?.limit ?? 20), 50);
+        return searchCitiesHybrid(String(a?.query ?? ''), limit, {
+            enabled: s.cityGeocoderEnabled,
+            url: s.cityGeocoderUrl,
+        });
     });
 }

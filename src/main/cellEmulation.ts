@@ -3,10 +3,10 @@
  * injection.
  *
  * Moved here from index.ts:
- *   emulationMode, viewportWidth, locationId (let + setters)
- *   cellOverrides, cellLocationOverride, verifiedCountryBySlot (const Maps)
+ *   emulationMode, viewportWidth, globalIdentity (let + setters)
+ *   cellOverrides, cellIdentityOverride, verifiedCountryBySlot (const Maps)
  *   frameReady, deviceEmulated, lastEmuSig, cdpAttached (WeakSets/WeakMap)
- *   effectiveLocation, effectiveDevice
+ *   effectiveIdentity, effectiveIdentityInfo, effectiveDevice
  *   emulationUserAgent, emulationParams
  *   syncCellEmulation, applyClientHints, applyEmulationToAll
  *   applyCellIdentity, probeCellWebRtc
@@ -15,7 +15,7 @@
  * Still in index.ts (pending further splits):
  *   wireEmulation — calls sendAgentStateTo (mirror.ts) from dom-ready
  *   applyWebRtcPolicy / reapplyWebRtcPolicyToLiveCells — settings-adjacent
- *   applySessionHardening — now imports effectiveLocation + emulationMode here
+ *   applySessionHardening — now imports effectiveIdentity + emulationMode here
  */
 
 import type {WebContents} from 'electron';
@@ -24,23 +24,32 @@ import {layoutAllCells} from './gridLayout';
 import {activeCells} from './cellRegistry';
 import {log} from './log';
 import {computeViewportEmulation} from '../shared/emulation';
-import {findLocation, locationForCountry, buildGeoInjection, buildLanguageInjection} from '../shared/locations';
+import {
+    findLocation,
+    locationForCountry,
+    locationCountry,
+    buildLanguageInjection,
+    resolveIdentity,
+    describeIdentity,
+} from '../shared/locations';
+import type {Location} from '../shared/locations';
 import {buildClientHintsInjection} from '../shared/uaHints';
 import {MOBILE_UA, DESKTOP_UA} from '../shared/constants';
 import type {EmulationMode} from '../shared/types';
+import type {IdentityConfig, ResolvedIdentity} from '../shared/types/emulation';
 
 // ── Global emulation scalars ──────────────────────────────────────────────
 
 export let emulationMode: EmulationMode = 'off'; // off | mobile | desktop
 export let viewportWidth = 0; // 0 = auto (no viewport emulation); >0 = fixed width, scaled to fit
-// The ALL-CELLS location override (the global picker). null = AUTO: each cell
-// auto-spoofs an identity matching its OWN proxy's exit country (M-13). A location
-// id forces every cell (without a per-cell override) to that city.
-export let locationId: string | null = null;
+// The ALL-CELLS identity default (the global picker). {} = inherit → AUTO: each cell
+// auto-spoofs an identity matching its OWN proxy's exit country (M-13). An explicit
+// config forces every cell (without a per-cell override) to that identity.
+export let globalIdentity: IdentityConfig = {};
 
 export function setEmulationMode(v: EmulationMode): void { emulationMode = v; }
 export function setViewportWidth(v: number): void { viewportWidth = v; }
-export function setLocationId(v: string | null): void { locationId = v; }
+export function setGlobalIdentity(v: IdentityConfig): void { globalIdentity = v; }
 
 // ── Per-cell override maps ─────────────────────────────────────────────────
 
@@ -48,10 +57,10 @@ export function setLocationId(v: string | null): void { locationId = v; }
 // viewportWidth: undefined = inherit global, 0 = force auto, >0 = fixed width.
 // device: undefined = inherit global emulationMode, else forces this cell's class.
 export const cellOverrides = new Map<number, {viewportWidth?: number; zoomFactor?: number; device?: EmulationMode}>();
-// M-13: a per-cell location override (a built-in location id) — for locale testing.
-// Present → this cell uses that city; absent → it inherits the global override, else
-// AUTO from its proxy country. Reset = delete the entry.
-export const cellLocationOverride = new Map<number, string>();
+// M-13: a per-cell identity override. Present → this cell's axes override the global
+// default (per-axis: an undefined axis still inherits the global, then AUTO). Absent →
+// it fully inherits the global default, else AUTO from its proxy country. Reset = delete.
+export const cellIdentityOverride = new Map<number, IdentityConfig>();
 // The proxy exit country (2-letter) last seen for a slot, used to AUTO-derive that
 // cell's location. Set from verifyProxy; absent ⇒ unknown ⇒ no auto spoof.
 export const verifiedCountryBySlot = new Map<number, string>();
@@ -70,16 +79,71 @@ const deviceEmulated = new WeakSet<WebContents>();
 // (expensive) enableDeviceEmulation call when nothing actually changed.
 const lastEmuSig = new WeakMap<WebContents, string>();
 const cdpAttached = new WeakSet<WebContents>();
+// DevTools coexistence: opening DevTools auto-detaches our webContents.debugger
+// (Chromium allows one CDP client per target). We track that so applyCellIdentity
+// falls back to JS shims while DevTools drives the channel, and re-attaches on close.
+const cdpDetached = new WeakSet<WebContents>();
+const dtWired = new WeakSet<WebContents>();
 
 // ── Effective-value helpers ───────────────────────────────────────────────
 
-/** The effective location for a cell (M-13): per-cell override > global override >
- *  AUTO from the cell's verified proxy country > none. */
-export function effectiveLocation(slotIndex: number): ReturnType<typeof findLocation> {
-    const override = cellLocationOverride.get(slotIndex);
-    if (override) return findLocation(override);
-    if (locationId) return findLocation(locationId);
-    return locationForCountry(verifiedCountryBySlot.get(slotIndex));
+/** Merge a cell's identity across scopes (per-axis: per-cell > global), returning
+ *  the merged config plus the AUTO location derived from its proxy country. */
+function mergedIdentity(slotIndex: number): {merged: IdentityConfig; autoLoc: Location | null} {
+    const autoLoc = locationForCountry(verifiedCountryBySlot.get(slotIndex));
+    const cell = cellIdentityOverride.get(slotIndex);
+    const g = globalIdentity;
+    const merged: IdentityConfig = {
+        geoPosture: cell?.geoPosture ?? g.geoPosture,
+        geoSource: cell?.geoSource ?? g.geoSource,
+        locale: cell?.locale ?? g.locale,
+        timezone: cell?.timezone ?? g.timezone,
+        locks: cell?.locks ?? g.locks,
+    };
+    return {merged, autoLoc};
+}
+
+/** The fully-resolved identity a cell applies (M-13): per-cell axes > global axes >
+ *  AUTO from the verified proxy country > block. */
+export function effectiveIdentity(slotIndex: number): ResolvedIdentity {
+    const {merged, autoLoc} = mergedIdentity(slotIndex);
+    return resolveIdentity(merged, autoLoc);
+}
+
+/** Display name for the active geo source (preset label / custom label / AUTO city). */
+function geoDisplayLabel(merged: IdentityConfig, autoLoc: Location | null): string | null {
+    const src = merged.geoSource;
+    if (src?.kind === 'preset') return findLocation(src.presetId)?.label.split(',')[0] ?? null;
+    if (src?.kind === 'custom') return src.label ?? `${src.lat.toFixed(2)}, ${src.lng.toFixed(2)}`;
+    if (merged.geoPosture === undefined && autoLoc) return autoLoc.label.split(',')[0]; // AUTO
+    return null;
+}
+
+/** The ISO country of a cell's spoofed GEO location (for the geo-matches-proxy
+ *  telltale) — from the preset, the custom hit's country, or the AUTO city. */
+function geoCountry(merged: IdentityConfig, autoLoc: Location | null): string | null {
+    const src = merged.geoSource;
+    if (src?.kind === 'preset') { const l = findLocation(src.presetId); return l ? locationCountry(l) : null; }
+    if (src?.kind === 'custom') return src.country ?? null;
+    if (merged.geoPosture === undefined && autoLoc) return locationCountry(autoLoc);
+    return null;
+}
+
+/** Everything the grid/inspector need to display a cell's identity. */
+export function effectiveIdentityInfo(slotIndex: number): {
+    resolved: ResolvedIdentity;
+    label: string;
+    geoCountry: string | null;
+    overridden: boolean;
+} {
+    const {merged, autoLoc} = mergedIdentity(slotIndex);
+    const resolved = resolveIdentity(merged, autoLoc);
+    return {
+        resolved,
+        label: describeIdentity(resolved, geoDisplayLabel(merged, autoLoc)),
+        geoCountry: geoCountry(merged, autoLoc),
+        overridden: cellIdentityOverride.has(slotIndex),
+    };
 }
 
 /** The effective device class for a cell: its per-cell override, or the global. */
@@ -195,41 +259,104 @@ export function applyEmulationToAll(): void {
 
 // ── applyCellIdentity ─────────────────────────────────────────────────────
 
-/** Apply the full non-IP identity (Intl locale + timezone + geo + navigator.language)
- *  to a cell so it is CONSISTENT with the spoofed location — anti-fraud scripts cross-
- *  check IP geo against timezone/locale/geo, so a mismatch deanonymizes even behind a
- *  perfect proxy (residual-risk #2). Two mechanisms:
- *   • Intl locale + timezone via CDP Emulation (engine-level, undetectable, passes
- *     THROUGH the cell's permission layer) — H-4 + M-4 (Intl part).
- *   • geo + navigator.language(s) via a JS shim — the geo shim is REQUIRED because the
- *     cell denies the geolocation permission (the engine override would be gated off),
- *     and it adds the navigator.language override (M-2 mechanism + M-4). Injected once
- *     the frame is ready and re-injected per navigation (the page context resets).
- *  Fire-and-forget; lazily attaches the debugger only when a location is in play.
- *  (NB: the JS shim runs at dom-ready, not document-start — a CDP Page-domain
- *  document-start script clashes with an external CDP client; the residual parse-time
- *  race is noted. M-13 will make the location per-cell.) */
+/** JS geolocation shim — ONLY the DevTools-coexistence fallback (when DevTools has
+ *  taken the CDP channel). The normal path uses CDP setGeolocationOverride, which is
+ *  undetectable; this shim is a detectable stopgap that only runs while the user has
+ *  DevTools open (a debugging moment where detectability is moot). */
+function buildGeoShim(lat: number, lng: number, accuracy: number): string {
+    const la = Number(lat), lo = Number(lng), ac = Number(accuracy);
+    return `(() => {
+  if (!navigator.geolocation) return;
+  const pos = { coords: { latitude: ${la}, longitude: ${lo}, accuracy: ${ac}, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() };
+  navigator.geolocation.getCurrentPosition = (s) => { try { s && s(pos); } catch (e) {} };
+  navigator.geolocation.watchPosition = (s) => { try { s && s(pos); } catch (e) {} return 0; };
+})();`;
+}
+function buildGeoUnavailableShim(): string {
+    return `(() => {
+  if (!navigator.geolocation) return;
+  const err = { code: 2, message: 'Position unavailable', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
+  navigator.geolocation.getCurrentPosition = (_s, e) => { try { e && e(err); } catch (x) {} };
+  navigator.geolocation.watchPosition = (_s, e) => { try { e && e(err); } catch (x) {} return 0; };
+})();`;
+}
+
+/** DevTools-coexistence fallback: apply geo + navigator.language via JS shims when we
+ *  can't use CDP (DevTools holds the channel). Timezone/Intl-locale can't be shimmed
+ *  in JS — the user can drive those in DevTools' own Sensors panel meanwhile. */
+function applyIdentityShims(wc: WebContents, id: ResolvedIdentity): void {
+    if (wc.isDestroyed() || !frameReady.has(wc)) return;
+    const parts: string[] = [];
+    if (id.geoPosture === 'spoof' && id.lat != null && id.lng != null) parts.push(buildGeoShim(id.lat, id.lng, id.accuracy));
+    else if (id.geoPosture === 'unavailable') parts.push(buildGeoUnavailableShim());
+    if (id.locale) parts.push(buildLanguageInjection(id.locale));
+    if (parts.length) void wc.executeJavaScript(parts.join('\n'), true).catch(() => { /* navigated mid-inject */ });
+}
+
+/** Wire the DevTools-coexistence listeners ONCE per WebContents: opening DevTools
+ *  auto-detaches our debugger (Chromium: one CDP client per target) → fall back to JS
+ *  shims; closing DevTools → re-attach + re-apply the engine overrides. */
+function wireDevtoolsFallback(wc: WebContents, slotIndex: number): void {
+    if (dtWired.has(wc)) return;
+    dtWired.add(wc);
+    wc.debugger.on('detach', () => {
+        cdpAttached.delete(wc);
+        cdpDetached.add(wc);
+        if (!wc.isDestroyed()) applyIdentityShims(wc, effectiveIdentity(slotIndex));
+    });
+    wc.on('devtools-closed', () => {
+        cdpDetached.delete(wc);
+        if (!wc.isDestroyed()) applyCellIdentity(wc, slotIndex);
+    });
+}
+
+/** Apply the full non-IP identity (Intl locale + timezone + geolocation + navigator.
+ *  language) to a cell so it is CONSISTENT with the spoofed location — anti-fraud
+ *  scripts cross-check IP geo against timezone/locale/geo, so a mismatch deanonymizes
+ *  even behind a perfect proxy (residual-risk #2). All engine-level via CDP Emulation
+ *  (the same commands Chrome DevTools' Sensors panel uses — undetectable):
+ *   • setTimezoneOverride / setLocaleOverride — Intl + clock.
+ *   • setGeolocationOverride — posture-driven: spoof → fake coords; unavailable → {}
+ *     (POSITION_UNAVAILABLE); block → clearGeolocationOverride (permission is denied).
+ *  navigator.language(s) still needs a JS shim (setLocaleOverride drives Intl but not
+ *  navigator.language reliably); it runs at dom-ready and re-injects per navigation.
+ *  DevTools coexistence: while DevTools holds the CDP channel we fall back to JS shims.
+ *  Fire-and-forget; lazily attaches the debugger only when an axis is in play. */
 export function applyCellIdentity(wc: WebContents, slotIndex: number): void {
     if (wc.isDestroyed()) return;
-    const loc = effectiveLocation(slotIndex); // M-13: per-cell override > global > auto-from-proxy
-    if (loc || cdpAttached.has(wc)) {
+    wireDevtoolsFallback(wc, slotIndex);
+    const id = effectiveIdentity(slotIndex); // per-cell axes > global > auto-from-proxy
+    const active = id.geoPosture !== 'block' || id.locale !== null || id.timezone !== null;
+
+    // DevTools drives CDP for this cell — use the JS-shim fallback, skip CDP.
+    if (cdpDetached.has(wc)) { applyIdentityShims(wc, id); return; }
+
+    if (active || cdpAttached.has(wc)) {
         try {
             if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
             cdpAttached.add(wc);
-            // Empty values clear the override when the location is cleared.
-            void wc.debugger.sendCommand('Emulation.setTimezoneOverride', { timezoneId: loc?.timezone ?? '' })
-                .catch((err) => log.warn('cell.identity', 'setTimezoneOverride failed', { slot: slotIndex, err: String(err) }));
-            void wc.debugger.sendCommand('Emulation.setLocaleOverride', loc ? { locale: loc.locale } : {})
-                .catch((err) => log.warn('cell.identity', 'setLocaleOverride failed', { slot: slotIndex, err: String(err) }));
+            const warn = (cmd: string) => (err: unknown) =>
+                log.warn('cell.identity', `${cmd} failed`, { slot: slotIndex, err: String(err) });
+            // Empty values clear the override when the axis is cleared.
+            void wc.debugger.sendCommand('Emulation.setTimezoneOverride', { timezoneId: id.timezone ?? '' }).catch(warn('setTimezoneOverride'));
+            void wc.debugger.sendCommand('Emulation.setLocaleOverride', id.locale ? { locale: id.locale } : {}).catch(warn('setLocaleOverride'));
+            if (id.geoPosture === 'spoof' && id.lat != null && id.lng != null) {
+                void wc.debugger.sendCommand('Emulation.setGeolocationOverride', { latitude: id.lat, longitude: id.lng, accuracy: id.accuracy }).catch(warn('setGeolocationOverride'));
+            } else if (id.geoPosture === 'unavailable') {
+                void wc.debugger.sendCommand('Emulation.setGeolocationOverride', {}).catch(warn('setGeolocationOverride')); // position unavailable
+            } else {
+                void wc.debugger.sendCommand('Emulation.clearGeolocationOverride').catch(warn('clearGeolocationOverride'));
+            }
         } catch (err) {
-            log.warn('cell.identity', 'debugger attach failed — locale/timezone not spoofed', { slot: slotIndex, err: String(err) });
+            log.warn('cell.identity', 'debugger attach failed — falling back to JS shims', { slot: slotIndex, err: String(err) });
+            applyIdentityShims(wc, id);
+            return;
         }
     }
-    // geo + navigator.language shim — needs a live frame (dom-ready); a launch-time
-    // call (frame not ready) is a no-op here and the dom-ready call does the inject.
-    if (loc && frameReady.has(wc) && !wc.isDestroyed()) {
-        const source = `${buildGeoInjection(loc.lat, loc.lng)}\n${buildLanguageInjection(loc.locale)}`;
-        void wc.executeJavaScript(source, true).catch(() => { /* page navigated away mid-inject */ });
+    // navigator.language(s) shim — needs a live frame (dom-ready); a launch-time call
+    // (frame not ready) is a no-op and the dom-ready call does the inject.
+    if (id.locale && frameReady.has(wc) && !wc.isDestroyed()) {
+        void wc.executeJavaScript(buildLanguageInjection(id.locale), true).catch(() => { /* navigated mid-inject */ });
     }
 }
 

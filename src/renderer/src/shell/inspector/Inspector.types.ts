@@ -3,6 +3,8 @@ import type {
   CellProxyVerifiedPayload,
   CellStatus,
   EmulationMode,
+  IdentityConfig,
+  ResolvedIdentity,
   ParkReason,
   ProxyConfig,
 } from '../../../../shared/types'
@@ -39,10 +41,14 @@ export interface InspectorCell {
   persistent?: boolean
   /** Active per-cell emulation override (viewport / zoom / device), if any. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
-  /** M-13: per-cell location override id (absent ⇒ AUTO/inherit), and the label of
-   *  the location actually applied (override > global > auto-from-proxy). */
-  locationOverride?: string
-  effectiveLocationLabel?: string
+  /** M-13: per-cell identity override (absent ⇒ inherits global / AUTO-match proxy). */
+  identityOverride?: IdentityConfig
+  /** The fully-resolved identity actually applied (override > global > auto), for display. */
+  effectiveIdentity?: ResolvedIdentity
+  /** A short human label for the effective identity, e.g. "Spoof · Tokyo · fr-FR". */
+  effectiveIdentityLabel?: string
+  /** ISO country of the spoofed GEO location (geo-matches-proxy telltale). */
+  geoCountry?: string
 }
 
 export interface InspectorProps {
@@ -51,9 +57,6 @@ export interface InspectorProps {
   disableWebRtc: boolean
   emulationMode: EmulationMode
   viewportWidth: number
-  locationLabel?: string
-  /** ISO country code of the spoofed location (M-1: check it matches the proxy exit). */
-  locationCountry?: string
   /** Per-cell CPU/RAM for the SESSION & RESOURCES section (live; data-novisual). */
   stats?: { cpuPercent: number; ramMb: number }
   onCollapse: () => void

@@ -78,6 +78,19 @@
   color: var(--status-loading);
   border-color: color-mix(in srgb, var(--status-loading) 40%, transparent);
 }
+/* Identity badge (spoofed location / locale) on the footer. */
+.cell-tile__identity {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cell-tile__identity--warn {
+  color: var(--status-loading);
+  border-color: color-mix(in srgb, var(--status-loading) 45%, transparent);
+}
 
 /* Full-body designed error state (shown when the native view is hidden) */
 .cell-tile__error {

@@ -230,6 +230,10 @@ export function CellGrid({
                 onKeyDown={handleCellKeyDown}
                 cellLabel={cellLabel}
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
+                identityLabel={info?.effectiveIdentityLabel}
+                identityOverridden={!!info?.identityOverride}
+                geoCountry={info?.geoCountry}
+                geoSpoof={info?.effectiveIdentity?.geoPosture === 'spoof'}
                 density={appSettings.cellDensity}
                 proxyEnforce={appSettings.proxyEnforcementWarn}
                 newCellLabelMode={appSettings.newCellLabelMode}

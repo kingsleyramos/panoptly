@@ -57,6 +57,14 @@ export interface AppSettings {
   /** Name shown in the inspector header for a live cell: 'hostname' = domain;
    *  'title' = page title reported by the browser. */
   activeCellNameMode: 'hostname' | 'title'
+  /** Default identity applied to newly launched cells (geo posture/source, locale,
+   *  timezone, locks). Absent ⇒ new cells inherit the transient global / AUTO. */
+  defaultIdentity?: import('./emulation').IdentityConfig
+  /** Opt-in: augment the offline city search with an online geocoder for obscure
+   *  places. OFF by default — enabling it sends typed queries to a third party. */
+  cityGeocoderEnabled: boolean
+  /** Geocoder endpoint (OSM Nominatim shape) used when cityGeocoderEnabled. */
+  cityGeocoderUrl: string
 }
 
 export type AppSettingsPatch = Partial<AppSettings>
