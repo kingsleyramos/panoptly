@@ -118,8 +118,34 @@ export function setViewportWidth(mainWindow: Page, width: number): Promise<void>
   return mainWindow.evaluate((w) => window.panoptly.settings.setViewportWidth(w), width)
 }
 
+/** Set the GLOBAL identity to spoof a built-in preset city (or reset to inherit/AUTO). */
 export function setLocation(mainWindow: Page, id: string | null): Promise<void> {
-  return mainWindow.evaluate((i) => window.panoptly.settings.setLocation(i), id)
+  return mainWindow.evaluate((i) => {
+    const identity = i
+      ? { geoPosture: 'spoof' as const, geoSource: { kind: 'preset' as const, presetId: i } }
+      : {}
+    return window.panoptly.settings.setIdentity(identity)
+  }, id)
+}
+
+/** Set the GLOBAL identity to an arbitrary IdentityConfig (posture / custom coords / locale). */
+export function setIdentity(
+  mainWindow: Page,
+  identity: Record<string, unknown>,
+): Promise<void> {
+  return mainWindow.evaluate((cfg) => window.panoptly.settings.setIdentity(cfg as never), identity)
+}
+
+/** Set (or clear) a cell's per-cell identity override. */
+export function setCellIdentity(
+  mainWindow: Page,
+  slotIndex: number,
+  identity: Record<string, unknown> | null,
+): Promise<void> {
+  return mainWindow.evaluate(
+    (a) => window.panoptly.cell.setIdentity(a.slotIndex, a.identity as never),
+    { slotIndex, identity },
+  )
 }
 
 export function setCellOverride(

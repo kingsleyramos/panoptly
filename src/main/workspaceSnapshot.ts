@@ -17,7 +17,7 @@ import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
 import {resolveProxyCreds} from './credStore';
 import {activeCells, parkedCells} from './cellRegistry';
 import {labelBySlot, defaultLabelBySlot} from './cellLifecycle';
-import {cellOverrides, cellLocationOverride, emulationMode} from './cellEmulation';
+import {cellOverrides, cellIdentityOverride, emulationMode} from './cellEmulation';
 import {columnWeights, rowWeights, gap, latestUiState} from './gridState';
 import {getSettings} from './settingsStore';
 import {tier1Settings} from '../shared/workspaceExport';
@@ -59,7 +59,7 @@ export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFi
             defaultName: defaultLabelBySlot.get(c.slotIndex),
             muted: c.muted || undefined,
             override: cellOverrides.get(c.slotIndex),
-            locationOverride: cellLocationOverride.get(c.slotIndex), // M-13
+            identityOverride: cellIdentityOverride.get(c.slotIndex), // M-13
         })),
         ...Array.from(parkedCells.values()).map((p) => ({
             id: `cell-${p.originalSlotIndex}`,
@@ -76,11 +76,11 @@ export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFi
             label: labelBySlot.get(p.originalSlotIndex),
             defaultName: defaultLabelBySlot.get(p.originalSlotIndex),
             override: cellOverrides.get(p.originalSlotIndex),
-            locationOverride: cellLocationOverride.get(p.originalSlotIndex), // M-13
+            identityOverride: cellIdentityOverride.get(p.originalSlotIndex), // M-13
         })),
     ];
     return {
-        version: 2,
+        version: 3,
         layout: {columnWeights, rowWeights, gap},
         mobileEmulation: emulationMode === 'mobile',
         // The view/table chrome state, so opening this file reproduces the layout.

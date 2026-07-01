@@ -66,6 +66,14 @@ export interface CellTileProps {
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
+  /** A short label for the cell's effective identity, e.g. "Spoof · Tokyo · fr-FR". */
+  identityLabel?: string
+  /** The cell carries a per-cell identity override (◆ marker in the footer badge). */
+  identityOverridden?: boolean
+  /** ISO country of the spoofed GEO location (geo-matches-proxy telltale). */
+  geoCountry?: string
+  /** The cell is actively spoofing geolocation (drives the telltale check). */
+  geoSpoof?: boolean
   /** Cell density (scales the chrome + footer heights). */
   density?: CellDensity
   /** Proxy enforcement on — loudly flag a configured-but-direct leak (red ring). */
@@ -94,12 +102,15 @@ interface FooterProps {
   footerIp: string
   hasProxy: boolean
   mobile?: boolean
+  identityLabel?: string
+  identityOverridden?: boolean
+  geoMismatch?: boolean
   stopPropagation?: boolean
 }
 
 function CellTileFooter({
   height, leakAlert, hasGeoSplit, footerCC, footerCity, proxyGeo, footerGeo,
-  muted, footerIp, hasProxy, mobile, stopPropagation,
+  muted, footerIp, hasProxy, mobile, identityLabel, identityOverridden, geoMismatch, stopPropagation,
 }: FooterProps): JSX.Element {
   return (
     <div className={cx('cell-tile__footer', leakAlert && 'cell-tile__footer-alert')} style={{ left: 0, height }}>
@@ -111,6 +122,18 @@ function CellTileFooter({
       ) : (
         <span className="cell-tile__geo" title={proxyGeo}>
           {footerGeo}
+        </span>
+      )}
+      {identityLabel && (
+        <span
+          className={cx('cell-tile__badge', 'cell-tile__identity', geoMismatch && 'cell-tile__identity--warn')}
+          title={
+            geoMismatch
+              ? `Identity: ${identityLabel} — spoofed location doesn't match the proxy's exit country`
+              : `Identity: ${identityLabel}`
+          }
+        >
+          {geoMismatch ? '⚠ ' : ''}{identityLabel}{identityOverridden ? ' ◆' : ''}
         </span>
       )}
       <span className="cell-tile__spacer" />
@@ -144,6 +167,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
     style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
     onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, defaultName, onSelect,
+    identityLabel, identityOverridden, geoCountry, geoSpoof,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
@@ -174,6 +198,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const footerCC = isProxyDead ? '' : proxyVerified?.countryCode
   const footerCity = isProxyDead ? '' : proxyVerified?.city
   const hasGeoSplit = !!(footerCC || footerCity)
+  // Consistency telltale: a spoofed GEO country that differs from the proxy's exit
+  // country is a classic "this is proxied" tell — flag it on the footer identity badge.
+  const geoMismatch = !!geoSpoof && !!geoCountry && !!footerCC && geoCountry.toUpperCase() !== footerCC.toUpperCase()
   // Load failures now fall through to Chromium's NATIVE error page (we no longer
   // override them with a DOM overlay). Only a crashed renderer gets our overlay —
   // it has no native page to fall back to, plus it carries the auto-recovery UI.
@@ -289,6 +316,9 @@ export function CellTile(props: CellTileProps): JSX.Element {
               footerIp={footerIp}
               hasProxy={hasProxy}
               mobile={mobile}
+              identityLabel={identityLabel}
+              identityOverridden={identityOverridden}
+              geoMismatch={geoMismatch}
             />
           )}
           {crashed && (

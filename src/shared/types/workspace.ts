@@ -4,8 +4,10 @@ import type { ExportPreset, WorkspaceExportSelection } from '../workspaceExport'
 
 export interface SessionFile {
   /** 1 = original; 2 = workspace snapshot (per-cell label/name/mute/override + the
-   *  view/table/emulation state). Readers accept both; writers emit 2. */
-  version: 1 | 2
+   *  view/table/emulation state); 3 = decoupled identity (per-cell identityOverride +
+   *  global emulation.identity). Readers accept all three (v1/v2 migrate the legacy
+   *  locationId/locationOverride strings); writers emit 3. */
+  version: 1 | 2 | 3
   layout: GridLayout
   mobileEmulation: boolean
   /** The view/table chrome state (snapshot v2). Absent in v1 / partial saves. */
@@ -20,8 +22,11 @@ export interface SessionFile {
       Cell,
       | 'id' | 'slotIndex' | 'state' | 'partition' | 'persistent' | 'proxy' | 'url'
       | 'parkReason' | 'parkDetail' | 'label' | 'defaultName' | 'muted' | 'override'
-      | 'locationOverride'
-    >
+      | 'identityOverride'
+    > & {
+      /** Legacy (v1/v2): a built-in location id; migrated to identityOverride on read. */
+      locationOverride?: string
+    }
   >
 }
 

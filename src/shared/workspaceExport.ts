@@ -28,6 +28,9 @@ export const TIER2_SETTING_KEYS: ReadonlyArray<keyof AppSettings> = [
   'memSystemPct',
   'restoreOnStartup',
   'onboardingSeen',
+  // The online-geocoder opt-in is a per-machine privacy choice — never travel it.
+  'cityGeocoderEnabled',
+  'cityGeocoderUrl',
 ]
 
 /** The Tier-1 (portable, behavioral) slice of the settings — everything except the
@@ -182,7 +185,7 @@ export function applyWorkspaceSelection(
             c.proxy && { ...c.proxy, password: undefined, raw: redactRaw(c.proxy) }
         : undefined,
       override: sel.emulation ? c.override : undefined,
-      locationOverride: sel.emulation ? c.locationOverride : undefined, // M-13
+      identityOverride: sel.emulation ? c.identityOverride : undefined, // M-13
       persistent: sel.sessionMode ? c.persistent : false,
     })),
   }

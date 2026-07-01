@@ -22,7 +22,7 @@ import {getSettings} from './settingsStore';
 import {log} from './log';
 import {activeCells} from './cellRegistry';
 import type {ActiveCell} from './cellRegistry';
-import {effectiveLocation, emulationMode} from './cellEmulation';
+import {effectiveIdentity, emulationMode} from './cellEmulation';
 import {alignClientHintHeaders} from '../shared/uaHints';
 import {proxyRulesFor} from '../shared/proxyRules';
 import {DENIED_CELL_PERMISSIONS} from '../shared/constants';
@@ -56,15 +56,15 @@ export function applySessionHardening(ses: Session, wc: WebContents, slotIndex: 
             (details.resourceType === 'image' || details.resourceType === 'media');
         cb({cancel: block});
     });
-    // Send a locale-matched Accept-Language when a location override is set.
-    // Reads the live override at request time, so it tracks runtime changes for
+    // Send a locale-matched Accept-Language driven by the LANGUAGE axis of the cell's
+    // effective identity. Reads live at request time, so it tracks runtime changes for
     // every new request (already-loaded pages pick it up on their next reload).
     ses.webRequest.onBeforeSendHeaders((details, cb) => {
-        const loc = effectiveLocation(slotIndex); // M-13: per-cell location (override > global > auto)
+        const id = effectiveIdentity(slotIndex); // per-cell axes > global > auto-from-proxy
         const headers = details.requestHeaders;
-        if (loc) {
-            const lang = loc.locale.split('-')[0];
-            headers['Accept-Language'] = `${loc.locale},${lang};q=0.9`;
+        if (id.locale) {
+            const primary = id.locale.split('-')[0];
+            headers['Accept-Language'] = `${id.locale},${primary};q=0.9`;
         }
         // M-3: keep the Sec-CH-UA* client-hint headers from contradicting the emulated
         // UA (uses the global emulation mode, like Accept-Language uses the global
@@ -72,12 +72,18 @@ export function applySessionHardening(ses: Session, wc: WebContents, slotIndex: 
         alignClientHintHeaders(headers, emulationMode);
         cb({requestHeaders: headers});
     });
-    // Untrusted cell pages don't get to silently use Electron's permissive
-    // defaults — deny the sensitive permission set both on request and on check.
+    // Untrusted cell pages don't get to silently use Electron's permissive defaults —
+    // deny the sensitive permission set both on request and on check. Geolocation is
+    // the exception: it's granted iff the cell's effective posture ≠ 'block' (so the
+    // engine geolocation override can surface). Read live so a runtime posture change
+    // takes effect on the cell's next permission check without a relaunch.
+    const geoAllowed = (): boolean => effectiveIdentity(slotIndex).geoPosture !== 'block';
+    const decide = (permission: string): boolean =>
+        permission === 'geolocation' ? geoAllowed() : !DENIED_CELL_PERMISSIONS.has(permission);
     ses.setPermissionRequestHandler((_wc: WebContents | null, permission: string, cb: (granted: boolean) => void) => {
-        cb(!DENIED_CELL_PERMISSIONS.has(permission));
+        cb(decide(permission));
     });
-    ses.setPermissionCheckHandler((_wc: WebContents | null, permission: string) => !DENIED_CELL_PERMISSIONS.has(permission));
+    ses.setPermissionCheckHandler((_wc: WebContents | null, permission: string) => decide(permission));
 }
 
 /** H-5: re-apply each live cell's proxy rules with the CURRENT proxyFallbackDirect

@@ -11,7 +11,9 @@ import type {
   EmulationMode,
   EmulationModeStatePayload,
   ViewportStatePayload,
-  LocationStatePayload,
+  IdentityStatePayload,
+  IdentityConfig,
+  CityHit,
   ProxyTestResult,
   CellOverridePatch,
   MirrorStatePayload,
@@ -67,7 +69,7 @@ export interface PanoptlyAPI {
     openDevTools: (slotIndex: number) => Promise<void>
     solo: (slotIndex: number | null) => Promise<void>
     setOverride: (patch: CellOverridePatch) => Promise<void>
-    setLocation: (slotIndex: number, locationId: string | null) => Promise<void>
+    setIdentity: (slotIndex: number, identity: IdentityConfig | null) => Promise<void>
     setBodyVisible: (slotIndex: number, visible: boolean) => Promise<void>
   }
   grid: {
@@ -89,7 +91,8 @@ export interface PanoptlyAPI {
     setIpEchoUrl: (url: string) => Promise<void>
     setEmulationMode: (mode: EmulationMode) => Promise<void>
     setViewportWidth: (width: number) => Promise<void>
-    setLocation: (locationId: string | null) => Promise<void>
+    setIdentity: (identity: IdentityConfig) => Promise<void>
+    searchCities: (query: string, limit?: number) => Promise<CityHit[]>
   }
   mirror: {
     setMode: (enabled: boolean) => Promise<void>
@@ -140,7 +143,7 @@ export interface PanoptlyAPI {
     proxyMissingCreds: (cb: (d: import('../shared/types').ProxyCredNeed[]) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
-    locationState: (cb: (d: LocationStatePayload) => void) => () => void
+    identityState: (cb: (d: IdentityStatePayload) => void) => () => void
     mirrorState: (cb: (d: MirrorStatePayload) => void) => () => void
     cellSoloState: (cb: (d: { slotIndex: number | null }) => void) => () => void
     showHelp: (cb: () => void) => () => void

@@ -34,10 +34,11 @@ import {
     wireLoadErrorCapture, wireCrashDetection,
 } from './cellLifecycle';
 import {
-    verifiedCountryBySlot, frameReady,
+    verifiedCountryBySlot, frameReady, cellIdentityOverride,
     emulationUserAgent, effectiveDevice,
     syncCellEmulation, applyCellIdentity, applyClientHints,
 } from './cellEmulation';
+import {sanitizeIdentityConfig, isIdentityEmpty} from '../shared/locations';
 import {applySessionHardening, maybeClearCookies} from './cellHardening';
 import {verifyProxy} from './proxyVerify';
 import {pushGridState} from './gridStateBuilder';
@@ -62,6 +63,14 @@ const CELL_AGENT_PRELOAD = join(__dirname, '../preload/cellAgent.js');
  *  remountCell = security H-1 / CONC-3), then bump the generation so any in-flight
  *  launch/remount holding an older token bails. Returns the new token, which the
  *  caller re-checks via slotSuperseded() after each await before committing. */
+/** Seed a freshly-launched cell's per-cell identity from the Settings default, if
+ *  one is configured and the slot doesn't already carry an override. */
+function seedDefaultIdentity(slotIndex: number): void {
+    if (cellIdentityOverride.has(slotIndex)) return;
+    const def = sanitizeIdentityConfig(getSettings().defaultIdentity);
+    if (!isIdentityEmpty(def)) cellIdentityOverride.set(slotIndex, def);
+}
+
 export function claimSlot(slotIndex: number): number {
     const existing = activeCells.get(slotIndex);
     if (existing) {
@@ -304,6 +313,10 @@ export async function launchCell(item: BatchLaunchItem): Promise<CellLaunchResul
     applySessionHardening(ses, cell.view.webContents, slotIndex);
 
     const wc = cell.view.webContents;
+    // Seed a fresh cell's identity from the Settings default (if any) — a persisted
+    // per-cell starting point independent of the transient global picker. No-op when
+    // the default is empty or the slot already carries an override.
+    seedDefaultIdentity(slotIndex);
     // Set the Intl-locale/timezone overrides before the first navigation; the geo +
     // navigator.language shim re-injects on each dom-ready (M-2/M-4/H-4).
     applyCellIdentity(wc, slotIndex);

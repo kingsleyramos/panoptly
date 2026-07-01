@@ -30,12 +30,17 @@ test('a proxied cell auto-matches its proxy country, and a per-cell override for
     expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe('Asia/Tokyo')
 
     // OVERRIDE: force this cell to France for locale testing.
-    await mainWindow.evaluate(() => window.panoptly.cell.setLocation(0, 'fr-par'))
+    await mainWindow.evaluate(() =>
+      window.panoptly.cell.setIdentity(0, {
+        geoPosture: 'spoof',
+        geoSource: { kind: 'preset', presetId: 'fr-par' },
+      }),
+    )
     await expect.poll(() => page.evaluate(() => navigator.language), { timeout: 10_000 }).toBe('fr-FR')
     expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe('Europe/Paris')
 
     // RESET: back to auto (Tokyo) by clearing the override.
-    await mainWindow.evaluate(() => window.panoptly.cell.setLocation(0, null))
+    await mainWindow.evaluate(() => window.panoptly.cell.setIdentity(0, null))
     await expect.poll(() => page.evaluate(() => navigator.language), { timeout: 10_000 }).toBe('ja-JP')
   } finally {
     await jpEcho.close()

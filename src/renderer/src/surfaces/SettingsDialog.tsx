@@ -7,13 +7,15 @@ import {
   Input,
   Slider,
   SegmentedControl,
+  Select,
   Pill,
   SectionLabel,
   Tooltip,
   cx,
 } from '../ui'
 import { SwitchField } from './fields'
-import type { AppSettings, SessionMode } from '../../../shared/types'
+import { LOCATIONS, applyPresetToIdentity } from '../../../shared/locations'
+import type { AppSettings, SessionMode, IdentityConfig } from '../../../shared/types'
 import type { ThemeMode } from '../theme/tokens'
 import './settings.css'
 
@@ -263,6 +265,39 @@ export function SettingsDialog({
                 ]}
               />
             </div>
+            <div className="settings__row">
+              <div className="settings__row-text">
+                <span className="settings__row-label">
+                  Default location for new cells
+                  <InfoTip text="Identity applied to each newly launched cell (geolocation + language + timezone). 'Auto' matches each cell's proxy country; 'Block' denies geolocation. Fine-tune per cell in the inspector." />
+                </span>
+              </div>
+              <Select
+                aria-label="Default location for new cells"
+                value={
+                  draft.defaultIdentity?.geoSource?.kind === 'preset'
+                    ? draft.defaultIdentity.geoSource.presetId
+                    : draft.defaultIdentity?.geoPosture === 'block'
+                      ? 'block'
+                      : 'off'
+                }
+                onValueChange={(v) =>
+                  set(
+                    'defaultIdentity',
+                    (v === 'off'
+                      ? undefined
+                      : v === 'block'
+                        ? { geoPosture: 'block' }
+                        : applyPresetToIdentity({}, v)) as IdentityConfig | undefined,
+                  )
+                }
+                options={[
+                  { value: 'off', label: 'Auto (match each proxy)' },
+                  { value: 'block', label: 'Block geolocation' },
+                  ...LOCATIONS.map((l) => ({ value: l.id, label: l.label })),
+                ]}
+              />
+            </div>
             <SwitchField checked={draft.restoreOnStartup} onChange={(v) => set('restoreOnStartup', v)}
               label="Restore last session on startup"
               hint="Cells come back parked — nothing auto-navigates until you relaunch them." />
@@ -295,6 +330,9 @@ export function SettingsDialog({
             <SwitchField checked={draft.blockImages} onChange={(v) => set('blockImages', v)}
               label="Block images & media"
               info="Skips downloading images and video so pages load faster and use less memory." />
+            <SwitchField checked={draft.cityGeocoderEnabled} onChange={(v) => set('cityGeocoderEnabled', v)}
+              label="Online city search"
+              info="OFF (default): city search uses only the bundled offline dataset, so nothing leaves this machine. ON: obscure places are looked up via an online geocoder, which sends your typed query to a third party." />
             <SwitchField checked={draft.proxyEnforcementWarn} onChange={(v) => set('proxyEnforcementWarn', v)}
               label="Proxy enforcement warnings"
               info="OFF (default): a direct / leaking cell shows a quiet amber label. ON: it shows a loud red ⚠ DIRECT with a red cell ring — enable if you rely on strict proxy isolation." />

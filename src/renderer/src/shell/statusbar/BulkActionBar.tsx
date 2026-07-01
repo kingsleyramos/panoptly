@@ -1,5 +1,7 @@
-import { CloseIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../../ui/icons'
-import { Button, cx } from '../../ui'
+import { CloseIcon, MapPinIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon, ChevronDownIcon } from '../../ui/icons'
+import { Button, Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, cx } from '../../ui'
+import { LOCATIONS, applyPresetToIdentity } from '../../../../shared/locations'
+import type { IdentityConfig } from '../../../../shared/types'
 import './bulkbar.css'
 
 /** Quick-pick subsets that set the selection in one click. */
@@ -24,6 +26,8 @@ export interface BulkActionBarProps {
   onPark: () => void
   onClose: () => void
   onDone: () => void
+  /** Apply an identity to every selected cell (null = reset to inherit / AUTO). */
+  onSetIdentity: (identity: IdentityConfig | null) => void
 }
 
 /**
@@ -41,6 +45,7 @@ export function BulkActionBar({
   onPark,
   onClose,
   onDone,
+  onSetIdentity,
 }: BulkActionBarProps): JSX.Element {
   const none = count === 0
   return (
@@ -76,6 +81,24 @@ export function BulkActionBar({
         <Button variant="default" size="sm" iconLeft={<ParkIcon size={14} />} disabled={none} onClick={onPark}>
           Park
         </Button>
+        <Menu>
+          <MenuTrigger asChild>
+            <Button variant="default" size="sm" iconLeft={<MapPinIcon size={14} />} disabled={none}>
+              Location
+              <ChevronDownIcon size={12} />
+            </Button>
+          </MenuTrigger>
+          <MenuContent align="end">
+            <MenuItem onSelect={() => onSetIdentity(null)}>Reset (inherit / auto-match proxy)</MenuItem>
+            <MenuItem onSelect={() => onSetIdentity({ geoPosture: 'block' })}>Block geolocation</MenuItem>
+            <MenuSeparator />
+            {LOCATIONS.map((l) => (
+              <MenuItem key={l.id} onSelect={() => onSetIdentity(applyPresetToIdentity({}, l.id))}>
+                {l.label}
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </Menu>
         <Button variant="danger" size="sm" iconLeft={<CloseIcon size={14} />} disabled={none} onClick={onClose}>
           Close
         </Button>

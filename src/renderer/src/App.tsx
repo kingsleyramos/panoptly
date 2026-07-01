@@ -68,7 +68,7 @@ import {BottomStatusBar} from './shell/statusbar/BottomStatusBar';
 import {BulkActionBar, type SelectPick} from './shell/statusbar/BulkActionBar';
 import {TableView} from './table/TableView';
 import {EMPTY_FILTER, type TableFilter} from './table/filter';
-import {findLocation} from '../../shared/locations';
+import {applyPresetToIdentity} from '../../shared/locations';
 import {AppShell, type MenuId} from './shell/AppShell';
 import {buildSearchRows} from './shell/searchCells';
 import type {
@@ -83,6 +83,7 @@ import type {
     MirrorStatePayload,
     CellLabelMode,
     WorkspaceUiState,
+    IdentityConfig,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 2;
@@ -161,8 +162,16 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const [cellLabel, setCellLabel] = useState<CellLabelMode>('both');
     // Global emulation overrides (render mode / viewport width / location spoof);
     // main owns the truth, the hook reflects + persists and forwards on-set to main.
-    const {emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, locationId, onSetLocation} =
+    const {emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, identity, onSetIdentity} =
         useEmulationState();
+    // The toolbar keeps its single global-location dropdown (no new footprint): it
+    // shows the global identity's preset (if any) and writes it back as a structured
+    // IdentityConfig. Rich per-axis / custom controls live in the Inspector.
+    const toolbarLocationId = identity.geoSource?.kind === 'preset' ? identity.geoSource.presetId : null;
+    const onSetLocation = useCallback(
+        (id: string | null): void => onSetIdentity(id ? applyPresetToIdentity({}, id) : {}),
+        [onSetIdentity],
+    );
     // Expanded (solo) cell — main-owned, reflected via the hook (+ Esc to exit).
     const soloedSlot = useSoloState();
     // Roving grid focus + keyboard navigation (arrows / Home / End / Alt+1–9),
@@ -209,6 +218,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         toggleSelectMode, exitSelectMode, toggleSelectSlot, setSelectSlots, applySelectPick,
         bulkReload, bulkMute, bulkVerify, bulkPark, bulkClose,
     } = useGridSelection(gridState.cells, setFocusedSlot);
+    // Select-mode: apply an identity to every selected cell at once.
+    const bulkSetIdentity = useCallback((identity: IdentityConfig | null): void => {
+        for (const slot of selectedSlots) void window.panoptly.cell.setIdentity(slot, identity);
+    }, [selectedSlots]);
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
     useEffect(() => {
@@ -447,7 +460,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             chromeVisible,
             showProxyLabels,
             table: {hidden: hiddenTableCols, order: tableColOrder, widths: tableColumns.widths},
-            emulation: {mode: emulationMode, viewportWidth, locationId},
+            emulation: {mode: emulationMode, viewportWidth, identity},
         };
         const t = setTimeout(() => window.panoptly.pushUiState(ui), 300);
         return () => clearTimeout(t);
@@ -455,7 +468,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         viewMode, splitRatio, gridSizing, gridState.cols, gridState.rows,
         railSize, railCollapsed, inspectorSize, inspectorCollapsed,
         chromeVisible, showProxyLabels, hiddenTableCols, tableColOrder, tableColumns,
-        emulationMode, viewportWidth, locationId,
+        emulationMode, viewportWidth, identity,
     ]);
 
     // Opening a workspace (main → UI_STATE_APPLY): write its view/table layout to
@@ -773,12 +786,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Live 1-based display position (#) — packed order, matches the table #.
     const fPos = fInfo ? gridState.cells.findIndex((c) => c.slotIndex === focusedSlot) + 1 : 0;
     const inspectorCell = buildInspectorCell(fInfo, focusedSlot, fPos, navStates, proxyVerified, soloedSlot, mirror);
-    const inspectorLocationLabel = locationId ? findLocation(locationId)?.label : undefined;
-    // M-1: the spoofed location's country (ISO, from its locale) so the inspector can
-    // check the browser geo actually matches the proxy's exit country.
-    const inspectorLocationCountry = locationId
-        ? findLocation(locationId)?.locale.split('-')[1]
-        : undefined;
 
     // Reset the grid — close every cell + placeholder ONLY. Nothing else is
     // touched: not the workspace name, settings, parked cells, or saved sessions.
@@ -895,7 +902,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetEmulationMode={onSetEmulationMode}
                     viewportWidth={viewportWidth}
                     onSetViewportWidth={onSetViewportWidth}
-                    locationId={locationId}
+                    locationId={toolbarLocationId}
                     onSetLocation={onSetLocation}
                 />
 
@@ -969,8 +976,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             disableWebRtc={appSettings.disableWebRtc}
                             emulationMode={emulationMode}
                             viewportWidth={viewportWidth}
-                            locationLabel={inspectorLocationLabel}
-                            locationCountry={inspectorLocationCountry}
                             stats={cellStats.get(focusedSlot)}
                             onCollapse={() => setInspectorCollapsed(true)}
                             newCellLabelMode={appSettings.newCellLabelMode}
@@ -1127,6 +1132,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onVerify={bulkVerify}
                             onPark={bulkPark}
                             onClose={bulkClose}
+                            onSetIdentity={bulkSetIdentity}
                             onDone={exitSelectMode}
                         />
                     </div>

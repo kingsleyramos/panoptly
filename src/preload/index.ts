@@ -10,7 +10,7 @@ import type {
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
   StatsPayload, MemWarningPayload, CellStatsPayload, SetEmulationModeArgs, EmulationModeStatePayload, EmulationMode,
   SetViewportWidthArgs, ViewportStatePayload,
-  SetLocationArgs, LocationStatePayload,
+  SetIdentityArgs, IdentityStatePayload, CellSetIdentityArgs, IdentityConfig, CityHit, SearchCitiesArgs,
   ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
   MirrorStatePayload, MirrorSetModeArgs, MirrorSetLeaderArgs, MirrorNavArgs,
   ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs, CellSetLabelArgs,
@@ -104,8 +104,8 @@ const api = {
       ipcRenderer.invoke(IPC.CELL_SOLO, { slotIndex }),
     setOverride: (patch: CellOverridePatch): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_CELL_OVERRIDE, patch),
-    setLocation: (slotIndex: number, locationId: string | null): Promise<void> =>
-      ipcRenderer.invoke(IPC.SET_CELL_LOCATION, { slotIndex, locationId }),
+    setIdentity: (slotIndex: number, identity: IdentityConfig | null): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_CELL_IDENTITY, { slotIndex, identity } as CellSetIdentityArgs),
     setBodyVisible: (slotIndex: number, visible: boolean): Promise<void> =>
       ipcRenderer.invoke(IPC.CELL_SET_BODY_VISIBLE, { slotIndex, visible }),
   },
@@ -142,8 +142,10 @@ const api = {
       ipcRenderer.invoke(IPC.SET_EMULATION_MODE, { mode } as SetEmulationModeArgs),
     setViewportWidth: (width: number): Promise<void> =>
       ipcRenderer.invoke(IPC.SET_VIEWPORT_WIDTH, { width } as SetViewportWidthArgs),
-    setLocation: (locationId: string | null): Promise<void> =>
-      ipcRenderer.invoke(IPC.SET_LOCATION, { locationId } as SetLocationArgs),
+    setIdentity: (identity: IdentityConfig): Promise<void> =>
+      ipcRenderer.invoke(IPC.SET_LOCATION, { identity } as SetIdentityArgs),
+    searchCities: (query: string, limit?: number): Promise<CityHit[]> =>
+      ipcRenderer.invoke(IPC.SEARCH_CITIES, { query, limit } as SearchCitiesArgs),
   },
 
   // Mirror / Co-pilot mode
@@ -263,8 +265,8 @@ const api = {
       const l = (_: IpcRendererEvent, d: ViewportStatePayload): void => cb(d)
       ipcRenderer.on(IPC.VIEWPORT_STATE, l); return () => ipcRenderer.removeListener(IPC.VIEWPORT_STATE, l)
     },
-    locationState: (cb: (d: LocationStatePayload) => void): (() => void) => {
-      const l = (_: IpcRendererEvent, d: LocationStatePayload): void => cb(d)
+    identityState: (cb: (d: IdentityStatePayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: IdentityStatePayload): void => cb(d)
       ipcRenderer.on(IPC.LOCATION_STATE, l); return () => ipcRenderer.removeListener(IPC.LOCATION_STATE, l)
     },
     mirrorState: (cb: (d: MirrorStatePayload) => void): (() => void) => {

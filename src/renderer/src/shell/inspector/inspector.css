@@ -467,3 +467,88 @@
   flex-direction: column;
   gap: 9px;
 }
+
+/* ── DevTools-Sensors-style identity controls ─────────────────────────────── */
+.identity__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.identity__posture {
+  font-size: 10px;
+}
+.identity__lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 2px;
+  margin-left: 4px;
+  color: var(--faint);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.identity__lock:hover {
+  color: var(--text);
+}
+.identity__lock--on {
+  color: var(--accent);
+}
+.identity__combo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+  max-height: 320px;
+  padding: 8px;
+}
+.identity__combo-input {
+  width: 100%;
+}
+.identity__combo-list {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.identity__combo-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 5px 6px;
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.identity__combo-item:hover {
+  background: var(--surface-hover, color-mix(in srgb, var(--text) 8%, transparent));
+}
+.identity__combo-sub {
+  color: var(--faint);
+  font-size: 11px;
+  flex: none;
+}
+.identity__combo-sep {
+  height: 1px;
+  background: var(--borders);
+  margin: 4px 0;
+}
+.identity__combo-empty {
+  color: var(--faint);
+  padding: 6px;
+  font-size: 12px;
+}
+.identity__telltale {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--status-loading);
+  font-size: 11px;
+  line-height: 1.35;
+}

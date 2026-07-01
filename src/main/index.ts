@@ -14,7 +14,7 @@ import {IPC} from '../shared/ipc';
 import {parseProxyLine} from '../shared/proxyParser';
 import {defaultWeights} from '../shared/layout';
 import {clampViewportWidth} from '../shared/emulation';
-import {findLocation} from '../shared/locations';
+import {findLocation, identityFromLegacyLocationId, sanitizeIdentityConfig, isIdentityEmpty} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {sanitizeWebUrl} from '../shared/urlSafety';
 import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds, wasCredsReset} from './credStore';
@@ -67,8 +67,8 @@ import {
 import {
     emulationMode, setEmulationMode,
     viewportWidth, setViewportWidth,
-    locationId, setLocationId,
-    cellOverrides, cellLocationOverride, verifiedCountryBySlot,
+    globalIdentity, setGlobalIdentity,
+    cellOverrides, cellIdentityOverride, verifiedCountryBySlot,
     syncCellEmulation,
 } from './cellEmulation';
 import {
@@ -115,7 +115,7 @@ import type {
     EmulationMode,
     EmulationModeStatePayload,
     ViewportStatePayload,
-    LocationStatePayload,
+    IdentityStatePayload,
     ProxyTestResult,
     ProxiesTestArgs,
     WorkspaceExportArgs,
@@ -281,7 +281,7 @@ function restoreSessionFile(file: SessionFile): boolean {
     labelBySlot.clear();
     defaultLabelBySlot.clear();
     cellOverrides.clear();
-    cellLocationOverride.clear(); // M-13
+    cellIdentityOverride.clear(); // M-13
     verifiedCountryBySlot.clear();
 
     setGridCols(file.layout.columnWeights.length);
@@ -301,8 +301,14 @@ function restoreSessionFile(file: SessionFile): boolean {
     // Restore the global viewport + location so they're authoritative on this side
     // too (the renderer re-applies them on reload, but cells relaunch from here).
     setViewportWidth(clampViewportWidth(file.ui?.emulation?.viewportWidth ?? 0));
-    const savedLoc = file.ui?.emulation?.locationId ?? null;
-    setLocationId(findLocation(savedLoc) ? savedLoc : null);
+    // Global identity: v3 files carry a structured identity; v1/v2 carry a legacy
+    // locationId string we migrate. Sanitize (untrusted file) before it reaches CDP.
+    const savedIdentity = file.ui?.emulation?.identity;
+    setGlobalIdentity(
+        savedIdentity
+            ? sanitizeIdentityConfig(savedIdentity)
+            : identityFromLegacyLocationId(file.ui?.emulation?.locationId ?? null),
+    );
 
     // Cells that were live become pending parked entries that relaunchRestoredCells
     // mounts immediately (so they never render as a parked card). Parked cells go
@@ -353,10 +359,13 @@ function restoreSessionFile(file: SessionFile): boolean {
             defaultLabelBySlot.set(c.slotIndex, c.defaultName);
         // Per-cell emulation override is a slot map remountCell reads on mount.
         if (c.override && typeof c.override === 'object') cellOverrides.set(c.slotIndex, c.override);
-        // M-13: a per-cell location override, validated against the built-in list (an
-        // untrusted file can't inject an unknown id) — absent ⇒ the cell auto-matches.
-        if (typeof c.locationOverride === 'string' && findLocation(c.locationOverride))
-            cellLocationOverride.set(c.slotIndex, c.locationOverride);
+        // M-13: a per-cell identity override, sanitized against untrusted input. v3
+        // files carry identityOverride; v1/v2 carry a legacy locationOverride string we
+        // migrate. Absent/empty ⇒ the cell inherits the global / auto-matches its proxy.
+        const restoredIdentity = c.identityOverride
+            ? sanitizeIdentityConfig(c.identityOverride)
+            : identityFromLegacyLocationId(c.locationOverride ?? null);
+        if (!isIdentityEmpty(restoredIdentity)) cellIdentityOverride.set(c.slotIndex, restoredIdentity);
         // Mute rides on the entry; remountCell applies it once the webContents exists.
         if (c.muted === true) entry.muted = true;
         if (wasParked) parkedCells.set(partition, entry);
@@ -834,8 +843,8 @@ function createWindow(): void {
             width: viewportWidth,
         } as ViewportStatePayload);
         safeSend(IPC.LOCATION_STATE, {
-            locationId,
-        } as LocationStatePayload);
+            identity: globalIdentity,
+        } as IdentityStatePayload);
     });
     startStatsPolling();
 
@@ -1133,7 +1142,7 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
     labelBySlot.clear();
     defaultLabelBySlot.clear();
     cellOverrides.clear();
-    cellLocationOverride.clear(); // M-13
+    cellIdentityOverride.clear(); // M-13
     verifiedCountryBySlot.clear();
     crashRetries.clear();
     errorHiddenSlots.clear();
@@ -1385,7 +1394,7 @@ ipcMain.handle(IPC.CELL_CLOSE, (_e, a: CellCloseArgs): void => {
     // the user already closed it (CONC-1a). Harmless for placeholder/parked closes.
     bumpSlotGeneration(a.slotIndex);
     clearVerified(a.slotIndex); // H-2: drop the slot's verdict so a cell reusing it later starts clean
-    cellLocationOverride.delete(a.slotIndex); // M-13: free the per-cell location choice with the slot
+    cellIdentityOverride.delete(a.slotIndex); // M-13: free the per-cell identity choice with the slot
     verifiedCountryBySlot.delete(a.slotIndex);
     const cell = activeCells.get(a.slotIndex);
     if (!cell) {

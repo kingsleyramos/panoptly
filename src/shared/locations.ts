@@ -4,6 +4,14 @@
 // matching locale. NOTE: this overrides the *browser* location signal only —
 // IP-based geolocation still follows each cell's proxy exit IP.
 
+import type {
+  IdentityConfig,
+  IdentityLocks,
+  GeoPosture,
+  GeoSource,
+  ResolvedIdentity,
+} from './types/emulation'
+
 export interface Location {
   /** Stable id used for persistence + IPC. */
   id: string
@@ -72,24 +80,6 @@ export function locationForCountry(countryCode: string | null | undefined): Loca
 }
 
 /**
- * Build the in-page script that spoofs `navigator.geolocation` to a fixed
- * position. Injected on every navigation (page context resets per-load). Pure so
- * the produced source can be asserted in tests. Coordinates are embedded as
- * finite numbers (never user free-text) so there's no injection surface.
- */
-export function buildGeoInjection(lat: number, lng: number): string {
-  const safeLat = Number(lat)
-  const safeLng = Number(lng)
-  return `(() => {
-  if (!navigator.geolocation) return;
-  const pos = { coords: { latitude: ${safeLat}, longitude: ${safeLng}, accuracy: 60, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() };
-  const ok = (cb) => { try { cb && cb(pos); } catch (e) {} };
-  navigator.geolocation.getCurrentPosition = (s) => ok(s);
-  navigator.geolocation.watchPosition = (s) => { ok(s); return 0; };
-})();`
-}
-
-/**
  * Build the document-start script that overrides `navigator.language` /
  * `navigator.languages` to the location's locale (M-4). The header `Accept-Language`
  * is spoofed elsewhere; without this the JS-readable locale still reports the host's,
@@ -108,4 +98,181 @@ export function buildLanguageInjection(locale: string): string {
     Object.defineProperty(Navigator.prototype, 'languages', { get: () => langs, configurable: true });
   } catch (e) {}
 })();`
+}
+
+// ── DevTools-Sensors-style decoupled identity helpers ─────────────────────────
+// Pure (no Electron) so they can be unit-tested and reused in main + renderer.
+
+const BCP47_RE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
+const DEFAULT_ACCURACY = 60
+
+const isFiniteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+
+let TZ_SET: Set<string> | null = null
+/** True when `tz` is a valid IANA zone. Prefers Intl.supportedValuesOf when the
+ *  runtime provides it; otherwise falls back to a shape check. */
+export function isValidTimezone(tz: string): boolean {
+  if (typeof tz !== 'string' || !tz) return false
+  if (tz === 'UTC') return true // not always listed by supportedValuesOf, but always valid
+  try {
+    if (TZ_SET === null) {
+      const sv = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf
+      TZ_SET = new Set(typeof sv === 'function' ? sv('timeZone') : [])
+    }
+    if (TZ_SET.size) return TZ_SET.has(tz)
+  } catch { /* fall through to shape check */ }
+  return /^[A-Za-z]+(?:\/[A-Za-z0-9_+-]+)+$/.test(tz)
+}
+
+/**
+ * Resolve an IdentityConfig (already merged across scopes) against an AUTO
+ * location (derived from the cell's proxy country) into the concrete overrides a
+ * cell applies. Per-axis:
+ *  - geo: posture defaults to 'block'; but an unset posture with NO explicit
+ *    geoSource and an autoLoc present ⇒ spoof-to-proxy (preserves M-1/M-13).
+ *  - locale/timezone: explicit value wins; 'auto' pulls from autoLoc; undefined
+ *    derives from a preset geoSource, else from autoLoc only when geo is unset.
+ */
+export function resolveIdentity(cfg: IdentityConfig, autoLoc: Location | null): ResolvedIdentity {
+  const presetLoc = cfg.geoSource?.kind === 'preset' ? findLocation(cfg.geoSource.presetId) : null
+  const geoUnset = cfg.geoPosture === undefined && !cfg.geoSource
+
+  let posture: GeoPosture = cfg.geoPosture ?? 'block'
+  if (geoUnset && autoLoc) posture = 'spoof' // AUTO = spoof-to-proxy
+  let lat: number | null = null
+  let lng: number | null = null
+  let accuracy = DEFAULT_ACCURACY
+
+  if (posture === 'spoof') {
+    const src = cfg.geoSource
+    if (src?.kind === 'custom') {
+      lat = Number(src.lat); lng = Number(src.lng)
+      if (isFiniteNum(src.accuracy)) accuracy = src.accuracy
+    } else if (src?.kind === 'preset') {
+      if (presetLoc) { lat = presetLoc.lat; lng = presetLoc.lng }
+    } else if (autoLoc) {
+      lat = autoLoc.lat; lng = autoLoc.lng
+    }
+    // Spoof requested but no usable coords ⇒ fall back to block (never leak real geo).
+    if (!isFiniteNum(lat) || !isFiniteNum(lng)) { posture = 'block'; lat = null; lng = null }
+  }
+
+  const resolveAxis = (
+    v: string | 'auto' | undefined,
+    pick: (l: Location) => string,
+  ): string | null => {
+    if (v === 'auto') return autoLoc ? pick(autoLoc) : null
+    if (typeof v === 'string' && v) return v
+    // undefined ⇒ inherit: preset bundle, else auto only when geo axis is unset.
+    if (presetLoc) return pick(presetLoc)
+    if (geoUnset && autoLoc) return pick(autoLoc)
+    return null
+  }
+
+  return {
+    geoPosture: posture,
+    lat, lng, accuracy,
+    locale: resolveAxis(cfg.locale, (l) => l.locale),
+    timezone: resolveAxis(cfg.timezone, (l) => l.timezone),
+  }
+}
+
+/** Migrate a legacy `locationId` (string|null) to an IdentityConfig. A known id
+ *  becomes a spoof of that preset; null / unknown becomes {} (inherit → block). */
+export function identityFromLegacyLocationId(id: string | null | undefined): IdentityConfig {
+  if (!id || !findLocation(id)) return {}
+  return { geoPosture: 'spoof', geoSource: { kind: 'preset', presetId: id } }
+}
+
+/** True when the identity carries no explicit axis (fully inherit). */
+export function isIdentityEmpty(cfg: IdentityConfig | null | undefined): boolean {
+  if (!cfg) return true
+  return cfg.geoPosture === undefined && !cfg.geoSource && cfg.locale === undefined && cfg.timezone === undefined
+}
+
+/** Validate untrusted identity input so it never reaches CDP raw. Drops any axis
+ *  that fails validation (rather than throwing), coerces locks to booleans. */
+export function sanitizeIdentityConfig(raw: unknown): IdentityConfig {
+  if (!raw || typeof raw !== 'object') return {}
+  const r = raw as Record<string, unknown>
+  const out: IdentityConfig = {}
+
+  if (r.geoPosture === 'block' || r.geoPosture === 'spoof' || r.geoPosture === 'unavailable') {
+    out.geoPosture = r.geoPosture
+  }
+
+  const gs = r.geoSource as Record<string, unknown> | undefined
+  if (gs && typeof gs === 'object') {
+    if (gs.kind === 'preset' && typeof gs.presetId === 'string' && findLocation(gs.presetId)) {
+      out.geoSource = { kind: 'preset', presetId: gs.presetId }
+    } else if (gs.kind === 'custom' && isFiniteNum(gs.lat) && isFiniteNum(gs.lng)) {
+      const cs: GeoSource = { kind: 'custom', lat: clamp(gs.lat, -90, 90), lng: clamp(gs.lng, -180, 180) }
+      if (isFiniteNum(gs.accuracy)) cs.accuracy = Math.max(0, gs.accuracy)
+      if (typeof gs.label === 'string') cs.label = gs.label.slice(0, 120)
+      if (typeof gs.country === 'string' && /^[A-Za-z]{2}$/.test(gs.country)) cs.country = gs.country.toUpperCase()
+      out.geoSource = cs
+    }
+  }
+
+  if (r.locale === 'auto') out.locale = 'auto'
+  else if (typeof r.locale === 'string' && BCP47_RE.test(r.locale)) out.locale = r.locale
+
+  if (r.timezone === 'auto') out.timezone = 'auto'
+  else if (typeof r.timezone === 'string' && isValidTimezone(r.timezone)) out.timezone = r.timezone
+
+  const lk = r.locks as Record<string, unknown> | undefined
+  if (lk && typeof lk === 'object') {
+    const locks: IdentityLocks = {}
+    if (lk.geo === true) locks.geo = true
+    if (lk.locale === true) locks.locale = true
+    if (lk.timezone === true) locks.timezone = true
+    if (locks.geo || locks.locale || locks.timezone) out.locks = locks
+  }
+
+  return out
+}
+
+/** Lock-aware merge of a preset city into an identity: fills geoSource/locale/
+ *  timezone from the preset only for axes NOT marked locked. Picking a city
+ *  turns geo posture to 'spoof' unless the geo axis is locked. */
+export function applyPresetToIdentity(cfg: IdentityConfig, presetId: string): IdentityConfig {
+  const loc = findLocation(presetId)
+  if (!loc) return cfg
+  const locks = cfg.locks ?? {}
+  const next: IdentityConfig = { ...cfg }
+  if (!locks.geo) { next.geoPosture = 'spoof'; next.geoSource = { kind: 'preset', presetId } }
+  if (!locks.locale) next.locale = loc.locale
+  if (!locks.timezone) next.timezone = loc.timezone
+  return next
+}
+
+/** Lock-aware merge of an arbitrary city (custom coords + derived locale/tz) into
+ *  an identity — used by the worldwide city search. `locale` is derived by the
+ *  caller (country→locale) to avoid a circular import. */
+export function applyCityToIdentity(
+  cfg: IdentityConfig,
+  city: { lat: number; lng: number; timezone?: string; label?: string; country?: string },
+  locale: string | null,
+): IdentityConfig {
+  const locks = cfg.locks ?? {}
+  const next: IdentityConfig = { ...cfg }
+  if (!locks.geo) {
+    next.geoPosture = 'spoof'
+    next.geoSource = { kind: 'custom', lat: city.lat, lng: city.lng, label: city.label, country: city.country }
+  }
+  if (!locks.locale && locale) next.locale = locale
+  if (!locks.timezone && city.timezone) next.timezone = city.timezone
+  return next
+}
+
+/** A short human label for a resolved identity, e.g. "Spoof · Tokyo · fr-FR" or
+ *  "Block". Used by the footer + inspector. `geoLabel` is the display name for the
+ *  active geo source (preset label / custom label / auto city), if any. */
+export function describeIdentity(r: ResolvedIdentity, geoLabel: string | null): string {
+  if (r.geoPosture === 'block') return r.locale ? `Block · ${r.locale}` : 'Block'
+  const parts: string[] = [r.geoPosture === 'unavailable' ? 'Unavailable' : 'Spoof']
+  if (geoLabel) parts.push(geoLabel)
+  if (r.locale) parts.push(r.locale)
+  return parts.join(' · ')
 }

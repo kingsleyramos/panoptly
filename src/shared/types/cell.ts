@@ -1,6 +1,6 @@
 import type { LayoutMode, GridDir } from '../layout';
 import type { AppSettings } from './settings';
-import type { EmulationMode } from './emulation';
+import type { EmulationMode, IdentityConfig, ResolvedIdentity } from './emulation';
 
 /** What the cell chrome emphasizes as its label in a dense grid. */
 export type CellLabelMode = 'url' | 'exitip' | 'both'
@@ -60,9 +60,9 @@ export interface Cell {
   /** Per-cell emulation override (viewport width / zoom / device), if it diverges
    *  from the global default. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
-  /** M-13: per-cell location override (a built-in location id), if the cell was
-   *  manually pinned to a city instead of auto-matching its proxy. */
-  locationOverride?: string
+  /** M-13: per-cell identity override (geo posture/source, locale, timezone, locks),
+   *  if the cell diverges from the global default / AUTO-match of its proxy. */
+  identityOverride?: IdentityConfig
 }
 
 export interface GridLayout {
@@ -90,8 +90,9 @@ export interface WorkspaceUiState {
   /** Config-table column prefs (hidden / order / widths). */
   table?: { hidden: string[]; order?: string[]; widths: Record<string, number> }
   /** Global emulation: render mode (off/mobile/desktop), viewport width (0 = auto),
-   *  and the global location-override id. */
-  emulation?: { mode?: EmulationMode; viewportWidth?: number; locationId?: string | null }
+   *  and the global identity default. `locationId` is a legacy field still read (and
+   *  migrated) from older files; new files write `identity`. */
+  emulation?: { mode?: EmulationMode; viewportWidth?: number; identity?: IdentityConfig; locationId?: string | null }
 }
 
 export interface CellInfo {
@@ -120,10 +121,15 @@ export interface CellInfo {
   /** Active per-cell emulation override (viewport width / page zoom / device),
    *  if the cell diverges from the global default. Absent = fully inherits global. */
   override?: { viewportWidth?: number; zoomFactor?: number; device?: EmulationMode }
-  /** M-13: per-cell location override id (absent ⇒ AUTO-match the proxy / inherit the
-   *  global), and the label of the location actually applied (override>global>auto). */
-  locationOverride?: string
-  effectiveLocationLabel?: string
+  /** M-13: per-cell identity override (absent ⇒ inherits global / AUTO-match the proxy). */
+  identityOverride?: IdentityConfig
+  /** The fully-resolved identity actually applied (override>global>auto), for display. */
+  effectiveIdentity?: ResolvedIdentity
+  /** A short human label for the effective identity, e.g. "Spoof · Tokyo · fr-FR". */
+  effectiveIdentityLabel?: string
+  /** ISO country of the spoofed GEO location — for the geo-matches-proxy telltale
+   *  (amber when it ≠ the proxy's exit country). Absent when no geo spoof is active. */
+  geoCountry?: string
   /** Set only when `state === 'parked'`: why the cell was parked, so the in-grid
    *  parked card can explain manual vs governor (and which trigger). */
   parkReason?: ParkReason

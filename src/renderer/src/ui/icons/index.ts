@@ -83,4 +83,12 @@ export {
   Check as CheckIcon,
   Circle as CircleIcon,
   List as ListIcon,
+
+  // ── Identity / location (DevTools-Sensors-style controls) ─────────────────
+  Lock as LockIcon,
+  LockOpen as UnlockIcon,
+  MapPin as MapPinIcon,
+  Globe as GlobeIcon,
+  Languages as LanguagesIcon,
+  Clock as ClockIcon,
 } from 'lucide-react'

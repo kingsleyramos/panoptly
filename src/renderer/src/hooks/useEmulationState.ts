@@ -4,10 +4,11 @@ import {
   setEmulationMode as persistEmulationMode,
   getViewportWidth,
   setViewportWidth as persistViewportWidth,
-  getLocationId,
-  setLocationId as persistLocationId,
+  getIdentity,
+  setIdentity as persistIdentity,
 } from '../lib/uiState'
-import type { EmulationMode } from '../../../shared/types'
+import { isIdentityEmpty } from '../../../shared/locations'
+import type { EmulationMode, IdentityConfig } from '../../../shared/types'
 
 export interface EmulationState {
   /** Render mode override (off / mobile / desktop). */
@@ -16,9 +17,9 @@ export interface EmulationState {
   /** Forced viewport width (0 = auto). */
   viewportWidth: number
   onSetViewportWidth: (w: number) => void
-  /** Location/geo spoof id (null = real location). */
-  locationId: string | null
-  onSetLocation: (id: string | null) => void
+  /** Global identity default (geo posture/source, locale, timezone). {} = inherit/AUTO. */
+  identity: IdentityConfig
+  onSetIdentity: (identity: IdentityConfig) => void
 }
 
 /**
@@ -30,7 +31,7 @@ export interface EmulationState {
 export function useEmulationState(): EmulationState {
   const [emulationMode, setEmulationMode] = useState<EmulationMode>(() => getEmulationMode())
   const [viewportWidth, setViewportWidth] = useState<number>(() => getViewportWidth())
-  const [locationId, setLocationId] = useState<string | null>(() => getLocationId())
+  const [identity, setIdentity] = useState<IdentityConfig>(() => getIdentity())
 
   // Mode: sync with main's pushes + persist; re-apply the persisted mode to main on
   // mount (main defaults to 'off'), so it survives a restart / workspace open.
@@ -62,23 +63,23 @@ export function useEmulationState(): EmulationState {
     if (w > 0) void window.panoptly.settings.setViewportWidth(w)
   }, [])
 
-  // Location: sync with main's pushes + persist; re-apply persisted on mount.
+  // Identity: sync with main's pushes + persist; re-apply persisted on mount.
   useEffect(
     () =>
-      window.panoptly.on.locationState((d) => {
-        setLocationId(d.locationId)
-        persistLocationId(d.locationId)
+      window.panoptly.on.identityState((d) => {
+        setIdentity(d.identity)
+        persistIdentity(d.identity)
       }),
     [],
   )
   useEffect(() => {
-    const id = getLocationId()
-    if (id) void window.panoptly.settings.setLocation(id)
+    const id = getIdentity()
+    if (!isIdentityEmpty(id)) void window.panoptly.settings.setIdentity(id)
   }, [])
 
   const onSetEmulationMode = useCallback((mode: EmulationMode): void => void window.panoptly.settings.setEmulationMode(mode), [])
   const onSetViewportWidth = useCallback((w: number): void => void window.panoptly.settings.setViewportWidth(w), [])
-  const onSetLocation = useCallback((id: string | null): void => void window.panoptly.settings.setLocation(id), [])
+  const onSetIdentity = useCallback((cfg: IdentityConfig): void => void window.panoptly.settings.setIdentity(cfg), [])
 
-  return { emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, locationId, onSetLocation }
+  return { emulationMode, onSetEmulationMode, viewportWidth, onSetViewportWidth, identity, onSetIdentity }
 }
