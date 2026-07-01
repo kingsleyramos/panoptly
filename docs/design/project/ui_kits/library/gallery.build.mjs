@@ -175,6 +175,19 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px;width:240px;resize:ver
 .legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px}
 .legend span{display:inline-flex;align-items:center;gap:5px;color:var(--color-text-secondary)}
 .slbl{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+/* props → effect table */
+.propsec{margin:8px 0 4px}
+.propsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.ptable{width:100%;border-collapse:collapse;font-size:var(--font-size-base);background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-lg);overflow:hidden}
+.ptable th{text-align:left;padding:9px 12px;color:var(--color-text-tertiary);font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:.5px;font-weight:var(--font-weight-bold);background:var(--color-surface-hover);border-bottom:1px solid var(--color-border-default)}
+.ptable td{padding:9px 12px;border-bottom:1px solid var(--color-border-subtle);vertical-align:top;color:var(--color-text-secondary);line-height:1.5}
+.ptable tr:last-child td{border-bottom:0}
+.ptable td.p{font-family:var(--font-family-mono);color:var(--color-text-primary);white-space:nowrap;font-weight:var(--font-weight-medium)}
+.ptable td.t{font-family:var(--font-family-mono);color:var(--color-accent);font-size:var(--font-size-sm);white-space:normal}
+.ptable td.d{font-family:var(--font-family-mono);color:var(--color-text-tertiary);white-space:nowrap;font-size:var(--font-size-sm)}
+.ptable td.e code,.ptable td.t code{font-family:var(--font-family-mono);background:var(--color-canvas);border:1px solid var(--color-border-subtle);border-radius:3px;padding:0 4px;font-size:.92em;color:var(--color-text-primary)}
+.preq{color:var(--color-status-dead);font-size:8px;font-weight:700;letter-spacing:.5px;margin-left:5px;vertical-align:super}
+.pnote{font-size:var(--font-size-sm);color:var(--color-text-tertiary);margin:8px 2px 0;line-height:1.5}
 `
 
 const SWITCHER_JS = `
@@ -210,6 +223,160 @@ const page = (title, tag, bodyHtml) => `<!DOCTYPE html>
 // helpers for specimen rows
 const sec = (title, rowHtml) => `<div class="gsec"><h2>${title}</h2><div class="grow">${rowHtml}</div></div>`
 const cell = (cap, html) => `<div class="gcell">${html}${cap ? `<span class="gcap">${cap}</span>` : ''}</div>`
+
+// ── PROPS → UI EFFECT (grounded in each component's .tsx interface + CSS) ─────
+const R = (p, t, d, e, req) => ({ p, t, d, e, req })
+const PROPS = {
+  button: [
+    R('variant', "'default' | 'primary' | 'subtle' | 'danger'", "'default'", "default = light fill + border · primary = solid <code>--color-accent-strong</code> + white text · subtle = transparent, fills on hover · danger = transparent, red text + border."),
+    R('size', "'sm' | 'md'", "'md'", "sm = 26px tall / 12.5px · md = 30px / 13px."),
+    R('iconLeft / iconRight', 'ReactNode', '—', 'Renders a Lucide icon before / after the label.'),
+    R('disabled', 'boolean', 'false', '0.45 opacity, not-allowed cursor, no hover.'),
+  ],
+  iconbutton: [
+    R('aria-label', 'string', '—', 'Accessible name (no visual change).', true),
+    R('variant', "'subtle' | 'bordered' | 'primary'", "'subtle'", 'subtle = ghost · bordered = fill + 1px border · primary = solid accent-strong + white.'),
+    R('size', "'sm' | 'md'", "'md'", 'sm = 26px · md = 30px square.'),
+    R('active', 'boolean', 'false', 'Toggled-on look: accent-soft fill + accent border + accent icon (e.g. muted).'),
+    R('danger', 'boolean', 'false', 'Red tint for a destructive action (pairs with bordered).'),
+    R('disabled', 'boolean', 'false', '0.4 opacity, not-allowed.'),
+  ],
+  pill: [
+    R('variant', "'solid' | 'outline' | 'soft'", "'soft'", 'solid = accent-strong fill + white · outline = accent text + 55% border · soft = 16%-tinted fill + accent text.'),
+    R('color', 'CSS color', 'accent', 'Recolors the whole pill (fill / text / border derive from it). Solid needs an AA-safe color (white text).'),
+    R('children', 'ReactNode', '—', 'The label (rendered uppercase, 10.5px).'),
+  ],
+  input: [
+    R('mono', 'boolean', 'false', 'Switches to the monospace font — for IPs / URLs / proxies.'),
+    R('invalid', 'boolean', 'false', 'Border turns <code>--color-status-dead</code> (red).'),
+    R('disabled', 'boolean', 'false', '0.5 opacity, not-allowed.'),
+    R('…input attrs', 'placeholder, value, onChange…', '—', 'Standard input attributes. On focus the border becomes the accent (no glow ring).'),
+  ],
+  checkbox: [
+    R('checked', "boolean | 'indeterminate'", '—', "off = empty box · true = accent-strong fill + white CheckIcon · 'indeterminate' = accent-strong fill + MinusIcon.", true),
+    R('disabled', 'boolean', 'false', 'Not-allowed; no interaction.'),
+    R('onCheckedChange', '(checked) => void', '—', 'Fires on toggle.'),
+  ],
+  toggle: [
+    R('checked', 'boolean', '—', 'on = accent-strong track + thumb slides right · off = light track + thumb left.', true),
+    R('disabled', 'boolean', 'false', 'Not-allowed; muted.'),
+    R('onCheckedChange', '(checked) => void', '—', 'Fires on toggle. (Ships in code as Switch.)'),
+  ],
+  radiogroup: [
+    R('value', 'string', '—', 'The checked option — its radio gets an accent border + 8px accent inner dot.', true),
+    R('options', '{ value, label, id }[]', '—', 'The rows.'),
+    R('onValueChange', '(value) => void', '—', 'Fires on selection.'),
+  ],
+  slider: [
+    R('value', 'number', '—', 'Thumb position + accent range-fill width.', true),
+    R('min / max / step', 'number', '0 / 100 / 1', 'Range + granularity.'),
+    R('disabled', 'boolean', 'false', 'Not-allowed; muted.'),
+  ],
+  segmentedcontrol: [
+    R('value', 'T', '—', 'The selected option — that segment gets the solid accent-strong fill + white text.', true),
+    R('options', '{ value, label, testid }[]', '—', 'The segments.'),
+    R('onValueChange', '(value) => void', '—', 'Fires on select. Others show on hover.'),
+  ],
+  statusdot: [
+    R('color', 'CSS color', '--dim', 'The dot fill.'),
+    R('size', 'number (px)', '7', 'Diameter.'),
+    R('pulse', 'boolean', 'false', 'Gentle opacity breathe (pan-pulse 1.6s). Note: the status glow is added by app-level wrappers, not this primitive.'),
+  ],
+  spinner: [
+    R('size', 'number (px)', '14', 'Diameter (2px ring, accent top arc, 0.6s spin).'),
+    R('aria-label', 'string', "'Loading'", 'Accessible name.'),
+  ],
+  progressmeter: [
+    R('value', 'number 0–100', '—', 'Fill width.', true),
+    R('color', 'CSS color', 'auto', 'Fill color. If omitted, auto by health: <code>&lt;60</code> green · <code>60–85</code> amber · <code>&gt;85</code> red.'),
+    R('label', 'ReactNode', '—', 'Left label above the 3px track.'),
+    R('display', 'ReactNode', '—', 'Right value text (mono, tabular-nums), e.g. "42%" / "180MB".'),
+    R('novisual', 'boolean', 'false', 'Hides the meter (data-novisual) — used to keep screenshots deterministic.'),
+  ],
+  modal: [
+    R('open', 'boolean', '—', 'Controlled visibility. Opening also hides native cell views behind the overlay.'),
+    R('title', 'string', '—', 'Header title (15px/600) with a CloseIcon button.', true),
+    R('description', 'ReactNode', '—', 'Optional sub-line under the title.'),
+    R('footer', 'ReactNode', '—', 'Footer content (flex-end, e.g. Cancel / Confirm).'),
+    R('width', 'number (px)', '520', 'Panel width, clamped to the viewport.'),
+  ],
+  select: [
+    R('value', 'T', '—', 'Selected value — its list item shows a CheckIcon.', true),
+    R('options', '{ value, label }[]', '—', 'The list.'),
+    R('placeholder', 'string', '—', 'Shown in the trigger when no value.'),
+    R('disabled', 'boolean', 'false', 'Not-allowed.'),
+  ],
+  popover: [
+    R('trigger', 'ReactNode', '—', 'The focusable trigger (asChild).', true),
+    R('open / onOpenChange', 'boolean / fn', '—', 'Optional controlled open state.'),
+    R('side / align', "'top'|'right'|'bottom'|'left' / 'start'|'center'|'end'", "'bottom' / 'start'", 'Panel placement relative to the trigger.'),
+  ],
+  tooltip: [
+    R('content', 'ReactNode', '—', 'The tip text (chrome2 surface, popover shadow).', true),
+    R('side / align', "'top'|'right'|'bottom'|'left' / 'start'|'center'|'end'", "'top' / 'center'", 'Placement.'),
+    R('children', 'ReactNode', '—', 'The element the tip attaches to.'),
+  ],
+  menu: [
+    R('MenuItem danger', 'boolean', 'false', 'Red text; red tint on hover (destructive row).'),
+    R('MenuItem shortcut', 'string', '—', 'Right-aligned key hint.'),
+    R('MenuCheckboxItem checked', 'boolean', '—', 'Shows a CheckIcon at the left.'),
+    R('MenuRadioItem', 'value', '—', 'Shows a filled 7px CircleIcon when selected.'),
+    R('MenuSeparator / MenuLabel', '—', '—', 'A divider / an uppercase faint section label.'),
+  ],
+  tabs: [
+    R('TabsTrigger (active)', 'via Tabs value', '—', 'The active trigger gets an accent bottom-border + primary text; others are dim.'),
+    R('TabsList / TabsContent', '—', '—', 'The trigger row / the panel shown for the active tab.'),
+  ],
+  filterchip: [
+    R('active', 'boolean', 'false', 'accent-soft fill + accent border + accent text.'),
+    R('muted', 'boolean', 'false', 'Transparent + faint border + faint text.'),
+    R('onClick', '() => void', '—', 'If present, renders as a <code>&lt;button&gt;</code> (hover / focus states); otherwise an inert <code>&lt;span&gt;</code>.'),
+  ],
+  keyvaluerow: [
+    R('label', 'ReactNode', '—', 'Left label (secondary color).'),
+    R('value', 'ReactNode', '—', 'Right value (mono, tabular-nums, right-aligned, ellipsis).'),
+    R('children', 'ReactNode', '—', 'Alternative to value — custom right content (e.g. a copy button).'),
+  ],
+  keyhint: [
+    R('keys', 'string', '—', 'The kbd glyph shown in the key cap (e.g. "↵", "esc").', true),
+    R('children', 'ReactNode', '—', 'The description text after the cap.'),
+  ],
+  sectionlabel: [
+    R('children', 'ReactNode', '—', 'The caps micro-heading text (9.5px / 700 / tertiary). No variant props.'),
+  ],
+  windowcontrols: [
+    R('platform', 'macOS | Windows', 'auto', 'macOS = traffic-light dots (close / min / max) · Windows = minimize / maximize / close buttons (close hovers red).'),
+    R('isMaximized', 'boolean', 'false', '(Windows) swaps the maximize glyph for a restore glyph.'),
+  ],
+  toast: [
+    R('kind', "'info'|'success'|'error'|'warning'|'loading'", "'info'", 'Left-border color by kind; loading adds a spinner and never auto-dismisses.'),
+    R('duration', 'number (ms)', '3500 / 6000 / 5000 / -1', 'Auto-dismiss time (per kind); -1 = persistent (loading).'),
+    R('description', 'ReactNode', '—', 'Dim sub-line under the title.'),
+    R('action', '{ label, onClick }', '—', 'An accent action link (e.g. Undo).'),
+    R('id', 'string', '—', 'Update an existing toast in place (e.g. loading → success).'),
+  ],
+  banner: [
+    R('intent', 'danger | success | warning | info', '—', 'Tinted bg + border + icon color: red (cleartext-password warning), green (passwords-excluded reassurance), amber (note).'),
+    R('title / icon', 'ReactNode', '—', 'Heading + leading icon. (Composed CSS pattern, not a ui/ primitive.)'),
+  ],
+  cellcard: [
+    R('isLive / isPlaceholder / isParked', 'boolean', '—', 'Selects the tile KIND: live (chrome + footer, native body) · no-URL placeholder · parked card. None of them = empty slot.'),
+    R('browserStatus', "'live'|'loading'|'idle'|'dead'|'error'|'crashed'", '—', 'Sets the header DOT color (the only per-status visual — the border never changes). crashed also shows the recovery overlay.'),
+    R('muted', 'boolean', 'false', 'Footer MUTE badge + the mute icon goes amber-active.'),
+    R('mirrorEnabled + isLeader', 'boolean', 'false', 'LEADER (solid) / SYNC (outline) badge + a solid / dashed accent ring.'),
+    R('proxyVerified.direct + hasProxy + proxyEnforce', 'booleans', '—', 'Drives the leak signal: quiet amber IP, or loud red ⚠ badge + red ring when enforcement is on.'),
+    R('mobile', 'boolean', 'false', 'Footer device badge DSK → MOB.'),
+    R('soloed / isHovered / isFocused / isBulkSelected', 'boolean', '—', 'The solo / hover / inspected / selection rings (outlines — not the border).'),
+  ],
+}
+
+function propsTable(id) {
+  const rows = PROPS[id]
+  if (!rows) return ''
+  const body = rows.map((r) =>
+    `<tr><td class="p">${r.p}${r.req ? '<span class="preq">REQ</span>' : ''}</td><td class="t">${r.t}</td><td class="d">${r.d || '—'}</td><td class="e">${r.e}</td></tr>`).join('')
+  return `<div class="propsec"><h2>Props → what changes on screen</h2><table class="ptable"><thead><tr><th style="width:20%">Prop</th><th style="width:24%">Type / values</th><th style="width:12%">Default</th><th>Effect on the UI</th></tr></thead><tbody>${body}</tbody></table><p class="pnote">Grounded in the component's <code>.tsx</code> interface + CSS (see <code>../../INVENTORY.md</code>). Only props that exist in code are listed.</p></div>`
+}
 
 // ── COMPONENT SPECS ──────────────────────────────────────────────────────────
 const C = []
@@ -526,7 +693,7 @@ add({ id: 'datatable', name: 'DataTable', cat: 'Data', blurb: 'Dense rows — st
 // ── emit pages ───────────────────────────────────────────────────────────────
 const OUT = new URL('./', import.meta.url)
 for (const c of C) {
-  await fs.writeFile(new URL(`./${c.id}.html`, OUT), page(c.name, c.cat, `<p class="gblurb">${c.blurb}</p>${c.body}`))
+  await fs.writeFile(new URL(`./${c.id}.html`, OUT), page(c.name, c.cat, `<p class="gblurb">${c.blurb}</p>${propsTable(c.id)}${c.body}`))
 }
 
 // index
