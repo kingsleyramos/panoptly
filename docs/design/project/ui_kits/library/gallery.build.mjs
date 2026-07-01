@@ -1,0 +1,339 @@
+/*
+ * Panoptly component gallery — generator.
+ *
+ * Emits a browseable UI library: index.html + one page per component. Every page
+ * consumes ../../design-language/dist/tokens.css (the portable token export) and
+ * ships a dark/light + accent switcher, so the whole system is themeable live.
+ *
+ * Run: node gallery.build.js   (no dependencies; reads _icons.json)
+ * Regenerate whenever a component spec here changes.
+ */
+import { promises as fs } from 'node:fs'
+
+const ICONS = JSON.parse(await fs.readFile(new URL('./_icons.json', import.meta.url), 'utf8'))
+const ic = (name, size = 16, extra = '') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICONS[name] || ''}</svg>`
+
+// ── shared page chrome ───────────────────────────────────────────────────────
+const SHELL_CSS = `
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.gtopbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.gtopbar .home{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:var(--font-size-md);font-weight:var(--font-weight-medium)}
+.gtopbar .home:hover{color:var(--color-text-primary)}
+.gtitle{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.gtag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.gspacer{flex:1}
+.gswitch{display:flex;align-items:center;gap:8px}
+.gseg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.gseg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.gseg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.gaccent{display:flex;gap:6px}
+.gaccent button{width:18px;height:18px;border-radius:var(--radius-full);border:2px solid transparent;cursor:pointer;padding:0}
+.gaccent button[aria-pressed=true]{border-color:var(--color-text-primary)}
+.gwrap{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+.gblurb{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal);max-width:720px;margin:0 0 24px}
+.gsec{margin:28px 0 0}
+.gsec > h2{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-wide);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary);margin:0 0 12px;padding-bottom:7px;border-bottom:1px solid var(--color-border-subtle)}
+.grow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.gcell{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:16px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);min-width:120px}
+.gcap{font-size:var(--font-size-sm);color:var(--color-text-tertiary);font-family:var(--font-family-mono)}
+/* ── component classes (token-driven library) ── */
+.btn{display:inline-flex;align-items:center;gap:6px;height:var(--size-height-btn-lg);padding:0 12px;border-radius:var(--radius-lg);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-md);font-weight:var(--font-weight-semibold);cursor:pointer}
+.btn.sm{height:var(--size-height-btn-sm);font-size:var(--font-size-base);padding:0 9px}
+.btn.primary{background:var(--color-accent-strong);border-color:var(--color-accent-strong);color:#fff}
+.btn.subtle{background:transparent;border-color:transparent;color:var(--color-text-secondary)}
+.btn.danger{background:transparent;border-color:var(--color-status-dead);color:var(--color-status-dead)}
+.btn.is-hover{filter:brightness(1.08)}
+.btn.is-focus{outline:2px solid var(--color-accent);outline-offset:1px}
+.btn[disabled],.btn.is-disabled{opacity:.45;cursor:not-allowed}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:var(--size-height-btn-lg);height:var(--size-height-btn-lg);border-radius:var(--radius-md);border:1px solid transparent;background:transparent;color:var(--color-text-secondary);cursor:pointer}
+.ibtn.bordered{border-color:var(--color-border-default);background:var(--color-btn-bg)}
+.ibtn.primary{background:var(--color-accent-strong);color:#fff}
+.ibtn.active{background:var(--color-accent-soft);border-color:var(--color-accent-border-strong);color:var(--color-accent)}
+.ibtn.danger{color:var(--color-status-dead)}
+.ibtn.is-hover{background:var(--color-btn-hover);color:var(--color-text-primary)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 8px;border-radius:var(--radius-full);font-size:10.5px;font-weight:var(--font-weight-semibold);text-transform:uppercase;letter-spacing:var(--font-tracking-badge)}
+.pill.solid{background:var(--color-accent-strong);color:#fff}
+.pill.outline{border:1px solid var(--color-accent-border);color:var(--color-accent)}
+.pill.soft{background:var(--color-accent-soft);color:var(--color-accent)}
+.pill.live{background:transparent;color:var(--color-status-live)}
+.pill.dead{background:transparent;color:var(--color-status-dead)}
+.inp{height:var(--size-height-input-md);padding:0 10px;border-radius:var(--radius-md);border:1px solid var(--color-border-default);background:var(--color-canvas);color:var(--color-text-primary);font:inherit;font-size:var(--font-size-md);min-width:200px}
+.inp.mono{font-family:var(--font-family-mono)}
+.inp.is-focus{border-color:var(--color-accent);outline:none}
+.inp.invalid{border-color:var(--color-status-dead)}
+textarea.inp{height:auto;min-height:72px;padding:8px 10px;width:240px;resize:vertical}
+.dot{display:inline-block;width:7px;height:7px;border-radius:var(--radius-full)}
+.dot.live{background:var(--color-status-live);box-shadow:0 0 7px var(--color-status-live)}
+.dot.loading{background:var(--color-status-loading);box-shadow:0 0 7px var(--color-status-loading)}
+.dot.idle{background:var(--color-status-idle)}
+.dot.dead{background:var(--color-status-dead);box-shadow:0 0 7px var(--color-status-dead)}
+.dot.crashed{background:var(--color-status-crashed);box-shadow:0 0 7px var(--color-status-crashed)}
+.cbx{width:16px;height:16px;border-radius:var(--radius-sm);border:1px solid var(--color-border-default);background:var(--color-canvas);display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.cbx.on{background:var(--color-accent-strong);border-color:var(--color-accent-strong)}
+.sw{width:44px;height:24px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);background:var(--color-btn-bg);position:relative;display:inline-block}
+.sw::after{content:"";position:absolute;top:1px;left:1px;width:20px;height:20px;border-radius:var(--radius-full);background:#fff;transition:left .15s}
+.sw.on{background:var(--color-accent-strong);border-color:var(--color-accent-strong)}
+.sw.on::after{left:21px}
+.radio{width:16px;height:16px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);display:inline-flex;align-items:center;justify-content:center}
+.radio.on{border-color:var(--color-accent)}
+.radio.on::after{content:"";width:8px;height:8px;border-radius:var(--radius-full);background:var(--color-accent)}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.seg button{height:22px;padding:0 12px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-base);border-radius:var(--radius-md);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.slider{width:180px;height:4px;border-radius:var(--radius-full);background:var(--color-btn-bg);position:relative}
+.slider>i{position:absolute;left:0;top:0;height:100%;width:55%;border-radius:var(--radius-full);background:var(--color-accent)}
+.slider>b{position:absolute;left:calc(55% - 7px);top:-5px;width:14px;height:14px;border-radius:var(--radius-full);background:#fff;border:1px solid var(--color-border-default)}
+.slabel{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);font-weight:var(--font-weight-bold);color:var(--color-text-tertiary)}
+.meter{width:180px}
+.meter>.t{height:3px;border-radius:var(--radius-full);background:var(--color-btn-bg);overflow:hidden}
+.meter>.t>i{display:block;height:100%;border-radius:var(--radius-full)}
+.meter .hd{display:flex;justify-content:space-between;font-size:var(--font-size-sm);margin-bottom:4px}
+.meter .hd b{font-family:var(--font-family-mono);font-weight:var(--font-weight-medium)}
+.spin{width:16px;height:16px;border-radius:var(--radius-full);border:2px solid var(--color-btn-bg);border-top-color:var(--color-accent);animation:gspin .6s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.toast{display:flex;gap:10px;align-items:flex-start;width:300px;padding:11px 12px;background:var(--color-surface-panel);border:1px solid var(--color-border-default);border-left-width:3px;border-radius:var(--radius-md);box-shadow:var(--shadow-dropdown)}
+.toast .ti{font-size:var(--font-size-md);font-weight:var(--font-weight-semibold)}
+.toast .de{font-size:var(--font-size-base);color:var(--color-text-secondary);margin-top:2px}
+.banner{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius-md);border:1px solid;font-size:var(--font-size-base);line-height:var(--font-leading-normal);max-width:420px}
+.kv{display:flex;gap:12px;align-items:baseline;min-width:220px}
+.kv .k{color:var(--color-text-secondary);font-size:var(--font-size-base)}
+.kv .v{margin-left:auto;font-family:var(--font-family-mono);font-variant-numeric:tabular-nums;color:var(--color-text-primary)}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border:1px solid var(--color-border-default);border-radius:var(--radius-sm);background:var(--color-btn-bg);font-family:var(--font-family-mono);font-size:10px;font-weight:var(--font-weight-semibold);color:var(--color-text-secondary)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:var(--radius-full);border:1px solid var(--color-border-default);background:var(--color-btn-bg);color:var(--color-text-secondary);font-size:11.5px;font-weight:var(--font-weight-semibold)}
+.chip.active{background:var(--color-accent-soft);border-color:var(--color-accent-border);color:var(--color-accent)}
+.chip.muted{background:transparent;border-color:var(--color-border-subtle);color:var(--color-text-tertiary)}
+.menu{width:200px;padding:5px;background:var(--color-surface-chrome);border:1px solid var(--color-border-default);border-radius:var(--radius-2xl);box-shadow:var(--shadow-dropdown)}
+.menu .mi{display:flex;align-items:center;gap:10px;height:30px;padding:0 9px;border-radius:var(--radius-md);font-size:var(--font-size-base)}
+.menu .mi.hov{background:var(--color-btn-bg)}
+.menu .mi.danger{color:var(--color-status-dead)}
+.menu .sep{height:1px;background:var(--color-border-subtle);margin:4px 6px}
+.tip{display:inline-block;padding:5px 9px;background:var(--color-surface-chrome2);border:1px solid var(--color-border-default);border-radius:var(--radius-md);box-shadow:var(--shadow-popover);font-size:var(--font-size-base);max-width:220px}
+.modal{width:340px;background:var(--color-surface-panel);border:1px solid var(--color-border-default);border-radius:var(--radius-3xl);box-shadow:var(--shadow-window);overflow:hidden}
+.modal .mh{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--color-border-subtle)}
+.modal .mh b{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
+.modal .mb{padding:15px;color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal)}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:0 15px 15px}
+.cardcell{display:flex;flex-direction:column;width:210px;background:var(--color-surface-cell);border:1.5px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden}
+.cardcell.live{border-color:rgba(51,196,107,.5)}
+.cardcell.dead{border-color:var(--color-status-dead)}
+.cardcell .hh{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-bottom:1px solid var(--color-surface-hover)}
+.cardcell .nick{font-family:var(--font-family-mono);font-size:11px;font-weight:var(--font-weight-semibold);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cardcell .acts{display:flex;gap:5px;color:var(--color-text-tertiary)}
+.cardcell .bd{height:74px;background:var(--color-bg-page);display:flex;align-items:center;justify-content:center;font-family:var(--font-family-mono);font-size:9px;color:var(--color-text-tertiary)}
+.cardcell .ft{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-top:1px solid var(--color-surface-hover);font-family:var(--font-family-mono);font-size:10px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px}
+.legend span{display:inline-flex;align-items:center;gap:5px;color:var(--color-text-secondary)}
+.slbl{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
+`
+
+const SWITCHER_JS = `
+const HUES={cyan:['#3b9bff','#1f6feb','59,155,255'],violet:['#8b80ff','#5b4fe0','139,128,255'],green:['#2fbf6b','#1f9a54','47,191,107'],amber:['#f0a52a','#c07e12','240,165,42']};
+function setTheme(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeBtn===t));localStorage.setItem('gTheme',t)}
+function setAccent(h){const[a,s,rgb]=HUES[h];const r=document.documentElement.style;r.setProperty('--color-accent',a);r.setProperty('--color-accent-strong',s);r.setProperty('--color-accent-soft','rgba('+rgb+',.20)');r.setProperty('--color-accent-soft-hover','rgba('+rgb+',.28)');r.setProperty('--color-accent-line','rgba('+rgb+',.55)');r.setProperty('--color-accent-border','rgba('+rgb+',.40)');r.setProperty('--color-accent-border-strong','rgba('+rgb+',.50)');document.querySelectorAll('[data-accent-btn]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.accentBtn===h));localStorage.setItem('gAccent',h)}
+setTheme(localStorage.getItem('gTheme')||'dark');setAccent(localStorage.getItem('gAccent')||'cyan');
+`
+
+function topbar(title, tag) {
+  const accents = ['cyan', 'violet', 'green', 'amber']
+  const hue = { cyan: '#3b9bff', violet: '#8b80ff', green: '#2fbf6b', amber: '#f0a52a' }
+  return `<div class="gtopbar">
+  <a class="home" href="index.html">${ic('ChevronLeftIcon', 15)} Library</a>
+  <div class="gtitle">${title}</div>${tag ? `<span class="gtag">${tag}</span>` : ''}
+  <div class="gspacer"></div>
+  <div class="gswitch">
+    <div class="gaccent">${accents.map(a => `<button data-accent-btn="${a}" title="${a}" onclick="setAccent('${a}')" style="background:${hue[a]}"></button>`).join('')}</div>
+    <div class="gseg"><button data-theme-btn="dark" onclick="setTheme('dark')">Dark</button><button data-theme-btn="light" onclick="setTheme('light')">Light</button></div>
+  </div>
+</div>`
+}
+
+const page = (title, tag, bodyHtml) => `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title} · Panoptly UI Library</title>
+<link rel="stylesheet" href="../../design-language/dist/tokens.css">
+<style>${SHELL_CSS}</style></head>
+<body>${topbar(title, tag)}<div class="gwrap">${bodyHtml}</div>
+<script>${SWITCHER_JS}</script></body></html>
+`
+
+// helpers for specimen rows
+const sec = (title, rowHtml) => `<div class="gsec"><h2>${title}</h2><div class="grow">${rowHtml}</div></div>`
+const cell = (cap, html) => `<div class="gcell">${html}${cap ? `<span class="gcap">${cap}</span>` : ''}</div>`
+
+// ── COMPONENT SPECS ──────────────────────────────────────────────────────────
+const C = []
+const add = (o) => C.push(o)
+
+add({ id: 'button', name: 'Button', cat: 'Core', blurb: 'Click-triggering actions. Variants default / primary / subtle / danger, sizes sm & md, optional leading/trailing Lucide icon.',
+  body: sec('Variants',
+      cell('default', `<button class="btn">Reload all</button>`) +
+      cell('primary', `<button class="btn primary">Launch</button>`) +
+      cell('subtle', `<button class="btn subtle">Cancel</button>`) +
+      cell('danger', `<button class="btn danger">Reset grid</button>`)) +
+    sec('Sizes & icons',
+      cell('md', `<button class="btn">Verify all</button>`) +
+      cell('sm', `<button class="btn sm">Re-test</button>`) +
+      cell('iconLeft', `<button class="btn primary">${ic('DownloadIcon', 15)} Export…</button>`) +
+      cell('iconRight', `<button class="btn">Launch ${ic('ChevronDownIcon', 14)}</button>`)) +
+    sec('States',
+      cell('default', `<button class="btn primary">Save</button>`) +
+      cell('hover', `<button class="btn primary is-hover">Save</button>`) +
+      cell('focus', `<button class="btn primary is-focus">Save</button>`) +
+      cell('disabled', `<button class="btn primary is-disabled">Save</button>`)) })
+
+add({ id: 'iconbutton', name: 'IconButton', cat: 'Core', blurb: 'Icon-only action. Variants subtle / bordered / primary, plus active & danger. Requires an aria-label.',
+  body: sec('Variants',
+      cell('subtle', `<span class="ibtn">${ic('ReloadIcon', 15)}</span>`) +
+      cell('bordered', `<span class="ibtn bordered">${ic('SettingsIcon', 15)}</span>`) +
+      cell('primary', `<span class="ibtn primary">${ic('CheckIcon', 15)}</span>`) +
+      cell('active', `<span class="ibtn active">${ic('MuteIcon', 15)}</span>`) +
+      cell('danger', `<span class="ibtn danger">${ic('CloseIcon', 15)}</span>`)) +
+    sec('Cell action row',
+      cell('reload · solo · mute · park · close',
+        `<div style="display:flex;gap:5px;color:var(--color-text-tertiary)">${ic('ReloadIcon', 14)}${ic('SoloIcon', 14)}${ic('MuteIcon', 14)}${ic('ParkIcon', 14)}${ic('CloseIcon', 14)}</div>`)) +
+    sec('States',
+      cell('rest', `<span class="ibtn bordered">${ic('VerifyIcon', 15)}</span>`) +
+      cell('hover', `<span class="ibtn bordered is-hover">${ic('VerifyIcon', 15)}</span>`)) })
+
+add({ id: 'pill', name: 'Pill / Badge', cat: 'Core', blurb: 'Capsule label. solid / outline / soft, plus the status & role badge patterns (LEADER, SYNC, LIVE).',
+  body: sec('Variants',
+      cell('solid', `<span class="pill solid">Leader</span>`) +
+      cell('outline', `<span class="pill outline">Sync</span>`) +
+      cell('soft', `<span class="pill soft">HTTP</span>`)) +
+    sec('Status / role badges',
+      cell('live', `<span class="pill live">${ic('CircleIcon', 8)} LIVE</span>`) +
+      cell('dead', `<span class="pill dead">${ic('WarningIcon', 10)} REAL IP</span>`) +
+      cell('mute', `<span class="pill" style="background:rgba(240,165,42,.15);color:var(--color-status-loading)">MUTE</span>`)) })
+
+add({ id: 'input', name: 'Input & Textarea', cat: 'Core', blurb: 'Text fields; mono for data, invalid state, focus swaps the border to the accent line (no glow ring).',
+  body: sec('Input',
+      cell('default', `<input class="inp" placeholder="Search cells…">`) +
+      cell('mono', `<input class="inp mono" value="198.51.100.23">`) +
+      cell('focus', `<input class="inp is-focus" value="ops-pool-3">`) +
+      cell('invalid', `<input class="inp invalid" value="bad:proxy">`)) +
+    sec('Textarea', cell('mono paste column', `<textarea class="inp mono">user:pass@host:8080\n198.51.100.9:3128</textarea>`)) })
+
+add({ id: 'checkbox', name: 'Checkbox', cat: 'Core', blurb: 'checked | indeterminate | off; accent-strong fill + white CheckIcon / MinusIcon.',
+  body: sec('States',
+      cell('off', `<span class="cbx"></span>`) +
+      cell('checked', `<span class="cbx on">${ic('CheckIcon', 12, 'stroke-width="3"')}</span>`) +
+      cell('indeterminate', `<span class="cbx on">${ic('MinusIcon', 12, 'stroke-width="3"')}</span>`)) })
+
+add({ id: 'toggle', name: 'Toggle (Switch)', cat: 'Core', blurb: '44×24 track, 20px thumb; accent-strong when on. Ships in code as Switch.',
+  body: sec('States', cell('off', `<span class="sw"></span>`) + cell('on', `<span class="sw on"></span>`)) })
+
+add({ id: 'radiogroup', name: 'RadioGroup', cat: 'Overlays', blurb: 'Single-select list; checked = accent border + inner accent dot. Used for Export format.',
+  body: sec('Format', `<div class="gcell" style="gap:10px">
+    <label style="display:flex;gap:8px;align-items:center;font-size:var(--font-size-md)"><span class="radio on"></span> CSV</label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:var(--font-size-md)"><span class="radio"></span> TSV</label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:var(--font-size-md)"><span class="radio"></span> JSON</label></div>`) })
+
+add({ id: 'slider', name: 'Slider', cat: 'Core', blurb: 'Single thumb; 4px track, accent range fill, white thumb. Settings sliders.',
+  body: sec('Example', cell('concurrency · 9/16', `<div class="slider"><i></i><b></b></div>`)) })
+
+add({ id: 'segmentedcontrol', name: 'SegmentedControl', cat: 'Core', blurb: 'Single-select; active segment = solid accent-strong. View mode, density, theme, etc.',
+  body: sec('Examples',
+      cell('view mode', `<div class="seg"><button aria-pressed="true">Grid</button><button>Split</button><button>Table</button></div>`) +
+      cell('session', `<div class="seg"><button aria-pressed="true">Persistent</button><button>Ephemeral</button></div>`)) })
+
+add({ id: 'sectionlabel', name: 'SectionLabel', cat: 'Core', blurb: 'The structural micro-heading — ~9.5px / 700 / tracking .5 / ALLCAPS / tertiary.',
+  body: sec('Specimen', cell('', `<div class="slbl">PROXY VERIFICATION</div>`)) })
+
+add({ id: 'statusdot', name: 'StatusDot (Dot)', cat: 'Core', blurb: 'Solid circle with a status glow (idle: none). color / size / pulse.',
+  body: sec('Statuses',
+      cell('live', `<span class="dot live"></span>`) + cell('loading', `<span class="dot loading"></span>`) +
+      cell('idle', `<span class="dot idle"></span>`) + cell('dead', `<span class="dot dead"></span>`) +
+      cell('crashed', `<span class="dot crashed"></span>`)) })
+
+add({ id: 'windowcontrols', name: 'WindowControls', cat: 'Core', blurb: 'OS title-bar chrome — macOS traffic lights or Windows minimize/maximize/close (close hovers red).',
+  body: sec('macOS', cell('', `<div style="display:flex;gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:50%;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:50%;background:#28c840"></span></div>`)) +
+    sec('Windows', cell('', `<div style="display:flex;gap:2px;color:var(--color-text-secondary)"><span class="ibtn">${ic('MinusIcon', 15)}</span><span class="ibtn">${ic('PagesModeIcon', 13)}</span><span class="ibtn danger">${ic('CloseIcon', 15)}</span></div>`)) })
+
+add({ id: 'progressmeter', name: 'ProgressMeter', cat: 'Feedback', blurb: '3px track; auto-color green <60 / amber 60–85 / red >85%. Inspector & table CPU/RAM.',
+  body: sec('Health thresholds',
+      cell('42% (ok)', `<div class="meter"><div class="hd"><span>CPU</span><b>42%</b></div><div class="t"><i style="width:42%;background:var(--color-status-live)"></i></div></div>`) +
+      cell('74% (warn)', `<div class="meter"><div class="hd"><span>RAM</span><b>740MB</b></div><div class="t"><i style="width:74%;background:var(--color-status-loading)"></i></div></div>`) +
+      cell('91% (crit)', `<div class="meter"><div class="hd"><span>RAM</span><b>1.8GB</b></div><div class="t"><i style="width:91%;background:var(--color-status-dead)"></i></div></div>`)) })
+
+add({ id: 'spinner', name: 'Spinner', cat: 'Feedback', blurb: 'Inline circle, accent top arc, 0.6s spin. Cell loading, Verify in progress.',
+  body: sec('Sizes', cell('14px', `<span class="spin"></span>`) + cell('20px', `<span class="spin" style="width:20px;height:20px"></span>`)) })
+
+add({ id: 'toast', name: 'Toast', cat: 'Feedback', blurb: 'Bottom-right; colored left border by kind: info / success / error / warning / loading (spinner, no auto-dismiss).',
+  body: sec('Kinds',
+      cell('success', `<div class="toast" style="border-left-color:var(--color-status-live)"><div>${ic('CheckIcon', 16)}</div><div><div class="ti">Verified 16 cells</div><div class="de">All proxies healthy.</div></div></div>`) +
+      cell('error', `<div class="toast" style="border-left-color:var(--color-status-dead)"><div style="color:var(--color-status-dead)">${ic('WarningIcon', 16)}</div><div><div class="ti">3 cells failed</div><div class="de">Proxy timed out.</div></div></div>`) +
+      cell('loading', `<div class="toast" style="border-left-color:var(--color-accent)"><span class="spin"></span><div><div class="ti">Launching 12 cells…</div></div></div>`)) })
+
+add({ id: 'banner', name: 'Banner', cat: 'Feedback', blurb: 'Inline alert pattern — intent-tinted (danger / success / warning). Export/credential notices.',
+  body: sec('Intents',
+      cell('danger', `<div class="banner" style="border-color:var(--color-status-dead);background:rgba(255,90,82,.10);color:var(--color-text-primary)"><span style="color:var(--color-status-dead)">${ic('WarningIcon', 15)}</span> Proxy passwords will be written in cleartext.</div>`) +
+      cell('success', `<div class="banner" style="border-color:var(--color-status-live);background:rgba(51,196,107,.10);color:var(--color-text-primary)"><span style="color:var(--color-status-live)">${ic('ShieldIcon', 15)}</span> Passwords stay in the credential store.</div>`)) })
+
+add({ id: 'emptystate', name: 'EmptyState', cat: 'Feedback', blurb: 'Composed pattern — icon + headline + hint + optional action. Search no-match, filtered table.',
+  body: sec('Search no-match', cell('', `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px;color:var(--color-text-tertiary)">${ic('SearchIcon', 20)}<div style="font-size:var(--font-size-md);color:var(--color-text-secondary)">No cells match</div><div style="font-size:var(--font-size-sm)">Try a label, status, country, IP, or URL.</div></div>`)) })
+
+add({ id: 'modal', name: 'Modal (Dialog)', cat: 'Overlays', blurb: 'Centered panel; header title + CloseIcon, scroll body, footer. Overlay ~50% black + light blur; closes on ✕ / backdrop / Esc.',
+  body: sec('Example', cell('', `<div class="modal"><div class="mh"><b>Reset grid?</b><span class="ibtn">${ic('CloseIcon', 16)}</span></div><div class="mb">This closes all 16 cells and empties the grid. This can't be undone.</div><div class="mf"><button class="btn subtle">Cancel</button><button class="btn danger">Reset grid</button></div></div>`)) })
+
+add({ id: 'menu', name: 'Menu', cat: 'Overlays', blurb: 'Dropdown rows — item / checkbox-item / radio-item / separator / label, with danger + shortcut.',
+  body: sec('Example', cell('', `<div class="menu"><div class="slbl" style="padding:6px 9px">Sort by</div><div class="mi hov">${ic('CircleIcon', 7)} Latency</div><div class="mi">Nickname</div><div class="sep"></div><div class="mi">${ic('CheckIcon', 14)} Descending</div><div class="sep"></div><div class="mi danger">Clear all storage</div></div>`)) })
+
+add({ id: 'select', name: 'Select', cat: 'Overlays', blurb: '30px trigger with ChevronDownIcon → portaled list; CheckIcon marks the selected value.',
+  body: sec('Trigger', cell('', `<button class="btn" style="justify-content:space-between;min-width:160px">Desktop · 1440 ${ic('ChevronDownIcon', 14)}</button>`)) +
+    sec('Open', cell('', `<div class="menu" style="width:170px"><div class="mi hov">${ic('CheckIcon', 14)} Desktop · 1440</div><div class="mi" style="padding-left:33px">Tablet · 834</div><div class="mi" style="padding-left:33px">Phone · 390</div></div>`)) })
+
+add({ id: 'popover', name: 'Popover', cat: 'Overlays', blurb: 'Focusable trigger → free-content panel (1px border, popover shadow). Backs emulation / search / sizing.',
+  body: sec('Example', cell('', `<div class="tip" style="max-width:220px;box-shadow:var(--shadow-dropdown);border-radius:var(--radius-2xl);padding:12px"><div class="slbl" style="margin-bottom:8px">VIEWPORT</div><div style="font-size:var(--font-size-base);color:var(--color-text-secondary)">Presets, a custom width input, and a location list.</div></div>`)) })
+
+add({ id: 'tooltip', name: 'Tooltip', cat: 'Overlays', blurb: 'Small popover on hover/focus after a short delay; chrome2 surface + popover shadow.',
+  body: sec('Example', cell('', `<div class="tip">Re-test every cell's proxy — refreshes exit IP, geo, latency, and the leak checks.</div>`)) })
+
+add({ id: 'keyvaluerow', name: 'KeyValueRow', cat: 'Data', blurb: 'Label (secondary) left + value (mono, tabular-nums) right. Every inspector detail row.',
+  body: sec('Rows', cell('', `<div style="display:flex;flex-direction:column;gap:8px;min-width:240px"><div class="kv"><span class="k">Exit IP</span><span class="v">198.51.100.23</span></div><div class="kv"><span class="k">Latency</span><span class="v">142 ms</span></div><div class="kv"><span class="k">Geo</span><span class="v">US · New York</span></div></div>`)) })
+
+add({ id: 'keyhint', name: 'KeyHint', cat: 'Data', blurb: 'A kbd glyph + label. Search footer, help strips.',
+  body: sec('Hints', cell('', `<div style="display:flex;gap:16px;font-size:var(--font-size-sm);color:var(--color-text-tertiary)"><span><span class="kbd">↵</span> filter grid</span><span><span class="kbd">esc</span> clear</span></div>`)) })
+
+add({ id: 'filterchip', name: 'FilterChip', cat: 'Data', blurb: 'default / active (accent-soft) / muted. Filter panel + search examples.',
+  body: sec('States', cell('default', `<span class="chip">gateway.io</span>`) + cell('active', `<span class="chip active">Live</span>`) + cell('muted', `<span class="chip muted">Crashed</span>`)) })
+
+add({ id: 'statcounter', name: 'StatCounter (status legend)', cat: 'Data', blurb: 'The inline View-Bar status legend — dot + count + label, plus Leak (pulsing) and parked.',
+  body: sec('Legend', cell('', `<div class="legend"><span><span class="dot live"></span> 12 Live</span><span><span class="dot loading"></span> 2 Loading</span><span><span class="dot idle"></span> 1 Idle</span><span><span class="dot dead"></span> 1 Dead</span><span><span class="dot crashed"></span> 0 Crashed</span><span style="color:var(--color-status-dead)"><span class="dot dead"></span> 1 Leak</span><span style="color:var(--color-text-tertiary)">${ic('ParkIcon', 11)} 3 parked</span></div>`)) })
+
+add({ id: 'collapsiblesection', name: 'CollapsibleSection', cat: 'Data', blurb: 'Inspector accordion — a SectionLabel header + rotating chevron over a body.',
+  body: sec('Open / closed', cell('open', `<div style="width:240px"><div style="display:flex;align-items:center;gap:7px;padding:8px 0"><span style="color:var(--color-text-secondary)">${ic('ChevronDownIcon', 14)}</span><span class="slbl">LIVE PAGE</span></div><div style="font-size:var(--font-size-base);color:var(--color-text-secondary);padding-left:21px">example.com · New tab</div></div>`) +
+    cell('closed', `<div style="width:240px"><div style="display:flex;align-items:center;gap:7px;padding:8px 0"><span style="color:var(--color-text-secondary);transform:rotate(-90deg);display:inline-flex">${ic('ChevronDownIcon', 14)}</span><span class="slbl">PROXY</span></div></div>`)) })
+
+add({ id: 'cellcard', name: 'CellCard', cat: 'Data', blurb: 'The grid tile — status dot + mono nick + Lucide action row; body per state; footer geo + exit IP + device.',
+  body: sec('States',
+      cell('live', `<div class="cardcell live"><div class="hh"><span class="dot live"></span><span class="nick">persona-ny-01</span><span class="acts">${ic('ReloadIcon', 13)}${ic('CloseIcon', 13)}</span></div><div class="bd">marketplace.example</div><div class="ft"><b style="font-weight:700">US</b><span style="color:var(--color-text-tertiary)">New York</span><span style="flex:1"></span><span style="color:var(--color-text-secondary)">198.51.100.23</span></div></div>`) +
+      cell('dead / leak', `<div class="cardcell dead"><div class="hh"><span class="dot dead"></span><span class="nick">persona-ldn-04</span><span class="pill dead" style="height:15px">${ic('WarningIcon', 10)} real-ip</span></div><div class="bd" style="color:var(--color-status-dead)">Error · proxy down</div><div class="ft"><b style="font-weight:700">GB</b><span style="flex:1"></span><span style="color:var(--color-status-dead)">real IP</span></div></div>`) +
+      cell('idle', `<div class="cardcell"><div class="hh"><span class="dot idle"></span><span class="nick" style="color:var(--color-text-secondary)">persona-sgp-02</span></div><div class="bd">idle · no session</div><div class="ft"><b style="font-weight:700">SG</b><span style="flex:1"></span><span>—</span></div></div>`)) })
+
+add({ id: 'datatable', name: 'DataTable', cat: 'Data', blurb: 'Dense rows — status, URL, proxy-status badge (VERIFIED/LEAK/DOWN/CHECKING/DIRECT), latency, geo, exit IP, actions.',
+  body: sec('Rows', cell('', `<table style="border-collapse:collapse;font-size:var(--font-size-base);width:520px">
+    <thead><tr style="text-align:left;color:var(--color-text-tertiary);background:var(--color-surface-hover)">
+      <th style="padding:7px 10px;font-weight:600">Browser</th><th style="padding:7px 10px;font-weight:600">Proxy</th><th style="padding:7px 10px;font-weight:600">Latency</th><th style="padding:7px 10px;font-weight:600">Exit IP</th></tr></thead>
+    <tbody>
+    <tr style="border-bottom:1px solid var(--color-border-subtle)"><td style="padding:7px 10px;border-left:3px solid var(--color-status-live)"><span class="dot live"></span> Live</td><td style="padding:7px 10px"><span class="pill live">VERIFIED</span></td><td style="padding:7px 10px;font-family:var(--font-family-mono)">142ms</td><td style="padding:7px 10px;font-family:var(--font-family-mono)">198.51.100.23</td></tr>
+    <tr style="border-bottom:1px solid var(--color-border-subtle)"><td style="padding:7px 10px;border-left:3px solid var(--color-status-dead)"><span class="dot dead"></span> Error</td><td style="padding:7px 10px"><span class="pill dead">LEAK</span></td><td style="padding:7px 10px;font-family:var(--font-family-mono)">—</td><td style="padding:7px 10px;font-family:var(--font-family-mono)">real IP</td></tr>
+    </tbody></table>`)) })
+
+// ── emit pages ───────────────────────────────────────────────────────────────
+const OUT = new URL('./', import.meta.url)
+for (const c of C) {
+  await fs.writeFile(new URL(`./${c.id}.html`, OUT), page(c.name, c.cat, `<p class="gblurb">${c.blurb}</p>${c.body}`))
+}
+
+// index
+const cats = [...new Set(C.map((c) => c.cat))]
+const indexBody = cats.map((cat) => `<div class="gsec"><h2>${cat}</h2><div class="grow">${
+  C.filter((c) => c.cat === cat).map((c) => `<a class="gcell" style="min-width:200px;text-decoration:none" href="${c.id}.html"><div class="gtitle" style="font-size:var(--font-size-md)">${c.name}</div><span class="gcap" style="font-family:var(--font-family-ui)">${c.blurb.split('.')[0]}.</span></a>`).join('')
+}</div></div>`).join('')
+await fs.writeFile(new URL('./index.html', OUT), page('Component Library', `${C.length} components`,
+  `<p class="gblurb">Every Panoptly primitive, live-themeable (dark/light + accent). Each page shows the component's variants, sizes, and states, driven entirely by the portable token export (<code>../../design-language/dist/tokens.css</code>).</p>${indexBody}`))
+
+console.log(`✓ generated index.html + ${C.length} component pages`)

@@ -269,7 +269,14 @@ components/
   overlays/ Modal · Menu · Select · Popover · RadioGroup · Dropdown · overlays.card.html
   (each component is a trio: <Name>.jsx + <Name>.d.ts + <Name>.prompt.md)
 
+design-language/          Portable, framework-agnostic token package (import into any app)
+  DESIGN-LANGUAGE.md      Self-contained spec — principles, foundations, component contracts, adoption
+  tokens/*.json           W3C Design Tokens source of truth (dark base + light overrides)
+  dist/                   Generated exports — tokens.css/.scss/.js/.d.ts/.flat.json + tailwind.preset.cjs
+
 ui_kits/
+  library/                Browseable visual component gallery — one themeable page per primitive
+    index.html            Gallery home (dark/light + accent switcher)
   workspace/
     README.md               UI-kit guide + screen index
     index.html              Workspace grid view (the starting point)
