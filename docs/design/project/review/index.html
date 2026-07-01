@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design — Needs Review (visual)</title>
+<link rel="stylesheet" href="../design-language/dist/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-family-ui);background:var(--color-bg-app);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:var(--color-accent);text-decoration:none}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:52px;padding:0 20px;background:var(--color-surface-chrome);border-bottom:1px solid var(--color-border-default)}
+.top h1{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold);margin:0}
+.tag{font-size:var(--font-size-xs);text-transform:uppercase;letter-spacing:var(--font-tracking-label);color:var(--color-text-tertiary);border:1px solid var(--color-border-default);border-radius:var(--radius-full);padding:2px 9px}
+.sp{flex:1}
+.seg{display:flex;gap:2px;padding:2px;background:var(--color-btn-bg);border:1px solid var(--color-border-default);border-radius:var(--radius-lg)}
+.seg button{height:22px;padding:0 10px;border:0;background:transparent;color:var(--color-text-secondary);font:inherit;font-size:var(--font-size-sm);border-radius:var(--radius-md);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--color-accent-strong);color:#fff}
+.wrap{max-width:1000px;margin:0 auto;padding:26px 22px 90px}
+.lead{color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:1.55;max-width:760px;margin:0 0 8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 26px;font-size:var(--font-size-sm);color:var(--color-text-secondary)}
+.sev{display:inline-flex;align-items:center;gap:6px}
+.sdot{width:8px;height:8px;border-radius:50%}
+.card{background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-3xl);padding:0;margin:0 0 20px;overflow:hidden}
+.card > .hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--color-border-subtle)}
+.card .num{font-family:var(--font-family-mono);color:var(--color-text-tertiary);font-size:var(--font-size-sm)}
+.card .ti{font-size:var(--font-size-md);font-weight:var(--font-weight-semibold)}
+.pill{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:var(--radius-full);color:#fff}
+.body{padding:16px 18px}
+.desc{font-size:var(--font-size-base);color:var(--color-text-secondary);line-height:1.6;margin:0 0 12px}
+.cite{font-family:var(--font-family-mono);font-size:11px;color:var(--color-text-tertiary);background:var(--color-canvas);border:1px solid var(--color-border-subtle);border-radius:var(--radius-sm);padding:1px 6px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 4px}
+.col{border:1px solid var(--color-border-subtle);border-radius:var(--radius-lg);padding:14px;background:var(--color-canvas)}
+.col h4{margin:0 0 10px;font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.col.bad h4{color:var(--color-status-dead)}
+.col.good h4{color:var(--color-status-live)}
+.rec{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:11px 12px;border-radius:var(--radius-md);background:var(--color-accent-soft);border:1px solid var(--color-accent-border);font-size:var(--font-size-base);line-height:1.5}
+.rec b{color:var(--color-accent)}
+/* mini cell tile */
+.tile{width:180px;display:flex;flex-direction:column;border:1px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden;background:var(--color-surface-cell)}
+.tile.badborder{border:1.5px solid var(--color-status-live)}
+.tile.badborder.red{border-color:var(--color-status-dead)}
+.tile .hh{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;background:var(--color-surface-hover);border-bottom:1px solid var(--color-border-subtle)}
+.tile .nick{font-family:var(--font-family-mono);font-size:10.5px;font-weight:600;letter-spacing:-.3px;flex:1}
+.tile .bd{height:64px;background:var(--color-canvas);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--color-text-tertiary);text-align:center;padding:6px;font-style:italic}
+.tile .bd.striped{background:repeating-linear-gradient(135deg,var(--color-surface-hover),var(--color-surface-hover) 5px,transparent 5px,transparent 11px);font-style:normal}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dl{width:7px;height:7px;border-radius:50%;background:var(--color-status-live);box-shadow:0 0 7px var(--color-status-live)}
+.dd{width:7px;height:7px;border-radius:50%;background:var(--color-status-dead);box-shadow:0 0 7px var(--color-status-dead)}
+/* badge family row */
+.badges{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bch{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-family-mono)}
+svg{display:block}
+.mono{font-family:var(--font-family-mono)}
+</style></head>
+<body>
+<div class="top">
+  <h1>Design · Needs Review</h1><span class="tag">visual</span>
+  <div class="sp"></div>
+  <div class="seg"><button data-t="dark" onclick="st('dark')">Dark</button><button data-t="light" onclick="st('light')">Light</button></div>
+</div>
+<div class="wrap">
+  <p class="lead">A visual companion to <a href="NEEDS-REVIEW.md">NEEDS-REVIEW.md</a>. Each item shows the issue, the code truth, and the recommendation, so decisions are easy to make at a glance. Nothing here has been invented — every claim cites <span class="cite">src/</span>.</p>
+  <div class="legend">
+    <span class="sev"><span class="sdot" style="background:var(--color-status-dead)"></span> Fabrication (contradicts code)</span>
+    <span class="sev"><span class="sdot" style="background:var(--color-status-loading)"></span> Decision needed</span>
+    <span class="sev"><span class="sdot" style="background:var(--color-status-live)"></span> Fixed / confirmed intentional</span>
+  </div>
+
+  <!-- 1 -->
+  <div class="card">
+    <div class="hd"><span class="num">01</span><span class="ti">CellCard invented “states”</span><span class="pill" style="background:var(--color-status-live)">FIXED</span></div>
+    <div class="body">
+      <p class="desc">The gallery cell card showed status-colored borders and fake body text. The tile border is <b>always</b> <span class="cite">1px solid var(--border)</span> and a live cell’s page is a native browser view <b>not in the DOM</b>. <span class="cite">celltile.css:133</span> · <span class="cite">CellTile.tsx:206-212</span></p>
+      <div class="cmp">
+        <div class="col bad"><h4>✗ Before (invented)</h4>
+          <div class="tile badborder"><div class="hh"><span class="dl"></span><span class="nick">persona-ny-01</span></div><div class="bd striped">marketplace.example</div></div>
+        </div>
+        <div class="col good"><h4>✓ After (from code)</h4>
+          <div class="tile"><div class="hh"><span class="dl"></span><span class="nick">persona-ny-01</span></div><div class="bd">native browser view<br>(not in the DOM)</div></div>
+        </div>
+      </div>
+      <div class="rec"><b>Recommendation:</b><span>Done — <span class="cite">ui_kits/library/cellcard.html</span> rewritten to Anatomy → four kinds → header dot (only per-status visual) → crashed overlay → rings. No status borders, no fake bodies.</span></div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="card">
+    <div class="hd"><span class="num">02</span><span class="ti">Same fabrication propagated elsewhere</span><span class="pill" style="background:var(--color-status-dead)">FABRICATION</span></div>
+    <div class="body">
+      <p class="desc">The status-border + fake-body model is also in <span class="cite">readme.md §Cards</span>, <span class="cite">engineering-handoff.md §6.4</span>, and all 5 <span class="cite">ui_kits/workspace/*.html</span> mockups (green/red tile borders, “loading · N%”, “idle · no session”). None exist in code.</p>
+      <div class="cmp">
+        <div class="col bad"><h4>✗ Grid tile with status border</h4>
+          <div class="tile badborder red"><div class="hh"><span class="dd"></span><span class="nick">persona-ldn-04</span></div><div class="bd">Error · proxy down</div></div>
+        </div>
+        <div class="col good"><h4>✓ Neutral border (status = dot only)</h4>
+          <div class="tile"><div class="hh"><span class="dd"></span><span class="nick">persona-ldn-04</span></div><div class="bd">native browser view<br>(not in the DOM)</div></div>
+        </div>
+      </div>
+      <div class="rec"><b>Recommendation:</b><span>Correct the grid tiles to a neutral 1px border and drop the invented bodies — awaiting your go (audit-first vs fix-now). See item&nbsp;03 for the table nuance.</span></div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="card">
+    <div class="hd"><span class="num">03</span><span class="ti">Nuance: table ROWS <em>do</em> have a status accent bar</span><span class="pill" style="background:var(--color-status-live)">CONFIRMED</span></div>
+    <div class="body">
+      <p class="desc">Don’t over-correct: a status-colored <b>left accent bar is correct for table rows</b> (<span class="cite">statusBarColor()</span>, <span class="cite">cellStatus.ts:44-58</span>). It’s only the <b>grid tile border</b> that must stay neutral.</p>
+      <div class="cmp">
+        <div class="col good"><h4>✓ Table row — status left bar (correct)</h4>
+          <div style="border-left:3px solid var(--color-status-live);background:var(--color-surface-cell);border:1px solid var(--color-border-subtle);border-left-width:3px;border-left-color:var(--color-status-live);border-radius:4px;padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:var(--font-size-base)"><span class="dl"></span> Live <span class="sp"></span><span class="mono" style="color:var(--color-text-secondary)">142ms</span></div>
+        </div>
+        <div class="col good"><h4>✓ Grid tile — no status border (correct)</h4>
+          <div class="tile" style="width:auto"><div class="hh"><span class="dl"></span><span class="nick">persona-ny-01</span></div><div class="bd">native browser view</div></div>
+        </div>
+      </div>
+      <div class="rec"><b>Recommendation:</b><span>Keep table row accent bars; make only grid tiles neutral. This is why item&nbsp;02 needs a careful audit, not a find/replace.</span></div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="card">
+    <div class="hd"><span class="num">04</span><span class="ti">Pill primitive is single-size; the badge <em>family</em> isn’t</span><span class="pill" style="background:var(--color-status-loading);color:#23170a">DECISION</span></div>
+    <div class="body">
+      <p class="desc">The <span class="cite">Pill</span> component has no size prop — one size, 10.5px (<span class="cite">controls.css:115</span>). But the app renders ~8 distinct badge classes at different sizes (real, cited in NEEDS-REVIEW §E):</p>
+      <div class="col" style="background:var(--color-surface-cell)"><div class="badges">
+        <span class="bch pill" style="background:var(--color-accent-strong);font-family:var(--font-family-ui);text-transform:uppercase">.pill 10.5</span>
+        <span class="bch" style="font-size:9.5px;font-weight:700;color:var(--color-status-live);border:1px solid;padding:2px 6px;border-radius:4px">result 9.5</span>
+        <span class="bch" style="font-size:9px;font-weight:700;color:var(--color-status-live);background:color-mix(in srgb,var(--color-status-live) 14%,transparent);padding:2px 6px;border-radius:5px">stat 9</span>
+        <span class="bch" style="font-size:8.5px;font-weight:700;color:#fff;background:var(--color-accent-strong);padding:1px 6px;border-radius:999px">role 8.5</span>
+        <span class="bch" style="font-size:10px;font-weight:600;color:#fff;background:var(--color-accent-strong);padding:1px 6px;border-radius:999px">leader 10</span>
+        <span class="bch" style="font-size:8px;font-weight:700;color:#fff;background:#ff5a52;padding:1px 5px;border-radius:3px">leak 8</span>
+        <span class="bch" style="font-size:9.5px;font-weight:600;color:var(--color-text-tertiary);border:1px solid var(--color-border-subtle);padding:2px 4px;border-radius:4px">DSK 9.5</span>
+      </div></div>
+      <div class="rec"><b>Recommendation:</b><span>Add a <b>Badge family</b> page under <span class="cite">ui_kits/patterns/</span> showing each class at its real size, labeled as distinct components (not Pill sizes). Grounded, no invention — pending your OK.</span></div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="card">
+    <div class="hd"><span class="num">05</span><span class="ti">Representing the native browser body</span><span class="pill" style="background:var(--color-status-loading);color:#23170a">DECISION</span></div>
+    <div class="body">
+      <p class="desc">A live cell’s page is OS-rendered and absent from the DOM — a static reference can’t show it literally. Two honest stand-ins:</p>
+      <div class="cmp">
+        <div class="col"><h4>Option A — labeled placeholder</h4>
+          <div class="tile" style="width:auto"><div class="hh"><span class="dl"></span><span class="nick">cell</span></div><div class="bd">native browser view<br>(not in the DOM)</div></div>
+        </div>
+        <div class="col"><h4>Option B — striped stand-in (mockups)</h4>
+          <div class="tile" style="width:auto"><div class="hh"><span class="dl"></span><span class="nick">cell</span></div><div class="bd striped">example.com</div></div>
+        </div>
+      </div>
+      <div class="rec"><b>Recommendation:</b><span>Use <b>A</b> in the component library (most truthful) and <b>B</b> in the full workspace mockups (they need a page-shaped element for layout) — the striped stand-in is the project’s existing convention (<span class="cite">readme §Imagery</span>). Confirm?</span></div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="card">
+    <div class="hd"><span class="num">06</span><span class="ti">Bulk-bar “Mute” uses the Unmute glyph</span><span class="pill" style="background:var(--color-status-loading);color:#23170a">LIKELY BUG</span></div>
+    <div class="body">
+      <p class="desc">The select-mode bulk bar’s <b>Mute</b> action renders <span class="cite">UnmuteIcon</span> (a speaker with waves), not <span class="cite">MuteIcon</span> (crossed speaker). A Mute action arguably should show the muted glyph. Reproduced as-is; flagged for a code check.</p>
+      <div class="col"><div class="badges">
+        <span class="bch" style="gap:6px">Currently: <span style="color:var(--color-text-secondary)" id="u1"></span> “Mute”</span>
+        <span class="bch" style="gap:6px;margin-left:20px">Expected? <span style="color:var(--color-text-secondary)" id="u2"></span> “Mute”</span>
+      </div></div>
+      <div class="rec"><b>Recommendation:</b><span>Confirm intent. If unintended, it’s a one-line fix in <span class="cite">src/…/BulkActionBar.tsx</span> (docs mirror code, so I’ll follow whatever you decide).</span></div>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="card">
+    <div class="hd"><span class="num">07</span><span class="ti">Minor confirmed items</span><span class="pill" style="background:var(--color-status-live)">INTENTIONAL / MINOR</span></div>
+    <div class="body">
+      <ul class="desc" style="margin:0;padding-left:18px;line-height:1.7">
+        <li><b>dead vs error</b> render identically (both red, “Error”) — <b>intentional</b> per source comment (<span class="cite">cellStatus.ts:14-16</span>). Not invented as a difference.</li>
+        <li><b>View Bar height</b>: token <span class="cite">--h-scopebar 37px</span> vs live <span class="cite">VIEWBAR_HEIGHT 36px</span> (constants.ts). The CSS token is unused by layout — cosmetic.</li>
+        <li><b>Em dashes</b> in dialog copy are mirrored faithfully from the shipped strings (code is truth). Normalizing them would be a separate <span class="cite">src/</span> copy pass.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+<script>
+const U={u1:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>',
+u2:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>'};
+document.getElementById('u1').innerHTML=U.u1;document.getElementById('u2').innerHTML=U.u2;
+function st(t){document.documentElement.dataset.theme=t==='light'?'light':'';document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));localStorage.setItem('rvTheme',t)}
+st(localStorage.getItem('rvTheme')||'dark');
+</script>
+</body></html>
