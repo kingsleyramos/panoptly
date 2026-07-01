@@ -116,14 +116,30 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px;width:240px;resize:ver
 .modal .mh b{font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)}
 .modal .mb{padding:15px;color:var(--color-text-secondary);font-size:var(--font-size-md);line-height:var(--font-leading-normal)}
 .modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:0 15px 15px}
-.cardcell{display:flex;flex-direction:column;width:210px;background:var(--color-surface-cell);border:1.5px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden}
-.cardcell.live{border-color:rgba(51,196,107,.5)}
-.cardcell.dead{border-color:var(--color-status-dead)}
-.cardcell .hh{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-bottom:1px solid var(--color-surface-hover)}
-.cardcell .nick{font-family:var(--font-family-mono);font-size:11px;font-weight:var(--font-weight-semibold);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cardcell .acts{display:flex;gap:5px;color:var(--color-text-tertiary)}
-.cardcell .bd{height:74px;background:var(--color-bg-page);display:flex;align-items:center;justify-content:center;font-family:var(--font-family-mono);font-size:9px;color:var(--color-text-tertiary)}
-.cardcell .ft{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-top:1px solid var(--color-surface-hover);font-family:var(--font-family-mono);font-size:10px}
+/* CellTile — border is ALWAYS 1px --border (never status-colored). The live body
+   is a native browser view (not in the DOM); rings below are outlines, not borders. */
+.cardcell{position:relative;display:flex;flex-direction:column;width:224px;background:var(--color-surface-cell);border:1px solid var(--color-border-default);border-radius:var(--radius-xl);overflow:hidden}
+.cardcell.dim{opacity:.78}
+.cardcell.empty{background:var(--color-surface-hover)}
+.cardcell.hover{border-color:var(--color-accent)}
+.cardcell.inspected{outline:2px solid var(--color-accent);outline-offset:0;box-shadow:0 2px 10px rgba(59,155,255,.25)}
+.cardcell.leader{outline:2px solid var(--color-accent);outline-offset:0;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.cardcell.follower{outline:2px dashed var(--color-text-secondary);outline-offset:0}
+.cardcell.leak{outline:2px solid #ff5a52;outline-offset:0;box-shadow:0 0 0 3px rgba(255,90,82,.25)}
+.cardcell .hh{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;background:var(--color-surface-hover);border-bottom:1px solid var(--color-border-subtle)}
+.cardcell .hh.alert{background:rgba(255,90,82,.18)}
+.cardcell .nick{font-family:var(--font-family-mono);font-size:10.5px;font-weight:var(--font-weight-semibold);letter-spacing:-.3px;color:var(--color-text-primary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cardcell .acts{display:flex;gap:6px;color:var(--color-text-tertiary)}
+.cardcell .bd{height:80px;background:var(--color-canvas);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px;color:var(--color-text-tertiary);font-size:9px}
+.cardcell .ft{display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;background:var(--color-surface-hover);border-top:1px solid var(--color-border-subtle);font-family:var(--font-family-mono);font-size:10px}
+.cardcell .ft.alert{background:rgba(255,90,82,.13)}
+.rolepill{flex:none;padding:1px 6px;border-radius:var(--radius-full);font-family:var(--font-family-mono);font-size:8.5px;font-weight:700;letter-spacing:.04em}
+.rolepill.leader{background:var(--color-accent-strong);color:#fff}
+.rolepill.sync{background:transparent;color:var(--color-accent);border:1px solid var(--color-accent-line)}
+.leakloud{display:inline-flex;align-items:center;gap:3px;flex:none;padding:1px 5px;border-radius:3px;background:#ff5a52;color:#fff;font-family:var(--font-family-mono);font-size:8px;font-weight:700}
+.leakquiet{flex:none;padding:1px 5px;border-radius:3px;background:rgba(243,165,42,.1);border:1px solid rgba(243,165,42,.3);color:#f3a52a;font-family:var(--font-family-mono);font-size:8px;font-weight:600}
+.mutebadge{flex:none;border:1px solid rgba(240,165,42,.4);border-radius:4px;padding:1px 4px;color:var(--color-status-loading);font-size:9px;font-weight:600}
+.dskbadge{flex:none;border:1px solid var(--color-border-subtle);border-radius:4px;padding:1px 4px;color:var(--color-text-tertiary);font-size:9px;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11px}
 .legend span{display:inline-flex;align-items:center;gap:5px;color:var(--color-text-secondary)}
 .slbl{font-size:9.5px;font-weight:var(--font-weight-bold);letter-spacing:var(--font-tracking-label);text-transform:uppercase;color:var(--color-text-tertiary)}
@@ -307,11 +323,42 @@ add({ id: 'collapsiblesection', name: 'CollapsibleSection', cat: 'Data', blurb: 
   body: sec('Open / closed', cell('open', `<div style="width:240px"><div style="display:flex;align-items:center;gap:7px;padding:8px 0"><span style="color:var(--color-text-secondary)">${ic('ChevronDownIcon', 14)}</span><span class="slbl">LIVE PAGE</span></div><div style="font-size:var(--font-size-base);color:var(--color-text-secondary);padding-left:21px">example.com · New tab</div></div>`) +
     cell('closed', `<div style="width:240px"><div style="display:flex;align-items:center;gap:7px;padding:8px 0"><span style="color:var(--color-text-secondary);transform:rotate(-90deg);display:inline-flex">${ic('ChevronDownIcon', 14)}</span><span class="slbl">PROXY</span></div></div>`)) })
 
-add({ id: 'cellcard', name: 'CellCard', cat: 'Data', blurb: 'The grid tile — status dot + mono nick + Lucide action row; body per state; footer geo + exit IP + device.',
-  body: sec('States',
-      cell('live', `<div class="cardcell live"><div class="hh"><span class="dot live"></span><span class="nick">persona-ny-01</span><span class="acts">${ic('ReloadIcon', 13)}${ic('CloseIcon', 13)}</span></div><div class="bd">marketplace.example</div><div class="ft"><b style="font-weight:700">US</b><span style="color:var(--color-text-tertiary)">New York</span><span style="flex:1"></span><span style="color:var(--color-text-secondary)">198.51.100.23</span></div></div>`) +
-      cell('dead / leak', `<div class="cardcell dead"><div class="hh"><span class="dot dead"></span><span class="nick">persona-ldn-04</span><span class="pill dead" style="height:15px">${ic('WarningIcon', 10)} real-ip</span></div><div class="bd" style="color:var(--color-status-dead)">Error · proxy down</div><div class="ft"><b style="font-weight:700">GB</b><span style="flex:1"></span><span style="color:var(--color-status-dead)">real IP</span></div></div>`) +
-      cell('idle', `<div class="cardcell"><div class="hh"><span class="dot idle"></span><span class="nick" style="color:var(--color-text-secondary)">persona-sgp-02</span></div><div class="bd">idle · no session</div><div class="ft"><b style="font-weight:700">SG</b><span style="flex:1"></span><span>—</span></div></div>`)) })
+// CellTile helpers — grounded in CellTile.tsx / CellChrome.tsx / *.css.
+const actionRow = `<span class="acts">${ic('ReloadIcon', 14)}${ic('SoloIcon', 14)}${ic('UnmuteIcon', 14)}${ic('ParkIcon', 14)}${ic('CloseIcon', 14)}</span>`
+const cHead = (dot, nick, o = {}) => `<div class="hh${o.alert ? ' alert' : ''}">${o.park
+    ? `<span style="color:var(--color-text-secondary);display:inline-flex" title="Parked">${ic('ParkIcon', 12)}</span>`
+    : `<span class="dot ${dot}"></span>`}<span class="nick"${o.dim ? ' style="color:var(--color-text-secondary)"' : ''}>${nick}</span>${o.role || ''}${o.leak || ''}<span style="flex:1"></span>${o.actions === false ? '' : actionRow}</div>`
+const cFoot = (cc, city, ip, o = {}) => `<div class="ft${o.alert ? ' alert' : ''}"><b style="font-weight:700">${cc}</b><span style="color:var(--color-text-tertiary)">${city}</span><span style="flex:1"></span>${o.mute ? `<span class="mutebadge">MUTE</span>` : ''}<span style="color:${o.real ? 'var(--color-status-loading)' : 'var(--color-text-secondary)'}">${ip}</span><span class="dskbadge">${o.mob ? 'MOB' : 'DSK'}</span></div>`
+const nativeBody = `<div class="bd" style="font-style:italic">native browser view<br>(OS-rendered · not in the DOM)</div>`
+const noUrlBody = `<div class="bd"><span style="width:28px;height:28px;border-radius:8px;border:1.5px dashed var(--color-text-tertiary);display:flex;align-items:center;justify-content:center;opacity:.55">${ic('BlockedIcon', 16)}</span><div style="font-family:var(--font-family-mono);font-weight:700;font-size:9px;letter-spacing:.4px">NO URL SET</div><div style="opacity:.7">click URL to add one</div></div>`
+const dotOnly = (dot, nick, park) => `<div class="cardcell" style="width:150px">${cHead(dot, nick, { actions: false, park })}</div>`
+
+add({ id: 'cellcard', name: 'CellCard (grid tile)', cat: 'Data',
+  blurb: "A grid slot. Its border is always 1px --border (never status-colored), and a live cell's page is a native browser view that isn't in the DOM. The tile has four KINDS; browser status shows only via the header dot; the only body overlay is 'crashed'.",
+  body:
+    sec('Anatomy — live cell',
+      cell('header (dot · nick · actions) + native body + footer',
+        `<div class="cardcell">${cHead('live', 'persona-ny-01')}${nativeBody}${cFoot('US', 'New York', '198.51.100.23')}</div>`)) +
+    sec('The four tile kinds',
+      cell('live', `<div class="cardcell">${cHead('live', 'persona-ny-01')}${nativeBody}${cFoot('US', 'New York', '198.51.100.23')}</div>`) +
+      cell('no-URL (placeholder)', `<div class="cardcell dim">${cHead('idle', 'persona-sgp-02', { dim: true, actions: false })}${noUrlBody}</div>`) +
+      cell('parked', `<div class="cardcell">${cHead('idle', 'persona-ldn-02', { park: true, actions: false })}<div class="bd"><div style="font-family:var(--font-family-mono);color:var(--color-text-secondary)">marketplace.example</div><div style="color:var(--color-text-tertiary)">Parked to free memory</div><div style="display:flex;gap:6px;margin-top:4px"><button class="btn primary sm">Activate</button><button class="btn subtle sm">Delete</button></div></div>${cFoot('GB', 'London', '—')}</div>`) +
+      cell('empty', `<div class="cardcell empty" style="min-height:132px;justify-content:center"><div style="margin:auto;padding:16px;text-align:center;color:var(--color-text-secondary);font-size:var(--font-size-sm);max-width:150px">Use the Launch button in the top bar to add cells</div></div>`)) +
+    sec('Header status dot — the ONLY per-status visual (border & body never change)',
+      dotOnly('live', 'live') + dotOnly('loading', 'loading') + dotOnly('idle', 'idle') + dotOnly('dead', 'dead → "error"') + dotOnly('crashed', 'crashed') + dotOnly('', 'parked', true)) +
+    sec('Crashed overlay — the only body overlay (load failures use Chromium’s native error page)',
+      cell('', `<div class="cardcell">${cHead('crashed', 'persona-tok-02')}<div class="bd" style="background:color-mix(in srgb, var(--color-status-crashed) 7%, var(--color-surface-cell));align-items:flex-start;text-align:left;padding:0 14px;gap:5px;color:var(--color-text-secondary)"><span style="color:var(--color-status-crashed)">${ic('LiveIcon', 22)}</span><div style="font-size:var(--font-size-md);font-weight:600;color:var(--color-text-primary)">This cell crashed</div><div style="font-size:var(--font-size-sm)">The renderer stopped responding. Relaunch to recover.</div><button class="btn primary sm">Reload</button></div>${cFoot('JP', 'Tokyo', '133.18.74.5')}</div>`)) +
+    sec('Header badges',
+      cell('mirror LEADER', `<div class="cardcell" style="width:150px">${cHead('live', 'lead', { role: `<span class="rolepill leader">LEADER</span>`, actions: false })}</div>`) +
+      cell('mirror SYNC', `<div class="cardcell" style="width:150px">${cHead('live', 'sync', { role: `<span class="rolepill sync">SYNC</span>`, actions: false })}</div>`) +
+      cell('leak · loud (enforcement on)', `<div class="cardcell" style="width:180px">${cHead('dead', 'ldn-04', { alert: true, leak: `<span class="leakloud">${ic('WarningIcon', 9)} 203.0.113.7</span>`, actions: false })}</div>`) +
+      cell('leak · quiet', `<div class="cardcell" style="width:180px">${cHead('live', 'par-01', { leak: `<span class="leakquiet">203.0.113.7</span>`, actions: false })}</div>`)) +
+    sec('Selection & relationship rings (outlines — the 1px border stays neutral)',
+      cell('hover', `<div class="cardcell hover" style="width:150px">${cHead('live', 'hover', { actions: false })}${nativeBody}</div>`) +
+      cell('inspected', `<div class="cardcell inspected" style="width:150px">${cHead('live', 'inspected', { actions: false })}${nativeBody}</div>`) +
+      cell('mirror leader', `<div class="cardcell leader" style="width:150px">${cHead('live', 'leader', { actions: false })}${nativeBody}</div>`) +
+      cell('mirror follower', `<div class="cardcell follower" style="width:150px">${cHead('live', 'follower', { actions: false })}${nativeBody}</div>`) +
+      cell('leak-alert', `<div class="cardcell leak" style="width:150px">${cHead('dead', 'leak', { alert: true, actions: false })}${nativeBody}</div>`)) })
 
 add({ id: 'datatable', name: 'DataTable', cat: 'Data', blurb: 'Dense rows — status, URL, proxy-status badge (VERIFIED/LEAK/DOWN/CHECKING/DIRECT), latency, geo, exit IP, actions.',
   body: sec('Rows', cell('', `<table style="border-collapse:collapse;font-size:var(--font-size-base);width:520px">
