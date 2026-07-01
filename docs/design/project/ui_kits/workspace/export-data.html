@@ -1,24 +1,68 @@
-<!-- @dsCard group="Workspace" viewport="1440x700" subtitle="Export results table — format, scope, column selection, credential warning" name="Export Cell Data" -->
+<!-- @dsCard group="Workspace" viewport="1440x760" subtitle="Export Results — columns, scope, format, credential warning" name="Export Results" -->
 <!DOCTYPE html><html><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}</style></head><body><div style="width:580px;max-height:90vh;display:flex;flex-direction:column;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)"><div style="flex:none;display:flex;align-items:flex-start;gap:12px;padding:17px 20px;border-bottom:1px solid #2a2f37"><div><div style="font-size:16px;font-weight:600;color:#e7ebf2">Export cell data</div><div style="font-size:12px;color:#9aa3b1;margin-top:2px">Export the results table — proxy status, exit IPs, geo, latency and more.</div></div><span style="cursor:pointer;color:#626b78;font-size:16px;padding:2px 5px">✕</span></div>
-  <div style="flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:16px">
-    <div style="display:flex;gap:20px">
-      <div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;margin-bottom:8px">FORMAT</div>
-      <div style="display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden"><span style="flex:1;padding:7px 0;text-align:center;font-size:12px;font-weight:600;cursor:pointer;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37">CSV</span><span style="flex:1;padding:7px 0;text-align:center;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:#9aa3b1;border-right:1px solid #2a2f37">TSV</span><span style="flex:1;padding:7px 0;text-align:center;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:#9aa3b1;border-right:1px solid #2a2f37">JSON</span></div></div>
-      <div style="flex:1"><div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;margin-bottom:8px">SCOPE</div>
-      <div style="display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden"><span style="flex:1;padding:7px 0;text-align:center;font-size:11px;font-weight:600;cursor:pointer;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37;white-space:nowrap">All cells</span><span style="flex:1;padding:7px 0;text-align:center;font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:#9aa3b1;border-right:1px solid #2a2f37;white-space:nowrap">Live only</span><span style="flex:1;padding:7px 0;text-align:center;font-size:11px;font-weight:600;cursor:pointer;background:transparent;color:#9aa3b1;border-right:1px solid #2a2f37;white-space:nowrap">Selected</span></div></div>
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}
+.chk{width:16px;height:16px;border-radius:5px;display:flex;align-items:center;justify-content:center;flex:none}
+.chk-on{background:#1f6feb;border:1.5px solid #1f6feb;color:#fff}
+.chk-off{background:transparent;border:1.5px solid #3a414d}
+.radio{width:16px;height:16px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+.radio-on{border:2px solid #1f6feb}.radio-on::after{content:'';width:7px;height:7px;border-radius:50%;background:#1f6feb}
+.radio-off{border:2px solid #3a414d}</style></head><body>
+<div style="width:460px;max-height:92vh;display:flex;flex-direction:column;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)">
+  <div style="flex:none;display:flex;align-items:flex-start;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #2a2f37">
+    <div><div style="font-size:16px;font-weight:600;color:#e7ebf2">Export Results</div><div style="font-size:12px;color:#9aa3b1;margin-top:3px;line-height:1.5">Exports a table of each cell's exit IP, location and status.</div></div>
+    <span style="cursor:pointer;color:#626b78;display:flex;align-items:center;padding:2px 3px;margin-top:1px">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </span>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:18px">
+
+    <!-- COLUMNS -->
+    <div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#646d7a;margin-bottom:10px">COLUMNS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 20px">
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;color:#e7ebf2">Status</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;color:#e7ebf2">Label</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;color:#e7ebf2">Proxy</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;color:#e7ebf2">Exit IP</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;color:#e7ebf2">Geo</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-on"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span style="font-size:13px;color:#e7ebf2">Latency</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-off"></span><span style="font-size:13px;color:#9aa3b1">URL</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="chk chk-off"></span><span style="font-size:13px;color:#9aa3b1">Page title</span></label>
+      </div>
     </div>
-    <div><div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#626b78;margin-bottom:8px">COLUMNS</div>
-    <div style="display:flex;flex-wrap:wrap;gap:7px"><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">Label</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">Proxy</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">Type</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">Exit IP</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">Geo</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">City</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #3b9bff;background:rgba(59,155,255,.18);cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800">✓</span><span style="font-size:12px;color:#e7ebf2">Latency</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #2a2f37;background:transparent;cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800"></span><span style="font-size:12px;color:#e7ebf2">URL</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #2a2f37;background:transparent;cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800"></span><span style="font-size:12px;color:#e7ebf2">Request</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #2a2f37;background:transparent;cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800"></span><span style="font-size:12px;color:#e7ebf2">CPU</span></div><div style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;border:1px solid #2a2f37;background:transparent;cursor:pointer"><span style="color:#fff;font-size:10px;font-weight:800"></span><span style="font-size:12px;color:#e7ebf2">RAM</span></div></div></div>
-    <div style="padding:10px 13px;border-radius:8px;background:#101318;border:1px solid #2a2f37;font-size:11.5px;color:#9aa3b1">Preview: <span style="font-family:'IBM Plex Mono',monospace;color:#e7ebf2">16 rows × 7 columns</span></div>
+
+    <!-- ONLY LIVE CELLS -->
+    <label style="display:flex;align-items:center;gap:9px;cursor:pointer">
+      <span class="chk chk-off"></span>
+      <span style="font-size:13px;color:#e7ebf2">Only live cells</span>
+    </label>
+
+    <!-- FORMAT -->
+    <div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:.5px;color:#646d7a;margin-bottom:10px">FORMAT</div>
+      <div style="display:flex;gap:24px">
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="radio radio-on"></span><span style="font-size:13px;color:#e7ebf2">CSV</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="radio radio-off"></span><span style="font-size:13px;color:#9aa3b1">TSV</span></label>
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer"><span class="radio radio-off"></span><span style="font-size:13px;color:#9aa3b1">JSON</span></label>
+      </div>
+    </div>
+
+    <!-- CLEARTEXT WARNING (Proxy ticked) -->
     <div style="display:flex;align-items:flex-start;gap:9px;padding:10px 13px;border-radius:8px;background:rgba(255,90,82,.08);border:1px solid rgba(255,90,82,.3)">
-      <span style="color:#ff5a52;font-size:14px;flex:none">⚠</span>
-      <div style="font-size:11.5px;color:#9aa3b1;line-height:1.5"><b style="color:#ff5a52">Proxy column included.</b> If proxy strings contain embedded credentials (user:pass@host:port), they will appear in plaintext. Treat the exported file as a secrets file.</div>
+      <span style="color:#ff5a52;flex:none;margin-top:1px">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+      </span>
+      <div style="font-size:11.5px;color:#9aa3b1;line-height:1.5"><b style="color:#ff5a52">Proxy column included.</b> If proxy strings contain embedded credentials (user:pass@host:port), they appear in cleartext. Treat the exported file as a secrets file.</div>
     </div>
   </div>
-  <div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid #2a2f37">
-    <span style="font-size:11.5px;color:#626b78;cursor:pointer">Reveal in Finder after export</span>
-    <div style="display:flex;gap:8px"><button style="height:34px;padding:0 16px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#e7ebf2;font-size:13px;font-weight:500;cursor:pointer">Cancel</button><button style="height:34px;padding:0 18px;border-radius:8px;border:1px solid #3b9bff;background:#3b9bff;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Export CSV</button></div>
-  </div></div></body></html>
+  <div style="flex:none;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #2a2f37">
+    <button style="height:34px;padding:0 16px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#e7ebf2;font-size:13px;font-weight:500;cursor:pointer">Cancel</button>
+    <button style="height:34px;padding:0 18px;border-radius:8px;border:1px solid #1f6feb;background:#1f6feb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+      Save to file…
+    </button>
+  </div>
+</div>
+</body></html>

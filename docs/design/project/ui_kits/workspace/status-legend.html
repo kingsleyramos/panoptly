@@ -1,42 +1,41 @@
-<!-- @dsCard group="Workspace" viewport="1440x620" subtitle="Cell state reference — all 7 cell states with descriptions" name="Status Legend" -->
+<!-- @dsCard group="Workspace" viewport="1440x680" subtitle="Status legend dialog — browser status + session mode, verbatim copy" name="Status Legend" -->
 <!DOCTYPE html><html><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}</style></head><body><div style="width:440px;max-height:90vh;display:flex;flex-direction:column;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)"><div style="display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid #2a2f37"><div style="font-size:15px;font-weight:600;color:#e7ebf2">Cell states</div><span style="cursor:pointer;color:#626b78;font-size:16px;padding:2px 5px">✕</span></div>
-  <div style="padding:14px 20px;display:flex;flex-direction:column;gap:2px">
-    <div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;border-bottom:1px solid #23272f">
-      <span style="width:10px;height:10px;border-radius:50%;background:#33c46b;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#e7ebf2">Live</span>
-      <span style="font-size:12px;color:#9aa3b1">Browser running, page loaded successfully</span>
-    </div><div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;border-bottom:1px solid #23272f">
-      <span style="width:10px;height:10px;border-radius:50%;background:#f3a52a;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#e7ebf2">Loading</span>
-      <span style="font-size:12px;color:#9aa3b1">Page is loading — traffic in progress</span>
-    </div><div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;border-bottom:1px solid #23272f">
-      <span style="width:10px;height:10px;border-radius:50%;background:#7b8694;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#e7ebf2">Idle</span>
-      <span style="font-size:12px;color:#9aa3b1">Slot is empty, no session running</span>
-    </div><div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;border-bottom:1px solid #23272f">
-      <span style="width:10px;height:10px;border-radius:50%;background:#ff5a52;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#e7ebf2">Dead</span>
-      <span style="font-size:12px;color:#9aa3b1">Failed to load — proxy error, timeout, or connection refused</span>
-    </div><div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;border-bottom:1px solid #23272f">
-      <span style="width:10px;height:10px;border-radius:50%;background:#cf5ce8;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#e7ebf2">Crashed</span>
-      <span style="font-size:12px;color:#9aa3b1">Browser process died — auto-recovering with backoff</span>
-    </div><div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;border-bottom:1px solid #23272f">
-      <span style="width:10px;height:10px;border-radius:50%;background:#626b78;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#e7ebf2">Parked</span>
-      <span style="font-size:12px;color:#9aa3b1">Set aside dormant — config preserved, zero memory used</span>
-    </div><div style="display:grid;grid-template-columns:10px 80px 1fr;align-items:center;gap:0 12px;padding:10px 0;">
-      <span style="width:10px;height:10px;border-radius:50%;background:#ff5a52;display:block"></span>
-      <span style="font-size:12px;font-weight:700;color:#ff5a52">⚠ Direct</span>
-      <span style="font-size:12px;color:#9aa3b1">Proxy invalid — real IP exposed. Fail-closed: cell dead unless opt-in enabled</span>
-    </div>
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:block;align-self:center}
+.row{display:grid;grid-template-columns:12px 96px 1fr;align-items:start;gap:0 13px;padding:9px 0;border-bottom:1px solid #23272f}
+.mono{font-family:'IBM Plex Mono',monospace}
+.lbl{font-size:12px;font-weight:600;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;padding-top:1px}
+.desc{font-size:12px;color:#9aa3b1;line-height:1.5}
+.cap{font-size:10px;font-weight:700;letter-spacing:.7px;color:#626b78;margin:16px 0 4px}
+</style></head><body>
+<template id="__bundler_thumbnail" data-bg-color="#181b20">
+  <svg viewBox="0 0 440 620" xmlns="http://www.w3.org/2000/svg">
+    <rect width="440" height="620" fill="#181b20"/>
+    <circle cx="40" cy="90" r="7" fill="#33c46b"/><rect x="70" y="84" width="90" height="12" rx="6" fill="#e7ebf2"/><rect x="180" y="84" width="210" height="12" rx="6" fill="#3a4049"/>
+    <circle cx="40" cy="140" r="7" fill="#f3a52a"/><rect x="70" y="134" width="90" height="12" rx="6" fill="#e7ebf2"/><rect x="180" y="134" width="180" height="12" rx="6" fill="#3a4049"/>
+    <circle cx="40" cy="190" r="7" fill="#7b8694"/><rect x="70" y="184" width="90" height="12" rx="6" fill="#e7ebf2"/><rect x="180" y="184" width="200" height="12" rx="6" fill="#3a4049"/>
+    <circle cx="40" cy="240" r="7" fill="#ff5a52"/><rect x="70" y="234" width="90" height="12" rx="6" fill="#e7ebf2"/><rect x="180" y="234" width="190" height="12" rx="6" fill="#3a4049"/>
+  </svg>
+</template>
+<div style="width:480px;max-height:92vh;display:flex;flex-direction:column;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid #2a2f37">
+    <div><div style="font-size:15px;font-weight:600;color:#e7ebf2">Status legend</div><div style="font-size:12px;color:#9aa3b1;margin-top:2px">What each cell status means.</div></div>
+    <span style="cursor:pointer;color:#626b78;display:flex;padding:2px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
   </div>
-  <div style="padding:12px 20px;border-top:1px solid #2a2f37">
-    <div style="display:flex;align-items:center;gap:10px;font-size:11.5px;color:#9aa3b1">
-      <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(51,196,107,.14);color:#33c46b">⚷</span> Persistent — cookies and storage survive close
-      <span style="margin-left:12px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(243,165,42,.12);color:#f3a52a">◌</span> Ephemeral — wiped on close
-    </div>
-  </div></div></body></html>
+  <div style="padding:6px 20px 14px;overflow:auto">
+    <div class="cap">BROWSER STATUS</div>
+    <div class="row"><span class="dot" style="background:#33c46b;box-shadow:0 0 7px #33c46b"></span><span class="lbl">Live</span><span class="desc">Browser running, page loaded.</span></div>
+    <div class="row"><span class="dot" style="background:#f3a52a;box-shadow:0 0 7px #f3a52a"></span><span class="lbl">Loading</span><span class="desc">Navigation or resources in progress.</span></div>
+    <div class="row"><span class="dot" style="background:#7b8694"></span><span class="lbl">Idle</span><span class="desc">Slot empty &mdash; no session. Click to launch.</span></div>
+    <div class="row"><span class="dot" style="background:#ff5a52;box-shadow:0 0 7px #ff5a52"></span><span class="lbl">Dead</span><span class="desc">Failed to load &mdash; proxy error, timeout, or refused. Fix the proxy and reload.</span></div>
+    <div class="row"><span class="dot" style="background:#cf5ce8;box-shadow:0 0 7px #cf5ce8"></span><span class="lbl">Crashed</span><span class="desc">The browser process died. Auto-recovers with backoff.</span></div>
+    <div class="row"><span style="align-self:start;color:#7b8694;display:flex;padding-top:1px"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></span><span class="lbl">Parked</span><span class="desc">Set aside dormant &mdash; config kept, zero memory. Restore from the rail.</span></div>
+    <div class="row" style="border-bottom:none"><span class="dot" style="background:#ff5a52;box-shadow:0 0 7px #ff5a52"></span><span class="lbl" style="color:#ff5a52;display:flex;align-items:center;gap:4px"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Direct</span><span class="desc">Proxy invalid &mdash; your real IP would be exposed. Fail-closed: the cell stays dead unless you opt into direct fallback.</span></div>
+    <div class="cap">SESSION</div>
+    <div class="row"><span style="align-self:start;color:#33c46b;display:flex;padding-top:1px"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><span class="lbl">Persistent</span><span class="desc">Cookies and storage survive closing; restored on reopen.</span></div>
+    <div class="row" style="border-bottom:none"><span style="align-self:start;color:#f3a52a;display:flex;padding-top:1px"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg></span><span class="lbl">Ephemeral</span><span class="desc">Everything is wiped on close; each launch is fresh.</span></div>
+  </div>
+</div>
+</body></html>

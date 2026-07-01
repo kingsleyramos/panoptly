@@ -1,0 +1,336 @@
+<!-- @dsCard group="Workspace" viewport="1400x1200" subtitle="The right Inspector (304px) across all states — live, placeholder, parked, empty; all 5 proxy-verification states" name="Inspector" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: #0f1217; padding: 28px; color: #e7ebf2; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(128,128,128,.3); border-radius: 6px; }
+.mono { font-family: 'IBM Plex Mono', monospace; }
+.ic { display:inline-flex;align-items:center;justify-content:center;vertical-align:middle; }
+.h1 { font-size: 16px; font-weight: 700; letter-spacing: -.2px; }
+.sub { font-size: 12px; color: #9aa3b1; margin-top: 4px; line-height: 1.55; max-width: 900px; }
+.caps { font-size: 9.5px; font-weight: 700; letter-spacing: .6px; color: #626b78; }
+.stateName { font-size: 10px; font-weight: 700; letter-spacing: .5px; color: #3b9bff; margin-bottom: 11px; }
+
+/* Inspector shell */
+.insp { width:304px;background:#181b20;border:1px solid #2a2f37;border-radius:12px;overflow:hidden; }
+.inspHead { height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #23272f; }
+.inspHead .t { font-size:10px;font-weight:700;letter-spacing:.8px;color:#626b78; }
+.sect { border-top:1px solid #23272f; }
+.sectHead { display:flex;align-items:center;gap:7px;padding:10px 14px 8px; }
+.sectHead .t { font-size:10px;font-weight:700;letter-spacing:.7px;color:#626b78;flex:1; }
+.sectHead .chev { color:#9aa3b1;display:flex; }
+.sectHead .action { font-size:10.5px;color:#3b9bff;cursor:pointer; }
+.body { padding:0 14px 14px; }
+.pill { font-size:9px;font-weight:800;letter-spacing:.3px;padding:2px 6px;border-radius:5px; }
+.dot { width:8px;height:8px;border-radius:50%;flex:none; }
+.iconBtn { width:26px;height:26px;border-radius:6px;border:1px solid #2a2f37;background:#1d2128;color:#9aa3b1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none; }
+.iconBtn.off { opacity:.4; }
+.iconBtn.danger { color:#ff5a52; }
+.divv { width:1px;height:18px;background:#2a2f37;flex:none; }
+.kv { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:11.5px; }
+.kv .k { color:#646d7a; }
+.kv .v { color:#e7ebf2;font-family:'IBM Plex Mono',monospace;font-size:11px; }
+.check { display:flex;align-items:center;gap:7px;font-size:11px;padding:3px 0; }
+.check.ok { color:#9aa3b1; }
+.check.no { color:#9aa3b1; }
+.verifyBox { border-radius:9px;padding:10px 11px;display:flex;flex-direction:column;gap:3px;margin-top:2px; }
+.verifyBox .vtop { display:flex;align-items:center;gap:7px; }
+.verifyBox .vtitle { font-size:11.5px;font-weight:700;letter-spacing:.3px;flex:1; }
+.verifyBox .vsub { font-size:10px;color:#9aa3b1;line-height:1.4; }
+.infoBtn { color:#646d7a;cursor:pointer;display:flex;flex:none; }
+.field { height:30px;border:1px solid #2a2f37;border-radius:7px;background:#101318;display:flex;align-items:center;padding:0 9px;font-size:11px;font-family:'IBM Plex Mono',monospace;color:#e7ebf2; }
+.btnPri { height:30px;border-radius:7px;border:1px solid #1f6feb;background:#1f6feb;color:#fff;font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 12px; }
+.btnGh { height:30px;border-radius:7px;border:1px solid #2a2f37;background:#2a2f38;color:#e7ebf2;font-size:11.5px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 12px; }
+.meter { height:6px;border-radius:4px;background:#23272f;overflow:hidden; }
+.meter > div { height:100%;border-radius:4px; }
+.mark { color:#3b9bff;display:inline-flex;margin-left:4px;vertical-align:-1px; }
+.col { display:flex;flex-direction:column; }
+.card { background:#14181e;border:1px solid #23272f;border-radius:12px;padding:18px; }
+.note { font-size:11px;color:#9aa3b1;line-height:1.55;margin-top:12px;max-width:304px; }
+.note b { color:#e7ebf2;font-weight:600; }
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail" data-bg-color="#181b20">
+  <svg viewBox="0 0 304 420" xmlns="http://www.w3.org/2000/svg">
+    <rect width="304" height="420" fill="#181b20"/>
+    <rect x="0" y="0" width="304" height="34" fill="#181b20"/><rect x="0" y="34" width="304" height="1" fill="#23272f"/>
+    <rect x="14" y="52" width="30" height="14" rx="4" fill="rgba(51,196,107,.16)"/><rect x="52" y="52" width="60" height="14" rx="4" fill="#2a2f38"/>
+    <rect x="14" y="80" width="150" height="16" rx="4" fill="#e7ebf2"/>
+    <rect x="14" y="120" width="276" height="52" rx="9" fill="rgba(51,196,107,.10)" stroke="rgba(51,196,107,.4)" stroke-width="1.5"/>
+    <circle cx="30" cy="140" r="5" fill="#33c46b"/><rect x="44" y="132" width="90" height="10" rx="5" fill="#33c46b"/><rect x="44" y="150" width="200" height="8" rx="4" fill="#3a4049"/>
+    <rect x="14" y="200" width="276" height="1" fill="#23272f"/><rect x="14" y="220" width="276" height="1" fill="#23272f"/>
+  </svg>
+</template>
+
+<div class="h1">Inspector</div>
+<div class="sub">The right-hand per-cell inspector (<b style="color:#e7ebf2">304px</b>, collapses to 26px). A dispatcher over four state views — <b style="color:#e7ebf2">Live</b>, <b style="color:#e7ebf2">Placeholder</b> (no URL), <b style="color:#e7ebf2">Parked</b>, and the <b style="color:#e7ebf2">Empty</b> "click a live cell" state. A live cell stacks an identity/nav row, a mirror action line, and five collapsible sections. The <b style="color:#e7ebf2">Proxy verification</b> box has five states — shown together below.</div>
+
+<!-- ============ FULL LIVE INSPECTOR ============ -->
+<div style="display:flex;gap:26px;flex-wrap:wrap;margin-top:26px;align-items:flex-start;">
+
+  <div class="col">
+    <div class="stateName">LIVE CELL — full inspector</div>
+    <div class="insp">
+      <!-- header -->
+      <div class="inspHead"><span class="t">INSPECTOR</span><span class="ic" style="color:#9aa3b1;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div>
+
+      <!-- identity + nav -->
+      <div style="padding:11px 14px 12px;">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span style="font-size:10px;color:#646d7a;font-family:'IBM Plex Mono',monospace;">#4</span>
+          <span class="pill" style="background:rgba(51,196,107,.16);color:#33c46b;">LIVE</span>
+          <span class="pill" style="background:#1f6feb;color:#fff;display:inline-flex;align-items:center;gap:3px;"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/></svg>LEADER</span>
+        </div>
+        <div style="font-size:16px;font-weight:700;color:#e7ebf2;margin-top:8px;letter-spacing:-.2px;">marketplace.example</div>
+        <!-- nav icon row -->
+        <div style="display:flex;align-items:center;gap:6px;margin-top:11px;">
+          <span class="iconBtn off" title="Back"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span>
+          <span class="iconBtn" title="Forward"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+          <span class="iconBtn" title="Reload"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></span>
+          <span class="iconBtn" title="Reload options" style="width:20px;"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="divv"></span>
+          <span class="iconBtn" title="Solo"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg></span>
+          <span class="iconBtn" title="Mute"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></span>
+          <span class="iconBtn" title="Park"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg></span>
+          <span class="iconBtn danger" title="Close"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+        </div>
+        <!-- mirror action line -->
+        <div style="margin-top:11px;display:flex;align-items:center;gap:6px;font-size:11px;color:#1f6feb;">
+          <span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg></span>
+          <span style="flex:1;">Leading — live cells follow this one</span>
+          <span style="color:#9aa3b1;cursor:pointer;">Stop</span>
+        </div>
+      </div>
+
+      <!-- LIVE PAGE -->
+      <div class="sect">
+        <div class="sectHead"><span class="chev"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="t">LIVE PAGE</span></div>
+        <div class="body">
+          <div style="display:flex;gap:6px;">
+            <div class="field" style="flex:1;">marketplace.example/seller</div>
+            <span class="btnPri" title="Load URL" style="padding:0 9px;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></svg></span>
+          </div>
+          <div style="font-size:10.5px;color:#646d7a;margin-top:5px;">Seller Dashboard · Marketplace</div>
+        </div>
+      </div>
+
+      <!-- PROXY VERIFICATION (working) -->
+      <div class="sect">
+        <div class="sectHead"><span class="chev"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="t">PROXY VERIFICATION</span><span class="action">Re-test</span></div>
+        <div class="body">
+          <div class="verifyBox" style="background:rgba(51,196,107,.10);border:1px solid rgba(51,196,107,.4);">
+            <div class="vtop"><span class="dot" style="background:#33c46b;box-shadow:0 0 7px #33c46b;"></span><span class="vtitle" style="color:#33c46b;">WORKING</span><span class="infoBtn" title="Traffic exits through the proxy and exit IP differs from real IP"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+            <div class="vsub">Traffic exits through the proxy and exit IP differs from real IP</div>
+          </div>
+          <div style="margin-top:9px;">
+            <div class="kv"><span class="k">Exit IP</span><span class="v" style="display:flex;align-items:center;gap:5px;">198.51.100.23<span class="ic" style="color:#646d7a;cursor:pointer;"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></span></div>
+            <div class="kv"><span class="k">Geo</span><span class="v">New York, US</span></div>
+            <div class="kv"><span class="k">Latency</span><span class="v">142 ms</span></div>
+          </div>
+          <div style="margin-top:6px;padding-top:7px;border-top:1px solid #23272f;">
+            <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Traffic proxied</div>
+            <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+            <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Geo matches proxy</div>
+            <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Real IP hidden</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROXY -->
+      <div class="sect">
+        <div class="sectHead"><span class="chev"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="t">PROXY</span><span class="action">Edit</span></div>
+        <div class="body">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <span class="pill" style="background:rgba(31,111,235,.18);color:#1f6feb;">SOCKS5</span>
+            <span class="mono" style="font-size:11px;color:#e7ebf2;">res-us.gateway.io:7001</span>
+          </div>
+          <div class="kv"><span class="k">Username</span><span class="v">acct-4821</span></div>
+          <div class="kv"><span class="k">Label</span><span class="v" style="font-family:inherit;color:#9aa3b1;">US residential</span></div>
+        </div>
+      </div>
+
+      <!-- IDENTITY & EMULATION -->
+      <div class="sect">
+        <div class="sectHead"><span class="chev"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="t">IDENTITY &amp; EMULATION</span></div>
+        <div class="body">
+          <div class="kv"><span class="k">Device</span><span class="v" style="font-family:inherit;color:#e7ebf2;">Desktop</span></div>
+          <div class="kv"><span class="k">Viewport</span><span class="v">1440 × 900<span class="mark" title="Per-cell override"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg></span></span></div>
+          <div class="kv"><span class="k">Zoom</span><span class="v">100%</span></div>
+          <div class="kv"><span class="k">Location</span><span class="v" style="font-family:inherit;color:#e7ebf2;">New York, US</span></div>
+          <div class="kv"><span class="k">WebRTC guard</span><span class="v" style="font-family:inherit;color:#33c46b;">On</span></div>
+        </div>
+      </div>
+
+      <!-- SESSION & RESOURCES -->
+      <div class="sect">
+        <div class="sectHead"><span class="chev"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="t">SESSION &amp; RESOURCES</span></div>
+        <div class="body">
+          <div class="kv"><span class="k">Mode</span><span class="v" style="font-family:inherit;color:#e7ebf2;">Persistent</span></div>
+          <div style="margin-top:6px;"><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#646d7a;margin-bottom:4px;"><span>CPU</span><span class="mono" style="color:#9aa3b1;">3.4%</span></div><div class="meter"><div style="width:12%;background:#33c46b;"></div></div></div>
+          <div style="margin-top:8px;"><div style="display:flex;justify-content:space-between;font-size:10.5px;color:#646d7a;margin-bottom:4px;"><span>RAM</span><span class="mono" style="color:#9aa3b1;">218 MB</span></div><div class="meter"><div style="width:34%;background:#1f6feb;"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="note">The full stack for a live cell. Section chevrons collapse each block; <b>Re-test</b> / <b>Edit</b> are section-level actions. The <span class="ic" style="color:#3b9bff;vertical-align:-1px;"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg></span> mark flags a per-cell override.</div>
+  </div>
+
+  <!-- OTHER STATE VIEWS -->
+  <div class="col" style="gap:22px;">
+    <div>
+      <div class="stateName">PLACEHOLDER — no URL</div>
+      <div class="insp">
+        <div class="inspHead"><span class="t">INSPECTOR</span><span class="ic" style="color:#9aa3b1;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div>
+        <div style="padding:13px 14px;">
+          <div style="display:flex;align-items:center;gap:7px;"><span style="font-size:10px;color:#646d7a;font-family:'IBM Plex Mono',monospace;">#7</span><span class="pill" style="background:#23272f;color:#9aa3b1;">NO URL</span></div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:.4px;color:#646d7a;margin:14px 0 6px;">CELL NAME</div>
+          <div class="field" style="font-family:inherit;">persona-sgp-02</div>
+          <div style="margin-top:12px;"><span class="btnPri" style="width:100%;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Set URL</span></div>
+          <div style="font-size:10.5px;color:#646d7a;line-height:1.5;margin-top:11px;">This cell has no URL yet. Set one to launch its isolated browser.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="stateName">PARKED</div>
+      <div class="insp">
+        <div class="inspHead"><span class="t">INSPECTOR</span><span class="ic" style="color:#9aa3b1;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div>
+        <div style="padding:13px 14px;">
+          <div style="display:flex;align-items:center;gap:7px;"><span style="font-size:10px;color:#646d7a;font-family:'IBM Plex Mono',monospace;">#11</span><span class="pill" style="background:#23272f;color:#9aa3b1;display:inline-flex;align-items:center;gap:3px;"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>PARKED</span></div>
+          <div style="font-size:16px;font-weight:700;color:#e7ebf2;margin-top:8px;">persona-tok-04</div>
+          <div class="kv"><span class="k">Position</span><span class="v">slot 11</span></div>
+          <div class="kv"><span class="k">Reason</span><span class="v" style="font-family:inherit;color:#9aa3b1;">Auto-parked</span></div>
+          <div style="font-size:10.5px;color:#646d7a;line-height:1.5;margin:4px 0 12px;">Memory governor reached its awake budget; parked to free RAM. Config and session are kept.</div>
+          <div style="display:flex;gap:7px;"><span class="btnPri" style="flex:1;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>Activate</span><span class="btnGh" style="flex:1;color:#ff5a52;border-color:rgba(255,90,82,.4);"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Delete</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="stateName">EMPTY — no selection</div>
+      <div class="insp">
+        <div class="inspHead"><span class="t">INSPECTOR</span><span class="ic" style="color:#9aa3b1;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span></div>
+        <div style="padding:34px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;">
+          <span style="color:#3a4049;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>
+          <div style="font-size:11.5px;color:#9aa3b1;line-height:1.5;">Click a live cell to inspect its page, proxy, and identity.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ PROXY VERIFICATION — ALL FIVE STATES ============ -->
+<div class="caps" style="margin-top:40px;">PROXY VERIFICATION · ALL FIVE STATES</div>
+<div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;">
+
+  <!-- WORKING -->
+  <div class="card" style="width:288px;">
+    <div class="stateName" style="color:#33c46b;">1 · WORKING</div>
+    <div class="verifyBox" style="background:rgba(51,196,107,.10);border:1px solid rgba(51,196,107,.4);">
+      <div class="vtop"><span class="dot" style="background:#33c46b;box-shadow:0 0 7px #33c46b;"></span><span class="vtitle" style="color:#33c46b;">WORKING</span><span class="infoBtn"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+      <div class="vsub">Traffic exits through the proxy and exit IP differs from real IP</div>
+    </div>
+    <div style="margin-top:9px;">
+      <div class="kv"><span class="k">Exit IP</span><span class="v">198.51.100.23</span></div>
+      <div class="kv"><span class="k">Geo</span><span class="v">New York, US</span></div>
+      <div class="kv"><span class="k">Latency</span><span class="v">142 ms</span></div>
+    </div>
+    <div style="margin-top:6px;padding-top:7px;border-top:1px solid #23272f;">
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Traffic proxied</div>
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Geo matches proxy</div>
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Real IP hidden</div>
+    </div>
+  </div>
+
+  <!-- DIRECT -->
+  <div class="card" style="width:288px;">
+    <div class="stateName" style="color:#f3a52a;">2 · DIRECT</div>
+    <div class="verifyBox" style="background:rgba(243,165,42,.10);border:1px solid rgba(243,165,42,.4);">
+      <div class="vtop"><span class="dot" style="background:#f3a52a;box-shadow:0 0 7px #f3a52a;"></span><span class="vtitle" style="color:#f3a52a;">DIRECT</span><span class="infoBtn"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+      <div class="vsub">No proxy, connects via real network. Real IP visible to every site.</div>
+    </div>
+    <div style="margin-top:9px;">
+      <div class="kv"><span class="k">Exit IP</span><span class="v">73.202.14.9</span></div>
+      <div class="kv"><span class="k">Geo</span><span class="v">Austin, US</span></div>
+      <div class="kv"><span class="k">Latency</span><span class="v">18 ms</span></div>
+    </div>
+    <div style="margin-top:6px;padding-top:7px;border-top:1px solid #23272f;">
+      <div class="check no"><span style="color:#7b8694;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Traffic proxied</div>
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+      <div class="check no"><span style="color:#7b8694;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Geo matches proxy</div>
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Exit IP detected</div>
+    </div>
+  </div>
+
+  <!-- REAL IP EXPOSED -->
+  <div class="card" style="width:288px;">
+    <div class="stateName" style="color:#ff5a52;">3 · REAL IP EXPOSED</div>
+    <div class="verifyBox" style="background:rgba(255,90,82,.10);border:1px solid rgba(255,90,82,.45);">
+      <div class="vtop"><span style="color:#ff5a52;display:flex;flex:none;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span class="vtitle" style="color:#ff5a52;">REAL IP EXPOSED</span><span class="infoBtn"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+      <div class="vsub">Proxy configured but exit IP = real IP. Real IP is exposed.</div>
+    </div>
+    <div style="margin-top:9px;">
+      <div class="kv"><span class="k">Exit IP</span><span class="v" style="color:#ff5a52;">73.202.14.9</span></div>
+      <div class="kv"><span class="k">Geo</span><span class="v">Austin, US</span></div>
+      <div class="kv"><span class="k">Latency</span><span class="v">21 ms</span></div>
+    </div>
+    <div style="margin-top:6px;padding-top:7px;border-top:1px solid #23272f;">
+      <div class="check no"><span style="color:#ff5a52;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Traffic proxied</div>
+      <div class="check ok"><span style="color:#33c46b;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>WebRTC no leak</div>
+      <div class="check no"><span style="color:#ff5a52;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Geo matches proxy</div>
+      <div class="check no"><span style="color:#ff5a52;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Real IP hidden</div>
+    </div>
+  </div>
+
+  <!-- DOWN -->
+  <div class="card" style="width:288px;">
+    <div class="stateName" style="color:#ff5a52;">4 · DOWN</div>
+    <div class="verifyBox" style="background:rgba(255,90,82,.10);border:1px solid rgba(255,90,82,.45);">
+      <div class="vtop"><span style="color:#ff5a52;display:flex;flex:none;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span><span class="vtitle" style="color:#ff5a52;">DOWN</span><span class="infoBtn"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+      <div class="vsub">Proxy not responding. Check proxy details below.</div>
+    </div>
+    <div style="margin-top:9px;">
+      <div class="kv"><span class="k">Exit IP</span><span class="v" style="color:#646d7a;">—</span></div>
+      <div class="kv"><span class="k">Geo</span><span class="v" style="color:#646d7a;">—</span></div>
+      <div class="kv"><span class="k">Latency</span><span class="v" style="color:#646d7a;">timed out</span></div>
+    </div>
+    <div style="margin-top:6px;padding-top:7px;border-top:1px solid #23272f;">
+      <div class="check no"><span style="color:#7b8694;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Traffic proxied</div>
+      <div class="check no"><span style="color:#7b8694;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>WebRTC no leak</div>
+      <div class="check no"><span style="color:#7b8694;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Geo matches proxy</div>
+      <div class="check no"><span style="color:#7b8694;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Real IP hidden</div>
+    </div>
+  </div>
+
+  <!-- VERIFYING -->
+  <div class="card" style="width:288px;">
+    <div class="stateName" style="color:#646d7a;">5 · VERIFYING…</div>
+    <div class="verifyBox" style="background:#1d2128;border:1px solid #2a2f37;">
+      <div class="vtop"><span style="color:#646d7a;display:flex;flex:none;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></span><span class="vtitle" style="color:#9aa3b1;">VERIFYING…</span><span class="infoBtn"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
+      <div class="vsub">Checking exit IP.</div>
+    </div>
+    <div style="margin-top:9px;opacity:.5;">
+      <div class="kv"><span class="k">Exit IP</span><span class="v" style="color:#646d7a;">…</span></div>
+      <div class="kv"><span class="k">Geo</span><span class="v" style="color:#646d7a;">…</span></div>
+      <div class="kv"><span class="k">Latency</span><span class="v" style="color:#646d7a;">…</span></div>
+    </div>
+    <div style="margin-top:6px;padding-top:7px;border-top:1px solid #23272f;opacity:.5;">
+      <div class="check no"><span style="color:#3a4049;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg></span>Traffic proxied</div>
+      <div class="check no"><span style="color:#3a4049;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg></span>WebRTC no leak</div>
+      <div class="check no"><span style="color:#3a4049;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg></span>Geo matches proxy</div>
+      <div class="check no"><span style="color:#3a4049;display:flex;"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg></span>Real IP hidden</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -4,7 +4,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="../../styles.css">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,41 +11,55 @@ html, body { height: 100%; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background: linear-gradient(180deg, #0e1014, #08090c); display: flex; align-items: center; justify-content: center; padding: 20px; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: rgba(128,128,128,.3); border-radius: 6px; }
+.navBtn { height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none; }
 </style>
 </head>
 <body>
+<template id="__bundler_thumbnail" data-bg-color="#1b1e24">
+  <svg viewBox="0 0 1400 860" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1400" height="860" fill="#1b1e24"/>
+    <rect x="0" y="0" width="1400" height="84" fill="#1b1e24"/>
+    <rect x="0" y="84" width="1400" height="2" fill="#2a2f37"/>
+    <rect x="24" y="30" width="180" height="24" rx="6" fill="#0f1217"/>
+    <rect x="230" y="28" width="70" height="28" rx="6" fill="rgba(31,111,235,.18)"/>
+    <rect x="400" y="28" width="720" height="28" rx="6" fill="#0f1217" stroke="#2a2f37" stroke-width="2"/>
+    <circle cx="1240" cy="42" r="7" fill="#33c46b"/>
+    <rect x="0" y="86" width="1400" height="774" fill="#0d0f13"/>
+  </svg>
+</template>
 
 <div style="width:1400px;height:860px;display:flex;flex-direction:column;background:#1b1e24;border:1px solid #2a2f37;border-radius:12px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.6);">
 
   <!-- SOLO CHROME BAR -->
-  <div style="height:42px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:#1b1e24;border-bottom:1px solid #2a2f37;">
+  <div style="height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:#1b1e24;border-bottom:1px solid #2a2f37;">
     <span title="Click to rename" style="font-size:12px;font-weight:700;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;flex:none;cursor:text;">persona-ny-01</span>
-    <span style="font-size:8px;font-weight:800;padding:2px 5px;border-radius:4px;background:rgba(59,155,255,.18);color:#3b9bff;flex:none;">SOCKS5</span>
+    <span style="font-size:8px;font-weight:800;padding:2px 5px;border-radius:4px;background:rgba(31,111,235,.18);color:#1f6feb;flex:none;letter-spacing:.3px;">SOCKS5</span>
     <span title="Click to edit proxy" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa3b1;flex:none;cursor:text;">res-us.gateway.io:7001</span>
     <span style="width:1px;height:18px;background:#2a2f37;flex:none;"></span>
-    <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Back">←</button>
-    <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Forward">→</button>
-    <button style="height:28px;width:28px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;" title="Reload">↻</button>
-    <div style="flex:1;height:28px;border:1px solid #2a2f37;border-radius:6px;background:#0f1217;display:flex;align-items:center;padding:0 10px;gap:6px;min-width:0;">
-      <span style="font-size:10px;color:#646d7a;">🔒</span>
+    <button class="navBtn" title="Back"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <button class="navBtn" title="Forward"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+    <button class="navBtn" title="Reload"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <div style="flex:1;height:28px;border:1px solid #2a2f37;border-radius:6px;background:#0f1217;display:flex;align-items:center;padding:0 10px;gap:7px;min-width:0;">
+      <span style="color:#646d7a;display:flex;flex:none;"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
       <span style="font-size:11.5px;font-family:'IBM Plex Mono',monospace;color:#9aa3b1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">https://marketplace.example/seller/dashboard</span>
     </div>
-    <button style="height:28px;padding:0 10px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:500;cursor:pointer;flex:none;" title="Mute this cell">♫</button>
+    <button style="height:28px;width:32px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;" title="Mute this cell"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg></button>
     <span style="width:1px;height:18px;background:#2a2f37;flex:none;"></span>
-    <span style="width:8px;height:8px;border-radius:50%;background:#33c46b;flex:none;"></span>
+    <span style="width:8px;height:8px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;flex:none;"></span>
     <span style="font-size:11px;font-weight:600;color:#33c46b;flex:none;">Live</span>
     <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa3b1;flex:none;">198.51.100.23</span>
     <span style="font-size:10.5px;color:#646d7a;flex:none;">New York · US</span>
     <span style="width:1px;height:18px;background:#2a2f37;flex:none;"></span>
-    <button style="height:28px;padding:0 11px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;flex:none;">⤡ Exit</button>
+    <button style="height:28px;padding:0 11px;border-radius:6px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;flex:none;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>Exit</button>
   </div>
 
   <!-- FULL PAGE AREA (live browser window renders here) -->
-  <div style="flex:1;min-height:0;position:relative;overflow:hidden;">
-    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d0f13;">
-      <div style="text-align:center;opacity:.35;">
-        <div style="font-size:64px;margin-bottom:12px;">🌐</div>
-        <div style="font-size:16px;font-weight:600;color:#e7ebf2;">https://marketplace.example/seller/dashboard</div>
+  <div style="flex:1;min-height:0;position:relative;overflow:hidden;background:#0d0f13;">
+    <div style="position:absolute;inset:0;background:repeating-linear-gradient(135deg,#12151b,#12151b 9px,#0d0f13 9px,#0d0f13 20px);"></div>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+      <div style="text-align:center;opacity:.4;">
+        <span style="color:#646d7a;display:inline-flex;margin-bottom:14px;"><svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
+        <div style="font-size:16px;font-weight:600;color:#e7ebf2;font-family:'IBM Plex Mono',monospace;">https://marketplace.example/seller/dashboard</div>
         <div style="font-size:12px;color:#9aa3b1;margin-top:6px;">Live browser window renders here</div>
       </div>
     </div>

@@ -1,55 +1,74 @@
-<!-- @dsCard group="Workspace" viewport="1440x680" subtitle="Workspace manager — named workspaces, new, duplicate, export, import" name="Workspaces" -->
+<!-- @dsCard group="Workspace" viewport="1440x680" subtitle="The toolbar workspace brand menu — session, save/open, export, utilities" name="Workspace Menu" -->
 <!DOCTYPE html><html><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}
-::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}
-</style></head><body><div style="width:520px;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)"><div style="display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid #2a2f37"><div style="font-size:15px;font-weight:600;color:#e7ebf2">Workspaces</div><span style="cursor:pointer;color:#626b78;font-size:16px;padding:2px 5px">✕</span></div>
-  <div style="padding:16px 20px;display:flex;flex-direction:column;gap:14px">
-    <div style="display:flex;gap:10px">
-      <div style="flex:1;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #2a2f37;border-radius:8px;background:#101318;cursor:pointer"><span style="font-size:18px;color:#626b78">+</span><span style="font-size:13px;color:#9aa3b1">New workspace</span></div>
-      <div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border:1px solid #2a2f37;border-radius:8px;background:#101318;cursor:pointer"><span style="font-size:12.5px;color:#9aa3b1">⧉ New window</span></div>
-      <div style="height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border:1px solid #2a2f37;border-radius:8px;background:#101318;cursor:pointer"><span style="font-size:12.5px;color:#9aa3b1">⬆ Import file</span></div>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);color:#e7ebf2;padding:32px;min-height:100%}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}
+.mono{font-family:'IBM Plex Mono',monospace}
+.svg{display:inline-flex;vertical-align:middle;color:#646d7a}
+.mi{display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:6px;font-size:12.5px;color:#e7ebf2;cursor:pointer}
+.mi:hover{background:#23272f}
+.mi .sc{margin-left:auto;font-size:10.5px;color:#646d7a;font-family:'IBM Plex Mono',monospace}
+.sep{height:1px;background:#262b33;margin:4px 6px}
+.lbl{font-size:9.5px;font-weight:700;letter-spacing:.5px;color:#646d7a;padding:6px 10px 3px}
+</style></head><body>
+<template id="__bundler_thumbnail" data-bg-color="#0e1014">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect x="360" y="150" width="480" height="70" rx="12" fill="#1b1e24" stroke="#2a2f37" stroke-width="3"/>
+    <circle cx="404" cy="185" r="7" fill="#33c46b"/>
+    <rect x="424" y="176" width="150" height="18" rx="6" fill="#e7ebf2"/>
+    <rect x="360" y="240" width="340" height="360" rx="16" fill="#1b1e24" stroke="#2a2f37" stroke-width="3"/>
+    <rect x="380" y="270" width="300" height="30" rx="6" fill="#23272f"/>
+  </svg>
+</template>
+<div style="max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:24px">
+  <div>
+    <div style="font-size:21px;font-weight:700;letter-spacing:-.3px">Workspace menu</div>
+    <div style="font-size:13px;color:#9aa3b1;margin-top:5px;line-height:1.5;max-width:720px">Workspace management lives in the toolbar's <b style="color:#e7ebf2">brand menu</b> (the green live dot + workspace name at the top-left), not a standalone modal. Clicking it opens this dropdown.</div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:0;align-items:flex-start">
+    <div style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:8px;background:#202329;border:1px solid #2a2f37">
+      <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b"></span>
+      <span class="mono" style="font-size:12px;font-weight:600;color:#e7ebf2">ops-pool-3</span>
+      <svg class="svg" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
     </div>
-    <div style="font-size:10px;font-weight:700;letter-spacing:.6px;color:#626b78">NAMED WORKSPACES</div>
-    <div style="display:flex;flex-direction:column;gap:2px">
-      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;background:rgba(59,155,255,.18);border:1px solid rgba(59,155,255,.5);cursor:pointer">
-        <span style="width:8px;height:8px;border-radius:50%;background:#3b9bff;flex:none"></span>
-        <span style="font-size:13px;font-weight:600;color:#e7ebf2;flex:1">ops-pool-3</span>
-        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">16 cells · saved 2m ago</span>
-        <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:#3b9bff;color:#fff">current</span>
+
+    <div style="margin-top:6px;width:264px;background:#1b1e24;border:1px solid #2a2f37;border-radius:11px;box-shadow:0 12px 40px rgba(0,0,0,.4);padding:5px">
+      <div class="mi">
+        <svg class="svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        New session
       </div>
-      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer">
-        <span style="width:8px;height:8px;border-radius:50%;background:#626b78;flex:none"></span>
-        <span style="font-size:13px;color:#e7ebf2;flex:1">eu-test-run</span>
-        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">8 cells · 3 days ago</span>
-        <span style="font-size:12.5px;color:#626b78;cursor:pointer;padding:0 2px">⧉</span>
-        <span style="font-size:11.5px;color:#626b78;cursor:pointer">✕</span>
+      <div class="sep"></div>
+      <div class="lbl">WORKSPACE</div>
+      <div class="mi">Save<span class="sc">Ctrl S</span></div>
+      <div class="mi">Save As…<span class="sc">Ctrl ⇧ S</span></div>
+      <div class="mi">Open Workspace…<span class="sc">Ctrl O</span></div>
+      <div class="mi">
+        <svg class="svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        Export Workspace…
       </div>
-      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer">
-        <span style="width:8px;height:8px;border-radius:50%;background:#626b78;flex:none"></span>
-        <span style="font-size:13px;color:#e7ebf2;flex:1">jp-sg-mobile</span>
-        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">12 cells · 1 week ago</span>
-        <span style="font-size:12.5px;color:#626b78;cursor:pointer;padding:0 2px">⧉</span>
-        <span style="font-size:11.5px;color:#626b78;cursor:pointer">✕</span>
+      <div class="sep"></div>
+      <div class="lbl">RESULTS</div>
+      <div class="mi">Export Results…</div>
+      <div class="mi">Copy exit IPs</div>
+      <div class="sep"></div>
+      <div class="lbl">CELL LABELS</div>
+      <div class="mi">Cell address bars</div>
+      <div class="mi">Proxy labels</div>
+      <div class="sep"></div>
+      <div class="mi">Full screen<span class="sc">F11</span></div>
+      <div class="mi">
+        <svg class="svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        Help<span class="sc">F1</span>
       </div>
+      <div class="sep"></div>
+      <div class="mi" style="color:#9aa3b1">Quit<span class="sc">Ctrl Q</span></div>
     </div>
-    <div style="height:1px;background:#2a2f37"></div>
-    <div style="display:flex;gap:8px">
-      <div style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #2a2f37;background:#101318;cursor:pointer;display:flex;align-items:center;gap:8px">
-        <span style="font-size:16px;color:#3b9bff">⬇</span>
-        <div><div style="font-size:13px;color:#e7ebf2;font-weight:500">Export / Share</div><div style="font-size:11px;color:#626b78;margin-top:1px">Choose fields · set credential policy</div></div>
-      </div>
-      <div style="flex:1;padding:10px 14px;border-radius:8px;border:1px solid #2a2f37;background:#101318;cursor:pointer;display:flex;align-items:center;gap:8px">
-        <span style="font-size:16px;color:#626b78">⎘</span>
-        <div><div style="font-size:13px;color:#e7ebf2;font-weight:500">Duplicate</div><div style="font-size:11px;color:#626b78;margin-top:1px">Copy this workspace to a new name</div></div>
-      </div>
-    </div>
-    <div style="height:1px;background:#2a2f37"></div>
-    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(243,165,42,.3);background:rgba(243,165,42,.08);cursor:pointer">
-      <span style="font-size:14px;color:#f3a52a">⚠</span>
-      <div style="flex:1"><div style="font-size:12.5px;font-weight:600;color:#e7ebf2">eu-test-run-shared.panoptly</div><div style="font-size:11px;color:#f3a52a">2 credentials missing — click to re-enter</div></div>
-    </div>
-  </div></div></body></html>
+  </div>
+
+  <div style="font-size:11.5px;color:#646d7a;line-height:1.6;max-width:720px">Save As… opens the <b style="color:#9aa3b1">Export Workspace</b> dialog (<code class="mono" style="font-size:11px">export-workspace.html</code>); Export Results… opens <code class="mono" style="font-size:11px">export-data.html</code>; Help opens the user guide.</div>
+</div>
+</body></html>

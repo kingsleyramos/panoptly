@@ -1,27 +1,73 @@
-<!-- @dsCard group="Workspace" viewport="1440x760" subtitle="Grid size modal — auto-fit or manual R × C with saved presets" name="Grid Picker" -->
+<!-- @dsCard group="Workspace" viewport="1440x760" subtitle="Custom grid picker — auto-fit by cell count or manual R × C, with saved presets" name="Grid Picker" -->
 <!DOCTYPE html><html><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(180deg,#0e1014,#08090c);display:flex;align-items:center;justify-content:center;padding:24px;color:#e7ebf2}
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(128,128,128,.3);border-radius:6px}
-</style></head><body><div style="width:460px;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)"><div style="display:flex;align-items:flex-start;gap:12px;padding:17px 20px;border-bottom:1px solid #2a2f37"><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#e7ebf2">Grid size</div><div style="font-size:12px;color:#9aa3b1;margin-top:2px">Auto fit by cell count, manual R × C, or saved preset.</div></div><span style="cursor:pointer;color:#626b78;font-size:16px;padding:2px 5px">✕</span></div>
+.mono{font-family:'IBM Plex Mono',monospace}
+.seg{display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden}
+.seg span{padding:6px 13px;font-size:11.5px;font-weight:600;cursor:pointer;color:#9aa3b1}
+.seg span.on{background:#1f6feb;color:#fff}
+.seg span + span{border-left:1px solid #2a2f37}
+.cap{font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;margin-bottom:7px}
+.step{width:26px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid #2a2f37;border-radius:8px;background:#2a2f38;color:#9aa3b1;cursor:pointer}
+.stepVal{width:64px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid #2a2f37;border-radius:8px;background:#101318;color:#1f6feb;font-size:20px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+</style></head><body>
+<template id="__bundler_thumbnail" data-bg-color="#181b20">
+  <svg viewBox="0 0 460 380" xmlns="http://www.w3.org/2000/svg">
+    <rect width="460" height="380" fill="#181b20"/>
+    <rect x="24" y="90" width="200" height="38" rx="8" fill="#101318" stroke="#2a2f37" stroke-width="2"/>
+    <text x="124" y="118" font-family="monospace" font-size="24" font-weight="700" fill="#e7ebf2" text-anchor="middle">16</text>
+    <rect x="248" y="80" width="120" height="60" rx="10" fill="rgba(31,111,235,.18)" stroke="#1f6feb" stroke-width="2"/>
+    <text x="308" y="112" font-family="monospace" font-size="24" font-weight="700" fill="#1f6feb" text-anchor="middle">4&#215;4</text>
+    <rect x="24" y="170" width="412" height="90" rx="8" fill="#101318" stroke="#2a2f37" stroke-width="2"/>
+  </svg>
+</template>
+<div style="width:460px;background:#181b20;border:1px solid #2a2f37;border-radius:14px;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.55)">
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:17px 20px;border-bottom:1px solid #2a2f37">
+    <div style="flex:1"><div style="font-size:15px;font-weight:600">Grid size</div><div style="font-size:12px;color:#9aa3b1;margin-top:2px">Sets the per-screen tile window. It never orphans cells &mdash; extra cells spread across more pages or a longer scroll.</div></div>
+    <span style="cursor:pointer;color:#626b78;display:flex;padding:2px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+  </div>
   <div style="padding:18px 20px;display:flex;flex-direction:column;gap:16px">
-    <div style="display:flex;border:1px solid #2a2f37;border-radius:7px;overflow:hidden"><span style="padding:6px 13px;font-size:11.5px;font-weight:600;cursor:pointer;background:#3b9bff;color:#fff;border-right:1px solid #2a2f37">Auto fit</span><span style="padding:6px 13px;font-size:11.5px;font-weight:600;cursor:pointer;background:transparent;color:#9aa3b1;border-right:1px solid #2a2f37">R × C</span></div>
-    <div style="display:flex;align-items:center;gap:14px">
-      <div style="flex:1"><div style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#9aa3b1;margin-bottom:7px">NUMBER OF CELLS</div><input type="number" value="16" style="width:100%;height:38px;border:1px solid #2a2f37;border-radius:8px;background:#101318;color:#e7ebf2;font-size:22px;font-weight:600;font-family:'IBM Plex Mono',monospace;padding:0 12px;outline:none;text-align:center"></div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 16px;border-radius:10px;background:rgba(59,155,255,.18);border:1px solid rgba(59,155,255,.5);min-width:110px;text-align:center">
-        <span style="font-size:26px;font-weight:700;color:#3b9bff;font-family:'IBM Plex Mono',monospace">4×4</span>
+    <div class="seg"><span class="on">Auto fit</span><span>R &times; C</span></div>
+
+    <!-- AUTO FIT mode (active) -->
+    <div style="display:flex;align-items:flex-end;gap:16px">
+      <div style="flex:1"><div class="cap">TARGET CELL COUNT</div><input type="number" value="16" style="width:100%;height:38px;border:1px solid #2a2f37;border-radius:8px;background:#101318;color:#e7ebf2;font-size:20px;font-weight:600;font-family:'IBM Plex Mono',monospace;padding:0 12px;outline:none;text-align:center"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 16px;border-radius:10px;background:rgba(31,111,235,.18);border:1px solid rgba(31,111,235,.5);min-width:118px;text-align:center">
+        <span style="font-size:24px;font-weight:700;color:#1f6feb;font-family:'IBM Plex Mono',monospace">4&times;4</span>
         <span style="font-size:11px;color:#9aa3b1">best fit</span>
-        <span style="font-size:10.5px;color:#626b78;font-family:'IBM Plex Mono',monospace">16 cells · 0 unused</span>
+        <span style="font-size:10px;color:#626b78;font-family:'IBM Plex Mono',monospace">16 per screen &middot; 0 unused</span>
       </div>
     </div>
+
+    <!-- Manual R x C alternate (shown dim as the other tab) -->
+    <div style="padding:11px 14px;border-radius:8px;background:#101318;border:1px solid #23272f;opacity:.55">
+      <div class="cap" style="color:#626b78;margin-bottom:9px">R &times; C &mdash; MANUAL (other tab)</div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:center"><span style="font-size:9.5px;letter-spacing:.4px;color:#626b78">COLUMNS</span><div style="display:flex;align-items:center;gap:6px"><span class="step"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span><span class="stepVal">4</span><span class="step"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+        <span style="font-size:18px;color:#626b78;font-weight:700;padding-top:14px">&times;</span>
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:center"><span style="font-size:9.5px;letter-spacing:.4px;color:#626b78">ROWS</span><div style="display:flex;align-items:center;gap:6px"><span class="step"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></span><span class="stepVal">4</span><span class="step"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></div></div>
+      </div>
+    </div>
+
     <div style="padding:12px 14px;border-radius:8px;background:#101318;border:1px solid #2a2f37">
       <div style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#626b78;margin-bottom:10px">SAVED PRESETS</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;border-radius:7px;border:1px solid #2a2f37;overflow:hidden;background:transparent"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#9aa3b1">2×2</span><span style="padding:5px 7px;font-size:10px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37">✕</span></div><div style="display:flex;align-items:center;border-radius:7px;border:1px solid #2a2f37;overflow:hidden;background:transparent"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#9aa3b1">3×3</span><span style="padding:5px 7px;font-size:10px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37">✕</span></div><div style="display:flex;align-items:center;border-radius:7px;border:1px solid rgba(59,155,255,.5);overflow:hidden;background:rgba(59,155,255,.18)"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#3b9bff">4×4</span><span style="padding:5px 7px;font-size:10px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37">✕</span></div><div style="display:flex;align-items:center;border-radius:7px;border:1px solid #2a2f37;overflow:hidden;background:transparent"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#9aa3b1">5×3</span><span style="padding:5px 7px;font-size:10px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37">✕</span></div>
+        <div style="display:flex;align-items:center;border-radius:7px;border:1px solid #2a2f37;overflow:hidden"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#9aa3b1">2&times;2</span><span style="padding:5px 6px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37;display:flex"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+        <div style="display:flex;align-items:center;border-radius:7px;border:1px solid #2a2f37;overflow:hidden"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#9aa3b1">3&times;3</span><span style="padding:5px 6px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37;display:flex"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+        <div style="display:flex;align-items:center;border-radius:7px;border:1px solid rgba(31,111,235,.5);overflow:hidden;background:rgba(31,111,235,.18)"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#1f6feb">4&times;4</span><span style="padding:5px 6px;color:#626b78;cursor:pointer;border-left:1px solid rgba(31,111,235,.4);display:flex"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+        <div style="display:flex;align-items:center;border-radius:7px;border:1px solid #2a2f37;overflow:hidden"><span style="padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;color:#9aa3b1">6&times;5</span><span style="padding:5px 6px;color:#626b78;cursor:pointer;border-left:1px solid #2a2f37;display:flex"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
       </div>
     </div>
   </div>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-top:1px solid #2a2f37"><span style="font-size:11.5px;color:#626b78"><span style="height:34px;padding:0 14px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:12.5px;display:inline-flex;align-items:center;cursor:pointer">⊞ Save as preset</span></span><button style="height:34px;padding:0 16px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#e7ebf2;font-size:13px;font-weight:500;cursor:pointer">Cancel</button><button style="height:34px;padding:0 18px;border-radius:8px;border:1px solid #3b9bff;background:#3b9bff;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Apply grid</button></div></div></body></html>
+  <div style="display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid #2a2f37">
+    <span style="height:34px;padding:0 13px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#9aa3b1;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;cursor:pointer"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Save as preset</span>
+    <span style="flex:1"></span>
+    <button style="height:34px;padding:0 16px;border-radius:8px;border:1px solid #2a2f37;background:#2a2f38;color:#e7ebf2;font-size:13px;font-weight:500;cursor:pointer">Cancel</button>
+    <button style="height:34px;padding:0 18px;border-radius:8px;border:1px solid #1f6feb;background:#1f6feb;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Apply</button>
+  </div>
+</div>
+</body></html>

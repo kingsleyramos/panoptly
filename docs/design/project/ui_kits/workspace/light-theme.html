@@ -1,4 +1,4 @@
-<!-- @dsCard group="Workspace" viewport="1440x900" subtitle="Workspace in light theme (data-theme=&quot;light&quot;)" name="Workspace · Light" -->
+<!-- @dsCard group="Workspace" viewport="1440x900" subtitle="Panoptly workspace in the light theme — same grid as the default view" name="Workspace · Light" -->
 <!DOCTYPE html>
 <html data-theme="light">
 <head>
@@ -12,138 +12,152 @@ html, body { height: 100%; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  background: linear-gradient(160deg, #dde1e9, #c6cbd6);
+  background: #dcdfe8;
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
 }
 ::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(128,128,128,.3); border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(120,128,140,.35); border-radius: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 @keyframes pan-pulse   { 0%,100%{opacity:1}50%{opacity:.3} }
 @keyframes pan-shimmer { 0%{transform:translateX(-120%)}100%{transform:translateX(260%)} }
 @keyframes pan-spin    { to{transform:rotate(360deg)} }
+svg { display:block; }
 </style>
 </head>
 <body>
 
 <!-- ═══════════════════════════════════════════
-     APP CHROME WINDOW
+     APP CHROME WINDOW (LIGHT)
 ═══════════════════════════════════════════ -->
-<div style="width:1400px;height:860px;display:flex;flex-direction:column;background:#f6f7f9;border:1px solid #c8ccd4;border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.06);">
+<div style="width:1400px;height:860px;display:flex;flex-direction:column;background:#f6f7f9;border:1px solid #c8ccd4;border-radius:12px;overflow:hidden;box-shadow:0 30px 90px rgba(60,70,90,.25);">
 
-  <!-- ─── TITLE BAR ─── -->
+  <!-- ─── TOOLBAR (52px) ─── -->
   <div style="height:52px;flex:none;display:flex;align-items:center;gap:7px;padding:0 11px;background:#f6f7f9;border-bottom:1px solid #c8ccd4;">
-    <!-- macOS traffic lights -->
     <div style="display:flex;gap:8px;align-items:center;flex:none;">
       <div style="width:12px;height:12px;border-radius:50%;background:#ff5f57;"></div>
       <div style="width:12px;height:12px;border-radius:50%;background:#febc2e;"></div>
       <div style="width:12px;height:12px;border-radius:50%;background:#28c840;"></div>
     </div>
-    <!-- workspace name + unsaved dot -->
-    <div style="display:flex;align-items:center;gap:6px;margin-left:12px;white-space:nowrap;flex:none;">
-      <span style="font-size:13px;font-weight:600;color:#191d25;">ops-pool-3</span>
-      <span style="width:6px;height:6px;border-radius:50%;background:#3b9bff;"></span>
+    <!-- workspace brand menu -->
+    <div style="display:flex;align-items:center;gap:7px;margin-left:12px;white-space:nowrap;flex:none;height:30px;padding:0 9px;border-radius:7px;cursor:pointer;">
+      <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;flex:none;"></span>
+      <span style="font-size:13px;font-weight:600;color:#191d25;">Untitled</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
     </div>
-    <!-- action buttons -->
-    <div style="display:flex;align-items:center;gap:5px;flex:none;">
-      <button style="height:30px;padding:0 12px;border-radius:7px;border:1px solid #3b9bff;background:#3b9bff;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit;">Launch <span style="opacity:.75;font-size:9px;">▾</span></button>
-      <button style="height:30px;padding:0 10px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;">Verify all</button>
-      <button style="height:30px;padding:0 10px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;">Reload all</button>
-      <button style="height:30px;padding:0 10px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;">Mute all</button>
+    <!-- Launch split button -->
+    <div style="display:flex;align-items:center;flex:none;">
+      <button style="height:30px;padding:0 13px;border-radius:7px 0 0 7px;border:1px solid #1f6feb;background:#1f6feb;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;">Launch</button>
+      <button style="height:30px;width:24px;border-radius:0 7px 7px 0;border:1px solid #1f6feb;border-left:1px solid rgba(255,255,255,.35);background:#1f6feb;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </div>
-    <div style="width:1px;height:22px;background:#c8ccd4;margin:0 3px;flex:none;"></div>
+    <!-- icon-only batch ops -->
+    <div style="display:flex;align-items:center;gap:3px;flex:none;">
+      <button title="Verify all cells" style="height:30px;width:30px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      </button>
+      <button title="Reload all cells" style="height:30px;width:30px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button title="Mute all cells" style="height:30px;width:30px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+      </button>
+    </div>
+    <div style="width:1px;height:22px;background:#dde0e8;margin:0 3px;flex:none;"></div>
     <!-- search -->
-    <div style="flex:1 1 90px;min-width:0;display:flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:7px;border:1px solid #c8ccd4;background:#0f1217;">
-      <span style="color:#8c95a4;font-size:13px;flex:none;">⌕</span>
+    <div style="flex:1 1 90px;min-width:0;display:flex;align-items:center;gap:8px;height:30px;padding:0 11px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
       <span style="font-size:12.5px;color:#8c95a4;">Search cells…</span>
     </div>
-    <!-- EMUL pill -->
-    <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;cursor:pointer;flex:none;">
-      <span style="font-size:10px;color:#8c95a4;font-weight:700;letter-spacing:.3px;">EMUL</span>
-      <span style="font-size:11.5px;font-weight:600;color:#4d5768;">Desktop · 1440</span>
-      <span style="font-size:9px;color:#8c95a4;">▾</span>
+    <!-- Emul pill -->
+    <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;cursor:pointer;flex:none;">
+      <span style="font-size:10px;color:#8c95a4;font-weight:700;letter-spacing:.3px;">Emul</span>
+      <span style="font-size:11.5px;font-weight:600;color:#4d5768;">Desktop · 1440px</span>
     </div>
-    <!-- Mirror pill -->
-    <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;cursor:pointer;flex:none;">
-      <span style="width:7px;height:7px;border-radius:50%;background:#4d5768;flex:none;"></span>
-      <span style="font-size:11.5px;font-weight:600;color:#4d5768;">Mirror</span>
+    <!-- Mirror pill (active) -->
+    <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;border:1px solid rgba(31,111,235,.4);background:rgba(31,111,235,.1);cursor:pointer;flex:none;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1f6feb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></svg>
+      <span style="font-size:11.5px;font-weight:600;color:#1f6feb;">Mirror · 1</span>
     </div>
-    <!-- Settings + theme -->
-    <button style="height:30px;width:30px;border-radius:7px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;">⚙</button>
-    <div style="display:flex;align-items:center;height:30px;border-radius:7px;border:1px solid #c8ccd4;background:#0f1217;overflow:hidden;cursor:pointer;font-size:11px;font-weight:600;flex:none;">
-      <span style="padding:0 9px;line-height:28px;background:#ffffff;color:#191d25;">Dark</span>
-      <span style="padding:0 9px;line-height:28px;color:#8c95a4;">Light</span>
-    </div>
+    <!-- Settings -->
+    <button title="Settings" style="height:30px;width:30px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button title="Fullscreen" style="height:30px;width:30px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+    </button>
   </div>
 
-  <!-- ─── SCOPE BAR ─── -->
-  <div style="height:37px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:#eeeef2;border-bottom:1px solid #c8ccd4;font-size:12px;">
-    <!-- View toggle: Grid / Split / Table -->
-    <div style="display:flex;border:1px solid #c8ccd4;border-radius:6px;overflow:hidden;flex:none;">
-      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #c8ccd4;white-space:nowrap;">⊞ Grid</span>
-      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;white-space:nowrap;">▫ Split</span>
-      <span style="padding:3px 11px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;white-space:nowrap;">☰ Table</span>
+  <!-- ─── VIEW BAR (36px) ─── -->
+  <div style="height:36px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;background:#f0f1f5;border-bottom:1px solid #c8ccd4;font-size:12px;">
+    <div style="display:flex;border:1px solid #dde0e8;border-radius:6px;overflow:hidden;flex:none;">
+      <span style="padding:4px 12px;font-size:11px;font-weight:600;background:#1f6feb;color:#fff;white-space:nowrap;">Grid</span>
+      <span style="padding:4px 12px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-left:1px solid #dde0e8;white-space:nowrap;">Split</span>
+      <span style="padding:4px 12px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-left:1px solid #dde0e8;white-space:nowrap;">Table</span>
     </div>
-    <!-- Export -->
-    <button style="height:28px;padding:0 10px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:inherit;">⬇ Export…</button>
-    <!-- Grid size presets -->
-    <span style="color:#8c95a4;font-size:11.5px;">Grid</span>
-    <div style="display:flex;border:1px solid #c8ccd4;border-radius:6px;overflow:hidden;">
-      <span style="padding:3px 9px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;">2×2</span>
-      <span style="padding:3px 9px;font-size:11px;font-weight:600;background:#3b9bff;color:#fff;border-right:1px solid #c8ccd4;">4×4</span>
-      <span style="padding:3px 9px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;">4×6</span>
-      <span style="padding:3px 9px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;">6×6</span>
-      <span style="padding:3px 10px;font-size:11px;font-weight:600;background:transparent;color:#4d5768;border-right:1px solid #c8ccd4;">Custom…</span>
-    </div>
-    <!-- layout-mode (grid sizing & scroll) -->
-    <span title="Grid sizing & scrolling" style="display:flex;align-items:center;gap:5px;height:24px;padding:0 9px;border:1px solid #c8ccd4;border-radius:6px;background:#ffffff;color:#4d5768;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">⛶ Fit <span style="font-size:8px;">▾</span></span>
-    <!-- Sort -->
-    <span style="color:#4d5768;cursor:pointer;white-space:nowrap;">Sort: <b style="color:#191d25;font-weight:600;">Nickname</b> <span style="color:#8c95a4;">▾</span></span>
-    <!-- Filter -->
-    <span style="color:#4d5768;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;">Filter <span style="color:#8c95a4;">▾</span></span>
-    <!-- Label mode -->
-    <span style="color:#4d5768;cursor:pointer;white-space:nowrap;">Label: <b style="color:#191d25;font-weight:600;">IP + URL</b> <span style="color:#8c95a4;">▾</span></span>
+    <button style="height:26px;padding:0 10px;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;font-size:11.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+      Export…
+    </button>
+    <span title="Grid sizing & scroll" style="display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid #dde0e8;border-radius:6px;background:#ffffff;color:#4d5768;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      Fit
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </span>
+    <span style="display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid #dde0e8;border-radius:6px;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg>
+      Filter
+    </span>
+    <span style="display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid #dde0e8;border-radius:6px;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>
+      Select
+    </span>
 
     <div style="flex:1;"></div>
-    <!-- Status counts -->
-    <div style="display:flex;align-items:center;gap:13px;">
-      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#33c46b;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">11</b> Live</span>
-      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#f3a52a;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">2</b> Loading</span>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">11</b> Live</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#f3a52a;box-shadow:0 0 7px #f3a52a;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">2</b> Loading</span>
       <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#7b8694;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">1</b> Idle</span>
-      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#ff5a52;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">1</b> Dead</span>
-      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#cf5ce8;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">1</b> Crashed</span>
-      <span style="width:1px;height:16px;background:#c8ccd4;"></span>
-      <span style="font-size:11.5px;color:#4d5768;">⏸ <b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">3</b> parked</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#ff5a52;box-shadow:0 0 7px #ff5a52;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">1</b> Dead</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;"><span style="width:8px;height:8px;border-radius:50%;background:#cf5ce8;box-shadow:0 0 7px #cf5ce8;"></span><b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">1</b> Crashed</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#e0453d;animation:pan-pulse 1.6s ease-in-out infinite;"><span style="width:8px;height:8px;border-radius:50%;background:#ff5a52;box-shadow:0 0 8px #ff5a52;"></span><b style="font-weight:700;font-family:'IBM Plex Mono',monospace;">1</b> Leak</span>
+      <span style="width:1px;height:16px;background:#dde0e8;"></span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#4d5768;">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+        <b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">3</b> parked</span>
     </div>
   </div>
 
   <!-- ─── MAIN LAYOUT ─── -->
   <div style="flex:1;display:flex;min-height:0;">
 
-    <!-- LEFT RAIL -->
+    <!-- LEFT RAIL (212px) -->
     <div style="width:212px;flex:none;background:#f0f1f5;border-right:1px solid #c8ccd4;display:flex;flex-direction:column;">
       <div style="height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid #c8ccd4;">
         <span style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:#8c95a4;">WORKSPACE</span>
-        <span style="cursor:pointer;color:#8c95a4;font-size:14px;padding:2px 4px;border-radius:4px;">‹</span>
+        <span style="cursor:pointer;color:#8c95a4;display:flex;align-items:center;padding:2px 4px;border-radius:4px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </span>
       </div>
-      <div style="flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:20px;">
-
-        <!-- Workspace save card -->
+      <div style="flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:18px;">
         <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 9px;border-radius:8px;border:1px solid #c8ccd4;background:#ffffff;cursor:pointer;">
-            <div style="display:flex;flex-direction:column;gap:1px;">
-              <span style="font-size:12.5px;font-weight:600;color:#191d25;">ops-pool-3</span>
-              <span style="font-size:10px;color:#8c95a4;">Saved 2 min ago</span>
-            </div>
-            <span style="color:#8c95a4;font-size:10px;">▾</span>
-          </div>
+          <input value="Untitled" spellcheck="false" style="width:100%;height:32px;border:1px solid #dde0e8;border-radius:8px;background:#ffffff;color:#191d25;font-size:12.5px;font-weight:600;padding:0 10px;outline:none;font-family:inherit;" />
+          <button style="width:100%;margin-top:7px;height:30px;border-radius:7px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;font-size:11.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            New session
+          </button>
         </div>
-
-        <!-- Proxy pools -->
         <div>
-          <div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;margin-bottom:9px;">PROXY POOLS</div>
+          <div style="display:flex;align-items:center;margin-bottom:9px;">
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">PROXY POOLS</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:10px;color:#8c95a4;cursor:pointer;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              New pool
+            </span>
+          </div>
           <div style="display:flex;flex-direction:column;gap:2px;">
-            <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:#e7e9ef;">
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:#e3e6ee;">
               <span style="width:8px;height:8px;border-radius:2px;background:#33c46b;"></span>
               <span style="font-size:12px;color:#191d25;flex:1;">US Residential</span>
               <span style="font-size:10.5px;color:#8c95a4;font-family:'IBM Plex Mono',monospace;">240</span>
@@ -158,407 +172,452 @@ body {
               <span style="font-size:12px;color:#191d25;flex:1;">Mobile 4G</span>
               <span style="font-size:10.5px;color:#8c95a4;font-family:'IBM Plex Mono',monospace;">32</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;cursor:pointer;color:#8c95a4;">
-              <span style="width:8px;text-align:center;font-size:13px;">+</span>
-              <span style="font-size:12px;">New pool…</span>
-            </div>
+          </div>
+          <div style="margin-top:9px;border:1px solid #dde0e8;border-radius:8px;background:#ffffff;padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#8c95a4;line-height:1.7;">
+            <div><span style="color:#4d5768;">user:pass@</span>us-east.resi.io:8080</div>
+            <div><span style="color:#4d5768;">user:pass@</span>us-west.resi.io:8080</div>
+            <div style="color:#c0c5d0;">one proxy per line…</div>
           </div>
         </div>
-
-        <!-- Parked -->
-        <div>
-          <div style="display:flex;align-items:center;margin-bottom:9px;">
-            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">PARKED · 3</span>
-            <span style="font-size:10px;color:#8c95a4;cursor:pointer;padding:1px 5px;">↩ All</span>
-            <span style="font-size:10px;color:#8c95a4;cursor:pointer;padding:1px 5px;margin-left:2px;">✕ All</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#0f1217;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:11px;color:#4d5768;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">persona-mia-01</div>
-                <div style="font-size:9.5px;color:#8c95a4;">US · Miami</div>
-              </div>
-              <span style="cursor:pointer;color:#8c95a4;font-size:12px;">↩</span>
-              <span style="cursor:pointer;color:#8c95a4;font-size:11px;">✕</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#0f1217;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:11px;color:#4d5768;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">persona-ber-02</div>
-                <div style="font-size:9.5px;color:#8c95a4;">DE · Berlin</div>
-              </div>
-              <span style="cursor:pointer;color:#8c95a4;font-size:12px;">↩</span>
-              <span style="cursor:pointer;color:#8c95a4;font-size:11px;">✕</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:7px;border:1px dashed #c8ccd4;background:#0f1217;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:11px;color:#4d5768;font-family:'IBM Plex Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">persona-tok-02</div>
-                <div style="font-size:9.5px;color:#8c95a4;">JP · Tokyo</div>
-              </div>
-              <span style="cursor:pointer;color:#8c95a4;font-size:12px;">↩</span>
-              <span style="cursor:pointer;color:#8c95a4;font-size:11px;">✕</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Credential store -->
         <div>
           <div style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;margin-bottom:9px;">CREDENTIAL STORE</div>
-          <div style="display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:7px;background:rgba(51,196,107,.08);border:1px solid rgba(51,196,107,.22);">
-            <span style="color:#33c46b;font-size:12px;">✓</span>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:7px;background:rgba(51,196,107,.1);border:1px solid rgba(51,196,107,.28);">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2b9e57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M20 6 9 17l-5-5"/></svg>
             <span style="font-size:11px;color:#4d5768;line-height:1.3;">System credential store available</span>
           </div>
         </div>
-
       </div>
     </div>
 
     <!-- CELL GRID CANVAS -->
-    <div style="flex:1;min-width:0;background:#0f1217;display:flex;flex-direction:column;">
+    <div style="flex:1;min-width:0;background:#dcdfe8;display:flex;flex-direction:column;">
       <div style="flex:1;min-height:0;padding:14px;overflow:hidden;">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:12px;height:100%;">
 
-          <!-- CELL 1 — LIVE, SELECTED (leader) -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #3b9bff;border-radius:9px;overflow:hidden;box-shadow:0 0 0 1px rgba(59,155,255,.2);">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <!-- CELL 1 — LIVE, INSPECTED, LEADER -->
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:2px solid #3b9bff;border-radius:9px;overflow:hidden;box-shadow:0 0 0 3px rgba(59,155,255,.18);">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-nyc-01</span>
-              <span style="font-size:8px;font-weight:800;padding:1px 5px;border-radius:3px;background:#3b9bff;color:#fff;flex:none;">LEADER</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;">
-                <span title="Reload">↻</span><span title="Solo">⤢</span><span>🔊</span><span title="Park">⏸</span><span title="Close">✕</span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">01 · persona-nyc</span>
+              <span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:800;padding:1px 5px;border-radius:3px;background:#1f6feb;color:#fff;flex:none;">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
+                LEADER</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
-                <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
                   <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">checkout.store.io</span>
                 </div>
-                <div style="height:5px;width:78%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
-                <div style="height:5px;width:60%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+                <div style="height:5px;width:78%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+                <div style="height:5px;width:60%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">US</span>
-              <span style="color:#8c95a4;">New York</span>
-              <span style="flex:1;"></span>
-              <span style="color:#3b9bff;">198.51.100.42</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">New York</span><span style="flex:1;"></span><span style="color:#4d5768;">198.51.100.42</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
-          <!-- CELL 2 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <!-- CELL 2 — LIVE, SYNC follower -->
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:2px dashed #a9b0bd;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-nyc-02</span>
-              <span style="font-size:8px;font-weight:700;padding:1px 4px;border-radius:3px;background:rgba(59,155,255,.18);color:#3b9bff;border:1px solid rgba(59,155,255,.5);flex:none;">SYNC</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">02 · persona-nyc</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;background:transparent;color:#4d5768;border:1px solid #a9b0bd;flex:none;">SYNC</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
-                <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
-                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">api.market.io</span>
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">checkout.store.io</span>
                 </div>
-                <div style="height:5px;width:85%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
-                <div style="height:5px;width:55%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+                <div style="height:5px;width:85%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+                <div style="height:5px;width:55%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">US</span>
-              <span style="color:#8c95a4;">New York</span>
-              <span style="flex:1;"></span>
-              <span style="color:#4d5768;">198.51.100.43</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">New York</span><span style="flex:1;"></span><span style="color:#4d5768;">198.51.100.43</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
           <!-- CELL 3 — LOADING -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #f3a52a;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
-              <span style="width:7px;height:7px;border-radius:50%;background:#f3a52a;box-shadow:0 0 7px #f3a52a;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-lax-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
+              <span style="width:7px;height:7px;border-radius:50%;background:#f3a52a;box-shadow:0 0 7px #f3a52a;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">03 · persona-lax</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
-              <div style="position:absolute;top:0;left:0;right:0;height:2.5px;overflow:hidden;background:#e7e9ef;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;top:0;left:0;right:0;height:2.5px;overflow:hidden;background:#e3e6ee;">
                 <div style="position:absolute;top:0;bottom:0;width:38%;background:#f3a52a;animation:pan-shimmer 1.2s linear infinite;"></div>
               </div>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;">
-                <div style="width:20px;height:20px;border-radius:50%;border:2px solid #e7e9ef;border-top-color:#f3a52a;animation:pan-spin .85s linear infinite;"></div>
+                <div style="width:20px;height:20px;border-radius:50%;border:2px solid #e3e6ee;border-top-color:#f3a52a;animation:pan-spin .85s linear infinite;"></div>
                 <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#4d5768;">loading · 63%</div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">US</span>
-              <span style="color:#8c95a4;">Los Angeles</span>
-              <span style="flex:1;"></span>
-              <span style="color:#4d5768;">198.51.100.55</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">Los Angeles</span><span style="flex:1;"></span><span style="color:#4d5768;">198.51.100.55</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
           <!-- CELL 4 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-ber-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">04 · persona-ber</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
-                <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
                   <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">search.engine.de</span>
                 </div>
-                <div style="height:5px;width:70%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
-                <div style="height:5px;width:48%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+                <div style="height:5px;width:70%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+                <div style="height:5px;width:48%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">DE</span>
-              <span style="color:#8c95a4;">Berlin</span>
-              <span style="flex:1;"></span>
-              <span style="color:#4d5768;">104.21.45.82</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">DE</span><span style="color:#8c95a4;">Berlin</span><span style="flex:1;"></span><span style="color:#4d5768;">104.21.45.82</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
-          <!-- CELL 5 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <!-- CELL 5 — LIVE (mobile) -->
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-tok-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">05 · persona-tok</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
-                <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
                   <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">store.jp</span>
                 </div>
-                <div style="height:5px;width:90%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
-                <div style="height:5px;width:66%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+                <div style="height:5px;width:90%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+                <div style="height:5px;width:66%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">JP</span>
-              <span style="color:#8c95a4;">Tokyo</span>
-              <span style="flex:1;"></span>
-              <span style="color:#4d5768;">172.16.254.1</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">MOB</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">JP</span><span style="color:#8c95a4;">Tokyo</span><span style="flex:1;"></span><span style="color:#4d5768;">172.16.254.1</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">MOB</span>
             </div>
           </div>
 
           <!-- CELL 6 — LIVE + MUTED -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-lon-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span style="color:#f3a52a;">🔇</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">06 · persona-lon</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d68a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
-                <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
                   <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">banking.co.uk</span>
                 </div>
-                <div style="height:5px;width:74%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
-                <div style="height:5px;width:52%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+                <div style="height:5px;width:74%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+                <div style="height:5px;width:52%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">GB</span>
-              <span style="color:#8c95a4;">London</span>
-              <span style="flex:1;"></span>
-              <span style="font-size:8px;font-weight:700;padding:1px 4px;border-radius:3px;background:rgba(243,165,42,.15);color:#f3a52a;">MUTE</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">GB</span><span style="color:#8c95a4;">London</span><span style="flex:1;"></span>
+              <span style="font-size:8px;font-weight:700;padding:1px 4px;border-radius:3px;background:rgba(214,138,26,.15);color:#b8770f;">MUTE</span>
               <span style="color:#4d5768;">81.2.69.142</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
             </div>
           </div>
 
           <!-- CELL 7 — IDLE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;opacity:.7;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;opacity:.72;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#7b8694;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#4d5768;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-par-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#4d5768;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">07 · persona-par</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
                 <div style="font-size:9.5px;color:#8c95a4;font-family:'IBM Plex Mono',monospace;">idle · no session</div>
                 <div style="font-size:9px;color:#8c95a4;opacity:.7;">click to launch</div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">FR</span>
-              <span style="color:#8c95a4;">Paris</span>
-              <span style="flex:1;"></span>
-              <span style="color:#8c95a4;">—</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">FR</span><span style="color:#8c95a4;">Paris</span><span style="flex:1;"></span><span style="color:#8c95a4;">—</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
-          <!-- CELL 8 — DEAD -->
+          <!-- CELL 8 — DEAD / Error -->
           <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #ff5a52;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#ff5a52;box-shadow:0 0 7px #ff5a52;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-syd-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">08 · persona-syd</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
-              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:7% 9%;">
-                <div style="font-size:22px;line-height:1;color:#ff5a52;">⊗</div>
-                <div style="font-size:11px;font-weight:600;color:#191d25;line-height:1.25;">Connection failed</div>
-                <div style="font-size:9.5px;color:#4d5768;line-height:1.4;">Proxy host unreachable. Check host and credentials.</div>
-                <div style="font-size:9px;font-weight:600;font-family:'IBM Plex Mono',monospace;color:#8c95a4;letter-spacing:.3px;">ERR_PROXY_CONN_FAILED</div>
-                <div style="margin-top:2px;padding:4px 12px;border-radius:6px;background:#3b9bff;color:#fff;font-size:10px;font-weight:600;cursor:pointer;">Reload</div>
+            <div style="flex:1;min-height:0;position:relative;background:rgba(255,90,82,.06);overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:7% 9%;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff5a52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                <div style="font-size:11px;font-weight:700;color:#e0453d;line-height:1.2;">Error</div>
+                <div style="font-size:9.5px;color:#4d5768;line-height:1.4;">Proxy host unreachable. Fix the proxy and reload.</div>
+                <div style="margin-top:2px;padding:4px 12px;border-radius:6px;background:#ffffff;border:1px solid #dde0e8;color:#191d25;font-size:10px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                  Reload</div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">AU</span>
-              <span style="color:#8c95a4;">Sydney</span>
-              <span style="flex:1;"></span>
-              <span style="color:#8c95a4;">—</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">AU</span><span style="color:#8c95a4;">Sydney</span><span style="flex:1;"></span><span style="color:#8c95a4;">—</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
-          <!-- CELLS 9–14: more live cells (compact) -->
-          <!-- CELL 9 -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <!-- CELL 9 — LEAK -->
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:2px solid #ff5a52;border-radius:9px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,90,82,.2);">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-fra-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">09 · persona-fra</span>
+              <span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:800;padding:1px 5px;border-radius:3px;background:rgba(255,90,82,.15);color:#e0453d;border:1px solid rgba(255,90,82,.5);flex:none;animation:pan-pulse 1.6s ease-in-out infinite;">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                real-ip</span>
             </div>
-            <div style="flex:1;min-height:0;background:#fafbfc;display:flex;flex-direction:column;padding:8px;gap:6px;">
-              <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;"><span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">shop.de</span></div>
-              <div style="height:5px;width:67%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">shop.de</span>
+                </div>
+                <div style="height:5px;width:67%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+              </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">DE</span><span style="color:#8c95a4;">Frankfurt</span><span style="flex:1;"></span><span style="color:#4d5768;">195.46.39.108</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:rgba(255,90,82,.08);border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">DE</span><span style="color:#8c95a4;">Frankfurt</span><span style="flex:1;"></span><span style="color:#e0453d;">203.0.113.9</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
-          <!-- CELL 10 -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <!-- CELL 10 — LIVE -->
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-mia-02</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">10 · persona-mia</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;background:#fafbfc;display:flex;flex-direction:column;padding:8px;gap:6px;">
-              <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;"><span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">deals.com</span></div>
-              <div style="height:5px;width:81%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">deals.com</span>
+                </div>
+                <div style="height:5px;width:81%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+              </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">Miami</span><span style="flex:1;"></span><span style="color:#4d5768;">192.0.2.10</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
           <!-- CELL 11 — LOADING -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #f3a52a;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
-              <span style="width:7px;height:7px;border-radius:50%;background:#f3a52a;box-shadow:0 0 7px #f3a52a;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-sin-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
+              <span style="width:7px;height:7px;border-radius:50%;background:#f3a52a;box-shadow:0 0 7px #f3a52a;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">11 · persona-sin</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;position:relative;background:#fafbfc;overflow:hidden;">
-              <div style="position:absolute;top:0;left:0;right:0;height:2.5px;overflow:hidden;background:#e7e9ef;"><div style="position:absolute;top:0;bottom:0;width:38%;background:#f3a52a;animation:pan-shimmer 1.2s linear infinite;"></div></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;top:0;left:0;right:0;height:2.5px;overflow:hidden;background:#e3e6ee;"><div style="position:absolute;top:0;bottom:0;width:38%;background:#f3a52a;animation:pan-shimmer 1.2s linear infinite;"></div></div>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;">
-                <div style="width:18px;height:18px;border-radius:50%;border:2px solid #e7e9ef;border-top-color:#f3a52a;animation:pan-spin .85s linear infinite;"></div>
+                <div style="width:18px;height:18px;border-radius:50%;border:2px solid #e3e6ee;border-top-color:#f3a52a;animation:pan-spin .85s linear infinite;"></div>
                 <div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:#4d5768;">loading · 21%</div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">SG</span><span style="color:#8c95a4;">Singapore</span><span style="flex:1;"></span><span style="color:#4d5768;">45.90.28.112</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">MOB</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">MOB</span>
             </div>
           </div>
 
           <!-- CELL 12 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-ams-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">12 · persona-ams</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;background:#fafbfc;display:flex;flex-direction:column;padding:8px;gap:6px;">
-              <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;"><span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">market.nl</span></div>
-              <div style="height:5px;width:59%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">market.nl</span>
+                </div>
+                <div style="height:5px;width:59%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+              </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">NL</span><span style="color:#8c95a4;">Amsterdam</span><span style="flex:1;"></span><span style="color:#4d5768;">185.220.101.42</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
           <!-- CELL 13 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-chi-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">13 · persona-chi</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;background:#fafbfc;display:flex;flex-direction:column;padding:8px;gap:6px;">
-              <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;"><span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">retail.com</span></div>
-              <div style="height:5px;width:76%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">retail.com</span>
+                </div>
+                <div style="height:5px;width:76%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+              </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">US</span><span style="color:#8c95a4;">Chicago</span><span style="flex:1;"></span><span style="color:#4d5768;">104.28.209.11</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
           <!-- CELL 14 — CRASHED -->
           <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #cf5ce8;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#cf5ce8;box-shadow:0 0 7px #cf5ce8;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-mad-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">14 · persona-mad</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
             <div style="flex:1;min-height:0;position:relative;background:rgba(207,92,232,.08);overflow:hidden;">
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center;">
-                <div style="font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#cf5ce8;">⚡ CRASHED</div>
-                <div style="font-size:9.5px;color:#4d5768;">Auto-recovering · attempt 2</div>
-                <div style="width:70%;height:3px;border-radius:2px;background:#e7e9ef;overflow:hidden;"><div style="width:45%;height:100%;background:#cf5ce8;"></div></div>
+                <div style="font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#b845d4;">CRASHED</div>
+                <div style="font-size:9.5px;color:#4d5768;">auto-recovering · attempt 2</div>
+                <div style="width:70%;height:3px;border-radius:2px;background:#e3e6ee;overflow:hidden;"><div style="width:45%;height:100%;background:#cf5ce8;"></div></div>
               </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">ES</span><span style="color:#8c95a4;">Madrid</span><span style="flex:1;"></span><span style="color:#8c95a4;">—</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
           <!-- CELL 15 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #dde0e8;border-radius:9px;overflow:hidden;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
               <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-tor-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">15 · persona-tor</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;background:#fafbfc;display:flex;flex-direction:column;padding:8px;gap:6px;">
-              <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;"><span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">site.ca</span></div>
-              <div style="height:5px;width:63%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:8px;gap:6px;">
+                <div style="flex:1;border-radius:4px;border:1px solid #dde0e8;background:repeating-linear-gradient(135deg,#e3e6ee,#e3e6ee 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;">
+                  <span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">site.ca</span>
+                </div>
+                <div style="height:5px;width:63%;border-radius:3px;background:#e3e6ee;flex:none;"></div>
+              </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
               <span style="font-weight:700;color:#191d25;">CA</span><span style="color:#8c95a4;">Toronto</span><span style="flex:1;"></span><span style="color:#4d5768;">104.21.89.44</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
-          <!-- CELL 16 — LIVE -->
-          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px solid #c8ccd4;border-radius:9px;overflow:hidden;">
-            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #e7e9ef;">
-              <span style="width:7px;height:7px;border-radius:50%;background:#33c46b;box-shadow:0 0 7px #33c46b;animation:pan-pulse 1.6s ease-in-out infinite;flex:none;"></span>
-              <span style="font-size:10.5px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">persona-war-01</span>
-              <span style="display:flex;gap:5px;color:#8c95a4;font-size:11px;flex:none;"><span>↻</span><span>⤢</span><span>🔊</span><span>⏸</span><span>✕</span></span>
+          <!-- CELL 16 — PARKED -->
+          <div style="display:flex;flex-direction:column;background:#ffffff;border:1.5px dashed #c8ccd4;border-radius:9px;overflow:hidden;opacity:.88;">
+            <div style="height:28px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-bottom:1px solid #dde0e8;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7b8694" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+              <span style="font-size:10.5px;font-weight:600;color:#4d5768;font-family:'IBM Plex Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.3px;">16 · persona-war</span>
+              <span style="display:flex;gap:5px;color:#8c95a4;flex:none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </span>
             </div>
-            <div style="flex:1;min-height:0;background:#fafbfc;display:flex;flex-direction:column;padding:8px;gap:6px;">
-              <div style="flex:1;border-radius:4px;border:1px solid #e7e9ef;background:repeating-linear-gradient(135deg,#e7e9ef,#e7e9ef 5px,transparent 5px,transparent 11px);display:flex;align-items:center;justify-content:center;"><span style="font-size:8px;font-family:'IBM Plex Mono',monospace;color:#8c95a4;">site.pl</span></div>
-              <div style="height:5px;width:88%;border-radius:3px;background:#e7e9ef;flex:none;"></div>
+            <div style="flex:1;min-height:0;position:relative;background:#f8f9fc;overflow:hidden;">
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+                <div style="font-size:9.5px;color:#8c95a4;font-family:'IBM Plex Mono',monospace;">parked · 0 MB</div>
+                <div style="font-size:9px;color:#1f6feb;cursor:pointer;">Activate</div>
+              </div>
             </div>
-            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #e7e9ef;font-family:'IBM Plex Mono',monospace;font-size:10px;">
-              <span style="font-weight:700;color:#191d25;">PL</span><span style="color:#8c95a4;">Warsaw</span><span style="flex:1;"></span><span style="color:#4d5768;">31.13.24.36</span>
-              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#0f1217;">DESK</span>
+            <div style="height:22px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#ffffff;border-top:1px solid #dde0e8;font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              <span style="font-weight:700;color:#191d25;">PL</span><span style="color:#8c95a4;">Warsaw</span><span style="flex:1;"></span><span style="color:#8c95a4;">—</span>
+              <span style="font-size:8px;color:#8c95a4;padding:1px 3px;border-radius:3px;background:#f0f1f5;">DSK</span>
             </div>
           </div>
 
@@ -566,160 +625,163 @@ body {
       </div>
     </div>
 
-    <!-- RIGHT INSPECTOR -->
-    <div style="width:304px;flex:none;background:#f0f1f5;border-left:1px solid #c8ccd4;display:flex;flex-direction:column;">
+    <!-- RIGHT INSPECTOR (304px) -->
+    <div style="width:304px;flex:none;background:#f8f9fc;border-left:1px solid #c8ccd4;display:flex;flex-direction:column;">
       <div style="height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #c8ccd4;">
-        <span style="cursor:pointer;color:#8c95a4;font-size:14px;padding:2px 4px;border-radius:4px;">›</span>
+        <span style="cursor:pointer;color:#8c95a4;display:flex;align-items:center;padding:2px 4px;border-radius:4px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
         <span style="font-size:9.5px;font-weight:700;letter-spacing:.6px;color:#8c95a4;">INSPECTOR</span>
       </div>
       <div style="flex:1;overflow-y:auto;">
 
-        <!-- inspector header -->
-        <div style="padding:14px 16px 12px;border-bottom:1px solid #c8ccd4;">
+        <div style="padding:14px 16px 12px;border-bottom:1px solid #dde0e8;">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px;">
-            <span style="font-size:9px;font-weight:700;color:#8c95a4;font-family:'IBM Plex Mono',monospace;">SLOT 01</span>
-            <span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:4px;color:#fff;background:#33c46b;">LIVE</span>
+            <span style="font-size:9px;font-weight:700;color:#8c95a4;font-family:'IBM Plex Mono',monospace;"># 1</span>
+            <span style="font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:4px;color:#fff;background:#2b9e57;">LIVE</span>
+            <span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:800;padding:2px 6px;border-radius:4px;background:#1f6feb;color:#fff;">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
+              LEADER</span>
           </div>
-          <div style="font-size:15px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;letter-spacing:-.3px;">persona-nyc-01</div>
-          <div style="display:flex;flex-direction:column;gap:5px;margin-top:12px;">
-            <div style="display:flex;gap:5px;">
-              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">← Back</button>
-              <button style="flex:2;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:4px;">↻ Reload <span style="color:#8c95a4;font-size:9px;">▾</span></button>
-              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">→ Fwd</button>
-            </div>
-            <div style="display:flex;gap:5px;">
-              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#191d25;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">⤢ Solo</button>
-              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">♪ Mute</button>
-              <button style="flex:1;height:28px;border-radius:6px;border:1px solid #c8ccd4;background:#ffffff;color:#4d5768;font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;">⏸ Park</button>
-            </div>
-            <!-- mirror leader status -->
-            <div style="display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:6px;background:rgba(59,155,255,.12);border:1px solid rgba(59,155,255,.5);">
-              <span style="font-size:9px;font-weight:800;padding:1px 5px;border-radius:3px;background:#3b9bff;color:#fff;">LEADER</span>
-              <span style="font-size:11px;color:#4d5768;flex:1;">Mirror · 1 follower</span>
-              <span style="font-size:10.5px;color:#8c95a4;cursor:pointer;">Exit</span>
-            </div>
+          <div style="font-size:16px;font-weight:600;color:#191d25;font-family:'IBM Plex Mono',monospace;letter-spacing:-.3px;">checkout.store.io</div>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:12px;">
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#a9b0bd;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </button>
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <span style="width:1px;height:20px;background:#dde0e8;margin:0 2px;"></span>
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
+            </button>
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
+            </button>
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+            </button>
+            <button style="height:28px;flex:1;border-radius:6px;border:1px solid rgba(255,90,82,.35);background:rgba(255,90,82,.08);color:#e0453d;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;padding:6px 9px;margin-top:9px;border-radius:6px;background:rgba(31,111,235,.1);border:1px solid rgba(31,111,235,.4);">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1f6feb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
+            <span style="font-size:11px;color:#4d5768;flex:1;">Leading — live cells follow this one</span>
+            <span style="font-size:10.5px;color:#1f6feb;cursor:pointer;font-weight:600;">Stop</span>
           </div>
         </div>
 
         <!-- LIVE PAGE -->
-        <div style="border-bottom:1px solid #c8ccd4;">
+        <div style="border-bottom:1px solid #dde0e8;">
           <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
-            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4d5768" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">LIVE PAGE</span>
           </div>
           <div style="padding:0 16px 13px;">
-            <div style="font-size:12px;color:#3b9bff;font-family:'IBM Plex Mono',monospace;word-break:break-all;line-height:1.4;">https://checkout.store.io/cart</div>
-            <div style="font-size:11.5px;color:#4d5768;margin-top:4px;">Cart · 2 items — Checkout</div>
+            <div style="display:flex;gap:6px;">
+              <input value="https://checkout.store.io/cart" spellcheck="false" style="flex:1;min-width:0;height:28px;border:1px solid #dde0e8;border-radius:6px;background:#ffffff;color:#1f6feb;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 8px;outline:none;" />
+              <button style="height:28px;width:30px;border-radius:6px;border:1px solid #dde0e8;background:#ffffff;color:#4d5768;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></svg>
+              </button>
+            </div>
+            <div style="font-size:11.5px;color:#4d5768;margin-top:5px;">Cart · 2 items — Checkout</div>
           </div>
         </div>
 
-        <!-- PROXY VERIFICATION -->
-        <div style="border-bottom:1px solid #c8ccd4;">
+        <!-- PROXY VERIFICATION (WORKING) -->
+        <div style="border-bottom:1px solid #dde0e8;">
           <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
-            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4d5768" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">PROXY VERIFICATION</span>
-            <span style="font-size:10px;color:#3b9bff;cursor:pointer;font-weight:600;">Re-test</span>
+            <span style="font-size:10px;color:#1f6feb;cursor:pointer;font-weight:600;">Re-test</span>
           </div>
           <div style="padding:0 16px 13px;">
-            <div style="display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:8px;background:rgba(51,196,107,.09);border:1px solid rgba(51,196,107,.28);margin-bottom:11px;">
-              <span style="font-size:14px;color:#33c46b;">✓</span>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:8px;background:rgba(51,196,107,.1);border:1px solid rgba(51,196,107,.32);margin-bottom:11px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2b9e57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
               <div style="flex:1;">
-                <div style="font-size:12px;font-weight:700;color:#33c46b;">WORKING</div>
-                <div style="font-size:10px;color:#4d5768;font-family:'IBM Plex Mono',monospace;">Verified 142 ms · 30s ago</div>
+                <div style="font-size:12px;font-weight:700;color:#2b9e57;">WORKING</div>
+                <div style="font-size:10px;color:#4d5768;">Traffic exits through the proxy; exit IP differs from real IP.</div>
               </div>
+              <span title="Traffic exits through the proxy and exit IP differs from your real IP." style="color:#8c95a4;cursor:pointer;flex:none;display:flex;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </span>
             </div>
             <div style="display:flex;flex-direction:column;gap:7px;">
               <div style="display:flex;align-items:center;justify-content:space-between;">
                 <span style="font-size:11.5px;color:#4d5768;">Exit IP</span>
-                <span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;">198.51.100.42 <span style="font-size:9px;color:#8c95a4;">⎘</span></span>
+                <span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;">198.51.100.42
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                </span>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <span style="font-size:11.5px;color:#4d5768;">Geo / latency</span>
-                <span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">US New York · 142 ms</span>
-              </div>
-              <div style="height:1px;background:#c8ccd4;margin:4px 0;"></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Traffic proxied</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">WebRTC no leak</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Geo matches proxy</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Real IP hidden</span><span style="font-size:11.5px;font-weight:700;color:#33c46b;font-family:'IBM Plex Mono',monospace;">✓</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Geo</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">US · New York</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Latency</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">142 ms</span></div>
+              <div style="height:1px;background:#dde0e8;margin:4px 0;"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Traffic proxied</span><span style="color:#2b9e57;display:flex;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">WebRTC no leak</span><span style="color:#2b9e57;display:flex;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Geo matches proxy</span><span style="color:#2b9e57;display:flex;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Real IP hidden</span><span style="color:#2b9e57;display:flex;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></div>
             </div>
           </div>
         </div>
 
         <!-- PROXY -->
-        <div style="border-bottom:1px solid #c8ccd4;">
+        <div style="border-bottom:1px solid #dde0e8;">
           <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
-            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4d5768" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">PROXY</span>
-            <span style="font-size:10px;color:#3b9bff;cursor:pointer;font-weight:600;">Edit</span>
+            <span style="font-size:10px;color:#1f6feb;cursor:pointer;font-weight:600;">Edit</span>
           </div>
-          <div style="padding:0 16px 13px;">
-            <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px;">
-              <div style="display:flex;align-items:center;gap:7px;">
-                <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(59,155,255,.18);color:#3b9bff;flex:none;">SOCKS5</span>
-                <input value="us-east.resi.io:8080" spellcheck="false" style="flex:1;min-width:0;height:26px;border:1px solid #c8ccd4;border-radius:6px;background:#dcdfe8;color:#191d25;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 8px;outline:none;" />
-                <span style="cursor:pointer;color:#8c95a4;font-size:11px;">⎘</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:7px;">
-                <span style="font-size:10px;color:#8c95a4;width:60px;flex:none;">Username</span>
-                <input value="acct-7741" spellcheck="false" style="flex:1;min-width:0;height:26px;border:1px solid #c8ccd4;border-radius:6px;background:#dcdfe8;color:#191d25;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 8px;outline:none;" />
-              </div>
-              <div style="display:flex;align-items:center;gap:7px;">
-                <span style="font-size:10px;color:#8c95a4;width:60px;flex:none;">Password</span>
-                <div style="flex:1;min-width:0;position:relative;display:flex;align-items:center;">
-                  <input value="••••••••" type="password" spellcheck="false" style="flex:1;min-width:0;height:26px;border:1px solid #c8ccd4;border-radius:6px;background:#dcdfe8;color:#191d25;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:0 30px 0 8px;outline:none;" />
-                  <span style="position:absolute;right:7px;font-size:9.5px;cursor:pointer;color:#8c95a4;">Show</span>
-                </div>
-              </div>
+          <div style="padding:0 16px 13px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(31,111,235,.15);color:#1f6feb;flex:none;">SOCKS5</span>
+              <span style="font-size:11px;color:#191d25;font-family:'IBM Plex Mono',monospace;">us-east.resi.io:8080</span>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:11.5px;color:#4d5768;">Pool</span>
-              <span style="font-size:11.5px;color:#191d25;">US Residential</span>
-            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Username</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">acct-7741</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Label</span><span style="font-size:11.5px;color:#191d25;">US Residential</span></div>
           </div>
         </div>
 
         <!-- IDENTITY & EMULATION -->
-        <div style="border-bottom:1px solid #c8ccd4;">
+        <div style="border-bottom:1px solid #dde0e8;">
           <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
-            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
-            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">IDENTITY & EMULATION</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4d5768" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">IDENTITY &amp; EMULATION</span>
           </div>
-          <div style="padding:0 16px 13px;">
-            <div style="display:flex;flex-direction:column;gap:7px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Device</span><span style="font-size:11.5px;color:#191d25;">Desktop</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Viewport / zoom</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">1440×900 · 100%</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <span style="font-size:11.5px;color:#4d5768;">Geolocation</span>
-                <span style="display:flex;align-items:center;gap:6px;"><span style="font-size:11.5px;color:#191d25;">New York · en-US</span><span style="font-size:9.5px;color:#3b9bff;cursor:pointer;font-weight:600;">Change</span></span>
-              </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">WebRTC leak guard</span><span style="font-size:11.5px;font-weight:600;color:#33c46b;">Protected</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Block images</span><span style="font-size:11.5px;color:#191d25;">Off</span></div>
+          <div style="padding:0 16px 13px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Device</span><span style="font-size:11.5px;color:#191d25;">Desktop</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Viewport</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">1440×900</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Zoom</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">100%</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:11.5px;color:#4d5768;">Location</span>
+              <span style="display:flex;align-items:center;gap:5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#1f6feb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></svg><span style="font-size:11.5px;color:#191d25;">New York · en-US</span></span>
             </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">WebRTC guard</span><span style="font-size:11.5px;font-weight:600;color:#2b9e57;">On</span></div>
           </div>
         </div>
 
         <!-- SESSION & RESOURCES -->
         <div>
           <div style="display:flex;align-items:center;gap:7px;padding:10px 16px;cursor:pointer;">
-            <span style="font-size:8px;color:#4d5768;width:10px;text-align:center;line-height:1;">▾</span>
-            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">SESSION & RESOURCES</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4d5768" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span style="font-size:10px;font-weight:700;letter-spacing:.7px;color:#8c95a4;flex:1;">SESSION &amp; RESOURCES</span>
           </div>
-          <div style="padding:0 16px 13px;">
-            <div style="display:flex;flex-direction:column;gap:7px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Mode</span><span style="font-size:11.5px;color:#191d25;">Persistent (cookies survive)</span></div>
-              <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Uptime</span><span style="font-size:11.5px;color:#191d25;font-family:'IBM Plex Mono',monospace;">1h 12m</span></div>
-              <div style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:8px;background:#dcdfe8;border:1px solid #c8ccd4;">
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="font-size:11px;color:#4d5768;width:32px;flex:none;">CPU</span>
-                  <div style="flex:1;height:5px;border-radius:3px;background:#c8ccd4;overflow:hidden;"><div style="height:100%;width:18%;background:#33c46b;border-radius:3px;"></div></div>
-                  <span style="font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#33c46b;width:34px;text-align:right;flex:none;">18%</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="font-size:11px;color:#4d5768;width:32px;flex:none;">RAM</span>
-                  <div style="flex:1;height:5px;border-radius:3px;background:#c8ccd4;overflow:hidden;"><div style="height:100%;width:39%;background:#4d5768;border-radius:3px;"></div></div>
-                  <span style="font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#4d5768;width:54px;text-align:right;flex:none;">312 MB</span>
-                </div>
+          <div style="padding:0 16px 13px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:11.5px;color:#4d5768;">Mode</span><span style="font-size:11.5px;color:#191d25;">Persistent</span></div>
+            <div style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:8px;background:#ffffff;border:1px solid #dde0e8;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:11px;color:#4d5768;width:32px;flex:none;">CPU</span>
+                <div style="flex:1;height:5px;border-radius:3px;background:#e3e6ee;overflow:hidden;"><div style="height:100%;width:18%;background:#2b9e57;border-radius:3px;"></div></div>
+                <span style="font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#2b9e57;width:34px;text-align:right;flex:none;">18%</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:11px;color:#4d5768;width:32px;flex:none;">RAM</span>
+                <div style="flex:1;height:5px;border-radius:3px;background:#e3e6ee;overflow:hidden;"><div style="height:100%;width:39%;background:#8c95a4;border-radius:3px;"></div></div>
+                <span style="font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:#4d5768;width:54px;text-align:right;flex:none;">312 MB</span>
               </div>
             </div>
           </div>
@@ -728,6 +790,26 @@ body {
       </div>
     </div>
 
+  </div>
+
+  <!-- ─── STATUS BAR (28px) ─── -->
+  <div style="height:28px;flex:none;display:flex;align-items:center;gap:14px;padding:0 14px;background:#f6f7f9;border-top:1px solid #c8ccd4;font-size:11px;color:#4d5768;">
+    <span style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+      <span style="width:7px;height:7px;border-radius:50%;background:#f3a52a;"></span>
+      <span>Memory <b style="color:#191d25;font-weight:600;font-family:'IBM Plex Mono',monospace;">16/19</b> live running</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8c95a4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+    </span>
+    <span style="display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:5px;background:rgba(255,90,82,.12);border:1px solid rgba(255,90,82,.35);color:#e0453d;font-size:10.5px;font-weight:600;cursor:pointer;">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      Relaunch 2 failed</span>
+    <div style="flex:1;"></div>
+    <span style="color:#8c95a4;font-size:10.5px;" title="Failed valid proxies keep the cell dead unless you opt into direct fallback.">Fail-closed</span>
+    <span style="color:#8c95a4;font-size:10.5px;">WebRTC guard on</span>
+    <span style="width:1px;height:14px;background:#dde0e8;"></span>
+    <span style="font-family:'IBM Plex Mono',monospace;" data-novisual>CPU <b style="color:#191d25;font-weight:600;">47%</b></span>
+    <span style="display:flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;" data-novisual>RAM <b style="color:#191d25;font-weight:600;">6242 MB</b>
+      <span style="width:52px;height:5px;border-radius:3px;background:#e3e6ee;overflow:hidden;display:inline-block;"><span style="display:block;width:39%;height:100%;background:#3b9bff;"></span></span>
+    </span>
   </div>
 </div>
 
