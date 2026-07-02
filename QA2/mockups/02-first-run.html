@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mockup 02 — First-run guidance (ONB-01)</title>
+<style>
+  :root{
+    --page:#0e1014;--canvas:#0f1217;--chrome:#1b1e24;--cell:#1d2128;--hover:#23272f;
+    --border:#2a2f37;--borders:#262b33;--text:#e7ebf2;--dim:#9aa3b1;--faint:#646d7a;
+    --accent:#3b9bff;--accent-strong:#1f6feb;--live:#33c46b;
+  }
+  body{margin:0;background:var(--page);color:var(--text);font:13px/1.5 -apple-system,'Segoe UI',system-ui,sans-serif;padding:32px}
+  h1{font-size:18px;margin:0 0 6px}
+  .sub{color:var(--dim);max-width:880px;margin-bottom:28px}
+  .row{display:flex;gap:24px;flex-wrap:wrap}
+  .panel{flex:1;min-width:420px}
+  .panel h2{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+  .frame{border:1px solid var(--border);border-radius:9px;background:var(--canvas);height:330px;position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .grid{position:absolute;inset:14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+  .pad{border:1px dashed var(--borders);border-radius:11px;display:grid;place-items:center;color:var(--faint)}
+  .pad .empty{font-size:9px;letter-spacing:1px}
+  .addbtn{background:var(--hover);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 12px;font-size:12px}
+  .hint{max-width:260px;text-align:center;color:var(--dim);font-size:12.5px;line-height:1.55}
+  .hint b{color:var(--text)}
+  .hint .k{background:var(--chrome);border:1px solid var(--border);border-radius:5px;padding:1px 7px;font-size:11px}
+  .cta{margin-top:10px;display:inline-flex;gap:8px}
+  .cta .primary{background:var(--accent-strong);border:0;color:#fff;font-weight:600;border-radius:7px;padding:7px 14px;font-size:12.5px}
+  .cta .ghost{background:none;border:1px solid var(--border);color:var(--dim);border-radius:7px;padding:7px 12px;font-size:12.5px}
+  .note{display:flex;gap:12px;margin-top:12px;color:var(--dim);font-size:12.5px}
+  .note b{color:var(--accent)}
+</style></head><body>
+<h1>First-run guidance — before / after</h1>
+<p class="sub">Finding <b>ONB-01</b>: the empty-grid hint that was meant to replace an auto-opening welcome is permanently wired off, so a new user gets a silent dark grid. The fix reuses the existing hint slot on the lead pad (no new components) and points at both starting paths.</p>
+
+<div class="row">
+  <div class="panel">
+    <h2>Before (current first run)</h2>
+    <div class="frame">
+      <div class="grid">
+        <div class="pad"><button class="addbtn">+ Add cell</button></div>
+        <div class="pad"><span class="empty">EMPTY</span></div>
+        <div class="pad"><span class="empty">EMPTY</span></div>
+        <div class="pad"><span class="empty">EMPTY</span></div>
+      </div>
+    </div>
+    <div class="note"><span><b>·</b> No product description, no pointer to Launch, 9px "EMPTY" at ~3:1 contrast. The welcome dialog exists but only opens from a menu that also wipes the session.</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>After (hint re-enabled on the lead pad)</h2>
+    <div class="frame">
+      <div class="grid">
+        <div class="pad" style="border-color:var(--accent);border-style:dashed">
+          <div class="hint">
+            Each cell is an isolated browser on its own proxy.<br>
+            <div class="cta">
+              <button class="primary">Launch a list…</button>
+              <button class="ghost">+ Add one cell</button>
+            </div>
+            <div style="margin-top:10px;font-size:11px;color:var(--faint)">or press <span class="k">Ctrl</span> + <span class="k">Enter</span></div>
+          </div>
+        </div>
+        <div class="pad"></div>
+        <div class="pad"></div>
+        <div class="pad"></div>
+      </div>
+    </div>
+    <div class="note"><span><b>·</b> Shown only while <code>cells.length === 0</code> (the existing <code>showHint</code> gate); the two buttons call the existing <code>openImport</code> / <code>addCell</code> handlers. Non-lead pads drop their "EMPTY" text (GRID-09). Optionally auto-open the Welcome dialog once on a truly-first run.</span></div>
+  </div>
+</div>
+</body></html>
