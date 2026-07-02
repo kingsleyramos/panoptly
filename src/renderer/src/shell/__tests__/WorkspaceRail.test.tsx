@@ -6,6 +6,7 @@ function makeProps(over: Partial<WorkspaceRailProps> = {}): WorkspaceRailProps {
   return {
     proxyText: '',
     onProxyText: vi.fn(),
+    workspaceName: 'Untitled',
     onWorkspaceName: vi.fn(),
     onCollapse: vi.fn(),
     onNewSession: vi.fn(),

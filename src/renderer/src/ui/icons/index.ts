@@ -27,6 +27,8 @@ export {
   Pause as ParkIcon,
   X as CloseIcon,
   ShieldCheck as VerifyIcon,
+  Play as ActivateIcon,
+  Trash2 as DeleteIcon,
 
   // ── Navigation / chrome actions ───────────────────────────────────────────
   Settings as SettingsIcon,

@@ -299,8 +299,9 @@ describe('TableView — empty table', () => {
     // The table chrome is present (the table + its column headers render)…
     expect(screen.getByTestId('table-view').querySelector('thead')).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeTruthy()
-    // …and the "+ Add cell" ghost row creates the first cell on click.
-    fireEvent.click(screen.getByText('+ Add cell'))
+    // …and the ghost row (an empty-state message on a truly empty table)
+    // creates the first cell on click.
+    fireEvent.click(screen.getByText(/No cells yet/))
     expect(onAddCell).toHaveBeenCalled()
   })
 })

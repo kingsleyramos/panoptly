@@ -8,6 +8,7 @@ import { RAIL_WIDTH, INSPECTOR_WIDTH } from '../../../shared/constants'
 import { type LayoutMode, type GridDir } from '../../../shared/layout'
 import type { WorkspaceUiState, EmulationMode } from '../../../shared/types'
 import type { WorkspaceExportSelection } from '../../../shared/workspaceExport'
+import type { ResultColumnKey, ResultFormat } from './exportData'
 
 const KEY = {
   panelOpen: 'panoptly.panelOpen',
@@ -338,6 +339,33 @@ export function getExportSelection(fallback: WorkspaceExportSelection): Workspac
 }
 export function setExportSelection(sel: WorkspaceExportSelection): void {
   write('panoptly.exportSelection', sel)
+}
+
+/**
+ * The Export Results dialog's column/format/liveOnly choice, remembered across
+ * sessions (DLG-03) — mirrors the Export Workspace pattern above so a repeated
+ * QA-loop export doesn't have to re-tick the same columns every run. Merged over
+ * the passed default so a newly-added column defaults on.
+ */
+export interface ResultsExportPrefs {
+  cols: Partial<Record<ResultColumnKey, boolean>>
+  format: ResultFormat
+  liveOnly: boolean
+}
+export function getResultsExportPrefs(fallback: ResultsExportPrefs): ResultsExportPrefs {
+  const v = read<unknown>('panoptly.resultsExportPrefs', null)
+  if (v && typeof v === 'object') {
+    const p = v as Partial<ResultsExportPrefs>
+    return {
+      cols: { ...fallback.cols, ...(p.cols ?? {}) },
+      format: p.format ?? fallback.format,
+      liveOnly: p.liveOnly ?? fallback.liveOnly,
+    }
+  }
+  return fallback
+}
+export function setResultsExportPrefs(prefs: ResultsExportPrefs): void {
+  write('panoptly.resultsExportPrefs', prefs)
 }
 
 export function getRecentUrls(): string[] {

@@ -130,7 +130,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // table.
     const [viewMode, setViewMode] = useState<ViewMode>(() => getViewMode('grid'));
     // Split-view divider (table-pane share) + its drag/keyboard resize, owned by the hook.
-    const {splitRatio, startSplitDrag, nudgeSplit} = useSplitDivider(height);
+    const {splitRatio, startSplitDrag, nudgeSplit, resetSplit} = useSplitDivider(height);
     const tableOpen = viewMode === 'table';
     const splitOpen = viewMode === 'split';
     // The table pane (the panel inset) is rendered in both Table and Split modes.
@@ -207,7 +207,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const {
         selectMode, selectedSlots, selectPick,
         toggleSelectMode, exitSelectMode, toggleSelectSlot, setSelectSlots, applySelectPick,
-        bulkReload, bulkMute, bulkVerify, bulkPark, bulkClose,
+        bulkReload, bulkMute, bulkAnyMuted, bulkVerify, bulkPark, bulkClose,
     } = useGridSelection(gridState.cells, setFocusedSlot);
     // Report the rail + inspector + bulk-bar footprints so the main process insets
     // the native cell views (they must never sit under a panel or the bulk bar).
@@ -929,6 +929,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         <WorkspaceRail
                             proxyText={proxyText}
                             onProxyText={setProxyText}
+                            workspaceName={workspaceName}
                             onWorkspaceName={setWorkspaceName}
                             onCollapse={() => setRailCollapsed(true)}
                             onNewSession={() => {
@@ -1042,7 +1043,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             cellStats={cellStats}
                             filterText={filterText}
                             filter={tableFilter}
-                            onClearFilter={() => setFilterText('')}
+                            onClearFilter={() => { setFilterText(''); setTableFilter(EMPTY_FILTER); }}
                             hoveredSlot={hoveredSlot}
                             onHoverSlot={setHoveredSlot}
                             soloedSlot={soloedSlot}
@@ -1081,9 +1082,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         aria-valuemax={Math.round(SPLIT_RATIO_MAX * 100)}
                         aria-valuenow={Math.round(splitRatio * 100)}
                         tabIndex={0}
-                        title="Drag to resize the table / grid split"
+                        title="Drag, or use arrow keys when focused, to resize the table / grid split. Double-click to reset to 50/50."
                         onMouseDown={startSplitDrag}
                         onKeyDown={nudgeSplit}
+                        onDoubleClick={resetSplit}
                     >
                         <span className="split-divider__grip" />
                     </div>
@@ -1126,6 +1128,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             onPick={applySelectPick}
                             onReload={bulkReload}
                             onMute={bulkMute}
+                            anyMuted={bulkAnyMuted}
                             onVerify={bulkVerify}
                             onPark={bulkPark}
                             onClose={bulkClose}

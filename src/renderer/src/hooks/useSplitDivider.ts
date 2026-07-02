@@ -5,6 +5,7 @@ import {
   clampSplitRatio,
   SPLIT_RATIO_MIN,
   SPLIT_RATIO_MAX,
+  SPLIT_RATIO_DEFAULT,
 } from '../lib/uiState'
 import { CHROME_HEIGHT, STATUS_BAR_HEIGHT } from '../../../shared/constants'
 
@@ -13,6 +14,8 @@ export interface SplitDivider {
   splitRatio: number
   startSplitDrag: (e: React.MouseEvent) => void
   nudgeSplit: (e: React.KeyboardEvent) => void
+  /** Double-click the divider to snap back to the default 50/50 split (TBL-07). */
+  resetSplit: () => void
 }
 
 /**
@@ -72,5 +75,10 @@ export function useSplitDivider(height: number): SplitDivider {
     [splitRatio],
   )
 
-  return { splitRatio, startSplitDrag, nudgeSplit }
+  const resetSplit = useCallback((): void => {
+    setSplitRatio(SPLIT_RATIO_DEFAULT)
+    persistSplitRatio(SPLIT_RATIO_DEFAULT)
+  }, [])
+
+  return { splitRatio, startSplitDrag, nudgeSplit, resetSplit }
 }

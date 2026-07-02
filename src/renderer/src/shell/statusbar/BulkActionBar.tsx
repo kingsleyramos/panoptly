@@ -1,4 +1,4 @@
-import { CloseIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../../ui/icons'
+import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../../ui/icons'
 import { Button, cx } from '../../ui'
 import './bulkbar.css'
 
@@ -20,6 +20,9 @@ export interface BulkActionBarProps {
   onPick: (key: SelectPick) => void
   onReload: () => void
   onMute: () => void
+  /** Whether any selected cell is already muted — flips the Mute button to
+   *  Unmute (a smart toggle, matching the toolbar's Mute-all — SEL-02). */
+  anyMuted: boolean
   onVerify: () => void
   onPark: () => void
   onClose: () => void
@@ -37,6 +40,7 @@ export function BulkActionBar({
   onPick,
   onReload,
   onMute,
+  anyMuted,
   onVerify,
   onPark,
   onClose,
@@ -50,7 +54,9 @@ export function BulkActionBar({
         <span className="bulk-bar__count-label">selected</span>
       </div>
       <div className="bulk-bar__picks">
-        <span className="bulk-bar__pick-label">pick:</span>
+        {/* "Select:" (not "pick:") — these replace the current selection, they
+            don't filter a view (SEL-03). */}
+        <span className="bulk-bar__pick-label">Select:</span>
         {PICKS.map((p) => (
           <button
             key={p.key}
@@ -67,8 +73,8 @@ export function BulkActionBar({
         <Button variant="default" size="sm" iconLeft={<ReloadIcon size={14} />} disabled={none} onClick={onReload}>
           Reload
         </Button>
-        <Button variant="default" size="sm" iconLeft={<UnmuteIcon size={14} />} disabled={none} onClick={onMute}>
-          Mute
+        <Button variant="default" size="sm" iconLeft={anyMuted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />} disabled={none} onClick={onMute}>
+          {anyMuted ? 'Unmute' : 'Mute'}
         </Button>
         <Button variant="default" size="sm" iconLeft={<VerifyIcon size={14} />} disabled={none} onClick={onVerify}>
           Verify
@@ -77,7 +83,9 @@ export function BulkActionBar({
           Park
         </Button>
         <Button variant="danger" size="sm" iconLeft={<CloseIcon size={14} />} disabled={none} onClick={onClose}>
-          Close
+          {/* SEL-05: the count rides on the destructive action, right at the
+              moment of commitment. */}
+          {none ? 'Close' : `Close ${count}`}
         </Button>
         <span className="bulk-bar__divider" />
         <Button variant="primary" size="sm" onClick={onDone}>

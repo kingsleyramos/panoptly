@@ -9,6 +9,7 @@ import {
   type ResultFormat,
   type ResultsExportSpec,
 } from '../lib/exportData'
+import { getResultsExportPrefs, setResultsExportPrefs } from '../lib/uiState'
 import './exportDialog.css'
 
 export interface ExportResultsDialogProps {
@@ -43,12 +44,14 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
   const [format, setFormat] = useState<ResultFormat>('csv')
   const [liveOnly, setLiveOnly] = useState(false)
 
-  // Reset to a clean default each time the dialog opens.
+  // Reseed from the remembered choice each time the dialog opens (DLG-03) —
+  // a repeated export doesn't have to re-tick the same columns every run.
   useEffect(() => {
     if (open) {
-      setCols(allChecked())
-      setFormat('csv')
-      setLiveOnly(false)
+      const prefs = getResultsExportPrefs({ cols: allChecked(), format: 'csv', liveOnly: false })
+      setCols({ ...allChecked(), ...prefs.cols })
+      setFormat(prefs.format)
+      setLiveOnly(prefs.liveOnly)
     }
   }, [open])
 
@@ -57,6 +60,7 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
 
   const save = (): void => {
     if (!canExport) return
+    setResultsExportPrefs({ cols: cols_, format, liveOnly })
     onExport({ columns: selectedColumns, format, liveOnly })
     onClose()
   }

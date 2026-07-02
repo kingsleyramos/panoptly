@@ -6,14 +6,6 @@ import { poolToText } from '../../../../shared/proxyPools'
 import { toast } from '../../toast/Toaster'
 import './workspacerail.css'
 
-const POOL_COLORS = [
-  'var(--status-live)',
-  'var(--accent)',
-  'var(--status-loading)',
-  'var(--status-crashed)',
-  'var(--status-dead)',
-]
-
 /** The rail's proxy-pool list: load a saved pool into the launch box, delete a
  *  pool, or save the launch box's current proxies as a new named pool. */
 export function ProxyPoolsSection({
@@ -50,7 +42,7 @@ export function ProxyPoolsSection({
         <SectionLabel>Proxy pools</SectionLabel>
       </div>
       {pools.length === 0 && <div className="workspace-rail__empty">No saved pools yet.</div>}
-      {pools.map((p, i) => (
+      {pools.map((p) => (
         <div
           key={p.id}
           className="workspace-rail__row"
@@ -59,7 +51,7 @@ export function ProxyPoolsSection({
           onClick={() => loadPool(p.proxies)}
           onKeyDown={(e) => e.key === 'Enter' && loadPool(p.proxies)}
         >
-          <Dot color={POOL_COLORS[i % POOL_COLORS.length]} />
+          <Dot color="var(--faint)" />
           <span className="workspace-rail__row-name">{p.name}</span>
           <span className="workspace-rail__row-count">{p.proxies.length}</span>
           <span className="workspace-rail__row-actions">
@@ -69,6 +61,9 @@ export function ProxyPoolsSection({
               onClick={(e) => {
                 e.stopPropagation()
                 removePool(p.id)
+                toast(`Deleted pool "${p.name}"`, {
+                  action: { label: 'Undo', onClick: () => savePool(p.name, p.proxies) },
+                })
               }}
             >
               <CloseIcon size={14} />

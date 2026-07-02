@@ -160,21 +160,25 @@
   display: block;
   width: 100%;
   border: none;
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px dashed transparent;
   background: transparent;
   color: var(--text);
   font: 600 16px/1.2 var(--font-mono);
   padding: 1px 0 2px;
   outline: none;
+  cursor: text;
 }
 .inspector__name-input::placeholder {
   color: var(--faint);
   font-weight: 400;
 }
+/* INS-07: a dashed hover underline invites the click — plain text otherwise
+   gives no hint that the name is editable. */
 .inspector__name-input:hover {
-  border-bottom-color: var(--border);
+  border-bottom-color: var(--accent-line);
 }
 .inspector__name-input:focus {
+  border-bottom-style: solid;
   border-bottom-color: var(--accent);
 }
 

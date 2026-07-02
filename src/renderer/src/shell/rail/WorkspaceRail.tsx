@@ -7,6 +7,8 @@ import './workspacerail.css'
 export interface WorkspaceRailProps {
   proxyText: string
   onProxyText: (t: string) => void
+  /** The currently-open workspace's name (App.tsx state). */
+  workspaceName: string
   onWorkspaceName: (name: string) => void
   onCollapse: () => void
   onNewSession: () => void
@@ -17,6 +19,7 @@ export interface WorkspaceRailProps {
 export function WorkspaceRail({
   proxyText,
   onProxyText,
+  workspaceName,
   onWorkspaceName,
   onCollapse,
   onNewSession,
@@ -29,7 +32,7 @@ export function WorkspaceRail({
           <ChevronLeftIcon size={16} />
         </IconButton>
       </div>
-      <WorkspaceSection onWorkspaceName={onWorkspaceName} onNewSession={onNewSession} />
+      <WorkspaceSection workspaceName={workspaceName} onWorkspaceName={onWorkspaceName} onNewSession={onNewSession} />
       <ProxyPoolsSection proxyText={proxyText} onProxyText={onProxyText} />
     </div>
   )

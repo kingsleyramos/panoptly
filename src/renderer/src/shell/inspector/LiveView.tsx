@@ -417,7 +417,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </MenuContent>
           </Menu>
         </KeyValueRow>
-        <KeyValueRow label="WebRTC guard" value={disableWebRtc ? 'On' : 'Off'} />
+        <KeyValueRow label="WebRTC guard (global)" value={disableWebRtc ? 'On' : 'Off'} />
       </Section>
 
       {/* SESSION & RESOURCES */}

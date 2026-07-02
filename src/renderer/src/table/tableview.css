@@ -89,6 +89,17 @@
 .table-view__sortable:hover {
   color: var(--text);
 }
+/* TBL-04: a faint ↕ glyph on hover marks a column as sortable before the user
+   clicks it — hidden once the column is actually sorted (the arrow takes over). */
+.table-view__sortable:not(:has(.table-view__sort-arrow))::after {
+  content: '↕';
+  margin-left: 4px;
+  color: var(--faint);
+  opacity: 0;
+}
+.table-view__sortable:hover:not(:has(.table-view__sort-arrow))::after {
+  opacity: 1;
+}
 .table-view__sort-arrow {
   color: var(--accent);
   margin-left: 3px;
@@ -184,6 +195,21 @@
 .table-view__edit-cell:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
+}
+/* TBL-01: a stray blur on Proxy/URL reverts instead of committing (those edits
+   relaunch/navigate the cell) — this brief amber flash confirms the revert
+   happened rather than silently doing nothing. */
+.table-view__edit-cell--reverted {
+  animation: table-revert-flash 300ms ease-out;
+}
+@keyframes table-revert-flash {
+  0% { box-shadow: inset 0 0 0 1px var(--status-loading); background: color-mix(in srgb, var(--status-loading) 16%, transparent); }
+  100% { box-shadow: inset 0 0 0 1px transparent; background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-view__edit-cell--reverted {
+    animation: none;
+  }
 }
 .table-view__edit-input {
   width: 100%;

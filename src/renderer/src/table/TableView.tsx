@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type TableColDef, TABLE_COL_DEFS } from './tableColumns'
-import { ArrowDownIcon, ArrowUpIcon, CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
+import { ActivateIcon, ArrowDownIcon, ArrowUpIcon, CloseIcon, DeleteIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
 import { Button, IconButton, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
@@ -82,8 +82,11 @@ function copy(text: string): void {
 
 /**
  * An inline-editable table cell: shows `children` until clicked, then swaps to
- * an input. Enter / blur commits (only when changed), Esc cancels. Click is
- * stopped so editing never doubles as a row-select.
+ * an input. Esc always cancels. By default (Label) Enter OR blur commits; when
+ * `commitOnBlur` is false (Proxy / URL — committing relaunches or navigates the
+ * cell) only Enter commits, and blur reverts with a brief flash so a stray click
+ * away can't silently relaunch a live cell (TBL-01). Click is stopped so
+ * editing never doubles as a row-select.
  */
 function EditableCell({
   editValue,
@@ -92,6 +95,7 @@ function EditableCell({
   title,
   onCommit,
   children,
+  commitOnBlur = true,
 }: {
   editValue: string
   placeholder?: string
@@ -99,9 +103,11 @@ function EditableCell({
   title?: string
   onCommit: (v: string) => void
   children: React.ReactNode
+  commitOnBlur?: boolean
 }): JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(editValue)
+  const [reverted, setReverted] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (editing) inputRef.current?.select()
@@ -110,6 +116,15 @@ function EditableCell({
     setEditing(false)
     const v = draft.trim()
     if (v !== editValue.trim()) onCommit(v)
+  }
+  const revertOnBlur = (): void => {
+    setEditing(false)
+    const changed = draft.trim() !== editValue.trim()
+    setDraft(editValue)
+    if (changed) {
+      setReverted(true)
+      setTimeout(() => setReverted(false), 300)
+    }
   }
   if (editing) {
     return (
@@ -130,14 +145,14 @@ function EditableCell({
             setEditing(false)
           }
         }}
-        onBlur={commit}
+        onBlur={commitOnBlur ? commit : revertOnBlur}
       />
     )
   }
   return (
     <button
       type="button"
-      className="table-view__edit-cell"
+      className={cx('table-view__edit-cell', reverted && 'table-view__edit-cell--reverted')}
       title={title}
       aria-label={ariaLabel}
       onClick={(e) => {
@@ -299,6 +314,10 @@ export function TableView(props: TableViewProps): JSX.Element {
     col === sortCol ? (
       <span className="table-view__sort-arrow">{sortDir === 'asc' ? <ArrowUpIcon size={11} /> : <ArrowDownIcon size={11} />}</span>
     ) : null
+  // TBL-04: aria-sort on the active sortable header ("none" for the other
+  // sortable columns, so assistive tech knows the column is sortable but idle).
+  const ariaSort = (col: SortCol): 'ascending' | 'descending' | 'none' =>
+    col !== sortCol ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending'
 
   return (
     <div className="table-view" data-testid="table-view">
@@ -351,19 +370,19 @@ export function TableView(props: TableViewProps): JSX.Element {
                       </th>
                     )
                     case 'num': return (
-                      <th key="num" className={cx('table-view__sortable', 'table-view__sticky', 'table-view__sticky--edge')} style={{ left: props.selectMode ? SELECT_W : 0 }} onClick={() => toggleSort('num')}>#<Arrow col="num" /></th>
+                      <th key="num" className={cx('table-view__sortable', 'table-view__sticky', 'table-view__sticky--edge')} style={{ left: props.selectMode ? SELECT_W : 0 }} onClick={() => toggleSort('num')} aria-sort={ariaSort('num')}>#<Arrow col="num" /></th>
                     )
-                    case 'status': return <th key="status" className="table-view__sortable" onClick={() => toggleSort('browser')}>Status<Arrow col="browser" />{resizer('status')}</th>
+                    case 'status': return <th key="status" className="table-view__sortable" onClick={() => toggleSort('browser')} aria-sort={ariaSort('browser')}>Status<Arrow col="browser" />{resizer('status')}</th>
                     case 'result': return <th key="result">Result{resizer('result')}</th>
                     case 'label': return <th key="label">Label{resizer('label')}</th>
-                    case 'proxy': return <th key="proxy" className="table-view__sortable" onClick={() => toggleSort('proxy')}>Proxy<Arrow col="proxy" />{resizer('proxy')}</th>
+                    case 'proxy': return <th key="proxy" className="table-view__sortable" onClick={() => toggleSort('proxy')} aria-sort={ariaSort('proxy')}>Proxy<Arrow col="proxy" />{resizer('proxy')}</th>
                     case 'type': return <th key="type">Type{resizer('type')}</th>
                     case 'ip': return <th key="ip">Exit IP{resizer('ip')}</th>
                     case 'geo': return <th key="geo">Geo{resizer('geo')}</th>
                     case 'city': return <th key="city">City{resizer('city')}</th>
-                    case 'latency': return <th key="latency" className="table-view__sortable" onClick={() => toggleSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
+                    case 'latency': return <th key="latency" className="table-view__sortable" onClick={() => toggleSort('latency')} aria-sort={ariaSort('latency')}>Latency<Arrow col="latency" />{resizer('latency')}</th>
                     case 'pstatus': return <th key="pstatus">Proxy status{resizer('pstatus')}</th>
-                    case 'url': return <th key="url" className="table-view__sortable" onClick={() => toggleSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
+                    case 'url': return <th key="url" className="table-view__sortable" onClick={() => toggleSort('url')} aria-sort={ariaSort('url')}>URL<Arrow col="url" />{resizer('url')}</th>
                     case 'ram': return <th key="ram">RAM{resizer('ram')}</th>
                     case 'cpu': return <th key="cpu">CPU{resizer('cpu')}</th>
                     case 'actions': return <th key="actions">Actions</th>
@@ -449,7 +468,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                             {r.parked
                               ? <span className="table-view__static-cell">{r.proxyText || '—'}</span>
                               : <EditableCell editValue={r.proxyText} placeholder="user:pass@host:port"
-                                  ariaLabel={`Proxy for cell ${r.pos}`}
+                                  ariaLabel={`Proxy for cell ${r.pos}`} commitOnBlur={false}
                                   onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
                                   {r.proxyText || '—'}
                                 </EditableCell>}
@@ -482,7 +501,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                             {r.parked
                               ? <span className="table-view__static-cell">{r.host || '—'}</span>
                               : <EditableCell editValue={r.url} placeholder="https://…"
-                                  ariaLabel={`URL for cell ${r.pos}`}
+                                  ariaLabel={`URL for cell ${r.pos}`} commitOnBlur={false}
                                   onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
                                   {r.host || '—'}
                                 </EditableCell>}
@@ -504,9 +523,11 @@ export function TableView(props: TableViewProps): JSX.Element {
                               {r.parked ? (
                                 // A parked cell has no live browser — offer the same two
                                 // actions as its in-grid card: Activate (remount) / Delete.
+                                // Icon buttons (not text) so the Actions column keeps a
+                                // consistent width/rhythm between parked and live rows (TBL-06).
                                 <>
-                                  <Button size="sm" variant="subtle" onClick={() => props.onActivateParked?.(r.i, r.partition)}>Activate</Button>
-                                  <Button size="sm" variant="subtle" onClick={() => props.onDeleteParked?.(r.partition)}>Delete</Button>
+                                  <IconButton variant="bordered" size="sm" aria-label="Activate" title="Activate" onClick={() => props.onActivateParked?.(r.i, r.partition)}><ActivateIcon size={14} /></IconButton>
+                                  <IconButton variant="bordered" size="sm" danger aria-label="Delete" title="Delete" onClick={() => props.onDeleteParked?.(r.partition)}><DeleteIcon size={14} /></IconButton>
                                 </>
                               ) : (
                                 <>
@@ -526,20 +547,20 @@ export function TableView(props: TableViewProps): JSX.Element {
                   </tr>
                 )
               })}
-              {filtered.length === 0 && filterText.trim() && (
+              {filtered.length === 0 && (filterText.trim() || filterCount(filter) > 0) && (
                 <tr>
                   <td className="table-view__no-match" colSpan={visibleCols.length}>
-                    No cells match “{filterText.trim()}”.{' '}
+                    {filterText.trim() ? `No cells match “${filterText.trim()}”.` : 'No cells match the current filter.'}{' '}
                     <button type="button" className="table-view__no-match-clear" onClick={onClearFilter}>
                       Clear filter
                     </button>
                   </td>
                 </tr>
               )}
-              {onAddCell && !filterText.trim() && (
+              {onAddCell && !filterText.trim() && filterCount(filter) === 0 && (
                 <tr className="table-view__add-row" onClick={onAddCell}>
                   <td className={cx('table-view__td', 'table-view__add-cell')} colSpan={visibleCols.length}>
-                    + Add cell
+                    {rows.length === 0 ? 'No cells yet. + Add cell, or Launch a list.' : '+ Add cell'}
                   </td>
                 </tr>
               )}

@@ -14,7 +14,11 @@ export interface GridSelection {
   setSelectSlots: (slots: Set<number>) => void
   applySelectPick: (key: SelectPick) => void
   bulkReload: () => void
+  /** Mutes the selection, or unmutes it if any selected cell is already muted
+   *  (a smart toggle, matching the toolbar's Mute-all — SEL-02). */
   bulkMute: () => void
+  /** Whether the Mute action would mute (false) or unmute (true) the selection. */
+  bulkAnyMuted: boolean
   bulkVerify: () => void
   bulkPark: () => void
   bulkClose: () => void
@@ -115,7 +119,11 @@ export function useGridSelection(cells: Cells, onFocusCell: (slot: number) => vo
 
   const bulkSelected = useCallback((fn: (i: number) => void): void => selectedSlots.forEach(fn), [selectedSlots])
   const bulkReload = useCallback(() => bulkSelected((i) => void window.panoptly.cell.reload(i, 'normal')), [bulkSelected])
-  const bulkMute = useCallback(() => bulkSelected((i) => void window.panoptly.cell.setMuted(i, true)), [bulkSelected])
+  const bulkAnyMuted = [...selectedSlots].some((i) => cells.find((c) => c.slotIndex === i)?.muted)
+  const bulkMute = useCallback(
+    () => bulkSelected((i) => void window.panoptly.cell.setMuted(i, !bulkAnyMuted)),
+    [bulkSelected, bulkAnyMuted],
+  )
   const bulkVerify = useCallback(() => bulkSelected((i) => void window.panoptly.cell.verify(i)), [bulkSelected])
   const bulkPark = useCallback(() => {
     bulkSelected((i) => void window.panoptly.cell.park(i))
@@ -137,6 +145,7 @@ export function useGridSelection(cells: Cells, onFocusCell: (slot: number) => vo
     applySelectPick,
     bulkReload,
     bulkMute,
+    bulkAnyMuted,
     bulkVerify,
     bulkPark,
     bulkClose,
