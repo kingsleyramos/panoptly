@@ -133,9 +133,8 @@
      contrast floor, so it uses the visible --border stroke rather than a fainter
      hairline (which read at ~1.32:1 in the light theme). */
   border: 1px solid var(--border);
-  transition-property: box-shadow, border-color, background-color;
-  transition-duration: 0.15s;
-  transition-timing-function: ease;
+  /* No transition — hover border, selection ring, and background changes apply
+     instantly (snappy grid, per user preference). */
   z-index: 1;
 }
 /* The roving-tabindex tile shows its focus ring ONLY on real keyboard focus

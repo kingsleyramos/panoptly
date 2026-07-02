@@ -98,23 +98,18 @@
 
 /* Revealed on tile hover / keyboard focus only (GRID-01) — five always-on icons
    per cell drowned out the status dot + name at high cell counts. The status
-   dot, name, and leak badge stay permanently visible; only the action row fades. */
+   dot, name, and leak badge stay permanently visible; only the action row shows.
+   No fade — the reveal is instant (snappy hover, per user preference). */
 .cell-chrome__actions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: none;
   opacity: 0;
-  transition: opacity 0.12s ease-out;
 }
 .cell-tile:hover .cell-chrome__actions,
 .cell-tile:focus-within .cell-chrome__actions {
   opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cell-chrome__actions {
-    transition: none;
-  }
 }
 .cell-chrome__icon {
   display: inline-flex;
