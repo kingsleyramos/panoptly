@@ -151,12 +151,6 @@ export const IPC = {
   POOL_SAVE: 'pool:save',
   POOL_RENAME: 'pool:rename',
   POOL_DELETE: 'pool:delete',
-  // Import-with-missing-creds: proxies needing a password re-entered (after
-  // opening a SHARED workspace), and a way to store one into the keychain.
-  PROXY_MISSING_CREDS: 'proxy:missing-creds',
-  PROXY_SET_CRED: 'proxy:set-cred',
-  // main -> renderer push after a restore that left proxies needing a password
-  PROXY_MISSING_CREDS_PUSH: 'proxy:missing-creds-push',
   // Auto-restore: renderer pulls the auto-saved last session on startup
   SESSION_GET_LAST: 'session:get-last',
   // renderer pulls boot-time notices (settings reset / no credential store)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { InfoIcon, ProxyOkIcon, ProxyAlertIcon, HelpIcon } from '../ui/icons'
+import { InfoIcon, ProxyAlertIcon, HelpIcon } from '../ui/icons'
 import {
   Dialog,
   DialogContent,
@@ -34,8 +34,6 @@ export interface SettingsDialogProps {
   /** Current theme + toggle — applied live (not part of the saved draft). */
   themeMode: ThemeMode
   onToggleTheme: () => void
-  /** Whether the OS credential backend is unavailable (status shown at the bottom). */
-  credStoreUnavailable: boolean
   /** Open the F1 user guide (a separate modal) from the link at the bottom. */
   onOpenUserGuide: () => void
 }
@@ -112,7 +110,6 @@ export function SettingsDialog({
   initialTab = 'general',
   themeMode,
   onToggleTheme,
-  credStoreUnavailable,
   onOpenUserGuide,
 }: SettingsDialogProps): JSX.Element {
   const [draft, setDraft] = useState<AppSettings>(initial)
@@ -371,13 +368,13 @@ export function SettingsDialog({
           </section>
 
           <section className="settings__section">
-            <div className="settings__section-head"><SectionLabel>Credential store</SectionLabel></div>
-            <div className={cx('settings__cred-status', credStoreUnavailable && 'settings__cred-status--warn')}>
-              {credStoreUnavailable ? <ProxyAlertIcon size={15} /> : <ProxyOkIcon size={15} />}
-              <span>{credStoreUnavailable ? "Unavailable. Proxy passwords won't persist on this system" : 'Available. Proxy passwords are stored encrypted'}</span>
+            <div className="settings__section-head"><SectionLabel>Proxy passwords</SectionLabel></div>
+            <div className="settings__cred-status">
+              <ProxyAlertIcon size={15} />
+              <span>Saved inside your workspace file — treat it like a password file</span>
             </div>
             <span className="settings__row-hint">
-              Proxy passwords are encrypted by your OS keychain (Windows DPAPI / macOS Keychain / Linux libsecret) and re-attached automatically when a cell launches. They are never written to workspace files or exports, which keep only the proxy endpoint. If no OS keychain is available, passwords are held in memory for the session and not saved. See the F1 user guide for details.
+              A proxy&apos;s password is stored in the workspace file so the workspace is fully portable: move it to another machine, open it, and every cell reconnects. Because the file holds real credentials, keep it private. To hand a workspace to someone else, use Export… and untick Passwords for a share-safe copy. See the F1 user guide for details.
             </span>
           </section>
 

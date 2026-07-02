@@ -110,8 +110,7 @@ export function ExportWorkspaceDialog({ open, onClose, mode = 'export', cellCoun
             <WarningIcon size={15} className="export-dialog__warning-icon" />
             <span>
               <b>Proxy passwords will be written in cleartext.</b> Anyone who opens this file can read
-              them. Untick “Passwords” to keep secrets in your system credential store (whoever opens
-              it re-enters them).
+              them. Untick “Passwords” for a share-safe copy (whoever opens it re-enters them).
             </span>
           </div>
         )}

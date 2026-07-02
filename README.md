@@ -121,9 +121,8 @@ re-launches only the cells whose proxy currently failed (auth / timeout / unreac
 Pools are de-duplicated on save and persist between sessions in a main-owned
 store (`%APPDATA%\Panoptly\proxy-pools.json`), so a vetted set (e.g. *US
 Residential*, *Client A Datacenter*) is one click away the next time you launch a
-grid. A saved pool stores the proxy **endpoint** only — any password is moved
-into the OS credential store and re-attached on launch, so the pool file never holds a
-credential. (Pools from an older build are migrated into this store on first run.)
+grid. A saved pool stores the full proxy line, **passwords included** (like the
+workspace file — DLG-08), so the pool file is credential-bearing; keep it private.
 
 ---
 
@@ -583,7 +582,7 @@ Architecture constraints (enforced throughout):
 - Main process owns every `WebContentsView` and `Session` — renderer sends intents over IPC only
 - One isolated `session.fromPartition()` per cell — cookies and cache never leak between cells
 - Proxy credentials supplied via `app.on('login')` only — never embedded in `proxyRules` strings
-- Proxy passwords stay in the **main** process: encrypted at rest in the OS credential store (`safeStorage`), never written to session/workspace files and never sent across IPC to the renderer (the renderer sees `host:port` + label only)
+- Proxy passwords never cross IPC to the renderer (it sees `host:port` + label only); main keeps them in memory for the session. **At rest they live in the workspace file** — so a workspace is fully portable (open it on any machine and every cell reconnects), and a workspace file is **credential-bearing**: treat it like a password file. To hand one to someone else, use **Export…** and untick **Passwords** for a share-safe copy
 - All IPC through `contextBridge` with `contextIsolation: true`, `nodeIntegration: false`
 - A restrictive **Content-Security-Policy** on the packaged renderer (`default-src 'self'`; no remote/inline/eval scripts — the inline bootstrap is allowed by hash) as defense-in-depth
 

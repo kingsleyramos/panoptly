@@ -127,10 +127,10 @@ export function buildTableRows(
           : (nav?.httpStatus ?? null),
       url,
       host: url ? host(url) : '',
-      // The redacted proxy line — `[scheme://][user@]host:port` (password kept in the
-      // keychain). Using `raw` (not bare host:port) means the Proxy column shows the
+      // The redacted proxy line — `[scheme://][user@]host:port` (the password stays
+      // in main). Using `raw` (not bare host:port) means the Proxy column shows the
       // username/scheme and an inline edit round-trips them; committing an unchanged
-      // line re-attaches the password from the keychain, so credentials aren't lost.
+      // line re-attaches the password in main (session cache), so credentials aren't lost.
       proxyText: hasProxy ? (proxy?.raw || `${proxy?.host ?? ''}${proxy?.port ? ':' + proxy.port : ''}`) : '',
       proxyType: hasProxy ? (proxy?.scheme ?? 'http') : '—',
       hasProxy,

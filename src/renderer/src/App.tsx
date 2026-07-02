@@ -29,7 +29,7 @@ import {useGridSizing} from './hooks/useGridSizing';
 import {useSoloState} from './hooks/useSoloState';
 import {useGridSearch} from './hooks/useGridSearch';
 import {useExportDialogs} from './hooks/useExportDialogs';
-import {useProxyCredentials} from './hooks/useProxyCredentials';
+import {useStartupNotices} from './hooks/useStartupNotices';
 import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
 import {useTableColumns} from './hooks/useTableColumns';
@@ -190,9 +190,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
     const {exportWorkspaceOpen, workspaceDialogMode, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
         useExportDialogs();
-    // Proxy-credential availability (missing passwords after a restore + whether the
-    // OS credential store exists) — feeds the missing-creds dialog.
-    const {credNeeds, clearCredNeeds, credStoreUnavailable} = useProxyCredentials();
+    // One-time boot toasts (e.g. a reset settings file). DLG-08 removed the proxy
+    // credential store, so there are no missing-password prompts anymore.
+    useStartupNotices();
     // Left rail + right inspector: collapse state + drag-resizable widths (clamped +
     // persisted), all owned by the hook. Collapsed overrides to the 26px strip.
     const {
@@ -1246,7 +1246,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onCloseSettings={closeSettings}
                     themeMode={themeMode}
                     onToggleTheme={onToggleTheme}
-                    credStoreUnavailable={credStoreUnavailable}
                     onOpenUserGuide={() => void openHelp()}
                     resetConfirmOpen={resetConfirmOpen}
                     resetCellCount={gridState.cells.length}
@@ -1262,8 +1261,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onExportResults={handleExportResults}
                     helpOpen={helpOpen}
                     onCloseHelp={closeHelp}
-                    credNeeds={credNeeds}
-                    onClearCredNeeds={clearCredNeeds}
                     importOpen={importOpen}
                     onCloseImport={closeImport}
                     gridRows={gridState.rows}

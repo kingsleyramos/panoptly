@@ -155,10 +155,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               <li>
                 <B>Export…</B> writes a shareable copy and lets you <B>tick exactly which
                 fields travel</B> (names, URLs, proxies, emulation, session mode, settings) —
-                all on by default, and your choice is remembered. Proxy{' '}
-                <B>passwords stay in your OS credential store</B> by default (whoever opens the
-                file re-enters them); tick <B>Proxy passwords</B> to embed them in cleartext
-                so it opens elsewhere with no re-entry (anyone with the file can then read them).
+                all on by default, and your choice is remembered. Untick <B>Passwords</B> for a
+                share-safe copy (endpoints only; whoever opens it re-enters the passwords) — a
+                normal Save keeps them so the workspace stays portable.
               </li>
               <li>
                 <B>Parked</B>: suspended cells set aside out of the grid (see <B>Parked
@@ -340,34 +339,30 @@ https://host:port               http/https/socks5/socks4)`}
             be reached does not silently fall back to a direct connection.
           </Section>
 
-          <Section title="Credential store">
-            Proxies that need a username + password are handled securely. The password is
-            pulled out of the line and kept in your <B>OS credential store</B> — Windows{' '}
-            <B>DPAPI</B>, macOS <B>Keychain</B>, or Linux <B>libsecret</B> — encrypted at
-            rest and never exposed to the page or the renderer.
+          <Section title="Proxy passwords">
+            Proxies that need a username + password are handled so the secret never reaches
+            the page or the renderer — the UI only ever shows a redacted line
+            (<C>host:port:user</C>), and the password is applied to the cell&apos;s proxy
+            session in the background.
             <ul className="help__list">
               <li>
-                <B>Saved files are share-safe by default</B>: workspaces, proxy pools, and
-                exports record only the proxy <B>endpoint</B> (<C>host:port:user</C>), never the
-                password — so you can hand off a workspace without leaking credentials. (The
-                one exception is opt-in: ticking <B>Proxy passwords</B> in <B>Export…</B> embeds
-                them in cleartext for a no-re-entry handoff — use it only for files you trust.)
+                <B>Passwords live in your workspace file</B> so a workspace is fully portable:
+                move the file to another machine, open it, and every cell reconnects with no
+                re-entry. Proxy pools work the same way.
               </li>
               <li>
-                <B>Auto re-attach</B>: when a cell launches (or a workspace / parked cell is
-                restored), the password is re-hydrated from the store by{' '}
-                <C>host:port:user</C> and applied to that cell&apos;s proxy session — you
-                never re-enter it.
+                <B>Treat a workspace file like a password file.</B> Because it carries real
+                credentials in cleartext, keep it private and don&apos;t share it as-is.
               </li>
               <li>
-                <B>Secrets stay in the main process</B>: passwords live only in the OS
-                keychain and the main process; the UI only ever handles redacted lines.
+                <B>To hand one off safely</B>, use <B>Export…</B> and untick <B>Passwords</B> —
+                that writes the endpoints only (<C>host:port:user</C>), and whoever opens it
+                re-enters the passwords.
               </li>
               <li>
-                <B>No backend? Fail safe.</B> If the OS has no encryption backend, passwords
-                are held <B>in memory for the session only and never written</B> — a password
-                lost on quit beats a cleartext file on disk. <B>Settings → Credential store</B>{' '}
-                shows whether the secure backend is active on your machine.
+                <B>Secrets stay in the main process</B> at runtime: passwords are held in memory
+                and re-attached to each cell on launch; the renderer only ever handles redacted
+                lines.
               </li>
             </ul>
           </Section>

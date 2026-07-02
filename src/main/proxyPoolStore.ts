@@ -2,19 +2,17 @@
  * Main-owned proxy-pool store. Persists named proxy sets as
  * `userData/proxy-pools.json`, replacing the renderer localStorage.
  *
- * Critically, lines are stored **redacted** (endpoint-only): on save, each line's
- * password is moved into the OS keychain (resolveProxyCreds) and the stored line
- * is rebuilt without it. So the pool file — like session/workspace files — never
- * holds a cleartext credential, and a reloaded pool re-hydrates its passwords on
- * launch by host:port:user (the same path session restore uses).
+ * DLG-08: lines are stored VERBATIM (with any password), like the workspace file —
+ * passwords persist in files now, not an OS keychain. Each secret is also
+ * remembered in the session cache on save so a redacted round-trip re-attaches
+ * during the run. So the pool file is credential-bearing; keep it private.
  */
 
 import { app } from 'electron'
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { parseProxyLine } from '../shared/proxyParser'
-import { redactRaw } from '../shared/proxyCreds'
-import { resolveProxyCreds } from './credStore'
+import { resolveProxyCreds } from './proxyCredCache'
 import {
   type ProxyPool,
   upsertPoolByName,
@@ -48,15 +46,15 @@ function persist(list: ProxyPool[]): void {
 }
 
 /**
- * Move each line's secret into the keychain and return the endpoint-only line.
- * Unparseable lines are kept verbatim (there's no secret to extract).
+ * Remember each valid line's secret in the session cache, and keep the line
+ * verbatim (with its password) for the pool file — passwords persist in files now
+ * (DLG-08). Unparseable lines pass through unchanged.
  */
-function redactLines(proxies: string[]): string[] {
+function rememberLines(proxies: string[]): string[] {
   return proxies.map((line) => {
     const p = parseProxyLine(line)
-    if (!p.valid) return line
-    resolveProxyCreds(p) // store the password in the keychain
-    return redactRaw(p)
+    if (p.valid) resolveProxyCreds(p)
+    return line
   })
 }
 
@@ -66,7 +64,7 @@ export function listPools(): ProxyPool[] {
 
 export function savePool(name: string, proxies: string[]): ProxyPool[] {
   if (!name.trim() || proxies.length === 0) return load()
-  const next = upsertPoolByName(load(), name, redactLines(proxies))
+  const next = upsertPoolByName(load(), name, rememberLines(proxies))
   persist(next)
   return next
 }

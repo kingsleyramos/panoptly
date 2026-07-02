@@ -45,7 +45,7 @@ import {getCellViewBounds} from './gridLayout';
 import {pushNavState, onCellNavigated, clearVerified, pushParkedTray} from './rendererPush';
 import {mirrorMode, sendAgentStateTo} from './mirror';
 import {getSettings} from './settingsStore';
-import {resolveProxyCreds} from './credStore';
+import {resolveProxyCreds} from './proxyCredCache';
 import {parseProxyLine} from '../shared/proxyParser';
 import {proxyRulesFor, FAILCLOSED_PROXY} from '../shared/proxyRules';
 import {sanitizeWebUrl, isSafeWebUrl} from '../shared/urlSafety';

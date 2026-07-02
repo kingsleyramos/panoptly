@@ -62,16 +62,11 @@ export interface AppSettings {
 export type AppSettingsPatch = Partial<AppSettings>
 
 /**
- * Boot-time conditions the renderer surfaces as a one-line toast on first
- * mount. Both are otherwise silent: a corrupt settings file is reset to defaults
- * (the user may think they lost config), and a missing OS credential backend
- * means proxy passwords can't persist (the user may expect them to).
+ * Boot-time conditions the renderer surfaces as a one-line toast on first mount.
+ * Otherwise silent: a corrupt settings file is reset to defaults (the user may
+ * think they lost config).
  */
 export interface StartupNotices {
   /** An existing settings file was unreadable and was reset to defaults. */
   settingsReset: boolean
-  /** No OS credential backend (safeStorage) — proxy passwords won't persist. */
-  credStoreUnavailable: boolean
-  /** Credential blob was corrupt/unreadable at startup — all saved passwords lost. */
-  credsReset: boolean
 }

@@ -1,11 +1,10 @@
-import type { AppSettings, ProxyCredNeed } from '../../shared/types'
+import type { AppSettings } from '../../shared/types'
 import type { ResultsExportSpec } from './lib/exportData'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import { SettingsDialog } from './surfaces/SettingsDialog'
 import { HelpDialog } from './surfaces/HelpDialog'
 import { ResetGridDialog } from './surfaces/ResetGridDialog'
 import { StarterDialog } from './surfaces/StarterDialog'
-import { MissingCredsDialog } from './surfaces/MissingCredsDialog'
 import { ExportWorkspaceDialog } from './surfaces/ExportWorkspaceDialog'
 import { ExportResultsDialog } from './surfaces/ExportResultsDialog'
 import { ImportSheet } from './surfaces/ImportSheet'
@@ -27,7 +26,6 @@ export interface AppOverlaysProps {
   onCloseSettings: () => void
   themeMode: Parameters<typeof SettingsDialog>[0]['themeMode']
   onToggleTheme: () => void
-  credStoreUnavailable: boolean
   onOpenUserGuide: () => void
   // Reset grid
   resetConfirmOpen: boolean
@@ -46,9 +44,6 @@ export interface AppOverlaysProps {
   // Help
   helpOpen: boolean
   onCloseHelp: () => void
-  // Missing proxy creds
-  credNeeds: ProxyCredNeed[]
-  onClearCredNeeds: () => void
   // Import
   importOpen: boolean
   onCloseImport: () => void
@@ -83,7 +78,6 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
         initialTab={props.settingsTab}
         themeMode={props.themeMode}
         onToggleTheme={props.onToggleTheme}
-        credStoreUnavailable={props.credStoreUnavailable}
         onOpenUserGuide={props.onOpenUserGuide}
       />
 
@@ -110,13 +104,6 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
 
       {/* ── User guide ───────────────────────────────────────────── */}
       <HelpDialog open={props.helpOpen} onClose={props.onCloseHelp} />
-
-      {/* ── Re-enter proxy passwords after a shared-workspace open ── */}
-      <MissingCredsDialog
-        needs={props.credNeeds}
-        credStoreUnavailable={props.credStoreUnavailable}
-        onClose={props.onClearCredNeeds}
-      />
 
       {/* ── Open a list of URLs ──────────────────────────────────── */}
       <ImportSheet

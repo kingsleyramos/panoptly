@@ -17,7 +17,7 @@ import {clampViewportWidth} from '../shared/emulation';
 import {findLocation} from '../shared/locations';
 import {buildRendererCSP} from '../shared/csp';
 import {sanitizeWebUrl} from '../shared/urlSafety';
-import {resolveProxyCreds, setProxyCred, isCredStoreAvailable, flushCreds, wasCredsReset} from './credStore';
+import {resolveProxyCreds} from './proxyCredCache';
 import {applyExportPreset, applyWorkspaceSelection, restorableSettings, WORKSPACE_EXT, type ExportPreset, type WorkspaceExportSelection} from '../shared/workspaceExport';
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
@@ -80,7 +80,7 @@ import {
     reapplyProxyRulesToLiveCells, reapplyWebRtcPolicyToLiveCells,
     reloadOneCell,
 } from './cellHardening';
-import {buildSessionFile, collectMissingCreds} from './workspaceSnapshot';
+import {buildSessionFile} from './workspaceSnapshot';
 import {claimSlot, launchCell, remountCell, destroyAllActive} from './cellLaunch';
 import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
 import {registerMirrorHandlers} from './ipc/registerMirrorHandlers';
@@ -125,8 +125,6 @@ import type {
     PoolSaveArgs,
     PoolRenameArgs,
     PoolDeleteArgs,
-    ProxyCredNeed,
-    ProxySetCredArgs,
     ReloadAllArgs,
     ExportResultsArgs,
     CellCreatePlaceholderArgs,
@@ -365,10 +363,8 @@ function restoreSessionFile(file: SessionFile): boolean {
 
     pushGridState();
     pushParkedTray();
-    // If the restored file came from another machine (shared workspace), some
-    // proxies will have a username but no keychain password; tell the renderer so
-    // it can prompt to re-enter them. Empty list ⇒ the renderer shows nothing.
-    safeSend(IPC.PROXY_MISSING_CREDS_PUSH, collectMissingCreds());
+    // DLG-08: a restored workspace carries its own proxy passwords (they persist
+    // in the file), so there is no cross-machine "re-enter password" case anymore.
     // Reopen the cells that were live, immediately (staggered so we don't spawn
     // every native view at once). Fire-and-forget: a slow load must not block the
     // restore from returning. The governor still applies once they settle.
@@ -400,8 +396,6 @@ async function relaunchRestoredCells(specs: ParkedCell[]): Promise<void> {
     }
     enforceMemGovernor(); // park the excess once the restored batch settles
 }
-
-// collectMissingCreds → workspaceSnapshot.ts
 
 // ── Auto-restore ──────────────────────────────────────────────────────────────
 
@@ -1347,16 +1341,6 @@ ipcMain.handle(IPC.POOL_SAVE, (_e, a: PoolSaveArgs): ProxyPool[] => savePool(a.n
 ipcMain.handle(IPC.POOL_RENAME, (_e, a: PoolRenameArgs): ProxyPool[] => renamePoolById(a.id, a.name));
 ipcMain.handle(IPC.POOL_DELETE, (_e, a: PoolDeleteArgs): ProxyPool[] => removePool(a.id));
 
-// Which live/parked proxies still need a password (keychain miss) — e.g. after
-// opening a SHARED workspace — so the renderer can prompt for them, plus a setter
-// that stores a re-entered password in the keychain and re-hydrates the cells.
-ipcMain.handle(IPC.PROXY_MISSING_CREDS, (): ProxyCredNeed[] => collectMissingCreds());
-ipcMain.handle(IPC.PROXY_SET_CRED, (_e, a: ProxySetCredArgs): void => {
-    setProxyCred(a.host, a.port, a.username, a.password);
-    // Re-hydrate any in-memory cell proxy that just gained its password.
-    for (const c of activeCells.values()) resolveProxyCreds(c.proxy);
-    for (const p of parkedCells.values()) resolveProxyCreds(p.proxy);
-});
 // The renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
@@ -1366,8 +1350,6 @@ ipcMain.handle(IPC.STARTUP_NOTICES, (): StartupNotices => {
     getSettings();
     return {
         settingsReset: wasSettingsReset(),
-        credStoreUnavailable: !isCredStoreAvailable(),
-        credsReset: wasCredsReset(),
     };
 });
 
@@ -1493,15 +1475,13 @@ app.whenReady().then(() => {
 }).catch((err) => {
     log.error('app.startup', 'startup failed', { err: String(err) });
 });
-// Make sure a coalesced credential/settings write isn't lost on a fast exit. The
-// debounced settings store has no quit-flush of its own (CONC-6) — a setting changed
-// in the last 250 ms before quit would be dropped — so flush it alongside creds.
+// Make sure a coalesced settings write isn't lost on a fast exit. The debounced
+// settings store has no quit-flush of its own (CONC-6) — a setting changed in the
+// last 250 ms before quit would otherwise be dropped.
 app.on('before-quit', () => {
-    flushCreds();
     flushSettings();
 });
 app.on('window-all-closed', () => {
-    flushCreds();
     flushSettings();
     if (process.platform !== 'darwin') app.quit();
 });

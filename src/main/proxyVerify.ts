@@ -27,7 +27,7 @@ import {parseEchoResponse} from '../shared/echoParse';
 import {ECHO_HEADERS} from '../shared/echoFetch';
 import {evaluateEgress} from '../shared/leakCheck';
 import {proxyRulesFor} from '../shared/proxyRules';
-import {resolveProxyCreds} from './credStore';
+import {resolveProxyCreds} from './proxyCredCache';
 import {rememberProxyCreds, sessionCredentials, activeCells} from './cellRegistry';
 import {safeSend} from './rendererPush';
 import {frameReady, probeCellWebRtc, verifiedCountryBySlot, applyCellIdentity} from './cellEmulation';
@@ -122,7 +122,7 @@ export async function getRealPublicIp(): Promise<string | null> {
 export async function testProxyLine(line: string): Promise<ProxyTestResult> {
     const proxy = parseProxyLine(line);
     if (!proxy.valid) return {line, ok: false, error: 'invalid'};
-    resolveProxyCreds(proxy); // hydrate a redacted line's password from the keychain
+    resolveProxyCreds(proxy); // re-attach a redacted line's password from the session cache
 
     const partition = `proxytest-${Date.now()}-${Math.random()
         .toString(36)

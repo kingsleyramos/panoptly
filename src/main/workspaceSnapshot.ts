@@ -1,35 +1,34 @@
 /**
  * Workspace serialization — turn the current in-memory grid + cells into a
- * SessionFile (the save/export/auto-snapshot shape), and report which proxies are
- * missing a keychain password after a shared-workspace import.
+ * SessionFile (the save/export/auto-snapshot shape).
  *
- * Moved here from index.ts:
- *   proxyWithPassword   — re-hydrate a proxy's cleartext raw for include-passwords export (internal)
- *   buildSessionFile    — full v2 snapshot (Save / Save As / Export / auto-restore / WORKSPACE_SNAPSHOT)
- *   collectMissingCreds — proxies usable but missing their password (PROXY_MISSING_CREDS)
+ *   proxyWithPassword — embed a proxy's cleartext `user:pass@host:port` raw (internal)
+ *   buildSessionFile  — full v2 snapshot (Save / Save As / Export / auto-restore / WORKSPACE_SNAPSHOT)
  *
- * Read-only over the cell maps + per-slot state — no mainWindow / pushGridState,
- * so no injection. The restore side (restoreSessionFile) stays in index.ts: it
- * tears down + relaunches native views, which needs mainWindow.
+ * DLG-08: passwords are embedded by default (the workspace file is their at-rest
+ * home); Export opts out to redact. Read-only over the cell maps + per-slot state
+ * — no mainWindow / pushGridState, so no injection. The restore side
+ * (restoreSessionFile) stays in index.ts: it tears down + relaunches native views.
  */
 
-import {redactProxy, proxyNeedsCred} from '../shared/proxyCreds';
-import {resolveProxyCreds} from './credStore';
+import {redactProxy} from '../shared/proxyCreds';
+import {resolveProxyCreds} from './proxyCredCache';
 import {activeCells, parkedCells} from './cellRegistry';
 import {labelBySlot, defaultLabelBySlot} from './cellLifecycle';
 import {cellOverrides, cellLocationOverride, emulationMode} from './cellEmulation';
 import {columnWeights, rowWeights, gap, latestUiState} from './gridState';
 import {getSettings} from './settingsStore';
 import {tier1Settings} from '../shared/workspaceExport';
-import type {SessionFile, CellState, ProxyConfig, ProxyCredNeed} from '../shared/types';
+import type {SessionFile, CellState, ProxyConfig} from '../shared/types';
 
-// A proxy serialized WITH its password (re-hydrated from the keychain) for the
-// "include passwords" export option — the raw line carries `user:pass@host:port` so
-// the file opens elsewhere with no re-entry. SECURITY: writes the secret in cleartext.
+// A proxy serialized WITH its password so the file opens elsewhere with no
+// re-entry — the raw line carries `user:pass@host:port`. This is the DEFAULT now
+// (DLG-08): the workspace file is the at-rest home for proxy passwords.
+// SECURITY: writes the secret in cleartext — a workspace file is credential-bearing.
 function proxyWithPassword(proxy: ProxyConfig | undefined): ProxyConfig | undefined {
     if (!proxy) return proxy;
     const p: ProxyConfig = {...proxy};
-    resolveProxyCreds(p); // fill p.password from the keychain (mutates p)
+    resolveProxyCreds(p); // fill p.password from the session cache if redacted (mutates p)
     if (!p.username) return p; // credential-less proxy — nothing to embed
     const scheme = p.scheme ? `${p.scheme}://` : '';
     const auth = `${p.username}${p.password ? ':' + p.password : ''}@`;
@@ -39,9 +38,10 @@ function proxyWithPassword(proxy: ProxyConfig | undefined): ProxyConfig | undefi
 // Serialize the current grid + cells into a SessionFile. Shared by file-based
 // Save (saveSession) and the in-app named workspaces.
 export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {
-    // Passwords are stripped (keychain-only) by default; the export-with-selection
-    // path opts in. serialize() picks the right proxy shape per cell.
-    const serializeProxy = opts?.includePasswords ? proxyWithPassword : redactProxy;
+    // DLG-08: passwords are EMBEDDED by default (Save / Save As / named / auto-
+    // restore) so a moved workspace stays intact. The Export flow opts OUT
+    // (`includePasswords: false`) to produce a share-safe, redacted file.
+    const serializeProxy = opts?.includePasswords === false ? redactProxy : proxyWithPassword;
     const cells: SessionFile['cells'] = [
         ...Array.from(activeCells.values()).map((c) => ({
             id: `cell-${c.slotIndex}`,
@@ -49,8 +49,6 @@ export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFi
             state: 'live' as CellState,
             partition: c.partition,
             persistent: c.persistent,
-            // Never write the password/cred-bearing raw to disk; the secret lives
-            // in the OS keychain, re-hydrated by host:port:user on restore.
             proxy: serializeProxy(c.proxy),
             url: c.view.webContents.getURL() || undefined,
             // Per-cell display name (inline rename + frozen position default) so the
@@ -91,18 +89,3 @@ export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFi
     };
 }
 
-/** Live/parked proxies usable but missing their password (shared-workspace import). */
-export function collectMissingCreds(): ProxyCredNeed[] {
-    const seen = new Set<string>();
-    const out: ProxyCredNeed[] = [];
-    const consider = (proxy?: ProxyConfig): void => {
-        if (!proxyNeedsCred(proxy) || !proxy?.username) return;
-        const key = `${proxy.host}:${proxy.port}:${proxy.username}`;
-        if (seen.has(key)) return;
-        seen.add(key);
-        out.push({host: proxy.host, port: proxy.port, username: proxy.username});
-    };
-    for (const c of activeCells.values()) consider(c.proxy);
-    for (const p of parkedCells.values()) consider(p.proxy);
-    return out;
-}

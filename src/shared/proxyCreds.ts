@@ -1,12 +1,13 @@
 /**
- * Proxy-credential helpers (OS-encrypted credential keychain).
+ * Proxy-credential redaction helpers.
  *
- * Passwords must never be written to disk (session/workspace files, localStorage)
- * or cross the IPC boundary into the renderer. Main keeps them in an OS-encrypted
- * keychain (safeStorage) keyed by `host:port:user`, and redacts the password from
- * every ProxyConfig that leaves the trust boundary. A redacted line is still a
- * valid proxy line (`[scheme://][user@]host:port`), so the renderer can round-trip
- * it on relaunch and main re-hydrates the password from the keychain by key.
+ * A password must never cross the IPC boundary into the renderer: main redacts it
+ * from every ProxyConfig that leaves the trust boundary. A redacted line is still
+ * a valid proxy line (`[scheme://][user@]host:port`), so the renderer round-trips
+ * it on relaunch and main re-attaches the password from its in-memory session
+ * cache (proxyCredCache). These same helpers back the Export "untick Passwords"
+ * share-safe file. (DLG-08: at rest, passwords now live in the workspace file, not
+ * an OS keychain.)
  */
 
 import type { ProxyConfig } from './types'
@@ -49,20 +50,7 @@ export function redactProxy(proxy: ProxyConfig | undefined): ProxyConfig | undef
   return { ...rest, raw: redactRaw(proxy) }
 }
 
-/** True if this proxy carries a secret that must be moved into the keychain. */
+/** True if this proxy carries a secret to remember in the session cache. */
 export function proxyHasSecret(proxy: ProxyConfig | undefined): proxy is ProxyConfig {
   return !!proxy?.valid && !!proxy.username && !!proxy.password
-}
-
-/**
- * True if a proxy is usable but its password is missing — e.g. after opening a
- * shared workspace on a machine whose keychain doesn't have the secret. Drives
- * the "re-enter password" prompt.
- *
- * Returns false for proxies that are intentionally credential-less (`noPassword`
- * set by the parser when the colon format has a username but no password field,
- * e.g. `host:port:user`) — those never had a password to begin with.
- */
-export function proxyNeedsCred(proxy: ProxyConfig | undefined): boolean {
-  return !!proxy?.valid && !!proxy.username && !proxy.password && !proxy.noPassword
 }

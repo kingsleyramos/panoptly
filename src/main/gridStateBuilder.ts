@@ -49,7 +49,7 @@ export function buildGridState(): GridStatePayload {
             defaultName: frozenDefaultName(i, pos),
             // The renderer never receives the password/cred-bearing raw; it gets
             // host:port (+ username/label) and round-trips that, while main keeps
-            // the secret in the keychain.
+            // the secret in memory (proxyCredCache) + the workspace file.
             proxy: redactProxy(a?.proxy ?? p?.proxy ?? pk?.proxy),
             // A placeholder's configured URL, or a parked cell's last-loaded URL
             // (live cells report theirs via nav-state).
