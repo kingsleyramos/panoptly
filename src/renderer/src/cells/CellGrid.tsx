@@ -250,11 +250,15 @@ export function CellGrid({
             style={style}
             aria-label="Empty grid slot"
         >
-            {lead && (
+            {lead ? (
                 <button type="button" className="grid__quick-launch" onClick={onQuickLaunch} aria-label="Add cell" title="Add a cell (Ctrl+Enter)">
                     <span className="grid__quick-launch-plus" aria-hidden>+</span>
                     <span className="grid__quick-launch-text">Add cell</span>
                 </button>
+            ) : (
+                // Non-lead pads label themselves "EMPTY" so a trailing slot reads as an
+                // intentional empty position, not a broken/blank tile (owner-requested).
+                <span className="grid__empty-pad-label" aria-hidden>EMPTY</span>
             )}
         </div>
     )

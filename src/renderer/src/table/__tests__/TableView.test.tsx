@@ -317,7 +317,8 @@ describe('TableView — parked rows', () => {
     expect(screen.getByText('parked')).toBeTruthy()
     expect(screen.getByText('US-West')).toBeTruthy()
     expect(screen.getByText('gw.io:8080')).toBeTruthy()
-    expect(screen.getByText('parked.example')).toBeTruthy()
+    // The URL column shows the FULL url (path included), not just the host.
+    expect(screen.getByText('https://parked.example/last')).toBeTruthy()
   })
 
   it('does not offer inline editing on a parked row', () => {

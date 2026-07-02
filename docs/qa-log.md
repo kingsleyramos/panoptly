@@ -1484,6 +1484,13 @@ boundaries.
   both still below `--border-default`) so section dividers (rail / inspector / settings / table rows)
   read again — they rendered at ~1.17:1, and the rail's structure vanished once DLG-08 dropped the
   bordered credential-store box and the section count fell from 4 to 2. Verified in-app (dark).
+- **More live-app follow-ups (owner-requested).** (1) *Table URL column* showed only the host —
+  now shows the **full URL** (path + query; ellipsis-truncates to the column, full on hover / when
+  widened; the edit value was always full). (2) Restored a legible **EMPTY** label on non-lead empty
+  pads — GRID-09 had removed it on the premise "the dashed border already says empty", but that border
+  is the same faint one, so trailing slots read as blank/broken tiles. Label is 10px `--dim` (not the
+  old near-invisible 8.5px `--faint`), pad opacity 0.5→0.6; lead pad keeps "+ Add cell". Both verified
+  in-app; TableView test now asserts the full URL.
 - **Deferred:** the rest of the VIS token re-baseline (#34) still waits on a working visual net +
   owner vocabulary sign-off; baselines are stale pre grid-sizing-redesign (regen pending, CLAUDE.md
   §15.9) — not regenerated here so this change doesn't sweep in unrelated deltas. README's broader

@@ -530,9 +530,12 @@ export function TableView(props: TableViewProps): JSX.Element {
                           </td>
                         )
                         case 'url': return (
+                          // Show the FULL URL (path + query), not just the host — it
+                          // ellipsis-truncates to the column width, shows in full on hover
+                          // (title) and when the column is widened, and is the edit value.
                           <td key="url" className={cx('table-view__td', 'table-view__td--mono')} title={r.url}>
                             {r.parked
-                              ? <span className="table-view__static-cell">{r.host || '—'}</span>
+                              ? <span className="table-view__static-cell">{r.url || '—'}</span>
                               : <EditableCell editValue={r.url} placeholder="https://…"
                                   ariaLabel={`URL for cell ${r.pos}`}
                                   onCommit={(v) => {
@@ -544,7 +547,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                                     if (r.live) void c.loadUrl(r.i, u)
                                     else void c.setPlaceholder({ slotIndex: r.i, url: u })
                                   }}>
-                                  {r.host || '—'}
+                                  {r.url || '—'}
                                 </EditableCell>}
                           </td>
                         )

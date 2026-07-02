@@ -146,14 +146,16 @@
   border: 1px dashed var(--border);
   border-radius: 9px;
   background: var(--page, #0e1014);
-  opacity: 0.5;
+  opacity: 0.6;
   box-sizing: border-box;
 }
-.grid__empty-pad > span {
+/* The "EMPTY" slot label — legible-but-quiet (the old 8.5px --faint version was
+   near-invisible, GRID-09; this reads without competing with active cells). */
+.grid__empty-pad-label {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 8.5px;
-  letter-spacing: 0.6px;
-  color: var(--faint);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--dim);
 }
 /* The lead pad (first after the last active cell) hosts the quick-launch (+). */
 .grid__empty-pad--lead {
