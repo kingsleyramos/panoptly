@@ -20,6 +20,7 @@ import type {
 import type {GridSizingPref} from '../lib/uiState'
 import {CellTile} from './CellTile'
 import {GridPager} from './GridPager'
+import {deviceBadgeVisible} from './deviceBadge'
 
 export interface CellGridProps {
     /** Full window width (from useWindowSize in App). */
@@ -230,7 +231,7 @@ export function CellGrid({
                 onKeyDown={handleCellKeyDown}
                 cellLabel={cellLabel}
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
-                deviceOverridden={info?.override?.device !== undefined}
+                deviceOverridden={deviceBadgeVisible(info?.override?.device, emulationMode)}
                 density={appSettings.cellDensity}
                 proxyEnforce={appSettings.proxyEnforcementWarn}
                 newCellLabelMode={appSettings.newCellLabelMode}

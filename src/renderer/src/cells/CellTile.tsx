@@ -309,6 +309,10 @@ export function CellTile(props: CellTileProps): JSX.Element {
               hasProxy={hasProxy}
               mobile={mobile}
               deviceOverridden={deviceOverridden}
+              // Copying the exit IP must not double as a tile click — in Select
+              // mode the tile's onClick toggles bulk-selection (matches the
+              // parked footer, which already stops it).
+              stopPropagation
             />
           )}
           {crashed && (

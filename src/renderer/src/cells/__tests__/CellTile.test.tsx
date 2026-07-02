@@ -96,6 +96,32 @@ describe('CellTile parked card', () => {
   })
 })
 
+describe('CellTile footer', () => {
+  const VERIFIED = { slotIndex: 0, ip: '203.0.113.7', geo: 'US', dead: false, direct: false }
+
+  it('renders the device badge (DSK / MOB) only when deviceOverridden is set', () => {
+    renderTile({ isLive: true, browserStatus: 'live', proxyVerified: VERIFIED, deviceOverridden: true, mobile: false })
+    expect(screen.getByText('DSK')).toBeTruthy()
+  })
+
+  it('omits the device badge when deviceOverridden is false', () => {
+    renderTile({ isLive: true, browserStatus: 'live', proxyVerified: VERIFIED, deviceOverridden: false, mobile: false })
+    expect(screen.queryByText('DSK')).toBeNull()
+    expect(screen.queryByText('MOB')).toBeNull()
+  })
+
+  it('copying the exit IP does NOT toggle bulk selection (stopPropagation)', () => {
+    // navigator.clipboard is absent in jsdom — stub it so the copy handler runs.
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    const onToggleSelect = vi.fn()
+    renderTile({ isLive: true, browserStatus: 'live', proxyVerified: VERIFIED, selecting: true, onToggleSelect })
+    // The IP-copy button's accessible name is the IP it shows.
+    fireEvent.click(screen.getByRole('button', { name: '203.0.113.7' }))
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('203.0.113.7')
+    expect(onToggleSelect).not.toHaveBeenCalled()
+  })
+})
+
 describe('CellTile empty slot', () => {
   // Cells are added only from the top-bar Launch button now; empty slots carry no
   // in-grid launch/add affordance.
