@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, SpinnerIcon } from '../ui/icons'
-import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Tooltip, cx } from '../ui'
+import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Textarea, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
   applyProbeResults,
@@ -119,9 +119,10 @@ function PasteColumn({
       </div>
       <div className="import-sheet__col-box">
         <div ref={gutRef} className="import-sheet__gutter" aria-hidden>{gutter}</div>
-        <textarea
+        <Textarea
           ref={taRef}
           className="import-sheet__textarea"
+          mono
           spellCheck={false}
           wrap="off"
           aria-label={`${title}${optional ? ' (optional)' : ''}`}

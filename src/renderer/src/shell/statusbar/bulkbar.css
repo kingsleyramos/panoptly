@@ -45,23 +45,6 @@
   color: var(--faint);
   font-size: 11px;
 }
-.bulk-bar__pick {
-  padding: 3px 8px;
-  border: none;
-  border-radius: 5px;
-  background: var(--btn);
-  color: var(--dim);
-  font: 600 11px/1 var(--font-ui);
-  cursor: pointer;
-}
-.bulk-bar__pick:hover {
-  color: var(--text);
-}
-.bulk-bar__pick--active,
-.bulk-bar__pick--active:hover {
-  background: var(--accent-strong);
-  color: #fff;
-}
 
 .bulk-bar__spacer {
   flex: 1;

@@ -1,5 +1,5 @@
 import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, UnmuteIcon, VerifyIcon } from '../../ui/icons'
-import { Button, cx } from '../../ui'
+import { Button, FilterChip } from '../../ui'
 import './bulkbar.css'
 
 /** Quick-pick subsets that set the selection in one click. */
@@ -58,14 +58,9 @@ export function BulkActionBar({
             don't filter a view (SEL-03). */}
         <span className="bulk-bar__pick-label">Select:</span>
         {PICKS.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            className={cx('bulk-bar__pick', activePick === p.key && 'bulk-bar__pick--active')}
-            onClick={() => onPick(p.key)}
-          >
+          <FilterChip key={p.key} active={activePick === p.key} onClick={() => onPick(p.key)}>
             {p.label}
-          </button>
+          </FilterChip>
         ))}
       </div>
       <div className="bulk-bar__spacer" />

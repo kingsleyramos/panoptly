@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type TableColDef, TABLE_COL_DEFS } from './tableColumns'
 import { ActivateIcon, ArrowDownIcon, ArrowUpIcon, CloseIcon, DeleteIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
-import { Button, IconButton, Pill, ProgressMeter, cx } from '../ui'
+import { Button, IconButton, Pill, ProgressMeter, Tooltip, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
 import { type TableFilter, filterCount } from './filter'
@@ -52,7 +52,7 @@ export interface TableViewProps {
   colOrder?: string[]
 }
 
-const TABLE_COLS: { id: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
+const TABLE_COLS: { id: string; label: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
 const COL_MIN_W = 40
 /** The Select-checkbox column (Select mode only): a sticky-left anchor, not a
  *  member of TABLE_COL_DEFS (never reorderable / hideable). */
@@ -232,14 +232,35 @@ export function TableView(props: TableViewProps): JSX.Element {
     document.addEventListener('mousemove', onMove)
     document.addEventListener('mouseup', onUp)
   }
+  // A11Y-06: keyboard resize matching the app's other separators (arrows fine,
+  // Shift+arrows coarse, Home to the floor) — the handle was drag-only.
+  const onColResizeKeyDown = (col: { id: string; w?: number }, e: React.KeyboardEvent): void => {
+    if (!onColumnWidth) return
+    const FINE = 8
+    const COARSE = 32
+    const cur = colWidth(col) ?? COL_MIN_W
+    let next: number | null = null
+    if (e.key === 'ArrowLeft') next = cur - (e.shiftKey ? COARSE : FINE)
+    else if (e.key === 'ArrowRight') next = cur + (e.shiftKey ? COARSE : FINE)
+    else if (e.key === 'Home') next = COL_MIN_W
+    if (next === null) return
+    e.preventDefault()
+    onColumnWidth(col.id, Math.max(COL_MIN_W, Math.round(next)))
+  }
   const resizer = (id: string): JSX.Element | null => {
     const col = TABLE_COLS.find((co) => co.id === id)
     if (!onColumnWidth || !col?.resizable) return null
     return (
       <span
         className="table-view__col-resize"
-        aria-hidden
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={`Resize ${col.label} column`}
+        aria-valuemin={COL_MIN_W}
+        aria-valuenow={colWidth(col) ?? COL_MIN_W}
+        tabIndex={0}
         onMouseDown={(e) => startColResize(col, e)}
+        onKeyDown={(e) => onColResizeKeyDown(col, e)}
         onClick={(e) => e.stopPropagation()}
       />
     )
@@ -528,16 +549,16 @@ export function TableView(props: TableViewProps): JSX.Element {
                                 // Icon buttons (not text) so the Actions column keeps a
                                 // consistent width/rhythm between parked and live rows (TBL-06).
                                 <>
-                                  <IconButton variant="bordered" size="sm" aria-label="Activate" title="Activate" onClick={() => props.onActivateParked?.(r.i, r.partition)}><ActivateIcon size={14} /></IconButton>
-                                  <IconButton variant="bordered" size="sm" danger aria-label="Delete" title="Delete" onClick={() => props.onDeleteParked?.(r.partition)}><DeleteIcon size={14} /></IconButton>
+                                  <Tooltip content="Activate"><IconButton variant="bordered" size="sm" aria-label="Activate" title="Activate" onClick={() => props.onActivateParked?.(r.i, r.partition)}><ActivateIcon size={14} /></IconButton></Tooltip>
+                                  <Tooltip content="Delete"><IconButton variant="bordered" size="sm" danger aria-label="Delete" title="Delete" onClick={() => props.onDeleteParked?.(r.partition)}><DeleteIcon size={14} /></IconButton></Tooltip>
                                 </>
                               ) : (
                                 <>
-                                  <IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><ReloadIcon size={14} /></IconButton>
-                                  <IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><SoloIcon size={14} /></IconButton>
-                                  <IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}</IconButton>
-                                  <IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><ParkIcon size={14} /></IconButton>
-                                  <IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><CloseIcon size={14} /></IconButton>
+                                  <Tooltip content="Reload"><IconButton variant="bordered" size="sm" aria-label="Reload" title="Reload" onClick={() => void c.reload(r.i, 'normal')}><ReloadIcon size={14} /></IconButton></Tooltip>
+                                  <Tooltip content={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'}><IconButton variant="bordered" size="sm" aria-label={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} title={props.soloedSlot === r.i ? 'Unsolo' : 'Solo'} onClick={() => void c.solo(props.soloedSlot === r.i ? null : r.i)}><SoloIcon size={14} /></IconButton></Tooltip>
+                                  <Tooltip content={r.muted ? 'Unmute' : 'Mute'}><IconButton variant="bordered" size="sm" aria-label={r.muted ? 'Unmute' : 'Mute'} title={r.muted ? 'Unmute' : 'Mute'} onClick={() => void c.setMuted(r.i, !r.muted)}>{r.muted ? <MuteIcon size={14} /> : <UnmuteIcon size={14} />}</IconButton></Tooltip>
+                                  <Tooltip content="Park"><IconButton variant="bordered" size="sm" aria-label="Park" title="Park" onClick={() => void c.park(r.i)}><ParkIcon size={14} /></IconButton></Tooltip>
+                                  <Tooltip content="Close"><IconButton variant="bordered" size="sm" danger aria-label="Close" title="Close" onClick={() => void c.close(r.i)}><CloseIcon size={14} /></IconButton></Tooltip>
                                 </>
                               )}
                             </span>

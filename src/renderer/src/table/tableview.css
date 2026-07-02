@@ -80,8 +80,12 @@
   background: transparent;
   transition: background-color 0.12s ease;
 }
-.table-view__col-resize:hover::after {
+.table-view__col-resize:hover::after,
+.table-view__col-resize:focus-visible::after {
   background: var(--accent-line);
+}
+.table-view__col-resize:focus-visible {
+  outline: none;
 }
 .table-view__sortable {
   cursor: pointer;

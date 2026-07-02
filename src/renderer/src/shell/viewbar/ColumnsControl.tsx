@@ -68,6 +68,17 @@ export function ColumnsControl({
     if (dragIdx === null || overIdx !== i || dragIdx === i) return null
     return dragIdx < i ? 'below' : 'above'
   }
+  // A11Y-06: Alt+Up/Down reorders a row without a mouse — the drag-and-drop
+  // handles above had no keyboard equivalent.
+  const moveRow = (i: number, dir: -1 | 1): void => {
+    const to = i + dir
+    if (to < 0 || to >= order.length) return
+    const next = [...order]
+    const [moved] = next.splice(i, 1)
+    next.splice(to, 0, moved)
+    setOrder(next)
+    onReorder(next)
+  }
 
   return (
     <>
@@ -113,8 +124,13 @@ export function ColumnsControl({
                 onClick={() => onToggle(col.id)}
                 role="button"
                 tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(col.id) }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(col.id) }
+                  else if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); moveRow(i, -1) }
+                  else if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); moveRow(i, 1) }
+                }}
                 aria-pressed={col.visible}
+                title="Alt+Up or Alt+Down to reorder"
               >
                 <span className="columns__drag-handle" aria-hidden><DragHandleIcon size={14} /></span>
                 <span className={cx('columns__check', col.visible && 'columns__check--on')} aria-hidden>
