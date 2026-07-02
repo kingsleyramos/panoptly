@@ -80,6 +80,8 @@ export {
   ChevronDown as ChevronDownIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
+  // "Apply the first line to all rows" fill-down (Launch sheet broadcast, ⇊).
+  ChevronsDown as FillDownIcon,
 
   // ── Generic shapes ────────────────────────────────────────────────────────
   Plus as PlusIcon,

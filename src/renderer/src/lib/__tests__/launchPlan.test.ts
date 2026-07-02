@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   normalizeUrl,
   parseLines,
+  broadcastFirstLine,
   buildLaunchPlan,
   buildImportCells,
   gridForCount,
@@ -91,6 +92,24 @@ describe('normalizeUrl', () => {
 describe('parseLines', () => {
   it('splits, trims, and drops blanks', () => {
     expect(parseLines('a\n  b \n\n c')).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('broadcastFirstLine (Launch-sheet ⇊)', () => {
+  it('repeats the first line down to N rows', () => {
+    expect(broadcastFirstLine('https://a.com', 3)).toBe('https://a.com\nhttps://a.com\nhttps://a.com')
+  })
+  it('uses the FIRST line only, replacing any others', () => {
+    expect(broadcastFirstLine('a.com\nb.com\nc.com', 2)).toBe('a.com\na.com')
+  })
+  it('is a no-op (returns value unchanged) with fewer than 2 rows', () => {
+    expect(broadcastFirstLine('a.com', 1)).toBe('a.com')
+    expect(broadcastFirstLine('a.com', 0)).toBe('a.com')
+  })
+  it('is a no-op when the first line is blank (never wipes with empties)', () => {
+    expect(broadcastFirstLine('', 5)).toBe('')
+    expect(broadcastFirstLine('   ', 5)).toBe('   ')
+    expect(broadcastFirstLine('\nb.com', 5)).toBe('\nb.com')
   })
 })
 

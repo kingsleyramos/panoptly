@@ -151,9 +151,42 @@
   color: var(--faint);
   cursor: help;
 }
+.import-sheet__col-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .import-sheet__line-count {
   font: 10.5px/1 var(--font-mono);
   color: var(--faint);
+}
+/* ⇊ "apply first line to all rows" (LAUNCH-01). */
+.import-sheet__broadcast {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--btn);
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+.import-sheet__broadcast:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.import-sheet__broadcast:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.import-sheet__broadcast:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .import-sheet__col-box {
   flex: 1;

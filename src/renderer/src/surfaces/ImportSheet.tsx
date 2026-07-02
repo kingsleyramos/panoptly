@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, SpinnerIcon } from '../ui/icons'
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, FillDownIcon, SpinnerIcon } from '../ui/icons'
 import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Textarea, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
+  broadcastFirstLine,
   applyProbeResults,
   alignEditLines,
   type ImportCell,
@@ -14,9 +15,9 @@ import type { ProxyTestResult } from '../../../shared/types'
 import './import.css'
 
 const PROXY_HELP =
-  'Supports HTTP, HTTPS, SOCKS4 and SOCKS5 proxies, with or without embedded credentials (passwords optional).'
+  'One proxy per line, pairing with each row. HTTP, HTTPS, SOCKS4 and SOCKS5 supported, with or without embedded credentials. Use ⇊ to apply the first line to every row.'
 const URL_HELP =
-  'If a single URL is provided, it is applied to every row. Otherwise URLs pair line-by-line with each row.'
+  'One URL per line, pairing with each row. Use ⇊ to apply the first line to every row — e.g. the same site across a list of proxies.'
 
 const STATUS_TONE: Record<ImportStatus, 'ok' | 'warn' | 'bad' | 'neutral'> = {
   ready: 'neutral',
@@ -87,12 +88,16 @@ function PasteColumn({
   help,
   value,
   onChange,
+  broadcastRows,
 }: {
   title: string
   optional?: boolean
   help?: string
   value: string
   onChange: (v: string) => void
+  /** When set, shows a "fill first line down to all rows" (⇊) button whose
+   *  target is this many rows (the total cell count). Absent = no button (Labels). */
+  broadcastRows?: number
 }): JSX.Element {
   const taRef = useRef<HTMLTextAreaElement>(null)
   const gutRef = useRef<HTMLDivElement>(null)
@@ -101,6 +106,9 @@ function PasteColumn({
   const sync = (): void => {
     if (gutRef.current && taRef.current) gutRef.current.scrollTop = taRef.current.scrollTop
   }
+  // ⇊ enabled only when there's a first line to copy AND >1 row to fill (below
+  // that the fill is a no-op — broadcastFirstLine guards it either way).
+  const canBroadcast = broadcastRows !== undefined && broadcastRows > 1 && value.split('\n')[0].trim() !== ''
   return (
     <div className="import-sheet__col">
       <div className="import-sheet__col-head">
@@ -113,8 +121,23 @@ function PasteColumn({
             </Tooltip>
           )}
         </span>
-        <span className="import-sheet__line-count">
-          {lineCount} line{lineCount !== 1 ? 's' : ''}
+        <span className="import-sheet__col-head-right">
+          {broadcastRows !== undefined && (
+            <Tooltip content={canBroadcast ? `Apply the first line to all ${broadcastRows} rows` : 'Apply the first line to all rows'}>
+              <button
+                type="button"
+                className="import-sheet__broadcast"
+                disabled={!canBroadcast}
+                aria-label={`Apply the first line to all rows (${title})`}
+                onClick={() => onChange(broadcastFirstLine(value, broadcastRows))}
+              >
+                <FillDownIcon size={13} />
+              </button>
+            </Tooltip>
+          )}
+          <span className="import-sheet__line-count">
+            {lineCount} line{lineCount !== 1 ? 's' : ''}
+          </span>
         </span>
       </div>
       <div className="import-sheet__col-box">
@@ -137,9 +160,11 @@ function PasteColumn({
 
 /**
  * "Launch from list" — the Import sheet. Three line-numbered paste columns
- * (Labels · Proxies · URLs) pair into one isolated cell each; a single URL or
- * proxy broadcasts to every row. A grid toolbar (keep-current or manual R×C
- * per-screen window), an optional per-proxy Verify probe (resolving geo plus a
+ * (Labels · URLs · Proxies) pair into one isolated cell each, strictly by line.
+ * To reuse one value across every row (e.g. the same site across a proxy list),
+ * the URLs and Proxies columns each carry a ⇊ button that fills their first line
+ * down to all rows. A grid toolbar (keep-current or manual C×R per-screen
+ * window), an optional per-proxy Verify probe (resolving geo plus a
  * live/slow/unreachable status), and a preview table show exactly what launches.
  */
 export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, defaultUrl, onApply }: ImportSheetProps): JSX.Element {
@@ -361,9 +386,9 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
           <div className="import-sheet__cols" style={{ height: colsH }}>
             <PasteColumn title="Labels" value={labels} onChange={setLabels} />
             <span className="import-sheet__col-resize" aria-hidden><span /></span>
-            <PasteColumn title="URLs" help={URL_HELP} value={urls} onChange={setUrls} />
+            <PasteColumn title="URLs" help={URL_HELP} value={urls} onChange={setUrls} broadcastRows={count} />
             <span className="import-sheet__col-resize" aria-hidden><span /></span>
-            <PasteColumn title="Proxies" help={PROXY_HELP} value={proxies} onChange={setProxies} />
+            <PasteColumn title="Proxies" help={PROXY_HELP} value={proxies} onChange={setProxies} broadcastRows={count} />
           </div>
 
           {/* Drag handle between the paste area and the preview table. */}

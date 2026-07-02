@@ -40,6 +40,19 @@ export function parseLines(text: string): string[] {
 }
 
 /**
+ * "Apply the first line to all rows" — the Launch-sheet broadcast (LAUNCH-01).
+ * Repeats a column's first line `rows` times so it pairs with every other cell
+ * (e.g. one URL across 20 pasted proxies). Returns the column value unchanged
+ * when there's no first line or fewer than two rows to fill, so a no-op click
+ * can't wipe the column. Pure so the button's exact effect is unit-tested.
+ */
+export function broadcastFirstLine(value: string, rows: number): string {
+  const first = value.split('\n')[0] ?? ''
+  if (first.trim() === '' || rows < 2) return value
+  return Array.from({ length: rows }, () => first).join('\n')
+}
+
+/**
  * Pair URLs + proxies by index. Single url/proxy broadcasts to all; lists pair
  * positionally. Cells with neither url nor proxy are skipped; a proxied cell
  * with no url opens about:blank.
