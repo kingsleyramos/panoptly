@@ -4,20 +4,21 @@ import { WorkspaceRail, type WorkspaceRailProps } from '../rail'
 
 function makeProps(over: Partial<WorkspaceRailProps> = {}): WorkspaceRailProps {
   return {
-    proxyText: '',
-    onProxyText: vi.fn(),
     workspaceName: 'Untitled',
     onWorkspaceName: vi.fn(),
     onCollapse: vi.fn(),
     onNewSession: vi.fn(),
+    onOpenPreset: vi.fn(),
     ...over,
   }
 }
 
 describe('WorkspaceRail', () => {
-  it('renders the workspace / pools sections', () => {
+  it('renders the workspace / launch-presets sections', () => {
     render(<WorkspaceRail {...makeProps()} />)
-    expect(screen.getByText('Proxy pools')).toBeTruthy()
+    expect(screen.getByText('Launch presets')).toBeTruthy()
+    // With no presets yet, the section shows its empty hint (not a pool store).
+    expect(screen.getByText(/No presets yet/)).toBeTruthy()
     // Parked cells now live in the grid (parked tile + Launch menu), not the rail.
     expect(screen.queryByText(/Parked ·/)).toBeNull()
     // Credential-store status now lives in Settings, not the rail.

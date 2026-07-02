@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, FillDownIcon, SpinnerIcon } from '../ui/icons'
-import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Textarea, Tooltip, cx } from '../ui'
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronDownIcon, FillDownIcon, SpinnerIcon } from '../ui/icons'
+import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Textarea, Tooltip, Menu, MenuTrigger, MenuContent, MenuItem, cx } from '../ui'
 import {
   buildImportCells,
   broadcastFirstLine,
@@ -11,7 +11,8 @@ import {
   type ImportOptions,
   type ImportStatus,
 } from '../lib/launchPlan'
-import type { ProxyTestResult } from '../../../shared/types'
+import { useLaunchPresets } from '../lib/launchPresets'
+import type { ProxyTestResult, LaunchPreset } from '../../../shared/types'
 import './import.css'
 
 const PROXY_HELP =
@@ -78,6 +79,9 @@ export interface ImportSheetProps {
   /** Settings ▸ Default URL. Pre-fills the URLs column when the sheet opens on
    *  an empty grid (nothing to edit in place yet); ignored once cells exist. */
   defaultUrl?: string
+  /** A Launch preset to load into the three columns when the sheet opens (from a
+   *  rail preset click) — overrides the existing-cells / default-URL prefill. */
+  initialPreset?: LaunchPreset | null
   onApply: (lines: ImportEditLine[], opts: ImportOptions) => void
 }
 
@@ -167,10 +171,14 @@ function PasteColumn({
  * window), an optional per-proxy Verify probe (resolving geo plus a
  * live/slow/unreachable status), and a preview table show exactly what launches.
  */
-export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, defaultUrl, onApply }: ImportSheetProps): JSX.Element {
+export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, defaultUrl, initialPreset, onApply }: ImportSheetProps): JSX.Element {
   const [labels, setLabels] = useState('')
   const [proxies, setProxies] = useState('')
   const [urls, setUrls] = useState('')
+  // Launch presets (NAV-01): Load ▾ fills the columns; Save as preset… snapshots them.
+  const { presets, save: savePreset } = useLaunchPresets()
+  const [presetSaveMode, setPresetSaveMode] = useState(false)
+  const [presetName, setPresetName] = useState('')
   const [gridMode, setGridMode] = useState<'auto' | 'manual'>('auto')
   const [manualRows, setManualRows] = useState(gridRows)
   const [manualCols, setManualCols] = useState(gridCols)
@@ -231,14 +239,33 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   // bottom append. Re-pulls on open (not while editing) so it reflects the grid.
   useEffect(() => {
     if (!open) return
-    setLabels(existingCells.map((c) => c.label).join('\n'))
-    setProxies(existingCells.map((c) => c.proxyLine).join('\n'))
-    setUrls(existingCells.length > 0 ? existingCells.map((c) => c.url).join('\n') : (defaultUrl ?? ''))
+    if (initialPreset) {
+      // Opened from a rail preset — load its three columns verbatim.
+      setLabels(initialPreset.labels)
+      setProxies(initialPreset.proxies)
+      setUrls(initialPreset.urls)
+    } else {
+      setLabels(existingCells.map((c) => c.label).join('\n'))
+      setProxies(existingCells.map((c) => c.proxyLine).join('\n'))
+      setUrls(existingCells.length > 0 ? existingCells.map((c) => c.url).join('\n') : (defaultUrl ?? ''))
+    }
     setManualRows(gridRows); setManualCols(gridCols)
     setResults(null); setVerifying(false); setHadVerified(false)
     setSortKey('index'); setSortDir('asc')
+    setPresetSaveMode(false); setPresetName('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  // Load a preset's three columns into the sheet (from the footer Load ▾ menu).
+  const loadPreset = (p: LaunchPreset): void => {
+    setLabels(p.labels); setUrls(p.urls); setProxies(p.proxies)
+  }
+  const doSavePreset = (): void => {
+    const nm = presetName.trim()
+    if (!nm) return
+    savePreset(nm, { labels, urls, proxies })
+    setPresetSaveMode(false); setPresetName('')
+  }
 
   const clearAll = (): void => {
     setLabels(''); setProxies(''); setUrls('')
@@ -335,6 +362,42 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
         className="import-sheet"
         footer={
           <>
+            {presetSaveMode ? (
+              <span className="import-sheet__preset-save">
+                <Input
+                  autoFocus
+                  className="import-sheet__preset-name"
+                  value={presetName}
+                  onChange={(e) => setPresetName(e.target.value)}
+                  placeholder="Preset name"
+                  aria-label="Preset name"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') doSavePreset()
+                    else if (e.key === 'Escape') { setPresetSaveMode(false); setPresetName('') }
+                  }}
+                />
+                <Button size="sm" variant="primary" disabled={!presetName.trim()} onClick={doSavePreset}>Save preset</Button>
+                <Button size="sm" variant="subtle" onClick={() => { setPresetSaveMode(false); setPresetName('') }}>Cancel</Button>
+              </span>
+            ) : (
+              <>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <Button size="sm" variant="subtle" disabled={presets.length === 0} iconRight={<ChevronDownIcon size={13} />}>
+                      Load preset
+                    </Button>
+                  </MenuTrigger>
+                  <MenuContent align="start">
+                    {presets.map((p) => (
+                      <MenuItem key={p.id} onSelect={() => loadPreset(p)}>{p.name}</MenuItem>
+                    ))}
+                  </MenuContent>
+                </Menu>
+                <Button size="sm" variant="subtle" disabled={count === 0} onClick={() => setPresetSaveMode(true)}>
+                  Save as preset…
+                </Button>
+              </>
+            )}
             <span className="import-sheet__summary" title={summary}>{summary}</span>
             <Button variant="subtle" disabled={urlN === 0 && proxyN === 0 && labelN === 0} onClick={clearAll}>Clear all</Button>
             <Button

@@ -22,8 +22,6 @@ import {applyExportPreset, applyWorkspaceSelection, restorableSettings, WORKSPAC
 import {FILE_MENU, COPY_IPS_TOKEN} from '../shared/menuCommands';
 import {listWorkspaces, saveWorkspace, removeWorkspace} from './workspaceStore';
 import type {Workspace} from '../shared/workspaces';
-import {listPools, savePool, renamePoolById, removePool} from './proxyPoolStore';
-import type {ProxyPool} from '../shared/proxyPools';
 import {
     CHROME_HEIGHT,
     STATUS_BAR_HEIGHT,
@@ -123,9 +121,6 @@ import type {
     WorkspaceExportSelectionArgs,
     WorkspaceSaveArgs,
     WorkspaceDeleteArgs,
-    PoolSaveArgs,
-    PoolRenameArgs,
-    PoolDeleteArgs,
     LaunchPreset,
     PresetSaveArgs,
     PresetDeleteArgs,
@@ -1346,11 +1341,6 @@ ipcMain.handle(
     IPC.WORKSPACE_DELETE,
     (_e, a: WorkspaceDeleteArgs): Workspace[] => removeWorkspace(a.id),
 );
-// Main-owned proxy-pool store (userData/proxy-pools.json, keychain-redacted).
-ipcMain.handle(IPC.POOL_LIST, (): ProxyPool[] => listPools());
-ipcMain.handle(IPC.POOL_SAVE, (_e, a: PoolSaveArgs): ProxyPool[] => savePool(a.name, a.proxies));
-ipcMain.handle(IPC.POOL_RENAME, (_e, a: PoolRenameArgs): ProxyPool[] => renamePoolById(a.id, a.name));
-ipcMain.handle(IPC.POOL_DELETE, (_e, a: PoolDeleteArgs): ProxyPool[] => removePool(a.id));
 
 // Launch presets (NAV-01). Save / delete mutate the in-memory list and auto-save it
 // into last-session.json (so a preset survives a restart even without an explicit

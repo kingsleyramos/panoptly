@@ -400,6 +400,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Footer launch-preset controls. The Load ▾ / Save-as buttons sit at the far
+   left of the footer (the summary's flex:1 pushes the primary actions right);
+   the name-entry group replaces them inline while saving. */
+.import-sheet__preset-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.import-sheet__preset-name {
+  width: 160px;
+}
 .import-sheet__verified-button {
   border-color: var(--accent-border) !important;
   color: var(--status-live) !important;

@@ -86,13 +86,6 @@ const mockPanoptly = {
     delete: vi.fn().mockResolvedValue([]),
   },
 
-  proxyPool: {
-    list: vi.fn().mockResolvedValue([]),
-    save: vi.fn().mockResolvedValue([]),
-    rename: vi.fn().mockResolvedValue([]),
-    delete: vi.fn().mockResolvedValue([]),
-  },
-
   preset: {
     list: vi.fn().mockResolvedValue([]),
     save: vi.fn().mockResolvedValue([]),

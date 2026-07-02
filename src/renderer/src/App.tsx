@@ -51,8 +51,6 @@ import {
     getLastGrid,
     setLastGrid,
     pushRecentUrl,
-    getSavedProxyText,
-    persistProxyText,
     applyWorkspaceUiState,
     type TableColumnPrefs,
 } from './lib/uiState';
@@ -84,6 +82,7 @@ import type {
     MirrorStatePayload,
     CellLabelMode,
     WorkspaceUiState,
+    LaunchPreset,
 } from '../../shared/types';
 
 const DEFAULT_COLS = 2;
@@ -119,10 +118,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         gap: DEFAULT_GRID_GAP,
         cells: [],
     });
-    // Launch-bar state is persisted (uiState) so an accidental close keeps the
-    // current proxies + URL — they come back on next launch (see effects below).
-    const [proxyText, setProxyText] = useState(() => getSavedProxyText());
     const [importOpen, setImportOpen] = useState(false);
+    // A Launch preset the rail asked to open — the Import sheet loads its columns
+    // on open, then this clears (NAV-01).
+    const [presetToLoad, setPresetToLoad] = useState<LaunchPreset | null>(null);
     // Restore the last view mode (Grid / Split / Table), defaulting to the grid
     // (the primary view). Split shows the table pane over the live grid, divided
     // by a draggable bar (splitRatio = the table's share). Only an explicit
@@ -292,9 +291,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
 
     // ── IPC subscriptions ──────────────────────────────────────────────────
 
-    // Persist the proxy editor text so it survives an accidental close and comes
-    // back on next launch (alongside the grid auto-restore).
-    useEffect(() => persistProxyText(proxyText), [proxyText]);
 
     const onToggleMirror = useCallback((): void => {
         void window.panoptly.mirror.setMode(!mirror.enabled);
@@ -531,7 +527,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         [appSettings, setGridSize, gridState.cells, navStates],
     );
 
-    const openImport = useCallback(async () => {
+    // Open the Launch sheet. Pass a preset to pre-fill its three columns (from a
+    // rail preset click); the default null path clears any stale preset so a plain
+    // Launch opens on the current cells / default URL, not the last-clicked preset.
+    const openImport = useCallback(async (preset: LaunchPreset | null = null) => {
+        setPresetToLoad(preset);
         await window.panoptly.hideCells();
         setImportOpen(true);
     }, []);
@@ -608,16 +608,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         // The starter's one launch card: open the Launch sheet directly.
         markOnboardingSeen();
         setStarterOpen(false);
+        setPresetToLoad(null); // a plain launch, not from a preset
         setImportOpen(true); // cells already hidden by the starter
     }, [markOnboardingSeen]);
-
-    const starterSetupProxies = useCallback((): void => {
-        // The "set up proxies" starter card: close it, open the rail, and
-        // guide the user to create a proxy pool there.
-        dismissStarter();
-        setRailCollapsed(false);
-        toast.info('Create a proxy pool in the left sidebar: Proxy Pools, then New pool');
-    }, [dismissStarter]);
 
     // ── Export Results + auto-verify (extracted from the former ConfigPanel) ──
     const handleExportResults = useExportResults(gridState.cells, navStates, proxyVerified)
@@ -936,8 +929,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         }}
                     >
                         <WorkspaceRail
-                            proxyText={proxyText}
-                            onProxyText={setProxyText}
                             workspaceName={workspaceName}
                             onWorkspaceName={setWorkspaceName}
                             onCollapse={() => setRailCollapsed(true)}
@@ -946,6 +937,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 setWorkspaceName('Untitled');
                                 void openStarter();
                             }}
+                            onOpenPreset={(preset) => void openImport(preset)}
                         />
                     </div>
                 )}
@@ -1271,11 +1263,11 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         url: navStates.get(c.slotIndex)?.url ?? c.url ?? '',
                     }))}
                     importDefaultUrl={appSettings.defaultUrl}
+                    importPreset={presetToLoad}
                     onApplyImport={handleApplyGrid}
                     starterOpen={starterOpen}
                     onDismissStarter={dismissStarter}
                     onStarterImportList={starterLaunchList}
-                    onStarterSetupProxies={starterSetupProxies}
                 />
         </div>
     );

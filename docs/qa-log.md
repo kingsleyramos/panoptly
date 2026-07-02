@@ -1452,6 +1452,35 @@ boundaries.
 
 ## Done (newest first)
 
+### feat/ux-audit-tier4 — Launch presets (NAV-01/RAIL-01) (2026-07-02)
+- **Launch presets replace the global proxy-pool store (flagship).** A preset is a named
+  snapshot of the three Launch-sheet columns (labels · URLs · proxies), not just a proxy list.
+  Created from the sheet's **Save as preset…**; listed in the workspace rail under *Launch
+  presets*; click a rail row (or the sheet's **Load preset ▾**) to reopen the sheet pre-filled.
+  Owned by main ([launchPresets.ts](src/main/launchPresets.ts)), carried IN the workspace file
+  (`SessionFile.presets`) so a preset survives a restart (last-session auto-save) and travels with
+  a named workspace — no separate global file. Runtime mutation over IPC (`preset:list/save/delete`)
+  with a `preset:update` push that keeps the rail live. Legacy `proxy-pools.json` migrates to
+  proxy-only presets once on boot.
+- **Export redaction extended to presets (security).** Presets carry proxy lines with passwords
+  (like cells), and they ride in the `SessionFile` via `...file` — so both export transforms now
+  blank a preset's proxy column when cell proxies are dropped (*Share-safe* preset, or unticking
+  **Proxies**); *full* keeps the endpoint, never the password. Verified end-to-end: a share /
+  proxy-stripped export leaks neither endpoint nor canary password. [workspaceExport.ts](src/shared/workspaceExport.ts).
+- **Dead proxy-pool chain removed.** With the rail surface gone, deleted `proxyPoolStore.ts`, the
+  `useProxyPools` hook + `shared/proxyPools.ts` helpers, the `proxyPool` preload bridge, and the
+  `POOL_*` IPC + `Pool*Args` types. The migration keeps only a minimal inline legacy-shape type.
+- **Onboarding starter down to two honest cards.** The "Set up proxies first" card routed to the
+  now-gone pool store; folded its proxy-isolation message into the recommended *Launch from a list*
+  card, leaving *Launch from a list* + *Start blank* (grid `repeat(2,1fr)`).
+- **Coverage:** new `launchPresets` renderer-lib test (presetCellCount + hook), ImportSheet footer
+  (Load/Save-as), preset redaction in `workspaceExport.test.ts`, rewritten WorkspaceRail +
+  StarterDialog tests, and a real-app `launch-presets.spec.ts` E2E (store round-trip · snapshot
+  persistence · export-leak guard · rail push). typecheck + 585 unit + 4 E2E green.
+- **Deferred:** visual baselines are already stale pre grid-sizing-redesign (regen pending, CLAUDE.md
+  §15.9) — not regenerated here so this change doesn't sweep in unrelated deltas. README's broader
+  *Config panel* references are pre-existing staleness from the ConfigPanel removal, out of this scope.
+
 ### design-refresh/10.0-qa-refactor — current branch (stacked on parking-rework)
 - **Table proxy column accepts + keeps username/password proxies (2026-06-26).** The Proxy
   column built bare `host:port`, so it never showed credentials and committing an inline edit

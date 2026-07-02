@@ -103,26 +103,36 @@ Malformed lines are flagged per-row and skipped — they never fail the whole ba
 
 ---
 
-## Saved proxy pools
+## Launch presets
 
-Open the **Proxies ▾** popover — in the **launch bar** (quick path) or the **Config panel** (Advanced); both now carry the same pool controls — to manage reusable, named sets of proxies:
+A **launch preset** is a named snapshot of the three Launch-sheet columns
+(**labels · URLs · proxies**) — the whole recipe for a batch of cells, not just a
+proxy list. Save one from the Launch sheet's **Save as preset…**; it then appears
+in the **workspace rail** (left sidebar) under *Launch presets*.
 
-| Control | Action |
-|---------|--------|
-| **Load (N)** | Pick a saved pool to drop its proxies into the import box |
-| **Save as…** | Name the current import box and store it as a pool (re-using a name overwrites it) |
-| **Import file…** | Read proxies from a `.txt` / `.csv` file (one per line; `#` and `//` lines are treated as comments) |
-| **Export file** | Download the current import box as `panoptly-proxies-YYYY-MM-DD.txt` (or `.csv`) — proxy **passwords are stripped**, so the file is safe to share and still re-imports cleanly |
-| **Test** | Probe each proxy **before launching** — spins a throwaway session per proxy and reports ✓ exit-IP · latency or ✗ reason (auth / timeout / unreachable) |
+| Where | Action |
+|-------|--------|
+| **Launch sheet → Save as preset…** | Name the current three columns and store them as a preset (re-using a name overwrites it) |
+| **Launch sheet → Load preset ▾** | Drop a saved preset's columns into the sheet mid-edit |
+| **Rail → click a preset** | Open the Launch sheet pre-filled from that preset |
+| **Rail → ✕** | Delete the preset (with an Undo toast) |
 
-When cells are already running, **Reload / Relaunch ▾ → Relaunch cells with failed proxies**
-re-launches only the cells whose proxy currently failed (auth / timeout / unreachable).
+Before launching, the sheet's **Verify proxies** probe spins a throwaway session
+per proxy and reports ✓ exit-IP · latency or ✗ reason (auth / timeout /
+unreachable). When cells are already running, **Reload / Relaunch ▾ → Relaunch
+cells with failed proxies** re-launches only the cells whose proxy currently
+failed.
 
-Pools are de-duplicated on save and persist between sessions in a main-owned
-store (`%APPDATA%\Panoptly\proxy-pools.json`), so a vetted set (e.g. *US
-Residential*, *Client A Datacenter*) is one click away the next time you launch a
-grid. A saved pool stores the full proxy line, **passwords included** (like the
-workspace file — DLG-08), so the pool file is credential-bearing; keep it private.
+Presets are **per-workspace**: they ride inside the workspace file, so a "Save as
+preset" survives a restart (auto-saved with the session) and travels when you save
+or open a named workspace. A preset stores the full proxy line, **passwords
+included** (like the workspace file — DLG-08), so treat the file as
+credential-bearing. **Exports redact them**: a *Share-safe* export (or unticking
+**Proxies**) blanks every preset's proxy column, so no endpoint or password
+leaves; a *full* export keeps the endpoints but still never the password.
+
+> Earlier builds had a global *proxy-pool* store (`proxy-pools.json`). Presets
+> replace it — any existing pools are migrated to proxy-only presets on first launch.
 
 ---
 

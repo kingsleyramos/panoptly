@@ -20,7 +20,6 @@ const KEY = {
   emulationMode: 'panoptly.emulationMode',
   viewportWidth: 'panoptly.viewportWidth',
   locationId: 'panoptly.locationId',
-  proxyText: 'panoptly.proxyText',
   railWidth: 'panoptly.railWidth',
   inspectorWidth: 'panoptly.inspectorWidth',
   gridSizing: 'panoptly.gridSizing',
@@ -272,15 +271,6 @@ export function getLocationId(): string | null {
 }
 export function setLocationId(id: string | null): void {
   write(KEY.locationId, id)
-}
-
-/** Launch-bar proxy text (the "current proxies"). Restored on next launch. */
-export function getSavedProxyText(): string {
-  const v = read<unknown>(KEY.proxyText, '')
-  return typeof v === 'string' ? v : ''
-}
-export function persistProxyText(v: string): void {
-  write(KEY.proxyText, v)
 }
 
 /**

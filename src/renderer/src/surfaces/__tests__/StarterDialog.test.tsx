@@ -6,7 +6,6 @@ function setup(over: Record<string, unknown> = {}) {
   const props = {
     open: true,
     onImportList: vi.fn(),
-    onSetupProxies: vi.fn(),
     onDismiss: vi.fn(),
     ...over,
   }
@@ -14,20 +13,22 @@ function setup(over: Record<string, unknown> = {}) {
   return props
 }
 
-// ONB-02/04: the old 2×2 grid had a "Same URL · all cells" card promising a
-// single-URL broadcast the Launch sheet didn't do, a near-duplicate "Import
-// list" card, and two competing "pick me" signals (accent border + RECOMMENDED
-// badge). Merged into one honest launch card + one recommended signal.
+// ONB-02/04 + NAV-01: the old 2×2 grid promised a single-URL broadcast the sheet
+// didn't do and routed a "Set up proxies first" card to a proxy-pool store. Pools
+// became per-workspace Launch presets (created from the Launch sheet), so that
+// card had no destination — the starter is now two honest on-ramps, with the
+// proxy-isolation message folded into the recommended launch card.
 describe('StarterDialog (onboarding on-ramps)', () => {
-  it('shows the three on-ramp cards + the subtitle', () => {
+  it('shows the two on-ramp cards + the subtitle', () => {
     setup()
     expect(screen.getByText('Launch from a list')).toBeTruthy()
-    expect(screen.getByText('Set up proxies first')).toBeTruthy()
     expect(screen.getByText('Start blank')).toBeTruthy()
+    // The removed pool-store card must not linger.
+    expect(screen.queryByText('Set up proxies first')).toBeNull()
     expect(screen.getByText(/control room for isolated browsing/i)).toBeTruthy()
   })
 
-  it('flags "Set up proxies first" as the one recommended on-ramp', () => {
+  it('flags "Launch from a list" as the one recommended on-ramp', () => {
     setup()
     expect(screen.getAllByText('RECOMMENDED')).toHaveLength(1)
   })
@@ -36,8 +37,6 @@ describe('StarterDialog (onboarding on-ramps)', () => {
     const p = setup()
     fireEvent.click(screen.getByText('Launch from a list'))
     expect(p.onImportList).toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Set up proxies first'))
-    expect(p.onSetupProxies).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Start blank'))
     expect(p.onDismiss).toHaveBeenCalled()
   })

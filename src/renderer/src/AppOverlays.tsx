@@ -1,4 +1,4 @@
-import type { AppSettings } from '../../shared/types'
+import type { AppSettings, LaunchPreset } from '../../shared/types'
 import type { ResultsExportSpec } from './lib/exportData'
 import { DEFAULT_IP_ECHO_URL } from '../../shared/constants'
 import { SettingsDialog } from './surfaces/SettingsDialog'
@@ -51,12 +51,13 @@ export interface AppOverlaysProps {
   gridCols: number
   importExistingCells: ImportExistingCell[]
   importDefaultUrl: string
+  /** A preset to pre-fill the Import sheet with (from a rail preset click), else null. */
+  importPreset: LaunchPreset | null
   onApplyImport: Parameters<typeof ImportSheet>[0]['onApply']
   // First-run starter
   starterOpen: boolean
   onDismissStarter: () => void
   onStarterImportList: () => void
-  onStarterSetupProxies: () => void
 }
 
 /**
@@ -113,6 +114,7 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
         gridCols={props.gridCols}
         existingCells={props.importExistingCells}
         defaultUrl={props.importDefaultUrl}
+        initialPreset={props.importPreset}
         onApply={props.onApplyImport}
       />
 
@@ -121,7 +123,6 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
         open={props.starterOpen}
         onDismiss={props.onDismissStarter}
         onImportList={props.onStarterImportList}
-        onSetupProxies={props.onStarterSetupProxies}
       />
 
       {/* ── Toasts — bottom-right stack ──────────────────────────── */}

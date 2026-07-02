@@ -146,11 +146,6 @@ export const IPC = {
   WORKSPACE_LIST: 'workspace:list',
   WORKSPACE_SAVE: 'workspace:save',
   WORKSPACE_DELETE: 'workspace:delete',
-  // Proxy-pool store: userData/proxy-pools.json (legacy — migrated to presets)
-  POOL_LIST: 'pool:list',
-  POOL_SAVE: 'pool:save',
-  POOL_RENAME: 'pool:rename',
-  POOL_DELETE: 'pool:delete',
   // Launch presets (NAV-01): label+proxy+URL snapshots stored in the workspace file
   PRESET_LIST: 'preset:list',
   PRESET_SAVE: 'preset:save',

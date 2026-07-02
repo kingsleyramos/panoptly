@@ -66,18 +66,33 @@ export const EXPORT_PRESETS: ExportPresetMeta[] = [
   { id: 'proxies', label: 'Proxies only', description: 'Just the proxy endpoints (host:port): a reusable set, no passwords' },
 ]
 
+/** Blank the proxy column of every launch preset (its labels/URLs are not
+ *  sensitive). Presets ride IN the SessionFile (NAV-01), so an export that drops
+ *  cell proxies must drop preset proxies too, or the endpoints/passwords would
+ *  leak straight back through `...file`. */
+function stripPresetProxies(presets: SessionFile['presets']): SessionFile['presets'] {
+  return presets?.map((p) => ({ ...p, proxies: '' }))
+}
+
 /** Apply a preset to the full snapshot, returning a new SessionFile to write. */
 export function applyExportPreset(file: SessionFile, preset: ExportPreset): SessionFile {
   switch (preset) {
     case 'full':
+      // The whole backup — presets travel with their proxy lines intact.
       return file
     case 'share':
-      // Layout + URLs, drop every proxy.
-      return { ...file, cells: file.cells.map((c) => ({ ...c, proxy: undefined })) }
-    case 'proxies':
-      // Only the proxied cells, endpoints only — drop URLs (the old "pool").
+      // Layout + URLs, drop every proxy (cells and preset bundles alike).
       return {
         ...file,
+        presets: stripPresetProxies(file.presets),
+        cells: file.cells.map((c) => ({ ...c, proxy: undefined })),
+      }
+    case 'proxies':
+      // Only the proxied cells, endpoints only — drop URLs (the old "pool"). The
+      // preset bundles aren't cells; keep them out so no preset password rides along.
+      return {
+        ...file,
+        presets: stripPresetProxies(file.presets),
         cells: file.cells.filter((c) => c.proxy).map((c) => ({ ...c, url: undefined })),
       }
     default:
@@ -169,6 +184,10 @@ export function applyWorkspaceSelection(
     mobileEmulation: sel.emulation ? file.mobileEmulation : false,
     ui: sel.emulation ? file.ui : file.ui ? { ...file.ui, emulation: undefined } : file.ui,
     settings: sel.settings ? file.settings : undefined,
+    // Presets carry proxy lines (NAV-01) — honor the Proxies tick for them too, or
+    // the endpoints would leak through `...file`. Passwords are already gated at
+    // build time (buildSessionFile with includePasswords: sel.passwords).
+    presets: sel.proxies ? file.presets : stripPresetProxies(file.presets),
     cells: file.cells.map((c) => ({
       ...c,
       label: sel.nicknames ? c.label : undefined,

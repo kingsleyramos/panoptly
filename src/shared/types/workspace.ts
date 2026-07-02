@@ -50,9 +50,6 @@ export interface WorkspaceExportArgs { preset: ExportPreset }
 export interface WorkspaceExportSelectionArgs { selection: WorkspaceExportSelection }
 export interface WorkspaceSaveArgs { name: string; data: SessionFile }
 export interface WorkspaceDeleteArgs { id: string }
-export interface PoolSaveArgs { name: string; proxies: string[] }
-export interface PoolRenameArgs { id: string; name: string }
-export interface PoolDeleteArgs { id: string }
 
 /** Save (add or overwrite-by-name) a Launch preset from the current sheet columns. */
 export interface PresetSaveArgs { name: string; labels: string; urls: string; proxies: string }

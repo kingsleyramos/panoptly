@@ -133,6 +133,39 @@ describe('applyWorkspaceSelection', () => {
   })
 })
 
+// NAV-01: launch presets ride IN the SessionFile and carry proxy lines. Every
+// export path that drops cell proxies must blank preset proxies too, or the
+// endpoint (and password) would leak straight back through the `...file` spread.
+describe('launch presets in exports (NAV-01)', () => {
+  const withPreset: SessionFile = {
+    ...file,
+    presets: [{ id: 'pr1', name: 'Set A', labels: 'lab', urls: 'https://x.com', proxies: 'u:secret@1.2.3.4:9000' }],
+  }
+
+  it('full keeps the preset proxy column intact (whole backup)', () => {
+    const out = applyExportPreset(withPreset, 'full')
+    expect(out.presets?.[0].proxies).toBe('u:secret@1.2.3.4:9000')
+  })
+
+  it('share blanks the preset proxy column (keeps its label/URL)', () => {
+    const out = applyExportPreset(withPreset, 'share')
+    expect(out.presets?.[0].proxies).toBe('')
+    expect(out.presets?.[0].labels).toBe('lab')
+    expect(out.presets?.[0].urls).toBe('https://x.com')
+    expect(JSON.stringify(out)).not.toMatch(/secret|1\.2\.3\.4:9000/)
+  })
+
+  it('proxies (the old pool) blanks the preset proxy column too', () => {
+    const out = applyExportPreset(withPreset, 'proxies')
+    expect(out.presets?.[0].proxies).toBe('')
+  })
+
+  it('the selection honors the Proxies tick for presets', () => {
+    expect(applyWorkspaceSelection(withPreset, { ...DEFAULT_EXPORT_SELECTION }).presets?.[0].proxies).toBe('u:secret@1.2.3.4:9000')
+    expect(applyWorkspaceSelection(withPreset, { ...DEFAULT_EXPORT_SELECTION, proxies: false }).presets?.[0].proxies).toBe('')
+  })
+})
+
 describe('settings tiering (two-tier portability)', () => {
   it('tier1Settings keeps behavioral settings and drops every machine-resource key', () => {
     const t1 = tier1Settings(DEFAULT_APP_SETTINGS)

@@ -14,8 +14,13 @@ import { app } from 'electron'
 import { existsSync, readFileSync, renameSync } from 'fs'
 import { join } from 'path'
 import type { LaunchPreset } from '../shared/types'
-import type { ProxyPool } from '../shared/proxyPools'
 import { log } from './log'
+
+/** The one field-shape the migration reads out of a legacy `proxy-pools.json`. */
+interface LegacyProxyPool {
+  name?: string
+  proxies?: string[]
+}
 
 let presets: LaunchPreset[] = []
 let seq = 0
@@ -65,7 +70,7 @@ export function migratePoolsToPresets(): void {
   const src = join(app.getPath('userData'), 'proxy-pools.json')
   if (!existsSync(src)) return
   try {
-    const pools = JSON.parse(readFileSync(src, 'utf-8')) as ProxyPool[]
+    const pools = JSON.parse(readFileSync(src, 'utf-8')) as LegacyProxyPool[]
     if (Array.isArray(pools)) {
       for (const pool of pools) {
         if (pool?.name && Array.isArray(pool.proxies) && pool.proxies.length) {
