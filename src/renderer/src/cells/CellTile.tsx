@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { BlockedIcon, CheckIcon, WarningIcon } from '../ui/icons'
+import { BlockedIcon, WarningIcon } from '../ui/icons'
 import CellChrome from './CellChrome'
 import { Button, cx, Tooltip } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
@@ -256,14 +256,6 @@ export function CellTile(props: CellTileProps): JSX.Element {
         leakAlert && 'cell-tile__leak-alert',
       )}
     >
-      {/* Select-mode marker (SEL-04): the accent ring is shared with the
-          inspector-focus ring, so a bulk-selected tile also gets a distinct
-          corner check — otherwise "selected" and "focused" look identical. */}
-      {selecting && isBulkSelected && (
-        <span className="cell-tile__select-check" aria-hidden>
-          <CheckIcon size={11} />
-        </span>
-      )}
       {isLive ? (
         <>
           {/* When the chrome strip is shown, the leader/lead indicator is

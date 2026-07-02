@@ -1,21 +1,3 @@
-/* Select-mode corner check (SEL-04) — distinguishes "bulk-selected" from the
-   inspector-focus ring, which reuses the same accent outline. */
-.cell-tile__select-check {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 12;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
-
 /* Per-cell footer (geo · exit IP · device · MUTE) + full-body error state.
    Token-styled; the native body view is inset by the main process to make room. */
 
