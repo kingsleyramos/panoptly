@@ -1491,6 +1491,15 @@ boundaries.
   is the same faint one, so trailing slots read as blank/broken tiles. Label is 10px `--dim` (not the
   old near-invisible 8.5px `--faint`), pad opacity 0.5→0.6; lead pad keeps "+ Add cell". Both verified
   in-app; TableView test now asserts the full URL.
+- **Inspector density + Exit IP expansion (owner-requested).** The inspector read too large —
+  detail rows (KeyValueRow) 12.5px→11.5px + tighter padding, cell name 16px→14px. Then made the
+  **Exit IP** section show the full echo payload: plumbed `version · region · postal · coordinates ·
+  timezone · ISP/org · ASN · continent · in-EU` from `parseEchoResponse` → `CellProxyVerifiedPayload`
+  → the inspector (DISPLAY-ONLY — never used for leak detection; M-5 IP validation untouched). A
+  per-section **field selector** (a sliders-icon checklist on the Exit IP header, persisted in
+  uiState) lets each user choose what shows; default stays Address / Geo / Latency. Enriched the
+  offline `STUB_ECHO` with the ipapi.co fields. Coverage: echoParse rich-field tests + a real-app
+  `exit-ip-fields.spec.ts` (default set → opt-in extras render). Verified in-app.
 - **Deferred:** the rest of the VIS token re-baseline (#34) still waits on a working visual net +
   owner vocabulary sign-off; baselines are stale pre grid-sizing-redesign (regen pending, CLAUDE.md
   §15.9) — not regenerated here so this change doesn't sweep in unrelated deltas. README's broader

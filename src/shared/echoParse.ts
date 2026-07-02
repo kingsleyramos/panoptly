@@ -15,10 +15,31 @@ export interface EchoResult {
   geo: string
   countryCode: string
   city: string
+  // ── Rich fields (display-only in the inspector's Exit IP section). Like every
+  // echo field these are PROXY-CONTROLLABLE, so they are never used for leak
+  // detection or any trust decision — only shown. Absent fields normalise to
+  // '' / null so the UI can just skip them.
+  ipVersion: string
+  region: string
+  postal: string
+  latitude: number | null
+  longitude: number | null
+  timezone: string
+  org: string
+  asn: string
+  continentCode: string
+  inEu: boolean | null
 }
 
 const str = (v: unknown): string =>
   typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''
+
+const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))
+      ? Number(v)
+      : null
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
 
@@ -63,5 +84,23 @@ export function parseEchoResponse(data: Record<string, unknown>): EchoResult {
   const region = isDeployRegion(regionRaw) ? '' : regionRaw
   const countryLabel = countryName || countryCode
   const geo = [city, region, countryLabel].filter(Boolean).join(', ')
-  return { ip, geo, countryCode, city }
+
+  // Rich, display-only extras (tolerant of the ipapi.co / ip-api.com field names).
+  const inEuRaw = data['in_eu']
+  return {
+    ip,
+    geo,
+    countryCode,
+    city,
+    ipVersion: str(data['version']) || (ip.includes(':') ? 'IPv6' : ip ? 'IPv4' : ''),
+    region,
+    postal: str(data['postal'] ?? data['zip']),
+    latitude: num(data['latitude'] ?? data['lat']),
+    longitude: num(data['longitude'] ?? data['lon'] ?? data['lng']),
+    timezone: str(data['timezone'] ?? data['time_zone']),
+    org: str(data['org'] ?? data['isp'] ?? data['organization']),
+    asn: str(data['asn'] ?? data['as']),
+    continentCode: str(data['continent_code'] ?? data['continentCode']),
+    inEu: typeof inEuRaw === 'boolean' ? inEuRaw : null,
+  }
 }

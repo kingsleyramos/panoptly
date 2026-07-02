@@ -5,6 +5,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
+  FieldsIcon,
   InfoIcon,
   MirrorLeaderIcon,
   MuteIcon,
@@ -26,6 +27,7 @@ import {
   MenuTrigger,
   MenuContent,
   MenuItem,
+  MenuCheckboxItem,
   MenuSeparator,
   cx,
 } from '../../ui'
@@ -33,12 +35,30 @@ import { ProxyEditDialog } from '../../surfaces/ProxyEditDialog'
 import { cellName } from '../../lib/cellName'
 import { VIEWPORT_PRESETS } from '../../../../shared/emulation'
 import { LOCATIONS } from '../../../../shared/locations'
-import type { EmulationMode, ReloadMode } from '../../../../shared/types'
+import type { EmulationMode, ReloadMode, CellProxyVerifiedPayload } from '../../../../shared/types'
 import { InspectorFrame, Section, LivePage } from './InspectorParts'
-import { getInspectorProxyOpen, setInspectorProxyOpen } from '../../lib/uiState'
+import { getInspectorProxyOpen, setInspectorProxyOpen, getExitIpFields, setExitIpFields } from '../../lib/uiState'
 import { copy, safeHost, RAM_METER_REF_MB, ZOOM_PRESETS, STATUS_LABEL } from './inspectorHelpers'
 import type { InspectorCell, InspectorProps } from './Inspector.types'
 import './inspector.css'
+
+/** The Exit IP section's selectable rows, in fixed display order. `address` is
+ *  rendered specially (a copy button); the rest are label + value. Extend this
+ *  list to expose more of the echo payload — the field selector picks it up. */
+const EXIT_IP_FIELDS: { key: string; label: string; get: (pv: CellProxyVerifiedPayload) => string }[] = [
+  { key: 'address', label: 'Address', get: (pv) => pv.ip },
+  { key: 'version', label: 'IP version', get: (pv) => pv.ipVersion ?? '' },
+  { key: 'geo', label: 'Geo', get: (pv) => pv.geo },
+  { key: 'region', label: 'Region', get: (pv) => pv.region ?? '' },
+  { key: 'postal', label: 'Postal', get: (pv) => pv.postal ?? '' },
+  { key: 'coords', label: 'Coordinates', get: (pv) => (pv.latitude != null && pv.longitude != null ? `${pv.latitude}, ${pv.longitude}` : '') },
+  { key: 'timezone', label: 'Timezone', get: (pv) => pv.timezone ?? '' },
+  { key: 'org', label: 'ISP / Org', get: (pv) => pv.org ?? '' },
+  { key: 'asn', label: 'ASN', get: (pv) => pv.asn ?? '' },
+  { key: 'continent', label: 'Continent', get: (pv) => pv.continentCode ?? '' },
+  { key: 'inEu', label: 'In EU', get: (pv) => (pv.inEu == null ? '' : pv.inEu ? 'Yes' : 'No') },
+  { key: 'latency', label: 'Latency', get: (pv) => (pv.latencyMs != null ? `${pv.latencyMs} ms` : '') },
+]
 
 /** The live-cell inspector: identity + nav actions, then the Live page, Proxy
  *  verification, Proxy, Identity & emulation, and Session & resources sections. */
@@ -58,6 +78,15 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const [editProxyOpen, setEditProxyOpen] = useState(false)
   // undefined = user hasn't chosen; the Proxy section then uses its per-cell default.
   const [proxyOpenPref, setProxyOpenPref] = useState<boolean | undefined>(getInspectorProxyOpen)
+  // Which Exit IP rows to show (persisted). The section's field selector toggles these.
+  const [exitFields, setExitFields] = useState<string[]>(getExitIpFields)
+  const showField = (key: string): boolean => exitFields.includes(key)
+  const toggleExitField = (key: string): void =>
+    setExitFields((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+      setExitIpFields(next)
+      return next
+    })
   const c = window.panoptly.cell
 
   const { slotIndex, status, navState, proxyVerified: pv, proxy, hasProxy, muted, soloed, isLeader, persistent } = cell
@@ -312,17 +341,49 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           section below is collapsed. This section never scolds a no-proxy user. */}
       <Section
         label="Exit IP"
-        badge={sourcePill && (
-          <Pill variant="soft" color={sourcePill.color} className="inspector__source-pill">{sourcePill.text}</Pill>
-        )}
+        badge={
+          <span className="inspector__exit-ip-head">
+            {sourcePill && (
+              <Pill variant="soft" color={sourcePill.color} className="inspector__source-pill">{sourcePill.text}</Pill>
+            )}
+            <Menu onOpenChange={cellsOverlay}>
+              <MenuTrigger asChild>
+                <IconButton size="sm" variant="bordered" aria-label="Choose which Exit IP fields to show">
+                  <FieldsIcon size={13} />
+                </IconButton>
+              </MenuTrigger>
+              <MenuContent align="end">
+                {EXIT_IP_FIELDS.map((f) => (
+                  <MenuCheckboxItem
+                    key={f.key}
+                    checked={showField(f.key)}
+                    onCheckedChange={() => toggleExitField(f.key)}
+                    onSelect={(e) => e.preventDefault()}
+                  >
+                    {f.label}
+                  </MenuCheckboxItem>
+                ))}
+              </MenuContent>
+            </Menu>
+          </span>
+        }
       >
-        <KeyValueRow label="Address">
-          <button className="inspector__copy-btn" title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
-            {pv?.ip || (isDead ? '—' : 'Verifying…')}
-          </button>
-        </KeyValueRow>
-        <KeyValueRow label="Geo" value={pv?.geo || (isDead ? '—' : 'Verifying…')} />
-        {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
+        {EXIT_IP_FIELDS.filter((f) => showField(f.key)).map((f) => {
+          if (f.key === 'address') {
+            return (
+              <KeyValueRow key="address" label="Address">
+                <button className="inspector__copy-btn" title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
+                  {pv?.ip || (isDead ? '—' : 'Verifying…')}
+                </button>
+              </KeyValueRow>
+            )
+          }
+          const val = pv ? f.get(pv) : ''
+          // Geo keeps the Verifying…/— affordance; the opt-in extras just show — when
+          // the echo didn't provide them.
+          const display = val || (f.key === 'geo' ? (isDead ? '—' : 'Verifying…') : '—')
+          return <KeyValueRow key={f.key} label={f.label} value={display} />
+        })}
         {stale && <div className="inspector__stale-note">Last known reading — could not refresh just now.</div>}
       </Section>
 

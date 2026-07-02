@@ -20,10 +20,19 @@ export interface IpEchoStub {
 /** Fixed IP-echo payload — shaped like ipapi.co so verifyProxy parses it. */
 export const STUB_ECHO = {
   ip: '203.0.113.7',
+  version: 'IPv4',
   country_name: 'United States',
   country_code: 'US',
   region: 'California',
   city: 'San Francisco',
+  postal: '94105',
+  latitude: 37.7749,
+  longitude: -122.4194,
+  timezone: 'America/Los_Angeles',
+  org: 'Example ISP Inc',
+  asn: 'AS64500',
+  continent_code: 'NA',
+  in_eu: false,
 } as const
 
 export async function startIpEchoStub(

@@ -232,7 +232,8 @@ export async function verifyProxy(slotIndex: number, ses: Session): Promise<void
             };
         } else {
             const data = (await res.json()) as Record<string, unknown>;
-            const {ip, geo, countryCode, city} = parseEchoResponse(data);
+            const echo = parseEchoResponse(data);
+            const {ip} = echo;
             // Leak detection: compare the cell's exit IP against the machine's real
             // IP. For a no-proxy cell it's direct by definition (and IS the real IP).
             // For a proxied cell, fetch the real IP independently and compare — equal
@@ -244,7 +245,9 @@ export async function verifyProxy(slotIndex: number, ses: Session): Promise<void
                 exitIp: ip,
                 realIp,
             });
-            result = {slotIndex, ip, geo, countryCode, city, latencyMs, dead: false, direct, leakChecked};
+            // Spread the whole parsed echo (ip/geo/countryCode/city + the rich
+            // display-only fields) into the payload; the explicit fields below win.
+            result = {slotIndex, ...echo, latencyMs, dead: false, direct, leakChecked};
             // Cache a successful direct result so sibling direct cells reuse it,
             // tagged with the current network signature (CONC-5).
             if (configuredDirect && ip) setDirectIpCache({result, at: Date.now(), netSig: networkSignature()});

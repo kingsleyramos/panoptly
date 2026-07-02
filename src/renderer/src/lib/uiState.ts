@@ -28,7 +28,12 @@ const KEY = {
   chromeVisible: 'panoptly.chromeVisible',
   showProxyLabels: 'panoptly.showProxyLabels',
   inspectorProxyOpen: 'panoptly.inspectorProxyOpen',
+  exitIpFields: 'panoptly.exitIpFields',
 } as const
+
+/** Which Exit IP rows the inspector shows, by default just today's set (INS — the
+ *  user opts extras in via the section's field selector). */
+export const EXIT_IP_DEFAULT_FIELDS = ['address', 'geo', 'latency'] as const
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -98,6 +103,15 @@ export function getInspectorProxyOpen(): boolean | undefined {
 }
 export function setInspectorProxyOpen(v: boolean): void {
   write(KEY.inspectorProxyOpen, v)
+}
+
+/** The chosen Exit IP field keys (order is fixed by the catalog, not this list). */
+export function getExitIpFields(): string[] {
+  const v = read<unknown>(KEY.exitIpFields, undefined)
+  return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : [...EXIT_IP_DEFAULT_FIELDS]
+}
+export function setExitIpFields(v: string[]): void {
+  write(KEY.exitIpFields, v)
 }
 
 /** The three main view modes (scope-bar Grid / Split / Table segmented control). */

@@ -39,6 +39,7 @@ export {
   ListChecks as SelectModeIcon,
   ListX as ClearFilterIcon,
   Funnel as FilterIcon,
+  SlidersHorizontal as FieldsIcon,
   MousePointer2 as PointerIcon,
   RotateCcw as ResetIcon,
   CornerDownLeft as EnterIcon,

@@ -34,6 +34,19 @@ export interface CellProxyVerifiedPayload {
   countryCode?: string
   /** City alone (e.g. "San Francisco"); '' when unknown. Footer/table split. */
   city?: string
+  /** Rich, DISPLAY-ONLY exit-IP fields for the inspector's Exit IP section (opt-in
+   *  per-field). Proxy-controllable like every echo field, so never used for leak
+   *  detection — only shown. Absent → omitted. */
+  ipVersion?: string
+  region?: string
+  postal?: string
+  latitude?: number | null
+  longitude?: number | null
+  timezone?: string
+  org?: string
+  asn?: string
+  continentCode?: string
+  inEu?: boolean | null
   /** Round-trip ms of the verification fetch (proxy responsiveness). */
   latencyMs?: number
   dead: boolean
