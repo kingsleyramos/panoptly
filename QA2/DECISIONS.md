@@ -29,3 +29,21 @@ Logged per the brief: what the question was, what I decided, and why. None of th
 13. **Contrast method.** Ratios computed from token hex values (WCAG relative luminance), not sampled from screenshots, so anti-aliasing and PNG compression can't skew them. Where a color sits on multiple surfaces I reported the range.
 
 14. **Screenshot set committed to the branch.** 68 PNGs (~full-window, both themes) are part of QA2/ because the audit files cite them as evidence. They are illustrative, not visual-regression baselines (those live in tests/e2e and are unaffected).
+
+---
+
+## Review round 1 — PM decisions applied (2026-07-02)
+
+15. **Q1/Q2/Q3 resolved** and folded into the finding files ([QUESTIONS.md](QUESTIONS.md) now records the answers): Reset destroys parked cells (DLG-01 → copy-only); broadcast becomes **dedicated ⇊ buttons on both the URLs and Proxies columns** (LAUNCH-01); pools become **Launch presets** (labels+proxies+URLs, stored in the workspace file) loading into the Launch sheet (NAV-01/RAIL-01).
+
+16. **ONB-01 in-grid hint withdrawn** per PM: grid space is scarce, and per-view hints would need a Table twin and double up in Split. Revised to a view-agnostic fix: auto-open the Welcome starter once + optional coach mark on the toolbar Launch button. Mockup 02 reworked.
+
+17. **Hard constraint reaffirmed: nothing may overlay the native cell views** (already attempted in the past; and cell content must stay unobstructed even if it were possible). GRID-03's floating pager pill withdrawn → view-bar pager + reserved bottom strip (existing inset mechanism). GRID-10's floating solo chip likewise moved into the view bar. Mockup 04 reworked. Any future recommendation that floats UI over the grid should be rejected on sight.
+
+18. **NAV-07 approved with modification**: search capped *and centered* (VS Code command-center pattern) rather than right-aligned. Mockup 01 reworked.
+
+19. **INS-02/03 restructured to the PM's design**: split into an always-relevant **Exit IP** section (with a source pill: via proxy / direct) and a collapsible, persisted **Proxy** section holding endpoint + verification + all checks — so no-proxy users are never scolded. Tri-state geo check kept within the Proxy section.
+
+20. **NAV-06 destination left open** — the review note was cut off mid-sentence ("moving it into…"); finding updated to "move out of the top bar, destination TBD" with candidates listed. Awaiting the PM.
+
+21. **Q2 interpretation noted for engineering**: "dedicated button … also broadcasting Proxies" implemented in the docs as a per-column header button that fills the column's first line down to all rows, enabled when the column is non-empty. If the PM intended *both* implicit single-line broadcast *and* a button, that's an additive change — flagged in QUESTIONS.md's implementation notes.

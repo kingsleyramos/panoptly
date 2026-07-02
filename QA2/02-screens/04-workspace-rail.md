@@ -9,8 +9,8 @@ Contents today: header ("Workspace" + collapse) → Workspace section (menu butt
 ### RAIL-01 · Pools: the headline finding lives in navigation
 - **Severity**: Blocker
 - **Location**: see [01-navigation.md](../01-navigation.md) **NAV-01**
-- **Problem/Recommendation**: "Load pool" writes to an invisible launch box; "New pool…" always errors for a fresh profile. Full analysis and fix under NAV-01 (re-home pools onto the Launch sheet). Kept here as a pointer so the rail file is complete.
-- **Effort**: M
+- **Problem/Recommendation**: "Load pool" writes to an invisible launch box; "New pool…" always errors for a fresh profile. Full analysis and the approved fix under NAV-01 — *decided 2026-07-02 ([Q3](../QUESTIONS.md))*: the section becomes **Launch presets** (named sets of labels + proxies + URLs, stored in the workspace file) that load into / save from the Launch sheet. RAIL-02/03/04/06 below apply unchanged to the preset rows.
+- **Effort**: M–L (with the preset scope)
 
 ### RAIL-02 · Pool dots borrow status colors and imply meaning that isn't there
 - **Severity**: Minor

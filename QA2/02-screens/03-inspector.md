@@ -16,16 +16,19 @@ The live inspector is the app's control center and mostly earns it: identity →
 ### INS-02 · "Geo matches proxy" shows a red ✕ on perfectly healthy cells
 - **Severity**: Major
 - **Location**: [LiveView.tsx](../../src/renderer/src/shell/inspector/LiveView.tsx) L82–87, 117–126
-- **Problem**: The verification check list marks "Geo matches proxy" with a failure ✕ whenever no location spoof is configured — which is the default state of every cell. So a brand-new, fully working proxied cell permanently shows 1 of 4 checks failing (screenshot 27). Users either chase a non-problem or — worse — learn to ignore red ✕ marks in the one panel where a red ✕ can mean "your real IP is exposed".
-- **Recommendation**: Make the check tri-state: ✓ pass / ✕ fail / — not configured. Render "—" (dim, `--faint`) with tooltip "Set a Location override to align browser geo with the proxy exit" when `!locationCountry`. Only show ✕ when a location IS set and mismatches the verified country. Data is already available (`locationCountry`, `pv.countryCode`).
-- **Effort**: S
+- **Problem**: The verification check list marks "Geo matches proxy" with a failure ✕ whenever no location spoof is configured — which is the default state of every cell. So a brand-new, fully working proxied cell permanently shows 1 of 4 checks failing (screenshot 27). Worse for the sizeable audience that doesn't use proxies at all: the panel keeps warning-toned content in their face permanently. Users either chase a non-problem or learn to ignore red ✕ marks in the one panel where a red ✕ can mean "your real IP is exposed".
+- **Recommendation** *(restructured per PM review 2026-07-02)*: split the verification area into **two sections**:
+  - **Exit IP** — IP, geo, latency, always relevant proxy-or-not, with a small source pill on the section: `VIA PROXY` (accent soft) or `DIRECT · your real IP` (amber soft). This is the section every user reads, and it never scolds.
+  - **Proxy** — a single home for everything proxy: endpoint + username + Edit, the verification state box (WORKING/DOWN/REAL IP EXPOSED), the full ✓/✕ check list, and Re-test. Built on the existing collapsible `Section` accordion ([InspectorParts.tsx](../../src/renderer/src/shell/inspector/InspectorParts.tsx) L95–123) with the open/closed state **persisted** (uiState key), so no-proxy users collapse it once and never see checks again; for a cell with no proxy it defaults collapsed with the inline "No proxy on this cell. Add proxy…" row.
+  Within the checks, still make "Geo matches proxy" tri-state (✓ / ✕ / "—" + tooltip "Set a Location override to align browser geo with the proxy exit") so a default *proxied* cell shows no false failure either. Data is already available (`locationCountry`, `pv.countryCode`).
+- **Effort**: M
 
 ### INS-03 · Verify box and the rows below it say the same thing twice
 - **Severity**: Minor
 - **Location**: [LiveView.tsx](../../src/renderer/src/shell/inspector/LiveView.tsx) L288–306
 - **Problem**: The state box prints `203.0.113.7 · San Francisco, California, United States`, and immediately below, "Exit IP 203.0.113.7" and "Geo San Francisco, California, Uni…" (truncated) repeat it. In a 300px panel, ~5 lines spent on one fact.
-- **Recommendation**: Keep the box as the headline (state + IP·geo meta). Below it keep only **Latency** and the check list; make the IP inside the box the copy-button (move the `copy` affordance up). Frees two rows per cell view.
-- **Effort**: S
+- **Recommendation**: Resolved by INS-02's split — the **Exit IP section** becomes the single home of IP (copy-button) / geo / latency, and the Proxy section's state box carries only the verdict word + ⓘ. No data is printed twice.
+- **Effort**: folded into INS-02
 
 ### INS-04 · Parked view wastes the panel
 - **Severity**: Minor

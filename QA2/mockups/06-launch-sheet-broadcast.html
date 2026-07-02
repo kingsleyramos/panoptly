@@ -34,7 +34,7 @@
   .colhead b{color:var(--text);font-weight:600}
 </style></head><body>
 <h1>Launch sheet — single-URL broadcast &amp; honest statuses</h1>
-<p class="sub">Findings <b>LAUNCH-01</b> (tooltip promises "a single URL applies to every row" but the parser is strict-by-line), <b>LAUNCH-02</b> ("Apply" understates launching browsers), <b>LAUNCH-03</b> (valid no-URL rows flagged in error red). Scenario: user pasted 3 labels + 3 proxies + <b>one</b> URL.</p>
+<p class="sub">Findings <b>LAUNCH-01</b> (tooltip promises "a single URL applies to every row" but the parser is strict-by-line), <b>LAUNCH-02</b> ("Apply" understates launching browsers), <b>LAUNCH-03</b> (valid no-URL rows flagged in error red). Scenario: user pasted 3 labels + 3 proxies + <b>one</b> URL. <b>PM decision (2026-07-02):</b> broadcast is an explicit, dedicated <b>⇊ Apply to all rows</b> button — on the URLs column <i>and</i> the Proxies column — not silent magic.</p>
 
 <div class="panel">
   <h2>Before — one URL, one launching cell, three red flags</h2>
@@ -55,9 +55,9 @@
 </div>
 
 <div class="panel">
-  <h2>After — broadcast implemented, statuses honest, button says what it does</h2>
+  <h2>After — dedicated ⇊ broadcast buttons (URLs and Proxies), statuses honest, button says what it does</h2>
   <div class="sheet">
-    <div class="colhead">Paste columns: <b>Labels 3 lines</b> · <b>URLs 1 line <span style="color:var(--accent)">→ same for all rows</span></b> · <b>Proxies 3 lines</b></div>
+    <div class="colhead">Paste columns: <b>Labels 3 lines</b> · <b>URLs 1 line <span style="color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:1px 7px">⇊ Apply to all rows</span></b> · <b>Proxies 3 lines <span style="color:var(--faint);border:1px solid var(--border);border-radius:5px;padding:1px 7px">⇊ Apply to all rows</span></b></div>
     <table>
       <tr><th>#</th><th>LABEL</th><th>URL</th><th>PROXY</th><th>STATUS</th></tr>
       <tr><td>01</td><td class="lbl">persona-ny-01</td><td>marketplace.example/seller</td><td>res-us.gateway.io:7001</td><td><span class="chip ok">ready</span></td></tr>
@@ -70,8 +70,8 @@
     </div>
   </div>
   <div class="note">
-    <b>1</b> `buildImportCells`: when URLs has exactly one non-empty line and other columns have more rows, that URL fills every row — shown dimmed-italic with a ↓ marker so it's obviously derived, and the column header announces it.<br>
-    <b>2</b> A genuinely URL-less row (if the user deletes the broadcast URL) shows a <span class="chip neutral">no URL · opens empty</span> neutral chip instead of error red — that outcome is by design.<br>
+    <b>1</b> Each of the URLs and Proxies column headers carries a dedicated <b>⇊ Apply to all rows</b> button (enabled when the column has content). Clicking it fills the column's first line down through every row — the paste column itself updates, so line-alignment semantics stay exact and undo is just editing the lines. Filled rows render dimmed-italic with a ↓ marker until touched. The old "single URL is applied to every row" tooltip is rewritten to describe the button.<br>
+    <b>2</b> A genuinely URL-less row shows a <span class="chip neutral">no URL · opens empty</span> neutral chip instead of error red — that outcome is by design.<br>
     <b>3</b> The primary button states the plan: "Launch 3 cells" (from `planGridEdits` counts) or "Apply changes" when the sheet only renames/edits without launching.
   </div>
 </div>

@@ -24,7 +24,10 @@ The grid is the product. Tile anatomy: 28px chrome strip (dot · name · badges 
 - **Severity**: Major
 - **Location**: [GridPager.tsx](../../src/renderer/src/cells/GridPager.tsx) L30–109, [gridPager.css](../../src/renderer/src/cells/gridPager.css)
 - **Problem**: In Pages mode the pager renders as a sliver of ~7px page segments on the grid's far edge with a tiny rotated "1 / 3" (see screenshot 23). Nothing announces "there are more cells on other pages"; a user who resized to 2×2 with 12 cells can believe 8 cells vanished. The click targets are also far below any reasonable size.
-- **Recommendation**: Replace the edge rail with a compact floating pager pill, bottom-center of the grid: `‹ Page 1 / 3 ›` (28px tall, `--color-surface-chrome` bg, `--shadow-popover`). Keep PageUp/Down and arrow keys as-is. Same component, new layout + labels; segments can stay as dots inside the pill. Mockup: [mockups/04-pager.html](../mockups/04-pager.html).
+- **Recommendation** *(revised per PM review 2026-07-02 — hard constraint: **nothing may overlay the native cell views** (composited above the DOM; already tried), and cell content must stay unobstructed regardless; the floating-pill idea is withdrawn)*: keep the pager in **reserved DOM space**, made legible:
+  1. **View-bar pager (cheap, always visible)**: when Pages mode is active, render `‹ Page 1 / 3 ›` in the view bar next to the grid-sizing pill — pure chrome, no overlay, and it doubles as the "there are more pages" announcement that's currently missing.
+  2. **Reserved bottom strip (the full fix)**: dock a full-width 28px pager bar *below* the grid using the existing bottom-inset mechanism (the bulk bar already reserves space this way via `layout.setSideInsets`) — cells shrink by 28px in Pages mode, nothing is covered, targets get real sizes, and the per-page dot segments survive.
+  Either path keeps PageUp/Down, arrows, and the `aria-live` count unchanged. Mockup: [mockups/04-pager.html](../mockups/04-pager.html) (updated to the reserved-strip + view-bar design).
 - **Effort**: M
 
 ### GRID-04 · Placeholder tile tells you to click a control that isn't there
@@ -73,7 +76,7 @@ The grid is the product. Tile anatomy: 28px chrome strip (dot · name · badges 
 - **Severity**: Polish
 - **Location**: [CellGrid.tsx](../../src/renderer/src/cells/CellGrid.tsx) L292–299 (solo tile), exit = Esc or the chrome's unsolo icon
 - **Problem**: When a cell is soloed it fills the grid with no banner saying you're in a mode; the exit paths are Esc (undiscoverable) or the same small icon that entered it. Screenshot 22 shows a full-bleed cell that looks like "the app now has one cell".
-- **Recommendation**: While soloed, show a small floating chip top-center of the grid: `Solo — Esc to exit` (same styling family as the proposed pager pill). One conditional element in CellGrid.
+- **Recommendation** *(adjusted for the no-overlay constraint — see GRID-03)*: indicate the mode in **chrome**, not over the cell: show a `Solo · Esc to exit` chip in the view bar (same slot family as the committed-search scope chip, which already demonstrates the pattern), plus keep the cell's unsolo icon. One conditional element in ViewBar.
 - **Effort**: S
 
 ### GRID-11 · Mirror follower badge says "SYNC", other surfaces say Lead/Leader/Promote

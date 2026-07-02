@@ -1,20 +1,26 @@
-# QUESTIONS — the three calls only you can make
+# QUESTIONS — resolved 2026-07-02 (PM review, round 1)
 
-Each has my best-guess answer; the audit's recommendations assume the best guess. If you decide differently, the affected findings note what changes.
+All three questions were answered; the affected findings and mockups have been updated in place. Decisions recorded here verbatim-in-spirit; implementation notes flag the interpretations engineering should confirm in the PR.
 
 ---
 
-### Q1 · Is "Reset grid" *supposed* to destroy parked cells?
-- **Context**: The confirm dialog promises parked cells and saved sessions are untouched; the code destroys both ([DLG-01](02-screens/08-dialogs.md)). The internal design doc (grid-sizing redesign §15) says parked cells are included in Reset — which matches the code.
-- **Best guess**: Yes, the code is the intent — Reset means "empty the whole grid". **Fix the copy** to enumerate the damage ("closes all N cells including M parked; their sessions are deleted").
-- **If instead parked cells should survive**: change `CELLS_CLOSE_ALL` (or add a Reset-specific variant) to skip `parkedCells`, keep the dialog copy, and revisit bulk-Close semantics for consistency (SEL-01's confirm copy would also change).
+### Q1 · Is "Reset grid" *supposed* to destroy parked cells? — **ANSWERED: yes**
+- **Decision**: Reset grid destroys parked cells; the code is the intent.
+- **Consequence**: [DLG-01](02-screens/08-dialogs.md) is a **copy-only** fix — the confirm dialog must enumerate the damage ("closes all N cells, **including M parked** — their sessions are deleted") instead of promising safety. The Help guide's matching passage (DLG-02 item 4) gets the same correction. No behavior change.
 
-### Q2 · Should a single URL broadcast to every row in the Launch sheet?
-- **Context**: Tooltip, docstring, and README promise it; the parser deliberately doesn't do it ([LAUNCH-01](02-screens/05-launch-sheet.md)). The strict-by-line model was chosen for edit-in-place correctness (line N ↔ cell N).
-- **Best guess**: Yes — implement broadcast for the special case "exactly one non-empty URL line, more rows elsewhere" (and the same for one proxy). It restores the core one-URL×N-proxies workflow without breaking line-alignment for multi-line input. Mockup 06 shows how the preview keeps it unambiguous.
-- **If instead strict-by-line is the product**: delete the broadcast claims (3 places), add a "Fill down" button to the URLs column header, and reword the starter card (ONB-02) — the feature promise has to go somewhere visible.
+### Q2 · Should a single URL broadcast to every row? — **ANSWERED: yes, via dedicated broadcast buttons, for URLs *and* Proxies**
+- **Decision**: Implement broadcast as an **explicit, dedicated button** rather than silent magic — and provide it on **both** the URLs column and the Proxies column.
+- **Consequence**: [LAUNCH-01](02-screens/05-launch-sheet.md) updated: each column header gets an "Apply to all rows" (⇊) button; the preview shows the filled values immediately; the misleading "single URL is applied to every row" tooltip is rewritten to describe the button. [Mockup 06](mockups/06-launch-sheet-broadcast.html) revised to match.
+- **Implementation note (confirm in PR)**: assumed the button is enabled when its column has ≥1 non-empty line and broadcasts the column's **first** line to all rows (disabled when the column is empty). If it should instead only appear for exactly-one-line columns, that's a one-condition change.
 
-### Q3 · What is the intended home of proxy pools?
-- **Context**: Pools currently read/write a launch box that no longer exists ([NAV-01](01-navigation.md)). My recommendation wires them to the Launch sheet's Proxies column (load into sheet / save from sheet).
-- **Best guess**: The Launch sheet is the successor surface — pools load into it and save from it; "New pool…" gets its own small editor dialog.
-- **If instead pools should assign directly to cells** (the starter card's "then assign to cells" wording hints at a bigger design): that's a larger feature (per-cell pool binding, pool→grid apply) — in that case treat my recommendation as the interim fix so the feature at least functions, and spec the assignment flow separately.
+### Q3 · What is the intended home of proxy pools? — **ANSWERED: the Launch sheet — and the feature grows into "Launch presets"**
+- **Decision**: Go with the recommendation (pools live on the Launch sheet), **and** evolve the concept: not proxy-only pools but **Launch presets** — named sets of *labels + proxies + URLs* — so users can switch between whole working sets. Presets are saved **inside the workspace file** (not the current global `proxy-pools.json` store).
+- **Consequence**: [NAV-01](01-navigation.md) and [04-workspace-rail.md](02-screens/04-workspace-rail.md) updated: the rail section becomes **Launch presets** (load = fill all three sheet columns; save = snapshot the sheet's current columns under a name); the Launch sheet gets Load/Save-preset controls; workspace schema carries `presets[]`.
+- **Implementation notes (confirm in PR)**: (1) migration — existing global proxy pools should import into the current workspace as proxy-only presets on first run; (2) workspace *export* should include presets by default with a field chip like the others (they may contain proxy endpoints — same password-stripping rules apply).
+
+---
+
+## Still open
+
+### NAV-06 follow-up · Where does Emulation move to?
+The review note was cut off mid-sentence ("moving it into…"). The finding stands (rename/relocate the "Emul" pill); destination awaiting the PM's completed thought. Candidates by fit: the **view bar** (it changes how cells render, like grid sizing), the **inspector's Identity & emulation section** (global row above the per-cell overrides), or **Settings**. Marked TBD in [01-navigation.md](01-navigation.md).

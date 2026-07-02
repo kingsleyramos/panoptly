@@ -37,7 +37,7 @@
   .viewbar{display:flex;align-items:center;gap:10px;height:36px;background:var(--chrome2);padding:0 12px;font-size:12px;color:var(--dim)}
 </style></head><body>
 <h1>Toolbar hierarchy — before / after</h1>
-<p class="sub">Findings <b>NAV-05</b> (zero-count legend noise), <b>NAV-06</b> ("Emul" label), <b>NAV-07</b> (search dominates; Launch competes with unlabeled icons). Same components, no new ones: the search gets a <code>max-width</code>, the emulation pill gets a real word, and the legend hides zero counts.</p>
+<p class="sub">Findings <b>NAV-05</b> (zero-count legend noise), <b>NAV-06</b> ("Emul" pill — per PM review it moves <i>out</i> of the top bar entirely; destination TBD), <b>NAV-07</b> (search dominates — per PM review: cap it <i>and center it like VS Code's command center</i>). Same components, no new ones.</p>
 
 <div class="panel">
   <h2>Before (current)</h2>
@@ -77,7 +77,7 @@
       <span class="ib">🛡</span><span class="ib">↻</span><span class="ib">🔊</span>
       <span class="grow"></span>
       <span class="search tag" data-n="1" style="width:340px">🔍 Search cells…</span>
-      <span class="pill tag" data-n="2">📱 Emulation · Auto ⌄</span>
+      <span class="grow tag" data-n="2"></span>
       <span class="pill">▻ Mirror</span>
       <span class="ib">⚙</span><span class="ib">⛶</span><span class="ib">–</span><span class="ib">▢</span><span class="ib">✕</span>
     </div>
@@ -89,10 +89,10 @@
       </span>
     </div>
   </div>
-  <div class="note"><span><b>1</b> Search capped at <code>max-width: 340–420px</code> (token <code>--w-search</code>), right-aligned; slack returns to the drag region and the Launch group owns the left.</span>
-  <span><b>2</b> Full word + current value. Same popover behind it.</span>
+  <div class="note"><span><b>1</b> Search capped at <code>max-width: 340–420px</code> (token <code>--w-search</code>) and <b>centered between the clusters</b> — the VS Code command-center pattern; slack on both sides stays window-drag region.</span>
+  <span><b>2</b> Emulation leaves the top bar entirely (NAV-06, PM direction — destination TBD: view bar / inspector / Settings).</span>
   <span><b>3</b> Only non-zero counts render (Live stays as the anchor); "Leak"/"Proxy fail" appear exactly as today when > 0.</span></div>
 </div>
 
-<p class="sub" style="margin-top:8px">CSS-level change: <code>.search{flex:1}</code> → <code>.search{width:min(420px,32vw)}</code> + <code>.toolbar</code> gets a flexible spacer before it; StatusLegend maps over non-zero entries only.</p>
+<p class="sub" style="margin-top:8px">CSS-level change: <code>.search{flex:1}</code> → <code>.search{width:min(420px,32vw)}</code> with flexible spacers on <i>both</i> sides (3-zone toolbar: commands · search · controls); StatusLegend maps over non-zero entries only.</p>
 </body></html>
