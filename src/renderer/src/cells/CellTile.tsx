@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { BlockedIcon, CheckIcon, WarningIcon } from '../ui/icons'
 import CellChrome from './CellChrome'
-import { Button, cx } from '../ui'
+import { Button, cx, Tooltip } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
 import { PARK_REASON_TEXT } from '../lib/parked'
@@ -121,16 +121,18 @@ function CellTileFooter({
       <span className="cell-tile__spacer" />
       {muted && <span className={cx('cell-tile__badge', 'cell-tile__mute')}>MUTE</span>}
       {footerIp && (
-        <button
-          className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
-          title="Click to copy exit IP"
-          onClick={(e) => {
-            if (stopPropagation) e.stopPropagation()
-            void navigator.clipboard.writeText(footerIp).catch(() => {})
-          }}
-        >
-          {footerIp}
-        </button>
+        <Tooltip content="Click to copy exit IP">
+          <button
+            className={cx('cell-tile__ip', !hasProxy && 'cell-tile__ip--real')}
+            title="Click to copy exit IP"
+            onClick={(e) => {
+              if (stopPropagation) e.stopPropagation()
+              void navigator.clipboard.writeText(footerIp).catch(() => {})
+            }}
+          >
+            {footerIp}
+          </button>
+        </Tooltip>
       )}
       {deviceOverridden && (
         <span className="cell-tile__badge" title={mobile ? 'Mobile emulation (overrides the global default)' : 'Desktop (overrides the global default)'}>

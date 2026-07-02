@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, type ReactNode } from 'react'
 import { Spinner, cx } from '../ui'
-import { CloseIcon } from '../ui/icons'
+import { CloseIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from '../ui/icons'
 import './toaster.css'
 
 /**
@@ -41,6 +41,15 @@ const DEFAULT_TIMEOUT: Record<Kind, number> = {
   error: 6000,
   warning: 5000,
   loading: -1,
+}
+
+// COMP-10: a leading icon per kind (loading keeps its Spinner) — kind was
+// previously communicated by border color alone.
+const KIND_ICON: Partial<Record<Kind, typeof InfoIcon>> = {
+  info: InfoIcon,
+  success: SuccessIcon,
+  error: ErrorIcon,
+  warning: WarningIcon,
 }
 
 // ── module-level store ──────────────────────────────────────────────────────
@@ -104,8 +113,10 @@ export function PanoptlyToaster(): JSX.Element {
   }, [])
 
   return (
-    <div className="toaster" role="region" aria-label="Notifications">
-      {items.map((t) => (
+    <div className="toaster" role="region" aria-label="Notifications" aria-live="polite" aria-atomic="false">
+      {items.map((t) => {
+        const KindIcon = KIND_ICON[t.kind]
+        return (
         <div
           key={t.id}
           className={cx('toast', `toast--${t.kind}`)}
@@ -119,7 +130,7 @@ export function PanoptlyToaster(): JSX.Element {
             arm(t.id, DEFAULT_TIMEOUT[t.kind])
           }}
         >
-          {t.kind === 'loading' && <Spinner size={16} />}
+          {t.kind === 'loading' ? <Spinner size={16} /> : KindIcon && <KindIcon size={16} className={`toast__icon toast__icon--${t.kind}`} aria-hidden />}
           <div className="toast__body">
             <div className="toast__title">{t.message}</div>
             {t.description != null && <div className="toast__desc">{t.description}</div>}
@@ -133,7 +144,8 @@ export function PanoptlyToaster(): JSX.Element {
             <CloseIcon size={14} />
           </button>
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

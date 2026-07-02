@@ -31,6 +31,11 @@
 .tooltip__arrow {
   fill: var(--chrome2);
 }
+/* COMP-03: hover/focus target for a disabled trigger, which itself can't
+   receive pointer/focus events. */
+.tooltip__disabled-wrap {
+  display: inline-flex;
+}
 
 /* ── Popover ────────────────────────────────────────────────────────────── */
 .popover {

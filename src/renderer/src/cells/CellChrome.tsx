@@ -100,14 +100,18 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       )}
 
       {leakLoud && (
-        <span className="cell-chrome__leak--loud" title="Proxy leak: exit IP equals your real IP. Traffic is not being masked.">
-          <WarningIcon size={9} /> {realIp}
-        </span>
+        <Tooltip content="Proxy leak: exit IP equals your real IP. Traffic is not being masked.">
+          <span className="cell-chrome__leak--loud" tabIndex={0} title="Proxy leak: exit IP equals your real IP. Traffic is not being masked.">
+            <WarningIcon size={9} /> {realIp}
+          </span>
+        </Tooltip>
       )}
       {leakQuiet && (
-        <span className="cell-chrome__leak--quiet" title={leakQuietTitle}>
-          {realIp}
-        </span>
+        <Tooltip content={leakQuietTitle}>
+          <span className="cell-chrome__leak--quiet" tabIndex={0} title={leakQuietTitle}>
+            {realIp}
+          </span>
+        </Tooltip>
       )}
       <span className="cell-chrome__spacer" />
 

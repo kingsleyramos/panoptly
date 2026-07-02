@@ -53,6 +53,8 @@ export {
   Crown as MirrorLeaderIcon,
   Diamond as OverrideMarkIcon,
   Info as InfoIcon,
+  CheckCircle2 as SuccessIcon,
+  AlertCircle as ErrorIcon,
   Loader2 as SpinnerIcon,
   Rocket as RocketIcon,
   GripVertical as DragHandleIcon,

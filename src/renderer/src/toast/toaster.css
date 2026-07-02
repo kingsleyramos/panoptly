@@ -43,6 +43,25 @@
   border-left-color: var(--accent);
 }
 
+/* COMP-10: kind was color-only (the border strip); each toast now also gets a
+   leading icon so kind doesn't rely on color perception alone. */
+.toast__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.toast__icon--info {
+  color: var(--accent);
+}
+.toast__icon--success {
+  color: var(--status-live);
+}
+.toast__icon--error {
+  color: var(--status-dead);
+}
+.toast__icon--warning {
+  color: var(--status-loading);
+}
+
 .toast__body {
   flex: 1;
   min-width: 0;

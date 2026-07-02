@@ -1,5 +1,5 @@
 import * as RTooltip from '@radix-ui/react-tooltip'
-import { type ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { cx } from './cx'
 import './overlays.css'
 
@@ -27,12 +27,18 @@ export function Tooltip({
   align = 'center',
   className,
 }: TooltipProps): JSX.Element {
+  // Radix tooltips never fire on a disabled trigger (no pointer/focus events
+  // reach it) — exactly the case where a tooltip is most useful ("why can't I
+  // click this?"). Wrap a disabled child in a span so hover/focus still lands
+  // somewhere (COMP-03); every other child renders as the trigger directly.
+  const disabled = isValidElement<{ disabled?: boolean }>(children) && !!children.props.disabled
+  const trigger = disabled ? <span className="tooltip__disabled-wrap">{children}</span> : children
   // Self-provide so a Tooltip works anywhere without a separate root provider
   // (Radix Tooltip.Root throws otherwise). Nesting under TooltipProvider is fine.
   return (
     <RTooltip.Provider delayDuration={400} skipDelayDuration={300}>
       <RTooltip.Root>
-        <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
+        <RTooltip.Trigger asChild={!disabled}>{trigger}</RTooltip.Trigger>
         <RTooltip.Portal>
           <RTooltip.Content className={cx('tooltip', className)} side={side} align={align} sideOffset={6}>
             {content}

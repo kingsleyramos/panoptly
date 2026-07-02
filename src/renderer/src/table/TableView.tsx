@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type TableColDef, TABLE_COL_DEFS } from './tableColumns'
 import { ActivateIcon, ArrowDownIcon, ArrowUpIcon, CloseIcon, DeleteIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
-import { Button, IconButton, ProgressMeter, cx } from '../ui'
+import { Button, IconButton, Pill, ProgressMeter, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { normalizeUrl } from '../lib/launchPlan'
 import { type TableFilter, filterCount } from './filter'
@@ -493,7 +493,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                         case 'latency': return <td key="latency" className={cx('table-view__td', 'table-view__td--mono')}>{r.latencyMs != null ? `${r.latencyMs}ms` : '—'}</td>
                         case 'pstatus': return (
                           <td key="pstatus" className="table-view__td">
-                            <span className="table-view__pill" style={{ color: ps.color, background: `color-mix(in srgb, ${ps.color} 16%, transparent)` }}>{ps.label}</span>
+                            <Pill variant="soft" color={ps.color}>{ps.label}</Pill>
                           </td>
                         )
                         case 'url': return (
