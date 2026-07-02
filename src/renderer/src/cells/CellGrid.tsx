@@ -230,6 +230,7 @@ export function CellGrid({
                 onKeyDown={handleCellKeyDown}
                 cellLabel={cellLabel}
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}
+                deviceOverridden={info?.override?.device !== undefined}
                 density={appSettings.cellDensity}
                 proxyEnforce={appSettings.proxyEnforcementWarn}
                 newCellLabelMode={appSettings.newCellLabelMode}
@@ -246,14 +247,13 @@ export function CellGrid({
             data-lead={lead ? 'true' : 'false'}
             className={lead ? `${'grid__empty-pad'} ${'grid__empty-pad--lead'}` : 'grid__empty-pad'}
             style={style}
+            aria-label="Empty grid slot"
         >
-            {lead ? (
+            {lead && (
                 <button type="button" className="grid__quick-launch" onClick={onQuickLaunch} aria-label="Add cell" title="Add a cell (Ctrl+Enter)">
                     <span className="grid__quick-launch-plus" aria-hidden>+</span>
                     <span className="grid__quick-launch-text">Add cell</span>
                 </button>
-            ) : (
-                <span aria-hidden>EMPTY</span>
             )}
         </div>
     )

@@ -21,7 +21,7 @@ const URL_HELP =
 const STATUS_TONE: Record<ImportStatus, 'ok' | 'warn' | 'bad' | 'neutral'> = {
   ready: 'neutral',
   invalid: 'bad',
-  'no-url': 'bad',
+  'no-url': 'neutral',
   live: 'ok',
   slow: 'warn',
   unreachable: 'bad',
@@ -32,7 +32,7 @@ function statusLabel(c: ImportCell): string {
   switch (c.status) {
     case 'ready': return 'ready'
     case 'invalid': return 'invalid'
-    case 'no-url': return 'no URL'
+    case 'no-url': return 'no URL · opens empty'
     case 'live': return `live · ${c.latencyMs}ms`
     case 'slow': return `slow · ${c.latencyMs}ms`
     case 'unreachable': return 'unreachable'
@@ -74,6 +74,9 @@ export interface ImportSheetProps {
   /** Current cells (display order) — pre-fill the columns so the sheet edits the
    *  live grid in place; extra lines append. */
   existingCells: ImportEditLine[]
+  /** Settings ▸ Default URL. Pre-fills the URLs column when the sheet opens on
+   *  an empty grid (nothing to edit in place yet); ignored once cells exist. */
+  defaultUrl?: string
   onApply: (lines: ImportEditLine[], opts: ImportOptions) => void
 }
 
@@ -138,7 +141,7 @@ function PasteColumn({
  * per-screen window), an optional per-proxy Verify probe (resolving geo plus a
  * live/slow/unreachable status), and a preview table show exactly what launches.
  */
-export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, onApply }: ImportSheetProps): JSX.Element {
+export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, defaultUrl, onApply }: ImportSheetProps): JSX.Element {
   const [labels, setLabels] = useState('')
   const [proxies, setProxies] = useState('')
   const [urls, setUrls] = useState('')
@@ -147,6 +150,11 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   const [manualCols, setManualCols] = useState(gridCols)
   const [results, setResults] = useState<ProxyTestResult[] | null>(null)
   const [verifying, setVerifying] = useState(false)
+  // Sticky across an edit (unlike `results`, which the edit-invalidation effect
+  // below clears): once a probe has run this session, "Verify proxies" becomes
+  // "Re-verify proxies" instead of reverting to the pre-verify label, so an edit
+  // doesn't read as "you never verified" when you did.
+  const [hadVerified, setHadVerified] = useState(false)
   const [sortKey, setSortKey] = useState<PvSortKey>('index')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [colsH, setColsH] = useState(168)
@@ -182,16 +190,16 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
     if (!open) return
     setLabels(existingCells.map((c) => c.label).join('\n'))
     setProxies(existingCells.map((c) => c.proxyLine).join('\n'))
-    setUrls(existingCells.map((c) => c.url).join('\n'))
+    setUrls(existingCells.length > 0 ? existingCells.map((c) => c.url).join('\n') : (defaultUrl ?? ''))
     setManualRows(gridRows); setManualCols(gridCols)
-    setResults(null); setVerifying(false)
+    setResults(null); setVerifying(false); setHadVerified(false)
     setSortKey('index'); setSortDir('asc')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const clearAll = (): void => {
     setLabels(''); setProxies(''); setUrls('')
-    setResults(null); setVerifying(false)
+    setResults(null); setVerifying(false); setHadVerified(false)
     setSortKey('index'); setSortDir('asc')
   }
 
@@ -214,6 +222,12 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   // Every parsed cell needs a slot — those WITH a URL launch, those WITHOUT
   // become placeholders ("NO URL SET"). No-URL no longer blocks launching.
   const count = cells.length
+  // How many rows will actually launch/navigate a browser (have a URL) — drives
+  // the primary button's label so it states the plan rather than the vague "Apply".
+  const launchingCount = cells.filter((c) => !!c.display).length
+  const applyLabel = launchingCount > 0
+    ? `Launch ${launchingCount} cell${launchingCount !== 1 ? 's' : ''}`
+    : 'Apply changes'
 
   // The per-screen window: manual sets it; auto keeps the current grid. C×R is
   // not a capacity, so every parsed cell launches regardless of the window.
@@ -233,6 +247,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
     try {
       const r = await window.panoptly.testProxies(lines)
       setResults(r)
+      setHadVerified(true)
     } finally {
       setVerifying(false)
     }
@@ -268,12 +283,13 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
         title="Launch from list"
-        description="Each line is one isolated cell (label · proxy · URL). The columns are pre-filled with your current cells — edit a line to change that cell, add lines at the bottom to launch more."
+        description="Each line is one isolated cell (label · URL · proxy). The columns are pre-filled with your current cells — edit a line to change that cell, add lines at the bottom to launch more."
         width={1240}
         className="import-sheet"
         footer={
           <>
             <span className="import-sheet__summary" title={summary}>{summary}</span>
+            <Button variant="subtle" disabled={urlN === 0 && proxyN === 0 && labelN === 0} onClick={clearAll}>Clear all</Button>
             <Button
               variant="subtle"
               className={cx(verified && 'import-sheet__verified-button')}
@@ -281,12 +297,11 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
               iconLeft={verifying ? <SpinnerIcon size={14} className="import-sheet__spinner" /> : verified ? <CheckIcon size={14} /> : undefined}
               onClick={verify}
             >
-              {verifying ? 'Verifying…' : verified ? 'Proxies verified' : 'Verify proxies'}
+              {verifying ? 'Verifying…' : verified ? 'Proxies verified' : hadVerified ? 'Re-verify proxies' : 'Verify proxies'}
             </Button>
-            <Button variant="subtle" disabled={urlN === 0 && proxyN === 0 && labelN === 0} onClick={clearAll}>Clear all</Button>
             <Button variant="subtle" onClick={onClose}>Cancel</Button>
             <Button variant="primary" disabled={count === 0} onClick={apply}>
-              Apply
+              {applyLabel}
             </Button>
           </>
         }
@@ -304,19 +319,19 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
                 onValueChange={setGridMode}
                 options={[
                   { value: 'auto', label: 'Keep current' },
-                  { value: 'manual', label: 'R × C' },
+                  { value: 'manual', label: 'C × R' },
                 ]}
               />
               {gridMode === 'manual' && (
                 <span className="import-sheet__manual-inputs">
-                  <Input mono type="number" min={1} max={20} className="import-sheet__number-input" aria-label="Grid rows"
-                    value={manualRows} onChange={(e) => setManualRows(clampDim(e.target.value, 20))} />
-                  <span className="import-sheet__dim-x">×</span>
                   <Input mono type="number" min={1} max={30} className="import-sheet__number-input" aria-label="Grid columns"
                     value={manualCols} onChange={(e) => setManualCols(clampDim(e.target.value, 30))} />
+                  <span className="import-sheet__dim-x">×</span>
+                  <Input mono type="number" min={1} max={20} className="import-sheet__number-input" aria-label="Grid rows"
+                    value={manualRows} onChange={(e) => setManualRows(clampDim(e.target.value, 20))} />
                 </span>
               )}
-              <span className="import-sheet__grid-chip">{grid.rows}×{grid.cols} per screen</span>
+              <span className="import-sheet__grid-chip">{grid.cols}×{grid.rows} per screen</span>
             </div>
           </div>
 
@@ -361,7 +376,7 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
             </div>
             <div className="import-sheet__preview-body">
               {count === 0 ? (
-                <div className="import-sheet__preview-empty">Paste proxies and a URL to preview the cells that will launch.</div>
+                <div className="import-sheet__preview-empty">Paste URLs and proxies to preview the cells that will launch.</div>
               ) : (
                 sortedCells.map((c) => (
                   <div className="import-sheet__preview-row" key={c.index}>

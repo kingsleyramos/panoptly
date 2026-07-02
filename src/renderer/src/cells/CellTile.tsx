@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { BlockedIcon, LiveIcon } from '../ui/icons'
+import { BlockedIcon, CheckIcon, WarningIcon } from '../ui/icons'
 import CellChrome from './CellChrome'
 import { Button, cx } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
@@ -66,6 +66,10 @@ export interface CellTileProps {
   cellLabel?: import('../../../shared/types').CellLabelMode
   /** Effective device for the footer badge (DSK / MOB). */
   mobile?: boolean
+  /** This cell's device is a per-cell override (differs from the global
+   *  default) — the footer badge only renders in this case (GRID-08): showing
+   *  it on every cell just repeats the global mode the toolbar already states. */
+  deviceOverridden?: boolean
   /** Cell density (scales the chrome + footer heights). */
   density?: CellDensity
   /** Proxy enforcement on — loudly flag a configured-but-direct leak (red ring). */
@@ -94,12 +98,13 @@ interface FooterProps {
   footerIp: string
   hasProxy: boolean
   mobile?: boolean
+  deviceOverridden?: boolean
   stopPropagation?: boolean
 }
 
 function CellTileFooter({
   height, leakAlert, hasGeoSplit, footerCC, footerCity, proxyGeo, footerGeo,
-  muted, footerIp, hasProxy, mobile, stopPropagation,
+  muted, footerIp, hasProxy, mobile, deviceOverridden, stopPropagation,
 }: FooterProps): JSX.Element {
   return (
     <div className={cx('cell-tile__footer', leakAlert && 'cell-tile__footer-alert')} style={{ left: 0, height }}>
@@ -127,9 +132,11 @@ function CellTileFooter({
           {footerIp}
         </button>
       )}
-      <span className="cell-tile__badge" title={mobile ? 'Mobile emulation' : 'Desktop'}>
-        {mobile ? 'MOB' : 'DSK'}
-      </span>
+      {deviceOverridden && (
+        <span className="cell-tile__badge" title={mobile ? 'Mobile emulation (overrides the global default)' : 'Desktop (overrides the global default)'}>
+          {mobile ? 'MOB' : 'DSK'}
+        </span>
+      )}
     </div>
   )
 }
@@ -143,7 +150,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
   const {
     style, isLive, isPlaceholder, isParked, parkReason, parkDetail, placeholderUrl, onActivateParked, onDeleteParked, isHovered, soloed, chromeVisible, muted, label, hasProxy, proxyRaw,
     navState, proxyVerified, showHint, index, browserStatus, crashAttempt, crashMaxRetries, mirrorEnabled, isLeader, onMakeLeader,
-    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, density, proxyEnforce, newCellLabelMode, defaultName, onSelect,
+    onHoverEnter, onHoverLeave, isFocused, onFocus, onKeyDown, cellLabel, mobile, deviceOverridden, density, proxyEnforce, newCellLabelMode, defaultName, onSelect,
     selecting, isBulkSelected, onToggleSelect,
   } = props
 
@@ -237,6 +244,14 @@ export function CellTile(props: CellTileProps): JSX.Element {
         leakAlert && 'cell-tile__leak-alert',
       )}
     >
+      {/* Select-mode marker (SEL-04): the accent ring is shared with the
+          inspector-focus ring, so a bulk-selected tile also gets a distinct
+          corner check — otherwise "selected" and "focused" look identical. */}
+      {selecting && isBulkSelected && (
+        <span className="cell-tile__select-check" aria-hidden>
+          <CheckIcon size={11} />
+        </span>
+      )}
       {isLive ? (
         <>
           {/* When the chrome strip is shown, the leader/lead indicator is
@@ -289,6 +304,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               footerIp={footerIp}
               hasProxy={hasProxy}
               mobile={mobile}
+              deviceOverridden={deviceOverridden}
             />
           )}
           {crashed && (
@@ -301,7 +317,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
                 bottom: chromeVisible ? dm.footerH : 0,
               }}
             >
-              <LiveIcon size={26} className="cell-tile__error-icon--crashed" />
+              <WarningIcon size={26} className="cell-tile__error-icon--crashed" />
               <div className="cell-tile__error-title">This cell crashed</div>
               <div className="cell-tile__error-msg">{crashMsg}</div>
               <Button
@@ -312,7 +328,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
                   void window.panoptly.cell.launch(index, proxyRaw ?? '', navState?.url ?? 'about:blank', false)
                 }
               >
-                Reload
+                Relaunch
               </Button>
             </div>
           )}
@@ -328,6 +344,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               label={label}
               newCellLabelMode={newCellLabelMode}
               defaultName={defaultName}
+              placeholder
             />
           )}
           {/* No-URL state (design): a freshly-added cell with no page yet. The
@@ -335,7 +352,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
           <div className="cell-tile__no-url">
             <span className="cell-tile__no-url-icon"><BlockedIcon size={18} /></span>
             <div className="cell-tile__no-url-label">NO URL SET</div>
-            <div className="cell-tile__no-url-hint">click URL to add one</div>
+            <div className="cell-tile__no-url-hint">select this cell, then set a URL in the inspector</div>
           </div>
         </>
       ) : isParked ? (
@@ -386,6 +403,7 @@ export function CellTile(props: CellTileProps): JSX.Element {
               footerIp={footerIp}
               hasProxy={hasProxy}
               mobile={mobile}
+              deviceOverridden={deviceOverridden}
               stopPropagation
             />
           )}

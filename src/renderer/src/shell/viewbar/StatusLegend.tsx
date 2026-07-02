@@ -3,18 +3,17 @@ import { Dot, cx } from '../../ui'
 import type { AppShellProps } from '../AppShell.types'
 import '../appshell.css'
 
-/** View-bar status tally: the five canonical browser-status counts (always shown)
- *  + "Proxy fail" (when non-zero) + a trailing "⏸ N parked". */
+/** View-bar status tally: "Live" is always shown as the anchor; every other
+ *  tally (Loading / Idle / Dead / Crashed / Proxy fail / Leak) appears only
+ *  once its count is non-zero, so a quiet grid doesn't read as a wall of
+ *  "0 X" noise. */
 export function StatusLegend({ counts }: { counts: AppShellProps['statusCounts'] }): JSX.Element {
-  // Keep the five canonical status tallies always visible (Live / Loading /
-  // Idle / Dead / Crashed); the app-specific "Proxy fail" only appears when
-  // non-zero, and "⏸ N parked" trails the row.
   const items = [
     { n: counts.live, label: 'Live', c: 'var(--status-live)', pulse: false, always: true },
-    { n: counts.loading, label: 'Loading', c: 'var(--status-loading)', pulse: true, always: true },
-    { n: counts.idle, label: 'Idle', c: 'var(--status-idle)', pulse: false, always: true },
-    { n: counts.dead, label: 'Dead', c: 'var(--status-dead)', pulse: false, always: true },
-    { n: counts.crashed, label: 'Crashed', c: 'var(--status-crashed)', pulse: false, always: true },
+    { n: counts.loading, label: 'Loading', c: 'var(--status-loading)', pulse: true, always: false },
+    { n: counts.idle, label: 'Idle', c: 'var(--status-idle)', pulse: false, always: false },
+    { n: counts.dead, label: 'Dead', c: 'var(--status-dead)', pulse: false, always: false },
+    { n: counts.crashed, label: 'Crashed', c: 'var(--status-crashed)', pulse: false, always: false },
     { n: counts.proxyDead, label: 'Proxy fail', c: 'var(--status-dead)', pulse: false, always: false },
     // A leak looks "verified" but exposes the real IP — surface it loudly (pulsing)
     // whenever non-zero so it can't hide behind a green-looking grid.

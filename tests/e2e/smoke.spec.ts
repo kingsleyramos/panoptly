@@ -91,7 +91,9 @@ test.describe('smoke', () => {
     const labels = mainWindow.getByRole('textbox', { name: 'Labels' })
     await expect(labels).toHaveValue('Alpha\nBeta')
     await labels.fill('Renamed\nBeta\nGamma')
-    await mainWindow.getByRole('button', { name: 'Apply' }).click()
+    // No URLs are set on these rows, so the primary button reads "Apply changes"
+    // (it says "Launch N cells" only when the plan will actually launch a browser).
+    await mainWindow.getByRole('button', { name: 'Apply changes' }).click()
     // Rename took effect on the existing cell + the extra line appended (3 cells).
     await expect(mainWindow.getByTestId('cell-tile')).toHaveCount(3)
     // Re-opening pre-fills from the grid → proves the edits landed on the cells.

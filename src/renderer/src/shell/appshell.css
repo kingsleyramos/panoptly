@@ -58,13 +58,16 @@
   display: inline-flex;
 }
 
-/* Filter-cells hero input (center, flex) */
+/* Filter-cells input — capped width, centered in the toolbar's remaining space
+   (auto margins on both sides, the VS Code command-center pattern) rather than
+   flex-growing to fill all slack. */
 .search {
   position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
-  flex: 1;
+  flex: 0 1 420px;
+  margin: 0 auto;
   min-width: 160px;
   height: 30px;
   padding: 0 10px;

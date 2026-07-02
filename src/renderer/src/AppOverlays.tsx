@@ -32,6 +32,7 @@ export interface AppOverlaysProps {
   // Reset grid
   resetConfirmOpen: boolean
   resetCellCount: number
+  resetParkedCount: number
   onConfirmReset: () => void
   onCloseReset: () => void
   // Export / Save As (shared field-selection dialog)
@@ -54,6 +55,7 @@ export interface AppOverlaysProps {
   gridRows: number
   gridCols: number
   importExistingCells: ImportExistingCell[]
+  importDefaultUrl: string
   onApplyImport: Parameters<typeof ImportSheet>[0]['onApply']
   // First-run starter
   starterOpen: boolean
@@ -90,6 +92,7 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
       <ResetGridDialog
         open={props.resetConfirmOpen}
         cellCount={props.resetCellCount}
+        parkedCount={props.resetParkedCount}
         onConfirm={props.onConfirmReset}
         onClose={props.onCloseReset}
       />
@@ -123,6 +126,7 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
         gridRows={props.gridRows}
         gridCols={props.gridCols}
         existingCells={props.importExistingCells}
+        defaultUrl={props.importDefaultUrl}
         onApply={props.onApplyImport}
       />
 

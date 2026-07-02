@@ -7,10 +7,10 @@ import './statusLegendDialog.css'
 const STATES: Array<{ color: string; label: string; desc: string }> = [
   { color: 'var(--status-live)', label: 'Live', desc: 'Browser running, page loaded.' },
   { color: 'var(--status-loading)', label: 'Loading', desc: 'Navigation or resources in progress.' },
-  { color: 'var(--status-idle)', label: 'Idle', desc: 'Slot empty — no session. Click to launch.' },
+  { color: 'var(--status-idle)', label: 'Idle', desc: 'Cell added but no URL yet — set one in the inspector.' },
   { color: 'var(--status-dead)', label: 'Dead', desc: 'Failed to load — proxy error, timeout, or refused. Fix the proxy and reload.' },
   { color: 'var(--status-crashed)', label: 'Crashed', desc: 'The browser process died. Auto-recovers with backoff.' },
-  { color: 'var(--status-idle)', label: 'Parked', desc: 'Set aside dormant — config kept, zero memory. Restore from the rail.' },
+  { color: 'var(--status-idle)', label: 'Parked', desc: 'Set aside dormant — config kept, ~0 memory. Activate it from its card in the grid.' },
   { color: 'var(--status-dead)', label: 'Direct (leak)', desc: 'Proxy invalid — your real IP would be exposed. Fail-closed: the cell stays dead unless you opt into direct fallback.' },
 ]
 

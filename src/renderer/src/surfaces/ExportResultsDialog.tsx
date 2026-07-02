@@ -64,7 +64,7 @@ export function ExportResultsDialog({ open, onClose, onExport }: ExportResultsDi
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
-        title="Export Results"
+        title="Export results"
         width={460}
         footer={
           <>

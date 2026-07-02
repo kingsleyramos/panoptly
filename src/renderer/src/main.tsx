@@ -16,7 +16,7 @@ const THEME_STORAGE_KEY = 'panoptly.theme'
 // Keep the launch splash up for at least this long so it reads as an intentional
 // brand moment rather than a flash — measured from when it first painted, so a
 // slow bundle load (which already shows the splash) just counts toward it.
-const MIN_SPLASH_MS = 2500
+const MIN_SPLASH_MS = 500
 
 function getInitialTheme(): ThemeMode {
   return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'

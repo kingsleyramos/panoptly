@@ -340,7 +340,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(() => window.panoptly.on.memWarning((d) => {
         if (d.autoParked) {
             toast.warning(
-                `Memory governor parked a cell to ease memory pressure (${(d.ramMb / 1024).toFixed(1)} GB). Restore it from the parked tray when ready.`,
+                `Memory governor parked a cell to ease memory pressure (${(d.ramMb / 1024).toFixed(1)} GB). Activate it from its card in the grid when ready.`,
             );
         } else {
             toast.warning(
@@ -897,6 +897,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onSetViewportWidth={onSetViewportWidth}
                     locationId={locationId}
                     onSetLocation={onSetLocation}
+                    soloedSlot={soloedSlot}
+                    onExitSolo={() => void window.panoptly.cell.solo(null)}
                 />
 
                 {/* ── Left workspace rail ──────────────────────────────────── */}
@@ -1191,6 +1193,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onOpenUserGuide={() => void openHelp()}
                     resetConfirmOpen={resetConfirmOpen}
                     resetCellCount={gridState.cells.length}
+                    resetParkedCount={parkedCells.length}
                     onConfirmReset={doResetGrid}
                     onCloseReset={() => setResetConfirmOpen(false)}
                     exportWorkspaceOpen={exportWorkspaceOpen}
@@ -1213,6 +1216,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         proxyLine: c.proxy?.raw ?? '',
                         url: navStates.get(c.slotIndex)?.url ?? c.url ?? '',
                     }))}
+                    importDefaultUrl={appSettings.defaultUrl}
                     onApplyImport={handleApplyGrid}
                     starterOpen={starterOpen}
                     onDismissStarter={dismissStarter}

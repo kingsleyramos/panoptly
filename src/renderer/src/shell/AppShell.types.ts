@@ -84,6 +84,10 @@ export interface AppShellProps {
   onCopyIps: () => void
   openSettings: () => void
   onNewSession: () => void
+  /** Slot expanded to fill the grid (Solo), or null. Surfaced as a view-bar chip
+   *  (GRID-10) since nothing may overlay the native cell views. */
+  soloedSlot: number | null
+  onExitSolo: () => void
 }
 
 /** Derived live-search state shared by the toolbar's SearchBox (the dropdown) and

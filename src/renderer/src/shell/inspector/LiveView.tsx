@@ -158,7 +158,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             ? 'The proxy is not responding, so this cell has no verified exit. Check the proxy details below.'
             : "Checking this cell's exit IP."
   const verifyHelpFull = stale
-    ? `${verifyHelp} (Showing the last confirmed reading — it could not be refreshed just now, so it may be out of date.)`
+    ? `${verifyHelp} (Showing the last confirmed reading. It could not be refreshed just now, so it may be out of date.)`
     : verifyHelp
 
   return (
@@ -172,7 +172,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           </Pill>
           {mirroring && (
             <Pill variant={isLeader ? 'solid' : 'outline'} color="var(--accent)">
-              {isLeader ? 'LEADER' : 'SYNC'}
+              {isLeader ? 'LEADER' : 'FOLLOWER'}
             </Pill>
           )}
         </div>
@@ -252,7 +252,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         ) : isLeader ? (
           <div className="inspector__mirror-strip">
             <span className="inspector__mirror-strip-label">
-              <MirrorLeaderIcon size={12} /> Leading — live cells follow this one
+              <MirrorLeaderIcon size={12} /> Leading, live cells follow this one
             </span>
             <button className="inspector__mirror-strip-stop" onClick={() => void window.panoptly.mirror.setMode(false)}>
               Stop
@@ -260,7 +260,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           </div>
         ) : (
           <Button size="sm" variant="primary" iconLeft={<MirrorLeaderIcon size={14} />} className="inspector__action--full" onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
-            Promote to leader
+            Lead from this cell
           </Button>
         )}
       </div>

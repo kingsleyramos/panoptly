@@ -52,7 +52,7 @@ export function ExportWorkspaceDialog({ open, onClose, mode = 'export', cellCoun
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
-        title={isSaveAs ? 'Save Workspace As' : 'Export Workspace'}
+        title={isSaveAs ? 'Save workspace as' : 'Export workspace'}
         width={480}
         footer={
           <>
@@ -63,8 +63,8 @@ export function ExportWorkspaceDialog({ open, onClose, mode = 'export', cellCoun
       >
         <span className="export-dialog__summary">
           {isSaveAs
-            ? 'Save the workspace to a file — choose what to include below.'
-            : 'Save a shareable copy — choose what to include below.'}{' '}
+            ? 'Save the workspace to a file. Choose what to include below.'
+            : 'Save a shareable copy. Choose what to include below.'}{' '}
           Grid layout, cells, and your view/table layout always travel.
         </span>
 

@@ -30,7 +30,7 @@ export function StarterDialog({ open, onSameUrl, onImportList, onSetupProxies, o
             <span className="starter__head">
               <RocketIcon size={18} /> Same URL · all cells
             </span>
-            <span className="starter__desc">Enter one URL and launch it across every cell simultaneously — fastest way to start.</span>
+            <span className="starter__desc">Enter one URL and launch it across every cell simultaneously, the fastest way to start.</span>
           </button>
 
           <button className="starter__card" onClick={onImportList}>

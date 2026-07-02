@@ -59,7 +59,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
       }}
     >
       <DialogContent
-        title="Panoptly: User Guide"
+        title="Panoptly user guide"
         width={760}
         footer={
           <Button variant="primary" onClick={onClose}>
@@ -105,8 +105,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               <li>
                 <B>Launch</B>: opens the <B>Launch from list</B> sheet. Its chevron
                 (<I icon={ChevronDownIcon} />) holds <B>Reset grid…</B>, which closes
-                every cell back to a blank grid (your workspace name, settings, parked
-                cells, and saved sessions are untouched).
+                every cell back to a blank grid — parked cells included, and their
+                saved sessions are deleted. Your workspace name, app settings, and
+                saved workspace files are untouched.
               </li>
               <li>
                 <B>Verify all</B> / <B>Reload all</B> / <B>Mute all</B>: re-verify every
@@ -164,8 +165,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 Cells</B>).
               </li>
               <li>
-                <B>Restore last session</B>: reopens your last arrangement on startup
-                (cells return parked), so an accidental close is recoverable. Toggle it in{' '}
+                <B>Restore last session</B>: reopens your last arrangement on startup —
+                cells that were live reopen <B>live</B> (reconnecting through their
+                proxies immediately); only cells you had parked come back parked. An
+                accidental close is recoverable. Toggle it in{' '}
                 <B>Settings → General</B>.
               </li>
             </ul>
@@ -242,8 +245,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
                 the strip flags it here with that IP.
               </li>
               <li>
-                Action buttons: <I icon={ReloadIcon} /> reload (right-click for hard
-                reload / clear-cookies / relaunch), <I icon={SoloIcon} /> solo,{' '}
+                Action buttons: <I icon={ReloadIcon} /> reload (hard reload,
+                clear-cookies, and relaunch live in the inspector's reload menu),{' '}
+                <I icon={SoloIcon} /> solo,{' '}
                 <I icon={MuteIcon} /> mute, <I icon={ParkIcon} /> park, and{' '}
                 <I icon={CloseIcon} /> close (destroys the cell and its session).
               </li>
@@ -281,7 +285,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
             <ul className="help__list">
               <li>
                 <B>Leader &amp; followers</B>: the leader has a solid ring + <B>LEADER</B>{' '}
-                pill; followers a dashed ring. Click <B>Take lead</B> on a follower (or
+                pill; followers a dashed ring. Click <B>Lead</B> on a follower (or
                 click into it) to take the wheel.
               </li>
               <li>
@@ -369,11 +373,11 @@ https://host:port               http/https/socks5/socks4)`}
           </Section>
 
           <Section title="Parked Cells">
-            <B>Parking</B> a cell suspends it and sets it aside in the rail&apos;s{' '}
-            <B>Parked</B> section — its session is preserved but the browser is released.
-            Park a cell with the <I icon={ParkIcon} /> button in its chrome, its
-            inspector, or its Table row; <B>Restore</B> it from the rail back into an
-            empty slot, or <B>Destroy</B> it to discard the session. Solo
+            <B>Parking</B> a cell suspends it — its session is preserved but the browser
+            is released — while a card <B>stays in its grid slot</B> showing why it was
+            parked. Park a cell with the <I icon={ParkIcon} /> button in its chrome, its
+            inspector, or its Table row; <B>Activate</B> it to remount into its slot, or{' '}
+            <B>Delete</B> it to discard the saved session. Solo
             (<I icon={SoloIcon} />) temporarily expands one cell to fill the grid
             without parking the rest.
           </Section>

@@ -388,8 +388,8 @@ test('happy-path, failure and hover states (dark)', async () => {
     // -- View menu --
     await toolbar(win).getByRole('button', { name: 'View', exact: true }).click()
     // View on/off toggles carry role="menuitemcheckbox", not "menuitem".
-    // "Cell Browser Bars" renamed to "Cell address bars".
-    await win.getByRole('menuitemcheckbox', { name: /Cell address bars/i }).waitFor({ state: 'visible' })
+    // "Cell Browser Bars" renamed to "Cell headers" (it toggles the whole chrome strip, not just a URL bar).
+    await win.getByRole('menuitemcheckbox', { name: /Cell headers/i }).waitFor({ state: 'visible' })
     await shot(win, {
       state: 'View menu open',
       file: 'happy-08-view-menu.png',

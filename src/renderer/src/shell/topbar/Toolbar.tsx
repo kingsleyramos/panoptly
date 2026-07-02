@@ -117,7 +117,7 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
           <MenuSeparator />
           <MenuLabel>View</MenuLabel>
           <MenuCheckboxItem checked={chromeVisible} onCheckedChange={onToggleChrome}>
-            Cell address bars
+            Cell headers
           </MenuCheckboxItem>
           <MenuCheckboxItem checked={showProxyLabels} onCheckedChange={onToggleProxyLabels}>
             Proxy labels

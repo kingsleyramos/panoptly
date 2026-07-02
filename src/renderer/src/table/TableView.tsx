@@ -448,7 +448,7 @@ export function TableView(props: TableViewProps): JSX.Element {
                           <td key="proxy" className={cx('table-view__td', 'table-view__td--mono')} title={r.proxyText}>
                             {r.parked
                               ? <span className="table-view__static-cell">{r.proxyText || '—'}</span>
-                              : <EditableCell editValue={r.proxyText} placeholder="host:port:user:pass"
+                              : <EditableCell editValue={r.proxyText} placeholder="user:pass@host:port"
                                   ariaLabel={`Proxy for cell ${r.pos}`}
                                   onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
                                   {r.proxyText || '—'}

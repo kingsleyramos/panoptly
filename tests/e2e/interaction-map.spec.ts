@@ -55,12 +55,12 @@ test.describe('interaction-map: view-bar controls', () => {
   test('Export opens Results in Table view and Workspace in Grid view', async ({ mainWindow: win }) => {
     await win.getByTestId('advanced-toggle').click()
     await win.getByRole('button', { name: 'Export…' }).click()
-    await expect(win.getByRole('dialog').getByText('Export Results')).toBeVisible()
+    await expect(win.getByRole('dialog').getByText('Export results')).toBeVisible()
     await win.keyboard.press('Escape')
 
     await win.getByTestId('grid-toggle').click()
     await win.getByRole('button', { name: 'Export…' }).click()
-    await expect(win.getByRole('dialog').getByText('Export Workspace')).toBeVisible()
+    await expect(win.getByRole('dialog').getByText('Export workspace')).toBeVisible()
   })
 })
 

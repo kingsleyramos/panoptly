@@ -1,4 +1,4 @@
-import { CloseIcon, DownloadIcon, SearchIcon, SelectModeIcon } from '../../ui/icons'
+import { CloseIcon, DownloadIcon, SearchIcon, SelectModeIcon, SoloIcon } from '../../ui/icons'
 import { Button, SegmentedControl, Tooltip } from '../../ui'
 import { VIEWBAR_HEIGHT } from '../../../../shared/constants'
 import { FilterControl } from '../../table/FilterControl'
@@ -38,6 +38,8 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
     onOverlayOpenChange,
     onExportWorkspace,
     onExportResults,
+    soloedSlot,
+    onExitSolo,
     search,
   } = props
   const { query, matchCount, totalCells } = search
@@ -54,6 +56,20 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
           { value: 'table', label: 'Table', testid: 'advanced-toggle' },
         ]}
       />
+
+      {/* Solo mode indicator (GRID-10). Native cell views composite above the
+          DOM, so a floating "you're in solo" chip over the grid isn't possible —
+          this lives in chrome instead, right where the mode was entered from. */}
+      {soloedSlot != null && (
+        <span className="scope-chip" title="One cell is expanded to fill the grid. Press Esc, or click here, to exit.">
+          <SoloIcon size={12} />
+          <span className="scope-chip__count">Solo</span>
+          <button type="button" className="scope-chip__clear" aria-label="Exit solo" onClick={onExitSolo}>
+            <CloseIcon size={11} />
+          </button>
+        </span>
+      )}
+
       {/* Context-aware: in Table view you're looking at results data, so Export
           exports the results; elsewhere it exports the workspace config (the
           toolbar menu still offers both explicitly). */}

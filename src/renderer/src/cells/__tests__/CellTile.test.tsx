@@ -55,7 +55,7 @@ describe('CellTile error state (4b)', () => {
   it('shows the crash overlay and hides the native body on a crashed cell', () => {
     renderTile({ isLive: true, browserStatus: 'crashed' })
     expect(screen.getByText('This cell crashed')).toBeTruthy()
-    expect(screen.getByText('Reload')).toBeTruthy() // the recovery button (text), not the icon-only header reload
+    expect(screen.getByText('Relaunch')).toBeTruthy() // the recovery button (text), not the icon-only header reload
     expect(mockPanoptly.cell.setBodyVisible).toHaveBeenCalledWith(0, false)
   })
 

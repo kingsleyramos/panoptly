@@ -64,9 +64,10 @@ describe('CellChrome (realigned to the design)', () => {
   })
 
   it('flags a real-IP leak: amber by default, loud red under proxy enforcement', () => {
-    // No proxy configured → quiet amber, "no proxy" copy (intentional direct).
+    // No proxy configured → no chrome leak badge at all; the footer's IP badge
+    // (a separate component) already carries this, so the chrome doesn't repeat it.
     const { rerender } = render(<CellChrome {...base({ hasProxy: false, proxyVerified: directVerified })} />)
-    expect(screen.getByTitle(/no proxy/i)).toBeTruthy()
+    expect(screen.queryByTitle(/no proxy/i)).toBeNull()
     // Proxy configured but exit IP == real IP (direct) → quiet amber LEAK,
     // enforcement off: copy points the user at enabling enforcement.
     rerender(<CellChrome {...base({ hasProxy: true, proxyVerified: directVerified })} />)

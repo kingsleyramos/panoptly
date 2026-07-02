@@ -51,7 +51,7 @@ export function BottomStatusBar(p: BottomStatusBarProps): JSX.Element {
             className="status-bar__governor-dot"
             style={{ background: p.governorEnabled ? 'var(--status-loading)' : 'var(--faint)' }}
           />
-          Memory{' '}
+          Cells:{' '}
           <span className="status-bar__number">
             {p.live}
             {p.governorEnabled ? `/${p.maxAwakeCells}` : ''}

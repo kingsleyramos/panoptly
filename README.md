@@ -70,8 +70,8 @@ The presets / `Custom…` set the **per-screen window** (cols × rows):
 |--------|------|----------|
 | 1×1 | 1 cell | Focused single test |
 | 1×2 | 2 cells | Quick A/B comparison |
-| 2×2 | 4 cells | Small comparison grid |
-| **2×3** | **6 cells** | **Default** |
+| **2×2** | **4 cells** | **Default** |
+| 2×3 | 6 cells | Small comparison grid |
 | 3×4 | 12 cells | Standard QA spread |
 | 4×5 | 20 cells | Medium bulk test |
 | 5×6 | 30 cells | Large proxy batch |
@@ -559,7 +559,7 @@ current URL + proxies are also remembered and restored.
 | `Ctrl+Shift+R` | Reload all cells |
 | `Ctrl+Shift+F5` | Hard reload all cells |
 | `Ctrl+1` | Switch to 1×1 grid |
-| `Ctrl+2` | Switch to 2×3 grid (default) |
+| `Ctrl+2` | Switch to 2×2 grid (default) |
 | `Ctrl+3` | Switch to 3×4 grid |
 | `Ctrl+6` | Switch to 5×6 grid (bulk) |
 | `F1` | Open user guide |

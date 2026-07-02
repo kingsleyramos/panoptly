@@ -70,6 +70,8 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     onNewSession: vi.fn(),
     themeMode: 'dark',
     onToggleTheme: vi.fn(),
+    soloedSlot: null,
+    onExitSolo: vi.fn(),
     ...overrides,
   }
 }
@@ -133,14 +135,14 @@ describe('AppShell — status legend (M4)', () => {
     expect(screen.getByText('Live')).toBeTruthy()
   })
 
-  // The design keeps the five canonical status tallies always visible in the
-  // scope bar (Live / Loading / Idle / Dead / Crashed), even at zero.
-  it('always shows the canonical status counts, even when nothing is running', () => {
+  // Only "Live" is the always-visible anchor; every other tally (including the
+  // app-specific "Proxy fail") appears only once its count is non-zero, so an
+  // idle grid doesn't read as a wall of "0 X" noise (NAV-05).
+  it('shows only the Live anchor when nothing is running', () => {
     render(<AppShell {...makeProps()} />)
     expect(screen.getByText('Live')).toBeTruthy()
-    expect(screen.getByText('Idle')).toBeTruthy()
-    expect(screen.getByText('Crashed')).toBeTruthy()
-    // The app-specific "Proxy fail" tally only appears when non-zero.
+    expect(screen.queryByText('Idle')).toBeNull()
+    expect(screen.queryByText('Crashed')).toBeNull()
     expect(screen.queryByText('Proxy fail')).toBeNull()
   })
 })

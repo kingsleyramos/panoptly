@@ -161,7 +161,7 @@ export function SettingsDialog({
             <div className="settings__row">
               <div className="settings__row-text">
                 <span className="settings__row-label">Theme</span>
-                <span className="settings__row-hint">Applies immediately — no need to save.</span>
+                <span className="settings__row-hint">Applies immediately. No need to save.</span>
               </div>
               <SegmentedControl
                 aria-label="Theme"
@@ -181,7 +181,7 @@ export function SettingsDialog({
             <div className="settings__row">
               <div className="settings__row-text">
                 <span className="settings__row-label">Default URL</span>
-                <span className="settings__row-hint">Pre-fills the launch bar for a new grid; leave blank to start empty.</span>
+                <span className="settings__row-hint">Pre-fills the URLs column when you open Launch on an empty grid; leave blank to start empty.</span>
               </div>
               <Input mono value={draft.defaultUrl} onChange={(e) => set('defaultUrl', e.target.value)} style={{ width: 320, flex: 'none' }} />
             </div>
@@ -265,7 +265,7 @@ export function SettingsDialog({
             </div>
             <SwitchField checked={draft.restoreOnStartup} onChange={(v) => set('restoreOnStartup', v)}
               label="Restore last session on startup"
-              hint="Cells come back parked — nothing auto-navigates until you relaunch them." />
+              hint="Live cells reopen live and reconnect through their proxies at startup; parked cells stay parked." />
           </section>
 
           {/* ── LAUNCH ── */}
@@ -297,9 +297,9 @@ export function SettingsDialog({
               info="Skips downloading images and video so pages load faster and use less memory." />
             <SwitchField checked={draft.proxyEnforcementWarn} onChange={(v) => set('proxyEnforcementWarn', v)}
               label="Proxy enforcement warnings"
-              info="OFF (default): a direct / leaking cell shows a quiet amber label. ON: it shows a loud red ⚠ DIRECT with a red cell ring — enable if you rely on strict proxy isolation." />
+              info="OFF (default): a direct / leaking cell shows a quiet amber label. ON: it shows a loud red ⚠ DIRECT with a red cell ring. Enable if you rely on strict proxy isolation." />
             <SwitchField checked={draft.proxyFallbackDirect} onChange={(v) => set('proxyFallbackDirect', v)}
-              label={<>Allow direct fallback <Pill variant="solid" color="var(--status-dead)">DANGER</Pill></>}
+              label={<>Allow direct fallback {draft.proxyFallbackDirect && <Pill variant="solid" color="var(--status-dead)">DANGER</Pill>}</>}
               info="OFF (default): a failed proxy stays fail-closed, so the page never falls back to your real IP. ON: the cell falls back to a DIRECT connection, which egresses on your real IP." />
           </section>
 
@@ -374,7 +374,7 @@ export function SettingsDialog({
             <div className="settings__section-head"><SectionLabel>Credential store</SectionLabel></div>
             <div className={cx('settings__cred-status', credStoreUnavailable && 'settings__cred-status--warn')}>
               {credStoreUnavailable ? <ProxyAlertIcon size={15} /> : <ProxyOkIcon size={15} />}
-              <span>{credStoreUnavailable ? "Unavailable — proxy passwords won't persist on this system" : 'Available — proxy passwords are stored encrypted'}</span>
+              <span>{credStoreUnavailable ? "Unavailable. Proxy passwords won't persist on this system" : 'Available. Proxy passwords are stored encrypted'}</span>
             </div>
             <span className="settings__row-hint">
               Proxy passwords are encrypted by your OS keychain (Windows DPAPI / macOS Keychain / Linux libsecret) and re-attached automatically when a cell launches. They are never written to workspace files or exports, which keep only the proxy endpoint. If no OS keychain is available, passwords are held in memory for the session and not saved. See the F1 user guide for details.

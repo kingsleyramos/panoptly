@@ -44,7 +44,7 @@ export function EmulationControl({
       onOpenChange={onOverlayOpenChange}
       trigger={
         <button className={cx('pill-button', active && 'pill-button--active')} style={noDrag} aria-label="Emulation (device, viewport, location)">
-          <span className="pill-button__label">Emul</span>
+          <span className="pill-button__label">Emulation</span>
           {label}
           <ChevronDownIcon size={14} />
         </button>

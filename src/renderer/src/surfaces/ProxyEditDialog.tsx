@@ -48,7 +48,7 @@ export function ProxyEditDialog({ open, slotIndex, currentProxy, onApply, onClos
       >
         <Field
           label="Proxy"
-          hint="Saving relaunches this cell through the new proxy."
+          hint="Saving relaunches this cell through the new proxy with a fresh session (cookies are cleared)."
           error={trimmed && !valid ? 'Expected user:pass@host:port or host:port' : undefined}
         >
           <Input
