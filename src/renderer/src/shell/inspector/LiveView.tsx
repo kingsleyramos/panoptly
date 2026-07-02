@@ -35,6 +35,7 @@ import { VIEWPORT_PRESETS } from '../../../../shared/emulation'
 import { LOCATIONS } from '../../../../shared/locations'
 import type { EmulationMode, ReloadMode } from '../../../../shared/types'
 import { InspectorFrame, Section, LivePage } from './InspectorParts'
+import { getInspectorProxyOpen, setInspectorProxyOpen } from '../../lib/uiState'
 import { copy, safeHost, RAM_METER_REF_MB, ZOOM_PRESETS, STATUS_LABEL } from './inspectorHelpers'
 import type { InspectorCell, InspectorProps } from './Inspector.types'
 import './inspector.css'
@@ -55,6 +56,8 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
     activeCellNameMode,
   } = props
   const [editProxyOpen, setEditProxyOpen] = useState(false)
+  // undefined = user hasn't chosen; the Proxy section then uses its per-cell default.
+  const [proxyOpenPref, setProxyOpenPref] = useState<boolean | undefined>(getInspectorProxyOpen)
   const c = window.panoptly.cell
 
   const { slotIndex, status, navState, proxyVerified: pv, proxy, hasProxy, muted, soloed, isLeader, persistent } = cell
@@ -114,20 +117,26 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   // green purely from the global setting. Before the probe runs (frame not yet
   // loaded) it falls back to the guard setting as an interim.
   const webrtcOk = pv?.webrtcChecked ? pv?.webrtcLeak !== true : disableWebRtc
-  const checks: Array<{ label: string; ok: boolean }> = hasProxy
+  // The proxy-verification checks (INS-02: they live in the Proxy section now, so
+  // a no-proxy cell is never shown any of them). 'na' = not-applicable neutral
+  // dash, not a failure — used for "Geo matches proxy" when no Location override
+  // is set (a default proxied cell was wrongly showing a red ✕ before).
+  type CheckState = 'ok' | 'off' | 'na'
+  const checks: Array<{ label: string; state: CheckState; hint?: string }> = hasProxy
     ? [
         // A leak (direct === true) fails the proxy checks even though the fetch
         // succeeded — the traffic isn't actually masked.
-        { label: 'Traffic proxied', ok: verified && !direct },
-        { label: 'WebRTC no leak', ok: webrtcOk },
-        { label: 'Geo matches proxy', ok: geoMatchesProxy },
+        { label: 'Traffic proxied', state: verified && !direct ? 'ok' : 'off' },
+        { label: 'WebRTC no leak', state: webrtcOk ? 'ok' : 'off' },
+        {
+          label: 'Geo matches proxy',
+          state: !locOverridden ? 'na' : geoMatchesProxy ? 'ok' : 'off',
+          hint: !locOverridden ? 'Set a Location override to align the browser geo with the proxy exit country.' : undefined,
+        },
         // Only a verified, real-IP-compared, non-leak result passes "Real IP hidden".
-        { label: 'Real IP hidden', ok: verified && !direct && pv?.leakChecked === true },
+        { label: 'Real IP hidden', state: verified && !direct && pv?.leakChecked === true ? 'ok' : 'off' },
       ]
-    : [
-        { label: 'Exit IP detected', ok: verified && !!pv?.ip },
-        { label: 'WebRTC no leak', ok: webrtcOk },
-      ]
+    : []
 
   // Verify-box state. Drives the box color, title, and ⓘ help. leak (red) is a
   // proxied-but-exposed security failure; warn (amber) is an intentional no-proxy
@@ -162,6 +171,29 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   const verifyHelpFull = stale
     ? `${verifyHelp} (Showing the last confirmed reading. It could not be refreshed just now, so it may be out of date.)`
     : verifyHelp
+
+  // INS-02: the always-visible source pill on the Exit IP section. It carries the
+  // leak signal too, so a leak reads even when the Proxy section is collapsed.
+  const SOURCE_PILL: Record<VerifyState, { text: string; color: string } | null> = {
+    ok: { text: 'VIA PROXY', color: 'var(--status-live-text)' },
+    warn: { text: 'DIRECT · your real IP', color: 'var(--status-loading-text)' },
+    leak: { text: 'REAL IP EXPOSED', color: 'var(--status-dead-text)' },
+    bad: { text: 'PROXY DOWN', color: 'var(--status-dead-text)' },
+    pending: null,
+  }
+  const sourcePill = SOURCE_PILL[verifyState]
+
+  // Proxy section open state, persisted (INS-02). Default: open for a proxied
+  // cell, collapsed for a no-proxy one (so no-proxy users aren't shown proxy
+  // checks). A LEAK forces it open and blocks collapse — a real-IP exposure must
+  // never be hideable.
+  const proxyOpen = leaking || (proxyOpenPref ?? hasProxy)
+  const toggleProxy = (): void => {
+    if (leaking) return
+    const next = !(proxyOpenPref ?? hasProxy)
+    setProxyOpenPref(next)
+    setInspectorProxyOpen(next)
+  }
 
   return (
     <InspectorFrame onCollapse={onCollapse}>
@@ -272,52 +304,33 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
         <LivePage slotIndex={slotIndex} url={cell.url ?? ''} title={navState?.pageTitle} />
       </Section>
 
-      {/* PROXY VERIFICATION */}
+      {/* EXIT IP — the headline result, always shown, proxy or not (INS-02/03).
+          The source pill carries the leak signal, so it reads even if the Proxy
+          section below is collapsed. This section never scolds a no-proxy user. */}
       <Section
-        label="Proxy verification"
-        action={{ label: 'Re-test', onClick: () => void c.verify(slotIndex) }}
+        label="Exit IP"
+        badge={sourcePill && (
+          <Pill variant="soft" color={sourcePill.color} className="inspector__source-pill">{sourcePill.text}</Pill>
+        )}
       >
-        <div className={cx('inspector__verify-box', verifyUi.cls)}>
-          <div>
-            <div className="inspector__verify-title" style={{ color: verifyUi.color }}>
-              {verifyUi.title}
-              <Tooltip content={verifyHelpFull}>
-                <button type="button" className="inspector__verify-info" aria-label={`What does "${verifyUi.title}" mean?`}>
-                  <InfoIcon size={12} />
-                </button>
-              </Tooltip>
-            </div>
-            {pv && !isDead && (
-              <div className="inspector__verify-meta">
-                {[pv.ip, pv.geo].filter(Boolean).join(' · ')}
-                {stale && ' · last known'}
-              </div>
-            )}
-          </div>
-        </div>
-        {/* Exit IP is always listed (it's the headline result, proxied or direct);
-            shows the address once verified, else a pending / dash placeholder. */}
-        <KeyValueRow label="Exit IP">
+        <KeyValueRow label="Address">
           <button className="inspector__copy-btn" title="Copy" onClick={() => copy(pv?.ip)} disabled={!pv?.ip}>
             {pv?.ip || (isDead ? '—' : 'Verifying…')}
           </button>
         </KeyValueRow>
-        {/* Location always lists (like Exit IP) — resolved geo once it lands, else a
-            pending/dash placeholder — for proxied AND direct/no-proxy cells. */}
         <KeyValueRow label="Geo" value={pv?.geo || (isDead ? '—' : 'Verifying…')} />
         {verified && pv?.latencyMs != null && <KeyValueRow label="Latency" value={`${pv.latencyMs} ms`} />}
-        <div className="inspector__spacer-sm">
-          {checks.map((ch) => (
-            <div key={ch.label} className="inspector__check">
-              <span className={ch.ok ? 'inspector__check--ok' : 'inspector__check--off'}>{ch.ok ? <CheckIcon size={14} /> : <CloseIcon size={13} />}</span>
-              {ch.label}
-            </div>
-          ))}
-        </div>
+        {stale && <div className="inspector__stale-note">Last known reading — could not refresh just now.</div>}
       </Section>
 
-      {/* PROXY */}
-      <Section label="Proxy" action={hasProxy ? { label: 'Edit', onClick: () => setEditProxyOpen(true) } : undefined}>
+      {/* PROXY — endpoint + verification verdict + checks. Collapsible + persisted
+          so no-proxy users can hide it for good; a leak forces it open. */}
+      <Section
+        label="Proxy"
+        open={proxyOpen}
+        onToggle={toggleProxy}
+        action={hasProxy ? { label: 'Re-test', onClick: () => void c.verify(slotIndex) } : undefined}
+      >
         {hasProxy && proxy ? (
           <>
             <div className="inspector__proxy-line">
@@ -326,13 +339,45 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
                 {proxy.host}
                 {proxy.port ? `:${proxy.port}` : ''}
               </span>
+              <button type="button" className="inspector__proxy-edit" onClick={() => setEditProxyOpen(true)}>Edit</button>
             </div>
-            <KeyValueRow label="Username" value={proxy.username || '(none)'} />
+            {proxy.username && <KeyValueRow label="Username" value={proxy.username} />}
             {proxy.label && <KeyValueRow label="Label" value={proxy.label} />}
+            {/* Verdict word + ⓘ only — the IP / geo are in Exit IP above (INS-03). */}
+            <div className={cx('inspector__verify-box', verifyUi.cls)}>
+              <div className="inspector__verify-title" style={{ color: verifyUi.color }}>
+                {verifyUi.title}
+                <Tooltip content={verifyHelpFull}>
+                  <button type="button" className="inspector__verify-info" aria-label={`What does "${verifyUi.title}" mean?`}>
+                    <InfoIcon size={12} />
+                  </button>
+                </Tooltip>
+              </div>
+            </div>
+            <div className="inspector__spacer-sm">
+              {checks.map((ch) => {
+                const mark =
+                  ch.state === 'ok' ? <CheckIcon size={14} /> : ch.state === 'na' ? <span aria-hidden>—</span> : <CloseIcon size={13} />
+                const markCls =
+                  ch.state === 'ok' ? 'inspector__check--ok' : ch.state === 'na' ? 'inspector__check--na' : 'inspector__check--off'
+                return (
+                  <div key={ch.label} className="inspector__check">
+                    <span className={markCls}>{mark}</span>
+                    {ch.hint ? (
+                      <Tooltip content={ch.hint}>
+                        <span className="inspector__check-label--hint" tabIndex={0}>{ch.label}</span>
+                      </Tooltip>
+                    ) : (
+                      ch.label
+                    )}
+                  </div>
+                )
+              })}
+            </div>
           </>
         ) : (
           <div className={cx('inspector__empty', 'inspector__empty--inline')}>
-            No proxy on this cell.
+            No proxy on this cell — it exits on your real IP.
           </div>
         )}
       </Section>

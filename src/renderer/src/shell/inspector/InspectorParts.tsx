@@ -91,26 +91,39 @@ export function LivePage({ slotIndex, url, title, placeholderMode }: { slotIndex
 }
 
 /** A collapsible inspector accordion section: a SectionLabel header with a
- *  rotating chevron and an optional accent action button. */
+ *  rotating chevron and an optional accent action button. Uncontrolled by
+ *  default; pass `open` + `onToggle` to control it (e.g. a persisted section
+ *  whose open state a leak can force). An optional right-aligned `badge` renders
+ *  in the header (the Exit-IP source pill, INS-02). */
 export function Section({
   label,
   action,
+  badge,
   defaultOpen = true,
+  open: controlledOpen,
+  onToggle,
   children,
 }: {
   label: string
   action?: { label: string; onClick: () => void }
+  badge?: ReactNode
   defaultOpen?: boolean
+  open?: boolean
+  onToggle?: () => void
   children: ReactNode
 }): JSX.Element {
-  const [open, setOpen] = useState(defaultOpen)
+  const [internalOpen, setInternalOpen] = useState(defaultOpen)
+  const controlled = controlledOpen !== undefined
+  const open = controlled ? controlledOpen : internalOpen
+  const toggle = controlled ? onToggle : (): void => setInternalOpen((o) => !o)
   return (
     <div className="inspector__accordion">
       <div className="inspector__accordion-head">
-        <button type="button" className="inspector__accordion-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className="inspector__accordion-toggle" aria-expanded={open} onClick={toggle}>
           <ChevronDownIcon size={12} className={cx('inspector__chevron', !open && 'inspector__chevron--closed')} />
           <SectionLabel>{label}</SectionLabel>
         </button>
+        {badge}
         {action && (
           <button type="button" className="inspector__accordion-action" onClick={action.onClick}>
             {action.label}

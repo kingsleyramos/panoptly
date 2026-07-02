@@ -28,6 +28,7 @@ const KEY = {
   inspectorCollapsed: 'panoptly.inspectorCollapsed',
   chromeVisible: 'panoptly.chromeVisible',
   showProxyLabels: 'panoptly.showProxyLabels',
+  inspectorProxyOpen: 'panoptly.inspectorProxyOpen',
 } as const
 
 function read<T>(key: string, fallback: T): T {
@@ -88,6 +89,16 @@ export function getShowProxyLabels(): boolean {
 }
 export function setShowProxyLabels(v: boolean): void {
   write(KEY.showProxyLabels, v)
+}
+/** Inspector Proxy-section open/closed. `undefined` = the user hasn't chosen, so
+ *  the caller applies the per-cell default (open for a proxied cell, collapsed
+ *  for a no-proxy one — INS-02, so no-proxy users aren't shown proxy checks). */
+export function getInspectorProxyOpen(): boolean | undefined {
+  const v = read<unknown>(KEY.inspectorProxyOpen, undefined)
+  return typeof v === 'boolean' ? v : undefined
+}
+export function setInspectorProxyOpen(v: boolean): void {
+  write(KEY.inspectorProxyOpen, v)
 }
 
 /** The three main view modes (scope-bar Grid / Split / Table segmented control). */

@@ -63,6 +63,7 @@ export interface InspectorProps {
   activeCellNameMode?: 'hostname' | 'title'
   /** Activate (remount) the inspected parked cell into its slot. */
   onActivateParked?: (slotIndex: number, partition?: string) => void
-  /** Delete the inspected parked cell's saved session (with an Undo window). */
+  /** Delete the inspected parked cell's saved session. Confirmed first (SEL-01);
+   *  the teardown is immediate and irreversible — there is no undo. */
   onDeleteParked?: (partition?: string) => void
 }

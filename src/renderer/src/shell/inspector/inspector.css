@@ -265,11 +265,6 @@
 .inspector__verify-info:hover {
   opacity: 1;
 }
-.inspector__verify-meta {
-  color: var(--dim);
-  font: 11.5px/1.4 var(--font-mono);
-}
-
 .inspector__copy-btn {
   border: none;
   background: transparent;
@@ -384,6 +379,34 @@
   color: var(--faint);
   display: inline-flex;
 }
+/* Tri-state "Geo matches proxy" neutral dash — not-applicable, not a failure
+   (INS-02). Fixed width so the label column lines up with the ✓/✕ rows. */
+.inspector__check--na {
+  color: var(--faint);
+  display: inline-flex;
+  justify-content: center;
+  width: 14px;
+}
+/* A check label with a "why is this a dash" tooltip — dotted underline hint. */
+.inspector__check-label--hint {
+  text-decoration: underline dotted var(--faint);
+  text-underline-offset: 2px;
+  cursor: help;
+}
+
+/* INS-02: the Exit IP section's source pill (VIA PROXY / DIRECT / REAL IP
+   EXPOSED / PROXY DOWN). Sits in the accordion header, right of the label. */
+.inspector__source-pill {
+  flex: none;
+  font: 700 9px/1.2 var(--font-ui);
+  letter-spacing: 0.03em;
+}
+/* "Last known reading" note under the Exit IP rows (stale cache). */
+.inspector__stale-note {
+  margin-top: 6px;
+  color: var(--faint);
+  font: 10.5px/1.4 var(--font-ui);
+}
 
 .inspector__proxy-line {
   display: flex;
@@ -399,6 +422,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Inline Edit (moved off the section header, which now carries Re-test). */
+.inspector__proxy-edit {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--btn);
+  color: var(--dim);
+  font: 600 10.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.inspector__proxy-edit:hover {
+  color: var(--text);
+  border-color: var(--borders);
+}
+.inspector__proxy-edit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .inspector__empty {
