@@ -179,9 +179,15 @@
   overflow: hidden;
   user-select: none;
 }
-.import-sheet__textarea {
+/* Scoped one level deeper (.col-box &gt; .textarea) so these WIN over the shared
+   `.textarea` primitive base (forms.css) regardless of stylesheet source order —
+   the gutter line-numbers are hard-coded to 12px/1.7 and MUST stay pixel-aligned
+   with the textarea's lines, and the base sets a conflicting 13px/1.5 + a 72px
+   min-height. Equal-specificity single classes would let bundling order decide. */
+.import-sheet__col-box .import-sheet__textarea {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   resize: none;
   border: none;
   background: transparent;

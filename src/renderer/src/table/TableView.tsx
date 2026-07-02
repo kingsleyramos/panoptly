@@ -108,10 +108,20 @@ function EditableCell({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(editValue)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Defensive: Escape unmounts the input, and IF a trailing blur were delivered
+  // it would run commit() with the still-typed draft and apply the discarded
+  // edit (for URL/Proxy that navigates or relaunches the cell). React doesn't
+  // fire onBlur on unmount today (verified in Electron — Escape cancels cleanly),
+  // so this is belt-and-suspenders against that ordering, not a live bug.
+  const cancelledRef = useRef(false)
   useEffect(() => {
     if (editing) inputRef.current?.select()
   }, [editing])
   const commit = (): void => {
+    if (cancelledRef.current) {
+      cancelledRef.current = false
+      return
+    }
     setEditing(false)
     const v = draft.trim()
     if (v !== editValue.trim()) onCommit(v)
@@ -131,6 +141,7 @@ function EditableCell({
           e.stopPropagation()
           if (e.key === 'Enter') commit()
           else if (e.key === 'Escape') {
+            cancelledRef.current = true
             setDraft(editValue)
             setEditing(false)
           }

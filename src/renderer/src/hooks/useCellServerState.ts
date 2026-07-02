@@ -31,7 +31,28 @@ export function useCellServerState(initialGrid: GridStatePayload): CellServerSta
 
   useEffect(() => {
     window.panoptly.getGridState().then(setGridState)
-    return window.panoptly.on.gridStateUpdate(setGridState)
+    return window.panoptly.on.gridStateUpdate((g) => {
+      setGridState(g)
+      // Prune nav state for slots that no longer hold a LIVE cell. Nav state is
+      // never explicitly cleared by main, so without this a new placeholder (or
+      // any cell) reusing a freed slot inherits the previous occupant's URL —
+      // shown in the table / live-search / import sheet, while the inspector
+      // reads the cell itself and correctly shows none. Only a live cell owns a
+      // nav state; placeholder / parked cells carry their URL on the cell.
+      setNavStates((prev) => {
+        if (prev.size === 0) return prev
+        const liveSlots = new Set(g.cells.filter((c) => c.state === 'live').map((c) => c.slotIndex))
+        let changed = false
+        const next = new Map(prev)
+        for (const slot of next.keys()) {
+          if (!liveSlots.has(slot)) {
+            next.delete(slot)
+            changed = true
+          }
+        }
+        return changed ? next : prev
+      })
+    })
   }, [])
 
   useEffect(

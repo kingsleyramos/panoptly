@@ -240,10 +240,14 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   // Every parsed cell needs a slot — those WITH a URL launch, those WITHOUT
   // become placeholders ("NO URL SET"). No-URL no longer blocks launching.
   const count = cells.length
-  // How many rows will actually launch/navigate a browser (have a URL) — drives
-  // the primary button's label so it states the plan rather than the vague "Apply".
+  // Primary-button label. On an EMPTY grid every URL'd row is a fresh launch, so
+  // "Launch N cells" states the plan. On an EXISTING grid the sheet edits in place
+  // (planGridEdits emits navigate / rename / relaunch / append — most rows don't
+  // start a new browser), so "Launch N" would overstate; use the neutral "Apply
+  // changes" there. LAUNCH-02, corrected: the count only means "launches" on an
+  // empty grid.
   const launchingCount = cells.filter((c) => !!c.display).length
-  const applyLabel = launchingCount > 0
+  const applyLabel = existingCells.length === 0 && launchingCount > 0
     ? `Launch ${launchingCount} cell${launchingCount !== 1 ? 's' : ''}`
     : 'Apply changes'
 
