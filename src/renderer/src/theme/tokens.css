@@ -38,7 +38,10 @@
   --color-surface-hover:  #23272f;
 
   /* ─── Color · borders ─── */
-  --color-border-subtle:  #262b33;
+  /* VIS-06: subtle was #262b33 → ~1.17:1 on chrome, so section dividers (rail,
+     inspector, settings, table rows) were effectively invisible. Raised to
+     ~1.8:1 — still quiet, but the "there is structure here" boundaries read. */
+  --color-border-subtle:  #343b46;
   --color-border-default: #2a2f37;
 
   /* ─── Color · interactive surfaces ─── */
@@ -263,7 +266,9 @@
   --color-surface-scope:  #eeeef2;
   --color-surface-hover:  #f3f4f7;
 
-  --color-border-subtle:  #dde0e8;
+  /* VIS-06 (light): #dde0e8 was ~1.1:1 on the near-white chrome. Stepped darker
+     so the same dividers read, while staying lighter than --border-default. */
+  --color-border-subtle:  #d0d4dc;
   --color-border-default: #c8ccd4;
 
   --color-btn-bg:    #ffffff;

@@ -1477,7 +1477,15 @@ boundaries.
   (Load/Save-as), preset redaction in `workspaceExport.test.ts`, rewritten WorkspaceRail +
   StarterDialog tests, and a real-app `launch-presets.spec.ts` E2E (store round-trip · snapshot
   persistence · export-leak guard · rail push). typecheck + 585 unit + 4 E2E green.
-- **Deferred:** visual baselines are already stale pre grid-sizing-redesign (regen pending, CLAUDE.md
+- **Follow-ups from a live-app review (INS-01 + VIS-06, owner-requested).** Demoted the inspector's
+  full-width primary *"Start mirror from this cell"* to a small bordered *"Mirror from here"* — it
+  dominated every live cell's inspector for a niche mode; Mirror is still one click and still in the
+  toolbar pill. Raised `--color-border-subtle` (dark `#262b33`→`#343b46` ~1.8:1, light `#dde0e8`→`#d0d4dc`,
+  both still below `--border-default`) so section dividers (rail / inspector / settings / table rows)
+  read again — they rendered at ~1.17:1, and the rail's structure vanished once DLG-08 dropped the
+  bordered credential-store box and the section count fell from 4 to 2. Verified in-app (dark).
+- **Deferred:** the rest of the VIS token re-baseline (#34) still waits on a working visual net +
+  owner vocabulary sign-off; baselines are stale pre grid-sizing-redesign (regen pending, CLAUDE.md
   §15.9) — not regenerated here so this change doesn't sweep in unrelated deltas. README's broader
   *Config panel* references are pre-existing staleness from the ConfigPanel removal, out of this scope.
 

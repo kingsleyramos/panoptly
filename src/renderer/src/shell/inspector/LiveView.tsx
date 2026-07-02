@@ -271,17 +271,20 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           </Tooltip>
         </div>
         {!mirroring ? (
+          // INS-01: demoted from a full-width primary (it dominated every live
+          // cell's inspector for a niche mode) to a small bordered action. Mirror
+          // is still one click here, and still available from the toolbar pill.
           <Button
             size="sm"
-            variant="primary"
-            iconLeft={<MirrorLeaderIcon size={14} />}
-            className="inspector__action--full"
+            variant="default"
+            iconLeft={<MirrorLeaderIcon size={13} />}
+            className="inspector__mirror-start"
             onClick={() => {
               void window.panoptly.mirror.setMode(true)
               void window.panoptly.mirror.setLeader(slotIndex)
             }}
           >
-            Start mirror from this cell
+            Mirror from here
           </Button>
         ) : isLeader ? (
           <div className="inspector__mirror-strip">
