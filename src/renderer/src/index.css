@@ -67,6 +67,16 @@ textarea {
   background-clip: content-box;
 }
 
+/* A11Y-04: a default focus-visible ring so keyboard focus is never invisible.
+   Components with their own :focus-visible rule (buttons, inputs, etc.) take
+   precedence via normal cascade/specificity; this only fills gaps — the
+   toolbar brand button, pill-buttons (Emulation/Mirror/Grid sizing), the
+   pager, workspace-rail rows, bulk-bar picks, and toast buttons had none. */
+:where(button, [role='button'], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* Respect the OS "reduce motion" setting app-wide. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -74,11 +74,16 @@ function SearchResultRow({
     <button
       type="button"
       className="search__row"
-      // mousedown (not click) so the row fires before the input's blur closes
-      // the panel and unmounts it.
+      // mousedown (not click) so a mouse pick fires before the input's blur
+      // closes the panel and unmounts it. Keyboard activation (Enter/Space on
+      // the focused button) never fires mousedown, only a synthetic click with
+      // event.detail === 0 — onClick below catches exactly that case (A11Y-01).
       onMouseDown={(e) => {
         e.preventDefault()
         onPick()
+      }}
+      onClick={(e) => {
+        if (e.detail === 0) onPick()
       }}
     >
       <span
@@ -181,6 +186,9 @@ export function SearchBox({
             e.preventDefault()
             clearSearch()
           }}
+          onClick={(e) => {
+            if (e.detail === 0) clearSearch()
+          }}
         >
           <CloseIcon size={11} />
         </button>
@@ -249,6 +257,9 @@ export function SearchBox({
                     onMouseDown={(e) => {
                       e.preventDefault()
                       clearSearch()
+                    }}
+                    onClick={(e) => {
+                      if (e.detail === 0) clearSearch()
                     }}
                   >
                     Clear search

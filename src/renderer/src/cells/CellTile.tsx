@@ -232,7 +232,17 @@ export function CellTile(props: CellTileProps): JSX.Element {
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
       onClick={selecting ? onToggleSelect : onSelect}
-      onKeyDown={onKeyDown}
+      onKeyDown={(e) => {
+        // A11Y-06: Enter/Space toggles bulk selection in Select mode — the tile
+        // was only click-toggleable, a mouse-only path for a keyboard-focusable
+        // roving-tabindex grid.
+        if (selecting && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onToggleSelect?.()
+          return
+        }
+        onKeyDown(e)
+      }}
       onMouseEnter={onHoverEnter}
       onMouseLeave={onHoverLeave}
       className={cx(

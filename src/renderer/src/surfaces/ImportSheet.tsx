@@ -109,7 +109,7 @@ function PasteColumn({
           {optional && <span className="import-sheet__col-opt"> (optional)</span>}
           {help && (
             <Tooltip content={help}>
-              <span className="import-sheet__help" role="img" aria-label={`${title} help`}>?</span>
+              <span className="import-sheet__help" role="img" aria-label={`${title} help`} tabIndex={0}>?</span>
             </Tooltip>
           )}
         </span>
@@ -181,6 +181,23 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
     }
     document.addEventListener('mousemove', onMove)
     document.addEventListener('mouseup', onUp)
+  }
+
+  // A11Y-06: keyboard resize matching the app's other separators (arrows fine,
+  // Page coarse, Home/End to the bounds) — the divider was drag-only.
+  const onDividerKeyDown = (e: React.KeyboardEvent): void => {
+    const FINE = 12
+    const COARSE = 48
+    let next: number | null = null
+    if (e.key === 'ArrowUp') next = colsH - FINE
+    else if (e.key === 'ArrowDown') next = colsH + FINE
+    else if (e.key === 'PageUp') next = colsH - COARSE
+    else if (e.key === 'PageDown') next = colsH + COARSE
+    else if (e.key === 'Home') next = 80
+    else if (e.key === 'End') next = 420
+    if (next === null) return
+    e.preventDefault()
+    setColsH(Math.max(80, Math.min(420, next)))
   }
 
   // Pre-fill the columns from the CURRENT cells each time the sheet opens, so it
@@ -348,8 +365,14 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
           <div
             className="import-sheet__vertical-divider"
             role="separator"
-            aria-label="Resize: drag to adjust textarea / table split"
+            aria-orientation="horizontal"
+            aria-label="Resize: drag or use arrow keys to adjust the textarea / table split"
+            aria-valuemin={80}
+            aria-valuemax={420}
+            aria-valuenow={colsH}
+            tabIndex={0}
             onMouseDown={onDividerMouseDown}
+            onKeyDown={onDividerKeyDown}
           />
 
           {/* Preview table */}

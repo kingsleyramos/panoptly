@@ -111,7 +111,8 @@
   background: var(--border);
   transition: background 0.1s;
 }
-.import-sheet__vertical-divider:hover::after {
+.import-sheet__vertical-divider:hover::after,
+.import-sheet__vertical-divider:focus-visible::after {
   background: var(--accent);
 }
 .import-sheet__col {
@@ -161,6 +162,11 @@
   border-radius: 8px;
   background: var(--canvas);
   overflow: hidden;
+  /* A11Y-04: the textarea itself suppresses its outline with no replacement —
+     border-color on the column box is the focus signal instead. */
+}
+.import-sheet__col-box:focus-within {
+  border-color: var(--accent);
 }
 .import-sheet__gutter {
   flex: none;

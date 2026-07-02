@@ -88,7 +88,7 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
       {/* Brand + app menu (workspace / export / view toggles / help / quit) */}
       <Menu onOpenChange={onOverlayOpenChange}>
         <MenuTrigger asChild>
-          <button className="toolbar__brand" style={noDrag} aria-label="Workspace and application menu">
+          <button className="toolbar__brand" style={noDrag} aria-label={`${workspaceName}: workspace and application menu`}>
             <Dot color="var(--status-live)" />
             {workspaceName}
             <span className="toolbar__brand-caret">

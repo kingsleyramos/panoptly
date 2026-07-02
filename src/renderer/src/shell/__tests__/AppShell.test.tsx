@@ -304,31 +304,31 @@ describe('AppShell — view switch (Grid / Split / Table)', () => {
 describe('AppShell — grid sizing menu (▦)', () => {
   it('shows the sizing control in Grid + Split, not Table', () => {
     const { rerender } = render(<AppShell {...makeProps({ viewMode: 'grid' })} />)
-    expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Grid sizing and scroll/ })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'split' })} />)
-    expect(screen.getByRole('button', { name: 'Grid sizing and scroll' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Grid sizing and scroll/ })).toBeTruthy()
     rerender(<AppShell {...makeProps({ viewMode: 'table' })} />)
-    expect(screen.queryByRole('button', { name: 'Grid sizing and scroll' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Grid sizing and scroll/ })).toBeNull()
   })
 
   it('switches the sizing mode from the popover', () => {
     const onSetGridSizing = vi.fn()
     render(<AppShell {...makeProps({ onSetGridSizing })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     fireEvent.click(screen.getByText('Pages'))
     expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'pages', dir: 'vertical' })
   })
 
   it('hides the Direction toggle in Fit', () => {
     render(<AppShell {...makeProps({ gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     expect(screen.queryByText('Horizontal')).toBeNull()
   })
 
   it('shows the Direction toggle for Pages / Snap-scroll and updates the direction', () => {
     const onSetGridSizing = vi.fn()
     render(<AppShell {...makeProps({ gridSizing: { mode: 'pages', dir: 'vertical' }, onSetGridSizing })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     fireEvent.click(screen.getByText('Horizontal'))
     expect(onSetGridSizing).toHaveBeenCalledWith({ mode: 'pages', dir: 'horizontal' })
   })
@@ -339,7 +339,7 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
   it('the cols/rows steppers change the grid', () => {
     const setGridSize = vi.fn()
     render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2 })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Increase Columns' }))
     expect(setGridSize).toHaveBeenCalledWith(2, 3) // (rows, cols+1)
   })
@@ -350,7 +350,7 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
     // and no warning, even when the shrink takes C×R below the live count.
     const setGridSize = vi.fn()
     render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 15, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     // 2×2 = 4 already holds 15 cells across pages; dropping a column still applies.
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
     expect(setGridSize).toHaveBeenCalledWith(2, 1) // (rows, cols-1)
@@ -360,7 +360,7 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
   it('shrinks below the active-cell count in Pages / Snap-scroll too', () => {
     const setGridSize = vi.fn()
     render(<AppShell {...makeProps({ setGridSize, cols: 2, rows: 2, activeCells: 15, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Columns' }))
     expect(setGridSize).toHaveBeenCalledWith(2, 1)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -372,7 +372,7 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
   it('shows the effective (auto-grown) rows in Fit, floored at the fit requirement', () => {
     const setGridSize = vi.fn()
     render(<AppShell {...makeProps({ setGridSize, cols: 3, rows: 3, gridCount: 11, gridSizing: { mode: 'fit', dir: 'vertical' } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     // 11 cells / 3 cols → 4 rows on screen; the decrement is floored at 4.
     expect((screen.getByRole('button', { name: 'Decrease Rows' }) as HTMLButtonElement).disabled).toBe(true)
     // Increasing lifts the window above the fit floor (displayed 4 → sets 5).
@@ -382,7 +382,7 @@ describe('AppShell — grid steppers (in the sizing dropdown)', () => {
 
   it('shows the stored rows window (not effective) in Pages mode', () => {
     render(<AppShell {...makeProps({ cols: 3, rows: 3, gridCount: 11, gridSizing: { mode: 'pages', dir: 'vertical' } })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Grid sizing and scroll' }))
+    fireEvent.click(screen.getByRole('button', { name: /Grid sizing and scroll/ }))
     // Per-screen window stays 3×3 (overflow goes to pages), so Rows can still go down.
     expect((screen.getByRole('button', { name: 'Decrease Rows' }) as HTMLButtonElement).disabled).toBe(false)
   })

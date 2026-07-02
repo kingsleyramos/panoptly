@@ -96,7 +96,7 @@ export function GridSizingControl({
     <Popover
       onOpenChange={(o) => { onOverlayOpenChange(o) }}
       trigger={
-        <button className={cx('pill-button', 'view-bar__control', sizing.mode !== 'fit' && 'pill-button--active')} style={noDrag} aria-label="Grid sizing and scroll">
+        <button className={cx('pill-button', 'view-bar__control', sizing.mode !== 'fit' && 'pill-button--active')} style={noDrag} aria-label={`Grid sizing and scroll: ${active.label}`}>
           <ActiveIcon size={14} aria-hidden className="grid-sizing__mode-glyph" />
           {active.label}
           <ChevronDownIcon size={14} />
