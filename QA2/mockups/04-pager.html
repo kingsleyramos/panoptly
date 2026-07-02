@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mockup 04 — Pages-mode pager (GRID-03, revised: no overlays over cells)</title>
+<style>
+  :root{
+    --page:#0e1014;--canvas:#0f1217;--chrome:#1b1e24;--chrome2:#202329;--cell:#1d2128;--cellhead:#23272f;
+    --border:#2a2f37;--borders:#262b33;--text:#e7ebf2;--dim:#9aa3b1;--faint:#646d7a;
+    --accent:#3b9bff;--live:#33c46b;
+  }
+  body{margin:0;background:var(--page);color:var(--text);font:13px/1.5 -apple-system,'Segoe UI',system-ui,sans-serif;padding:32px}
+  h1{font-size:18px;margin:0 0 6px}
+  .sub{color:var(--dim);max-width:920px;margin-bottom:26px}
+  .row{display:flex;gap:24px;flex-wrap:wrap}
+  .panel{flex:1;min-width:440px}
+  .panel h2{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+  .frame{border:1px solid var(--border);border-radius:9px;background:var(--canvas);height:320px;position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .viewbar{position:absolute;top:0;left:0;right:0;height:30px;background:var(--chrome2);border-bottom:1px solid var(--borders);display:flex;align-items:center;gap:10px;padding:0 10px;font-size:11.5px;color:var(--dim)}
+  .viewbar .seg{color:var(--text)}
+  .vpill{display:flex;align-items:center;gap:6px;border:1px solid var(--accent);color:var(--accent);border-radius:999px;height:20px;padding:0 9px;font-size:11px}
+  .vpager{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;height:20px;padding:0 6px;font-size:11px;color:var(--text)}
+  .vpager span{color:var(--dim)}
+  .grid{position:absolute;left:14px;right:14px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+  .cellbox{border:1px solid var(--border);border-radius:11px;background:var(--cell)}
+  .strip{height:20px;border-radius:11px 11px 0 0;background:var(--cellhead);display:flex;align-items:center;gap:6px;padding:0 8px;font-size:10px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--live)}
+  /* BEFORE: edge sliver */
+  .rail{position:absolute;top:44px;bottom:14px;right:6px;width:8px;display:flex;flex-direction:column;gap:4px}
+  .rail .segl{flex:1;width:7px;border-radius:4px;background:var(--borders)}
+  .rail .segl.on{background:var(--accent)}
+  .railnum{position:absolute;right:2px;bottom:16px;font-size:9px;color:var(--faint);writing-mode:vertical-rl}
+  /* AFTER: reserved bottom strip */
+  .strip-pager{position:absolute;left:0;right:0;bottom:0;height:30px;background:var(--chrome);border-top:1px solid var(--borders);display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px}
+  .strip-pager .chev{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:var(--dim)}
+  .strip-pager .chev:hover{background:var(--cellhead);color:var(--text)}
+  .dots{display:flex;gap:6px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--borders)}
+  .dots i.on{background:var(--accent)}
+  .note{color:var(--dim);font-size:12.5px;margin-top:10px;line-height:1.6;max-width:470px}
+  .note b{color:var(--accent)}
+</style></head><body>
+<h1>Pages-mode pager — revised (reserved space only, never over cells)</h1>
+<p class="sub">Finding <b>GRID-03</b>. PM constraint reaffirmed: <b>nothing may overlay the native cell views</b> (composited above the DOM — already attempted), and cell content must stay unobstructed regardless. The earlier floating-pill idea is withdrawn. Both proposals below live entirely in <i>reserved</i> DOM chrome: the view bar, and a bottom strip that shrinks the cell area via the existing inset mechanism (the same way the bulk-action bar reserves space).</p>
+
+<div class="row">
+  <div class="panel">
+    <h2>Before — 7px edge sliver in reserved side space</h2>
+    <div class="frame">
+      <div class="viewbar"><span class="seg">Grid</span><span>Split</span><span>Table</span><span class="vpill">▤ Pages ⌄</span></div>
+      <div class="grid" style="top:44px;bottom:14px;right:28px">
+        <div class="cellbox"><div class="strip"><span class="dot"></span>1</div></div>
+        <div class="cellbox"><div class="strip"><span class="dot"></span>2</div></div>
+        <div class="cellbox"><div class="strip"><span class="dot"></span>3</div></div>
+        <div class="cellbox"><div class="strip"><span class="dot"></span>4</div></div>
+      </div>
+      <div class="rail"><span class="segl on"></span><span class="segl"></span><span class="segl"></span></div>
+      <div class="railnum">1 / 3</div>
+    </div>
+    <div class="note"><b>·</b> Correctly non-overlaying already — the problem is purely legibility: 7px targets, rotated counter, reads as a scrollbar. 8 of 12 cells are "invisible" with no announcement.</div>
+  </div>
+
+  <div class="panel">
+    <h2>After — view-bar pager + reserved bottom strip</h2>
+    <div class="frame">
+      <div class="viewbar">
+        <span class="seg">Grid</span><span>Split</span><span>Table</span>
+        <span class="vpill">▤ Pages ⌄</span>
+        <span class="vpager"><span>‹</span>&nbsp;Page <b>1</b>/3&nbsp;<span>›</span></span>
+      </div>
+      <div class="grid" style="top:44px;bottom:44px">
+        <div class="cellbox"><div class="strip"><span class="dot"></span>1</div></div>
+        <div class="cellbox"><div class="strip"><span class="dot"></span>2</div></div>
+        <div class="cellbox"><div class="strip"><span class="dot"></span>3</div></div>
+        <div class="cellbox"><div class="strip"><span class="dot"></span>4</div></div>
+      </div>
+      <div class="strip-pager">
+        <span class="chev">‹</span>
+        <span>Page <b>1</b> / 3 · cells 1–4 of 12</span>
+        <span class="dots"><i class="on"></i><i></i><i></i></span>
+        <span class="chev">›</span>
+      </div>
+    </div>
+    <div class="note"><b>1</b> View-bar pager (always-visible chrome, appears only in Pages mode) doubles as the "there are more pages" announcement.<br>
+    <b>2</b> Bottom strip is <i>reserved</i>: the cell area shrinks by 30px via the existing `layout.setSideInsets` bottom-inset path — nothing is covered, targets are ≥24px, and "cells 1–4 of 12" kills the lost-cells illusion. Keys + `aria-live` count carry over unchanged.</div>
+  </div>
+</div>
+</body></html>

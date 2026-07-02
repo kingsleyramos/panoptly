@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mockup 07 — Destructive-action symmetry (SEL-01 / COMP-01 / DLG-01)</title>
+<style>
+  :root{
+    --page:#0e1014;--rail:#181b20;--chrome:#1b1e24;--chrome2:#202329;
+    --border:#2a2f37;--borders:#262b33;--text:#e7ebf2;--dim:#9aa3b1;--faint:#646d7a;
+    --accent:#3b9bff;--accent-strong:#1f6feb;--live:#33c46b;--loading:#f3a52a;--dead:#ff5a52;
+  }
+  body{margin:0;background:var(--page);color:var(--text);font:13px/1.5 -apple-system,'Segoe UI',system-ui,sans-serif;padding:32px}
+  h1{font-size:18px;margin:0 0 6px}
+  .sub{color:var(--dim);max-width:900px;margin-bottom:26px}
+  .row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+  .panel h2{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--faint);margin:0 0 10px}
+  /* bulk bar */
+  .bulk{display:flex;align-items:center;gap:10px;background:var(--chrome);border:1px solid var(--border);border-radius:9px;height:50px;padding:0 14px;width:660px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  .count{font-size:16px;font-weight:700}
+  .countlbl{color:var(--faint);font-size:12px;margin-right:8px}
+  .pick{font-size:11px;color:var(--faint)}
+  .chip{border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--dim)}
+  .chip.on{border-color:var(--accent);color:var(--accent);background:rgba(59,155,255,.12)}
+  .grow{flex:1}
+  .b{border:1px solid var(--border);background:var(--chrome2);color:var(--text);border-radius:7px;height:28px;padding:0 12px;font-size:12px}
+  .b.danger{color:var(--dead);border-color:rgba(255,90,82,.45)}
+  .b.primary{background:var(--accent-strong);border:0;color:#fff;font-weight:600}
+  /* confirm dialog */
+  .scrim{width:520px;height:300px;border-radius:9px;background:rgba(5,6,8,.6);display:grid;place-items:center;border:1px solid var(--borders)}
+  .dlg{width:400px;background:var(--rail);border:1px solid var(--border);border-radius:11px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+  .dlg .head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--borders);font-weight:700;font-size:14px}
+  .dlg .body{padding:14px 16px;color:var(--dim);font-size:12.5px;line-height:1.6}
+  .dlg .body b{color:var(--text)}
+  .dlg .body .warn{color:var(--loading)}
+  .dlg .foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--borders)}
+  .b.dangerfill{background:var(--dead);border:0;color:#2a0705;font-weight:700}
+  .note{color:var(--dim);font-size:12.5px;margin-top:12px;line-height:1.6;max-width:660px}
+  .note b{color:var(--accent)}
+</style></head><body>
+<h1>Destructive actions — one policy everywhere</h1>
+<p class="sub">Findings <b>SEL-01</b> (bulk Close of N sessions is one unconfirmed click while Reset grid gets a dialog), <b>COMP-01</b> (no shared confirm component), <b>DLG-01</b> (the one confirm that exists makes a false promise about parked cells). The proposal: a single <code>ConfirmDialog</code> used by every multi-cell destructive path, with copy that enumerates exactly what is destroyed.</p>
+
+<div class="row">
+  <div class="panel">
+    <h2>Step 1 — bulk bar states the scope</h2>
+    <div class="bulk">
+      <span class="count">12</span><span class="countlbl">selected</span>
+      <span class="pick">Select:</span>
+      <span class="chip">All</span><span class="chip on">Live</span><span class="chip">Dead</span><span class="chip">Crashed</span><span class="chip">Muted</span>
+      <span class="grow"></span>
+      <button class="b">Reload</button><button class="b">Mute</button><button class="b">Verify</button><button class="b">Park</button>
+      <button class="b danger">Close 12…</button>
+      <button class="b primary">Done</button>
+    </div>
+    <div class="note"><b>·</b> The destructive button carries the count and an ellipsis (= "asks first"). "pick:" becomes "Select:" (SEL-03); Mute becomes a smart toggle (SEL-02).</div>
+  </div>
+
+  <div class="panel">
+    <h2>Step 2 — shared ConfirmDialog, truthful copy</h2>
+    <div class="scrim">
+      <div class="dlg">
+        <div class="head">Close 12 cells? <span style="color:var(--faint);font-weight:400">✕</span></div>
+        <div class="body">
+          This closes <b>12 cells, including 2 parked</b> — their sessions
+          (cookies, logins) are <b>deleted</b>. This can't be undone.<br><br>
+          <span class="warn">Tip:</span> use <b>Park</b> instead to free memory while keeping sessions.
+        </div>
+        <div class="foot">
+          <button class="b">Cancel</button>
+          <button class="b dangerfill">Close 12 cells</button>
+        </div>
+      </div>
+    </div>
+    <div class="note"><b>·</b> Extracted from the existing ResetGridDialog: <code>ConfirmDialog({title, body, confirmLabel, danger})</code>. Adopted by: bulk Close, Delete parked (N), Reset grid (with corrected copy per DLG-01 — it must say parked cells <i>are</i> closed), New session with active cells (ONB-05). Single-cell ✕ stays friction-free; the threshold for confirming is "more than one cell, or any parked session".</div>
+  </div>
+</div>
+</body></html>
