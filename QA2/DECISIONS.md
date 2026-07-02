@@ -48,4 +48,4 @@ Logged per the brief: what the question was, what I decided, and why. None of th
 
 21. **Q2 interpretation noted for engineering**: "dedicated button … also broadcasting Proxies" implemented in the docs as a per-column header button that fills the column's first line down to all rows, enabled when the column is non-empty. If the PM intended *both* implicit single-line broadcast *and* a button, that's an additive change — flagged in QUESTIONS.md's implementation notes.
 
-22. **NAV-06 resolved**: Emulation moves to the **view bar** ("for now", per the PM) next to grid sizing. The top bar slims accordingly; revisit placement only if the view bar crowds.
+22. **NAV-06 resolved (final, after two clarifications)**: Emulation **stays in the top bar for now** — a view-bar move was briefly chosen, then reverted by the PM in the same review. Only the trigger label changes ("EMUL" → "Emulation" / icon + value). Relocation is explicitly deferred, not rejected.

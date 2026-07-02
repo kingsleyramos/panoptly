@@ -20,8 +20,8 @@ All three questions were answered; the affected findings and mockups have been u
 
 ---
 
-### NAV-06 follow-up · Where does Emulation move to? — **ANSWERED: the view bar (for now)**
-- **Decision** (2026-07-02, after the truncated review note was clarified): keep Emulation in the app but move it from the top bar into the **view bar**, next to the grid-sizing control. "For now" noted — revisit if the view bar gets crowded.
-- **Consequence**: [NAV-06](01-navigation.md) updated with the placement and slimmed-toolbar order; [mockup 01](mockups/01-toolbar-hierarchy.html) note references it.
+### NAV-06 follow-up · Where does Emulation move to? — **ANSWERED: it doesn't (for now)**
+- **Decision** (2026-07-02, final after clarification): Emulation **stays in the top bar for now**; relocation was considered and deferred. The actionable part of NAV-06 is just the trigger label ("EMUL" → "Emulation" or icon + current value).
+- **Consequence**: [NAV-06](01-navigation.md) reduced to the label fix (Effort S); [mockup 01](mockups/01-toolbar-hierarchy.html) shows the pill staying in the toolbar with the full label.
 
 Nothing remains open. All review-round decisions are logged in [DECISIONS.md](DECISIONS.md) §15–22.
