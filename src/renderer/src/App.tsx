@@ -34,6 +34,7 @@ import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
 import {useTableColumns} from './hooks/useTableColumns';
 import {AppOverlays} from './AppOverlays';
+import {ConfirmDialog} from './surfaces/ConfirmDialog';
 import {CellGrid} from './cells/CellGrid';
 import {
     getViewMode,
@@ -177,6 +178,14 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     const {settingsOpen, settingsTab, openSettings, closeSettings, helpOpen, openHelp, closeHelp} =
         useSettingsHelpDialogs();
     const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+    // Bulk Close ends N sessions at once — gate it behind the shared confirm, the
+    // same policy as Reset grid (SEL-01).
+    const [bulkCloseConfirmOpen, setBulkCloseConfirmOpen] = useState(false);
+    // Parked-session deletes are irreversible (they wipe the saved cookies/logins),
+    // so every delete path — card, table row, and the bulk "Delete parked (N)"
+    // menu item — routes through one confirm (SEL-01). null = closed; a partition
+    // string = delete that one; 'all' = delete every parked cell.
+    const [parkedDeleteTarget, setParkedDeleteTarget] = useState<string | 'all' | null>(null);
     const [starterOpen, setStarterOpen] = useState(false);
     // Export Workspace / Export Results modal open-state (also opened via main's menu IPC).
     const {exportWorkspaceOpen, workspaceDialogMode, openExportWorkspace, closeExportWorkspace, exportResultsOpen, openExportResults, closeExportResults} =
@@ -788,8 +797,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.parked.remount(partition, slotIndex);
     }, []);
     const onDeleteParked = useCallback((partition?: string): void => {
-        if (!partition) return;
-        void window.panoptly.parked.destroy(partition);
+        if (partition) setParkedDeleteTarget(partition);
     }, []);
 
     // Bulk parked actions (the Launch-button dropdown). Activate remounts every
@@ -803,10 +811,19 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         });
     }, [gridState]);
     const onDeleteAllParked = useCallback((): void => {
-        gridState.cells
-            .filter((c) => c.state === 'parked' && c.partition)
-            .forEach((c) => void window.panoptly.parked.destroy(c.partition as string));
-    }, [gridState]);
+        setParkedDeleteTarget('all');
+    }, []);
+    // Run the confirmed parked delete (one partition, or every parked cell).
+    const confirmParkedDelete = useCallback((): void => {
+        if (parkedDeleteTarget === 'all') {
+            gridState.cells
+                .filter((c) => c.state === 'parked' && c.partition)
+                .forEach((c) => void window.panoptly.parked.destroy(c.partition as string));
+        } else if (parkedDeleteTarget) {
+            void window.panoptly.parked.destroy(parkedDeleteTarget);
+        }
+        setParkedDeleteTarget(null);
+    }, [parkedDeleteTarget, gridState]);
 
     return (
         <div className="app" style={densityVars(appSettings.cellDensity)}>
@@ -1123,11 +1140,56 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                             anyMuted={bulkAnyMuted}
                             onVerify={bulkVerify}
                             onPark={bulkPark}
-                            onClose={bulkClose}
+                            onClose={() => setBulkCloseConfirmOpen(true)}
                             onDone={exitSelectMode}
                         />
                     </div>
                 )}
+
+                {/* Bulk-Close confirmation (SEL-01) — ending N sessions at once is
+                    destructive + irreversible, like Reset grid. */}
+                <ConfirmDialog
+                    open={bulkCloseConfirmOpen}
+                    title="Close cells?"
+                    confirmLabel={`Close ${selectedSlots.size}`}
+                    onConfirm={() => { bulkClose(); setBulkCloseConfirmOpen(false); }}
+                    onClose={() => setBulkCloseConfirmOpen(false)}
+                >
+                    <p className="reset-grid-dialog__text">
+                        This closes{' '}
+                        <strong className="reset-grid-dialog__emphasis">
+                            {selectedSlots.size} selected cell{selectedSlots.size !== 1 ? 's' : ''}
+                        </strong>{' '}
+                        and ends their sessions. This can&apos;t be undone. Parked cells and saved workspace{' '}
+                        <em>files</em> are untouched.
+                    </p>
+                </ConfirmDialog>
+
+                {/* Parked-session delete confirmation (SEL-01) — one cell or all. */}
+                <ConfirmDialog
+                    open={parkedDeleteTarget !== null}
+                    title={parkedDeleteTarget === 'all' ? 'Delete parked cells?' : 'Delete parked cell?'}
+                    confirmLabel={parkedDeleteTarget === 'all' ? `Delete ${parkedCells.length}` : 'Delete'}
+                    onConfirm={confirmParkedDelete}
+                    onClose={() => setParkedDeleteTarget(null)}
+                >
+                    <p className="reset-grid-dialog__text">
+                        This permanently deletes the saved{' '}
+                        {parkedDeleteTarget === 'all' ? (
+                            <>
+                                sessions of{' '}
+                                <strong className="reset-grid-dialog__emphasis">
+                                    all {parkedCells.length} parked cell{parkedCells.length !== 1 ? 's' : ''}
+                                </strong>
+                            </>
+                        ) : (
+                            <>
+                                session for this <strong className="reset-grid-dialog__emphasis">parked cell</strong>
+                            </>
+                        )}{' '}
+                        — its cookies, logins, and storage. This can&apos;t be undone.
+                    </p>
+                </ConfirmDialog>
 
                 {/* Full Table view replaces the grid entirely; rendering the grid
                     overlay there collapses it to ~0 height and its DOM cell tiles

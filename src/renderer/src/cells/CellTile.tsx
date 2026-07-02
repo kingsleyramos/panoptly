@@ -25,7 +25,8 @@ export interface CellTileProps {
   parkDetail?: string
   /** Activate (remount) this parked cell back into its slot. */
   onActivateParked?: () => void
-  /** Delete this parked cell's saved session (with an Undo window). */
+  /** Delete this parked cell's saved session. Fires a confirm first (SEL-01);
+   *  the teardown is immediate and irreversible — there is no undo. */
   onDeleteParked?: () => void
   /** Highlighted via table-row / IPC hover sync. */
   isHovered: boolean
