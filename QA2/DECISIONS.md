@@ -47,3 +47,5 @@ Logged per the brief: what the question was, what I decided, and why. None of th
 20. **NAV-06 destination left open** — the review note was cut off mid-sentence ("moving it into…"); finding updated to "move out of the top bar, destination TBD" with candidates listed. Awaiting the PM.
 
 21. **Q2 interpretation noted for engineering**: "dedicated button … also broadcasting Proxies" implemented in the docs as a per-column header button that fills the column's first line down to all rows, enabled when the column is non-empty. If the PM intended *both* implicit single-line broadcast *and* a button, that's an additive change — flagged in QUESTIONS.md's implementation notes.
+
+22. **NAV-06 resolved**: Emulation moves to the **view bar** ("for now", per the PM) next to grid sizing. The top bar slims accordingly; revisit placement only if the view bar crowds.

@@ -20,7 +20,8 @@ All three questions were answered; the affected findings and mockups have been u
 
 ---
 
-## Still open
+### NAV-06 follow-up · Where does Emulation move to? — **ANSWERED: the view bar (for now)**
+- **Decision** (2026-07-02, after the truncated review note was clarified): keep Emulation in the app but move it from the top bar into the **view bar**, next to the grid-sizing control. "For now" noted — revisit if the view bar gets crowded.
+- **Consequence**: [NAV-06](01-navigation.md) updated with the placement and slimmed-toolbar order; [mockup 01](mockups/01-toolbar-hierarchy.html) note references it.
 
-### NAV-06 follow-up · Where does Emulation move to?
-The review note was cut off mid-sentence ("moving it into…"). The finding stands (rename/relocate the "Emul" pill); destination awaiting the PM's completed thought. Candidates by fit: the **view bar** (it changes how cells render, like grid sizing), the **inspector's Identity & emulation section** (global row above the per-cell overrides), or **Settings**. Marked TBD in [01-navigation.md](01-navigation.md).
+Nothing remains open. All review-round decisions are logged in [DECISIONS.md](DECISIONS.md) §15–22.

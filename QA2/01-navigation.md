@@ -45,8 +45,8 @@ The chrome is a solid frame: two-row top chrome, collapsible side panels with dr
 - **Severity**: Minor
 - **Location**: [EmulationControl.tsx](../src/renderer/src/shell/topbar/EmulationControl.tsx) L46–47
 - **Problem**: The pill reads `EMUL Auto ⌄`. "Emul" is not a word users know; the popover then mixes three distinct concepts (device class, viewport width, location spoof). First-time users cannot predict what's behind it.
-- **Recommendation** *(PM review 2026-07-02: direction is to move Emulation **out of the top bar entirely** — destination pending, the review note was cut off; see [QUESTIONS.md](QUESTIONS.md) "Still open")*: candidates by fit: the **view bar** (emulation changes how cells render, same family as grid sizing), the **inspector's Identity & emulation section** (a "Global defaults" row above the per-cell overrides — one place for the whole concept), or **Settings ▸ Defaults**. Whatever the destination, keep one popover with the three labeled groups, and spell the trigger "Emulation" (or icon + current value), never "EMUL".
-- **Effort**: S–M (depends on destination)
+- **Recommendation** *(decided 2026-07-02: move it to the **view bar**)*: relocate the pill out of the top bar into the view bar, next to the grid-sizing control (it's the same family — how cells render). Keep the one popover with its three labeled groups; spell the trigger "Emulation" (or icon + current value), never "EMUL". Order suggestion: `Grid/Split/Table · Export… | ⊞ Fit ⌄ · Emulation ⌄ | Filter …`. The top bar slims to brand · Launch · batch ops · search (centered) · Mirror · Settings · window controls.
+- **Effort**: S–M
 
 ### NAV-07 · Toolbar hierarchy: search dominates, Launch competes with 3 unlabeled icons
 - **Severity**: Minor
