@@ -58,9 +58,9 @@ Evidence: [30-reset-confirm--dark.png](../screenshots/30-reset-confirm--dark.png
 - **Recommendation**: Hint: "Saving relaunches this cell through the new proxy with a fresh session (cookies are cleared)." Or pass `reuseSession=true` and say "keeps its session" — product decision; the copy just has to match the call.
 - **Effort**: S
 
-### DLG-08 · Missing-creds dialog: unverifiable "stays parked" promise
-- **Severity**: Minor (needs verification)
-- **Location**: [MissingCredsDialog.tsx](../../src/renderer/src/surfaces/MissingCredsDialog.tsx) L22–81 — "…or skip and add later (the cells stay parked until then)"
-- **Problem**: I could not stage this dialog live (requires restoring a cred-stripped workspace on a machine without those credentials). The claim "cells stay parked until then" is asserted in copy; if restore actually relaunches them fail-closed instead (plausible given SET-02's model), the copy misleads again.
-- **Recommendation**: Verify the actual restore path for cred-missing cells once (E2E `missing-creds.spec.ts` exists — extend it to assert the parked state), then align the sentence.
-- **Effort**: S
+### DLG-08 · Missing-creds dialog — SUPERSEDED: the credential-store feature is being removed
+- **Severity**: — (resolved by removal; decided 2026-07-02, see [QUESTIONS.md](../QUESTIONS.md) round 2)
+- **Location**: [MissingCredsDialog.tsx](../../src/renderer/src/surfaces/MissingCredsDialog.tsx); [credStore.ts](../../src/main/credStore.ts)
+- **Problem (original)**: the dialog's "cells stay parked until then" claim couldn't be verified offline.
+- **Resolution**: PM decision — the OS credential store exists solely to persist proxy passwords across sessions (verified: `safeStorage` is used nowhere else), and since proxies rotate constantly the persistence isn't worth the machinery. **Remove the feature**: this dialog, the keychain persistence, the Settings "Credential store" section, and the Help section go with it. Full removal scope + what must be kept (the in-memory password handling that makes proxy auth work at all) is specified in QUESTIONS.md round 2.
+- **Effort**: M (removal PR)

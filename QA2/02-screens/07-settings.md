@@ -41,6 +41,12 @@ One 720px dialog, eight sections in a single scroll column, Cancel/Save footer. 
 - **Recommendation**: Show the pill (or an amber→red treatment) only when the switch is on; when off, keep the info tooltip's warning. Matches the Export dialog's pattern (cleartext warning appears only while Passwords is ticked).
 - **Effort**: S
 
+### SET-07 · Credential store section — removed by decision
+- **Severity**: — (decided 2026-07-02, [QUESTIONS.md](../QUESTIONS.md) round 2)
+- **Location**: [SettingsDialog.tsx](../../src/renderer/src/surfaces/SettingsDialog.tsx) L373–382
+- **Note**: The whole "Credential store" section (status row + hint paragraph) leaves with the credential-store feature removal; no redesign needed. The section-nav proposal in SET-03 then covers 7 sections instead of 8.
+- **Effort**: part of the removal PR
+
 ### SET-06 · Numeric grid-size fields accept impossible values silently
 - **Severity**: Polish
 - **Location**: [SettingsDialog.tsx](../../src/renderer/src/surfaces/SettingsDialog.tsx) L226–234

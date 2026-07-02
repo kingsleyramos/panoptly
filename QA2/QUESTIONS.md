@@ -24,4 +24,26 @@ All three questions were answered; the affected findings and mockups have been u
 - **Decision** (2026-07-02, final after clarification): Emulation **stays in the top bar for now**; relocation was considered and deferred. The actionable part of NAV-06 is just the trigger label ("EMUL" → "Emulation" or icon + current value).
 - **Consequence**: [NAV-06](01-navigation.md) reduced to the label fix (Effort S); [mockup 01](mockups/01-toolbar-hierarchy.html) shows the pill staying in the toolbar with the full label.
 
-Nothing remains open. All review-round decisions are logged in [DECISIONS.md](DECISIONS.md) §15–22.
+Nothing remains open. All review-round decisions are logged in [DECISIONS.md](DECISIONS.md) §15–23.
+
+---
+
+# Review round 2 (2026-07-02)
+
+### R2 · Remove the OS credential store (and the Missing-passwords dialog) — **DECIDED**
+- **Question answered first**: yes, the credential store exists **solely** to persist proxy passwords across sessions (verified: `safeStorage` appears only in [credStore.ts](../src/main/credStore.ts), whose whole API is proxy-cred remember/lookup/resolve).
+- **Decision**: remove the feature. Rationale (PM): proxies rotate constantly — endpoints, usernames, and passwords churn — so cross-session password persistence isn't worth the machinery.
+- **Removal scope** (one PR):
+  - [credStore.ts](../src/main/credStore.ts) keychain persistence (`safeStorage` encrypt/decrypt, the on-disk blob, `wasCredsReset`).
+  - [MissingCredsDialog.tsx](../src/renderer/src/surfaces/MissingCredsDialog.tsx) + `useProxyCredentials` + the `proxy.missingCreds`/`proxy.setCred` IPC pair (resolves DLG-08).
+  - Settings ▸ "Credential store" section + the `credStoreUnavailable` plumbing through App/AppOverlays.
+  - Help ▸ "Credential store" section; README credential passages (fold into the COPY-10 docs pass).
+  - Startup notice toast "Saved proxy passwords could not be read…".
+- **Must KEEP** (this is what makes proxy auth work at all — it is not "the store"):
+  - The **in-memory** per-session credentials map in main + the `app.on('login')` attach path.
+  - Password **stripping before IPC** — the renderer keeps seeing `host:port:user` + label only (this was the other half of the A0 security work and is independent of persistence).
+  - The Export dialog's opt-in **"Proxy passwords"** chip — with the keychain gone it becomes the only way to write a file that reopens with working auth; its tooltip/warning copy needs rewording (no more "stays in your OS credential store" language).
+- **The one design fork to bless in the PR** — what happens on restart / workspace reopen with authenticated proxies, now that nothing rehydrates passwords:
+  - **Recommended**: machine-local files (`last-session.json` auto-save, the named-workspaces store, and the new in-workspace Launch presets) **embed passwords in cleartext** — they never leave the machine, restart/restore keeps working seamlessly, and local cleartext for constantly-rotating creds is consistent with the decision. Shared/exported files keep stripping by default with the opt-in chip, so share-safety is unchanged.
+  - **Alternative** (stricter): strip everywhere; restored proxied cells then come back **auth-failed (fail-closed)** and the user re-pastes a fresh list — acceptable under the rotation rationale, but every restart starts with a wall of dead cells.
+- **Note**: this consciously reverses the *persistence* half of the signed-off A0 phase of the persistence redesign (2026-06-19); the IPC-hygiene half stays.
