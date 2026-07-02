@@ -327,5 +327,17 @@ const api = {
   },
 }
 
+// Test-only: seed the theme before the page's own scripts run, so E2E can
+// deterministically start in a given theme without racing a post-load
+// reload against the app's onboarding effect (see tests/e2e/a11y-helpers.ts).
+// No-op unless PANOPTLY_INITIAL_THEME is set (never set in production).
+if (process.env.PANOPTLY_INITIAL_THEME) {
+  try {
+    localStorage.setItem('panoptly.theme', process.env.PANOPTLY_INITIAL_THEME)
+  } catch {
+    // ignore — worst case the app falls back to its default theme
+  }
+}
+
 export type PanoptlyAPI = typeof api
 contextBridge.exposeInMainWorld('panoptly', api)

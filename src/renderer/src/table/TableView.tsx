@@ -54,6 +54,7 @@ export interface TableViewProps {
 
 const TABLE_COLS: { id: string; label: string; w?: number; resizable?: boolean }[] = TABLE_COL_DEFS
 const COL_MIN_W = 40
+const COL_MAX_W = 400
 /** The Select-checkbox column (Select mode only): a sticky-left anchor, not a
  *  member of TABLE_COL_DEFS (never reorderable / hideable). */
 const SELECT_COL: TableColDef = { id: 'select', label: '', w: 40, pinned: true }
@@ -221,7 +222,7 @@ export function TableView(props: TableViewProps): JSX.Element {
     colDragRef.current = { id: col.id, startX: e.clientX, startW: colWidth(col) ?? COL_MIN_W }
     const onMove = (ev: MouseEvent): void => {
       if (!colDragRef.current || !onColumnWidth) return
-      const w = Math.max(COL_MIN_W, colDragRef.current.startW + (ev.clientX - colDragRef.current.startX))
+      const w = Math.min(COL_MAX_W, Math.max(COL_MIN_W, colDragRef.current.startW + (ev.clientX - colDragRef.current.startX)))
       onColumnWidth(colDragRef.current.id, Math.round(w))
     }
     const onUp = (): void => {
@@ -243,13 +244,16 @@ export function TableView(props: TableViewProps): JSX.Element {
     if (e.key === 'ArrowLeft') next = cur - (e.shiftKey ? COARSE : FINE)
     else if (e.key === 'ArrowRight') next = cur + (e.shiftKey ? COARSE : FINE)
     else if (e.key === 'Home') next = COL_MIN_W
+    else if (e.key === 'End') next = COL_MAX_W
     if (next === null) return
     e.preventDefault()
-    onColumnWidth(col.id, Math.max(COL_MIN_W, Math.round(next)))
+    onColumnWidth(col.id, Math.min(COL_MAX_W, Math.max(COL_MIN_W, Math.round(next))))
   }
   const resizer = (id: string): JSX.Element | null => {
     const col = TABLE_COLS.find((co) => co.id === id)
     if (!onColumnWidth || !col?.resizable) return null
+    const w = colWidth(col) ?? COL_MIN_W
+    const pct = Math.round(((w - COL_MIN_W) / (COL_MAX_W - COL_MIN_W)) * 100)
     return (
       <span
         className="table-view__col-resize"
@@ -257,7 +261,9 @@ export function TableView(props: TableViewProps): JSX.Element {
         aria-orientation="vertical"
         aria-label={`Resize ${col.label} column`}
         aria-valuemin={COL_MIN_W}
-        aria-valuenow={colWidth(col) ?? COL_MIN_W}
+        aria-valuemax={COL_MAX_W}
+        aria-valuenow={w}
+        aria-valuetext={`${col.label} column, ${pct}%`}
         tabIndex={0}
         onMouseDown={(e) => startColResize(col, e)}
         onKeyDown={(e) => onColResizeKeyDown(col, e)}

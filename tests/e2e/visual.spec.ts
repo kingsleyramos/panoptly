@@ -147,8 +147,10 @@ for (const theme of THEMES) {
       await win.getByRole('dialog').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
       await win.waitForTimeout(150)
 
-      // Help / user guide overlay (F1) — opened via the view-bar Help button.
-      await win.getByTestId('toolbar').getByRole('button', { name: 'Help' }).click()
+      // Help / user guide overlay (F1) — opened via the brand/app menu's Help
+      // item (the guide isn't a standalone view-bar button; see ViewBar.tsx).
+      await win.getByRole('button', { name: /workspace and application menu/i }).click()
+      await win.getByRole('menuitem', { name: 'Help' }).click()
       await win.getByRole('dialog').waitFor({ state: 'visible', timeout: 5000 })
       await win.waitForTimeout(300)
       await parkMouse(h)
@@ -207,13 +209,20 @@ for (const theme of THEMES) {
         })
       }
 
-      // Parked cells in the rail (shrink so live cells park → rail lists them)
-      await setGrid(h, 1, 2)
+      // Parked cells in the rail — bulk-Park a subset of the live cells (grid
+      // sizing no longer parks overflow on a shrink; it re-pages instead, so
+      // parking now has to go through the real Select + Park action).
+      await win.getByTestId('toolbar').getByRole('button', { name: 'Select', exact: true }).click()
+      for (let i = 0; i < 8; i++) {
+        await win.locator(`[data-testid="cell-tile"][data-slot="${i}"]`).click()
+      }
+      await win.getByRole('toolbar', { name: 'Bulk actions' }).getByRole('button', { name: 'Park', exact: true }).click()
       await win
         .getByTestId('workspace-rail')
         .getByText(/Parked · [1-9]/)
         .waitFor({ state: 'visible', timeout: 6000 })
         .catch(() => {})
+      await win.waitForTimeout(300)
       await neutralize(h)
       await expect(win).toHaveScreenshot(`parked-tray-${theme}.png`, { mask: [liveTiles] })
     } finally {

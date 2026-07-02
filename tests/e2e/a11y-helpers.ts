@@ -55,6 +55,14 @@ export async function launchA11y(opts: { seedOnboarding: boolean; theme: Theme }
   const env = { ...process.env } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
   env.PANOPTLY_USER_DATA = userDataDir
+  // Theme lives in renderer localStorage (main.tsx). Seeding it via a reload
+  // AFTER launch used to race the app's onboarding effect, which persists
+  // onboardingSeen=true to disk the instant it decides to show the starter —
+  // that write survives a reload, so an unseeded light-theme run would find
+  // onboarding already "seen" and never open the dialog. PANOPTLY_INITIAL_THEME
+  // is read by the preload script before the page's own scripts run, so the
+  // theme is already correct on the very first paint — no reload needed.
+  env.PANOPTLY_INITIAL_THEME = opts.theme
 
   const app = await _electron.launch({ executablePath: electronBinary(), cwd: ROOT, args: ['.'], env })
   const win = await app.firstWindow()
@@ -64,11 +72,6 @@ export async function launchA11y(opts: { seedOnboarding: boolean; theme: Theme }
     ipEcho.url,
   )
   await sizeWindow(app)
-  if (opts.theme === 'light') {
-    await win.evaluate(() => localStorage.setItem('panoptly.theme', 'light'))
-    await win.reload()
-    await win.waitForFunction(() => Boolean((window as Window & { panoptly?: unknown }).panoptly))
-  }
   await awaitReady(win)
   return {
     app, win, ipEcho, content,
