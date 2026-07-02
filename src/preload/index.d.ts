@@ -119,6 +119,11 @@ export interface PanoptlyAPI {
     rename: (id: string, name: string) => Promise<import('../shared/proxyPools').ProxyPool[]>
     delete: (id: string) => Promise<import('../shared/proxyPools').ProxyPool[]>
   }
+  preset: {
+    list: () => Promise<import('../shared/types').LaunchPreset[]>
+    save: (name: string, labels: string, urls: string, proxies: string) => Promise<import('../shared/types').LaunchPreset[]>
+    delete: (id: string) => Promise<import('../shared/types').LaunchPreset[]>
+  }
   parked: {
     remount: (partition: string, targetSlotIndex: number) => Promise<void>
     destroy: (partition: string) => Promise<void>
@@ -133,6 +138,7 @@ export interface PanoptlyAPI {
     statsUpdate: (cb: (d: StatsPayload) => void) => () => void
     memWarning: (cb: (d: import('../shared/types').MemWarningPayload) => void) => () => void
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void) => () => void
+    presetsUpdate: (cb: (d: import('../shared/types').LaunchPreset[]) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     locationState: (cb: (d: LocationStatePayload) => void) => () => void

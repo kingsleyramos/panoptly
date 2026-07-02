@@ -81,6 +81,7 @@ import {
     reloadOneCell,
 } from './cellHardening';
 import {buildSessionFile} from './workspaceSnapshot';
+import {listPresets, savePreset, deletePreset, setPresets, migratePoolsToPresets} from './launchPresets';
 import {claimSlot, launchCell, remountCell, destroyAllActive} from './cellLaunch';
 import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
 import {registerMirrorHandlers} from './ipc/registerMirrorHandlers';
@@ -125,6 +126,9 @@ import type {
     PoolSaveArgs,
     PoolRenameArgs,
     PoolDeleteArgs,
+    LaunchPreset,
+    PresetSaveArgs,
+    PresetDeleteArgs,
     ReloadAllArgs,
     ExportResultsArgs,
     CellCreatePlaceholderArgs,
@@ -281,6 +285,13 @@ function restoreSessionFile(file: SessionFile): boolean {
     cellOverrides.clear();
     cellLocationOverride.clear(); // M-13
     verifiedCountryBySlot.clear();
+    // Launch presets travel with the workspace (NAV-01). Only replace them when the
+    // file actually carries a `presets` field — an older file (undefined) must not
+    // wipe presets just migrated from the legacy pools.
+    if (file.presets !== undefined) {
+        setPresets(file.presets);
+        safeSend(IPC.PRESETS_UPDATE, listPresets()); // the rail re-lists on restore
+    }
 
     setGridCols(file.layout.columnWeights.length);
     setGridRows(file.layout.rowWeights.length);
@@ -1341,6 +1352,23 @@ ipcMain.handle(IPC.POOL_SAVE, (_e, a: PoolSaveArgs): ProxyPool[] => savePool(a.n
 ipcMain.handle(IPC.POOL_RENAME, (_e, a: PoolRenameArgs): ProxyPool[] => renamePoolById(a.id, a.name));
 ipcMain.handle(IPC.POOL_DELETE, (_e, a: PoolDeleteArgs): ProxyPool[] => removePool(a.id));
 
+// Launch presets (NAV-01). Save / delete mutate the in-memory list and auto-save it
+// into last-session.json (so a preset survives a restart even without an explicit
+// workspace Save); the list also rides every workspace Save / Export / snapshot.
+ipcMain.handle(IPC.PRESET_LIST, (): LaunchPreset[] => listPresets());
+ipcMain.handle(IPC.PRESET_SAVE, (_e, a: PresetSaveArgs): LaunchPreset[] => {
+    const next = savePreset(a.name, {labels: a.labels, urls: a.urls, proxies: a.proxies});
+    persistLastSession();
+    safeSend(IPC.PRESETS_UPDATE, next); // keep the rail + any open sheet in sync
+    return next;
+});
+ipcMain.handle(IPC.PRESET_DELETE, (_e, a: PresetDeleteArgs): LaunchPreset[] => {
+    const next = deletePreset(a.id);
+    persistLastSession();
+    safeSend(IPC.PRESETS_UPDATE, next);
+    return next;
+});
+
 // The renderer pulls the auto-saved last session on mount to restore it (parked).
 ipcMain.handle(IPC.SESSION_GET_LAST, (): SessionFile | null => readLastSession());
 
@@ -1468,6 +1496,10 @@ app.whenReady().then(() => {
     const testUserData = process.env['PANOPTLY_USER_DATA'];
     if (testUserData) app.setPath('userData', testUserData);
     loadSettings(); // hydrate persisted settings before the first window/launch
+    // One-time: fold any legacy global proxy pools into Launch presets (NAV-01).
+    // Runs before the renderer's last-session restore, which keeps them if that
+    // file predates presets, or replaces them if it carries its own.
+    migratePoolsToPresets();
     createWindow();
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();

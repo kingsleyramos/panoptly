@@ -19,6 +19,7 @@ import type {
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs, WorkspaceUiState,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
   PoolSaveArgs, PoolRenameArgs, PoolDeleteArgs,
+  LaunchPreset, PresetSaveArgs, PresetDeleteArgs,
   StartupNotices,
 } from '../shared/types'
 import type { ExportPreset, WorkspaceExportSelection } from '../shared/workspaceExport'
@@ -200,6 +201,15 @@ const api = {
       ipcRenderer.invoke(IPC.POOL_DELETE, { id } as PoolDeleteArgs),
   },
 
+  // Launch presets (NAV-01): label+proxy+URL snapshots stored in the workspace file.
+  preset: {
+    list: (): Promise<LaunchPreset[]> => ipcRenderer.invoke(IPC.PRESET_LIST),
+    save: (name: string, labels: string, urls: string, proxies: string): Promise<LaunchPreset[]> =>
+      ipcRenderer.invoke(IPC.PRESET_SAVE, { name, labels, urls, proxies } as PresetSaveArgs),
+    delete: (id: string): Promise<LaunchPreset[]> =>
+      ipcRenderer.invoke(IPC.PRESET_DELETE, { id } as PresetDeleteArgs),
+  },
+
   parked: {
     remount: (partition: string, targetSlotIndex: number): Promise<void> =>
       ipcRenderer.invoke(IPC.PARKED_REMOUNT, { partition, targetSlotIndex } as ParkedRemountArgs),
@@ -227,6 +237,10 @@ const api = {
     gridStateUpdate: (cb: (d: GridStatePayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: GridStatePayload): void => cb(d)
       ipcRenderer.on(IPC.GRID_STATE_UPDATE, l); return () => ipcRenderer.removeListener(IPC.GRID_STATE_UPDATE, l)
+    },
+    presetsUpdate: (cb: (d: LaunchPreset[]) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: LaunchPreset[]): void => cb(d)
+      ipcRenderer.on(IPC.PRESETS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.PRESETS_UPDATE, l)
     },
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: ParkedTrayPayload): void => cb(d)

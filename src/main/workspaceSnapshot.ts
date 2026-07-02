@@ -11,8 +11,9 @@
  * (restoreSessionFile) stays in index.ts: it tears down + relaunches native views.
  */
 
-import {redactProxy} from '../shared/proxyCreds';
+import {redactProxy, redactProxyLine} from '../shared/proxyCreds';
 import {resolveProxyCreds} from './proxyCredCache';
+import {listPresets} from './launchPresets';
 import {activeCells, parkedCells} from './cellRegistry';
 import {labelBySlot, defaultLabelBySlot} from './cellLifecycle';
 import {cellOverrides, cellLocationOverride, emulationMode} from './cellEmulation';
@@ -77,6 +78,13 @@ export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFi
             locationOverride: cellLocationOverride.get(p.originalSlotIndex), // M-13
         })),
     ];
+    // Launch presets travel with the workspace (NAV-01). Their proxy lines carry
+    // passwords like cell proxies; the Export-strip redacts each line.
+    const stripPw = opts?.includePasswords === false;
+    const presets = listPresets().map((p) => ({
+        ...p,
+        proxies: stripPw ? p.proxies.split('\n').map(redactProxyLine).join('\n') : p.proxies,
+    }));
     return {
         version: 2,
         layout: {columnWeights, rowWeights, gap},
@@ -86,6 +94,7 @@ export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFi
         // Tier-1 (behavioral) settings travel; machine-resource settings stay local.
         settings: tier1Settings(getSettings()),
         cells,
+        presets,
     };
 }
 

@@ -23,6 +23,24 @@ export interface SessionFile {
       | 'locationOverride'
     >
   >
+  /** Named Launch presets that travel with this workspace (NAV-01). Absent when
+   *  the user unticks "Presets" on save, or on an older file. */
+  presets?: LaunchPreset[]
+}
+
+/**
+ * A named Launch preset — a snapshot of the three Launch-sheet paste columns
+ * (labels / URLs / proxies), stored INSIDE the workspace file so it travels with
+ * it (unlike the old global proxy pools). Each column is newline-joined text,
+ * applied verbatim into the sheet. Proxy lines carry passwords like cell proxies
+ * (embedded on save, redacted on an Export-strip).
+ */
+export interface LaunchPreset {
+  id: string
+  name: string
+  labels: string
+  urls: string
+  proxies: string
 }
 
 /** Restore a named workspace from a previously-snapshotted SessionFile. */
@@ -35,3 +53,7 @@ export interface WorkspaceDeleteArgs { id: string }
 export interface PoolSaveArgs { name: string; proxies: string[] }
 export interface PoolRenameArgs { id: string; name: string }
 export interface PoolDeleteArgs { id: string }
+
+/** Save (add or overwrite-by-name) a Launch preset from the current sheet columns. */
+export interface PresetSaveArgs { name: string; labels: string; urls: string; proxies: string }
+export interface PresetDeleteArgs { id: string }
