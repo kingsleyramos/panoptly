@@ -48,7 +48,10 @@
   /* ─── Color · text hierarchy ─── */
   --color-text-primary:   #e7ebf2;
   --color-text-secondary: #9aa3b1;
-  --color-text-tertiary:  #646d7a;
+  /* VIS-05: raised from #646d7a (3.08–3.30:1, fails AA) — this tier carries
+     real content (hints, empty states, meta lines, section labels), not
+     decoration. #8a93a3 clears 4.5:1 on every dark surface (chrome/rail/cell). */
+  --color-text-tertiary:  #8a93a3;
 
   /* ─── Color · accent — selectable hue (default Cyan) ─── */
   --color-accent:               #3b9bff;
@@ -74,6 +77,18 @@
   --color-warning: var(--color-status-loading);
   --color-danger:  var(--color-status-dead);
   --color-info:    var(--color-accent);
+
+  /* ─── Color · status/accent as TEXT (VIS-04) ───────────────────────────────
+     The bright status/accent hues above pass AA on dark surfaces (5.4–8.1:1)
+     but fail badly as text on light-theme white/near-white surfaces
+     (1.9–3.1:1) — they're tuned for dots/fills, not glyphs. These are the same
+     hues in dark mode (already passing) and darkened variants in light mode
+     (≥4.5:1 on white). Use these — not the bare status/accent vars — wherever
+     the color paints TEXT rather than a dot, ring, or soft-tint fill. */
+  --status-live-text:    var(--color-status-live);
+  --status-loading-text: var(--color-status-loading);
+  --status-dead-text:    var(--color-status-dead);
+  --accent-text:         var(--color-accent);
 
   /* ─── Spacing · 4px grid (tokens/spacing.css) ─── */
   --space-1:  4px;
@@ -259,13 +274,22 @@
 
   --color-text-primary:   #191d25;
   --color-text-secondary: #4d5768;
-  --color-text-tertiary:  #8c95a4;
+  /* VIS-05: raised from #8c95a4 (2.82–3.02:1, fails AA) — #5d6879 clears
+     4.5:1 on the light-theme chrome and white cell surfaces. */
+  --color-text-tertiary:  #5d6879;
 
   --color-accent-soft:       rgba(59, 155, 255, 0.13);
   --color-accent-soft-hover: rgba(59, 155, 255, 0.20);
   --color-accent-line:       rgba(59, 155, 255, 0.55);
 
   --shadow-window: 0 24px 64px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  /* VIS-04: darkened text-only variants — the bright dark-mode hues fail AA as
+     text on light surfaces (were 1.9–3.1:1); these clear 4.5:1 on white. */
+  --status-live-text:    #15803d;
+  --status-loading-text: #a16207;
+  --status-dead-text:    #dc2626;
+  --accent-text:         #1f6feb;
 }
 
 /* ─── Keyframes (tokens/motion.css) — canonical animation names ───

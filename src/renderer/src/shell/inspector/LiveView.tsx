@@ -135,11 +135,13 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
   type VerifyState = 'ok' | 'warn' | 'leak' | 'bad' | 'pending'
   const verifyState: VerifyState =
     isDead ? 'bad' : leaking ? 'leak' : intentionalDirect ? 'warn' : verified ? 'ok' : 'pending'
+  // VIS-04: the *-text token variants — this colors text, and the bare status
+  // vars fail AA as text on light-theme surfaces.
   const VERIFY_UI: Record<VerifyState, { cls: string; color: string; title: string }> = {
-    ok:      { cls: 'inspector__verify--ok',      color: 'var(--status-live)',    title: 'WORKING' },
-    warn:    { cls: 'inspector__verify--warn',    color: 'var(--status-loading)', title: 'DIRECT' },
-    leak:    { cls: 'inspector__verify--bad',     color: 'var(--status-dead)',    title: 'REAL IP EXPOSED' },
-    bad:     { cls: 'inspector__verify--bad',     color: 'var(--status-dead)',    title: 'DOWN' },
+    ok:      { cls: 'inspector__verify--ok',      color: 'var(--status-live-text)',    title: 'WORKING' },
+    warn:    { cls: 'inspector__verify--warn',    color: 'var(--status-loading-text)', title: 'DIRECT' },
+    leak:    { cls: 'inspector__verify--bad',     color: 'var(--status-dead-text)',    title: 'REAL IP EXPOSED' },
+    bad:     { cls: 'inspector__verify--bad',     color: 'var(--status-dead-text)',    title: 'DOWN' },
     pending: { cls: 'inspector__verify--pending', color: 'var(--dim)',            title: 'VERIFYING…' },
   }
   const verifyUi = VERIFY_UI[verifyState]

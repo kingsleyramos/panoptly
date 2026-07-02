@@ -81,7 +81,9 @@
   color: var(--accent);
 }
 .cell-tile__ip--real {
-  color: var(--status-loading);
+  /* VIS-04: the *-text token — this colors text, and the bare status-loading
+     var fails AA on the light-theme footer surface. */
+  color: var(--status-loading-text);
 }
 .cell-tile__badge {
   flex: none;

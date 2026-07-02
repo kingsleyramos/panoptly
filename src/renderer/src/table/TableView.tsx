@@ -59,12 +59,14 @@ const COL_MIN_W = 40
 const SELECT_COL: TableColDef = { id: 'select', label: '', w: 40, pinned: true }
 const SELECT_W = 40
 
+// VIS-04: the *-text token variants, not the bare status vars — this paints
+// pill TEXT, and the bare vars fail AA as text on light-theme surfaces.
 const PSTATUS: Record<Row['pstatus'], { label: string; color: string }> = {
-  verified: { label: 'VERIFIED', color: 'var(--status-live)' },
+  verified: { label: 'VERIFIED', color: 'var(--status-live-text)' },
   // Proxy configured but exit IP equals the real IP — the real IP is exposed.
-  leak: { label: 'LEAK', color: 'var(--status-dead)' },
-  down: { label: 'DOWN', color: 'var(--status-dead)' },
-  checking: { label: 'CHECKING', color: 'var(--status-loading)' },
+  leak: { label: 'LEAK', color: 'var(--status-dead-text)' },
+  down: { label: 'DOWN', color: 'var(--status-dead-text)' },
+  checking: { label: 'CHECKING', color: 'var(--status-loading-text)' },
   none: { label: 'DIRECT', color: 'var(--faint)' },
   // A parked proxied cell we never verified — last status is simply unknown.
   unknown: { label: '—', color: 'var(--faint)' },

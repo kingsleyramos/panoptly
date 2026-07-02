@@ -54,19 +54,24 @@
   flex: none;
   padding: 1px 5px;
   border-radius: 3px;
-  background: #ff5a52;
+  /* White text on the bright status-dead hue is only 3.07:1 (fails AA) at this
+     size in EITHER theme — a dedicated darker fill (not the --status-dead-text
+     token, which is dark-mode-identical to the bright hue) clears 4.83:1. */
+  background: #dc2626;
   color: #fff;
-  font: 700 8px/1.2 var(--font-mono);
+  /* A11Y-08: 10px floor — this is the leaked real IP, the single most
+     safety-critical string in the app; it was set at 8px like decorative caps. */
+  font: 700 10px/1.2 var(--font-mono);
   animation: leakPulse 2s ease-in-out infinite;
 }
 .cell-chrome__leak--quiet {
   flex: none;
   padding: 1px 5px;
   border-radius: 3px;
-  background: rgba(243, 165, 42, 0.1);
-  border: 1px solid rgba(243, 165, 42, 0.3);
-  color: #f3a52a;
-  font: 600 8px/1.2 var(--font-mono);
+  background: color-mix(in srgb, var(--status-loading-text) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-loading-text) 35%, transparent);
+  color: var(--status-loading-text);
+  font: 600 10px/1.2 var(--font-mono);
 }
 
 /* Mirror role badge — LEADER (filled) drives, SYNC (outline) follows. */
