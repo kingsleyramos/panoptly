@@ -31,6 +31,11 @@ export function Tooltip({
   // reach it) — exactly the case where a tooltip is most useful ("why can't I
   // click this?"). Wrap a disabled child in a span so hover/focus still lands
   // somewhere (COMP-03); every other child renders as the trigger directly.
+  //
+  // Trigger MUST stay asChild in BOTH cases: with asChild=false Radix renders
+  // its own native <button>, which (a) nests a button inside our button and
+  // (b) picks up Chromium's default grey/beveled button chrome — the disabled
+  // control then looks unstyled. So the span itself becomes the asChild trigger.
   const disabled = isValidElement<{ disabled?: boolean }>(children) && !!children.props.disabled
   const trigger = disabled ? <span className="tooltip__disabled-wrap">{children}</span> : children
   // Self-provide so a Tooltip works anywhere without a separate root provider
@@ -38,7 +43,7 @@ export function Tooltip({
   return (
     <RTooltip.Provider delayDuration={400} skipDelayDuration={300}>
       <RTooltip.Root>
-        <RTooltip.Trigger asChild={!disabled}>{trigger}</RTooltip.Trigger>
+        <RTooltip.Trigger asChild>{trigger}</RTooltip.Trigger>
         <RTooltip.Portal>
           <RTooltip.Content className={cx('tooltip', className)} side={side} align={align} sideOffset={6}>
             {content}

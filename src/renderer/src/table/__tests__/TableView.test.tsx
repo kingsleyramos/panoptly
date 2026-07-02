@@ -116,6 +116,15 @@ describe('TableView — inline cell editing', () => {
     expect(mockPanoptly.cell.loadUrl).toHaveBeenCalledWith(0, 'https://kingsleyramos.com')
   })
 
+  it('commits a URL on blur, not only on Enter (clicking away must apply the edit)', () => {
+    renderTable()
+    fireEvent.click(screen.getByRole('button', { name: 'URL for cell 1' }))
+    const input = screen.getByRole('textbox', { name: 'URL for cell 1' })
+    fireEvent.change(input, { target: { value: 'https://blur.test' } })
+    fireEvent.blur(input)
+    expect(mockPanoptly.cell.loadUrl).toHaveBeenCalledWith(0, 'https://blur.test')
+  })
+
   it('cancels on Escape without firing IPC', () => {
     renderTable()
     fireEvent.click(screen.getByRole('button', { name: 'Label for cell 1' }))
@@ -123,6 +132,59 @@ describe('TableView — inline cell editing', () => {
     fireEvent.change(input, { target: { value: 'discarded' } })
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(mockPanoptly.cell.setLabel).not.toHaveBeenCalledWith(0, 'discarded')
+  })
+})
+
+// A not-yet-launched placeholder cell (idle, no browser) must route its URL /
+// proxy edits through setPlaceholder — loadUrl/relaunch no-op with no browser,
+// which read to the user as "typing a URL in the table does nothing".
+describe('TableView — inline editing on a placeholder (idle) cell', () => {
+  const PLACEHOLDER: CellInfo = {
+    slotIndex: 0,
+    state: 'placeholder',
+    status: 'idle',
+    label: 'cell-1',
+    muted: false,
+    persistent: true,
+  }
+  function renderPlaceholder(): void {
+    render(
+      <TableView
+        selectMode={false}
+        totalSlots={1}
+        cells={[PLACEHOLDER]}
+        navStates={new Map<number, CellNavStatePayload>()}
+        proxyVerified={new Map<number, CellProxyVerifiedPayload>()}
+        cellStats={new Map()}
+        filterText=""
+        filter={EMPTY_FILTER}
+        onClearFilter={() => {}}
+        hoveredSlot={null}
+        onHoverSlot={() => {}}
+        soloedSlot={null}
+        onSelectCell={() => {}}
+      />,
+    )
+  }
+
+  it('sets the URL via setPlaceholder (which launches it), not loadUrl', () => {
+    renderPlaceholder()
+    fireEvent.click(screen.getByRole('button', { name: 'URL for cell 1' }))
+    const input = screen.getByRole('textbox', { name: 'URL for cell 1' })
+    fireEvent.change(input, { target: { value: 'kingsleyramos.dev' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockPanoptly.cell.setPlaceholder).toHaveBeenCalledWith({ slotIndex: 0, url: 'https://kingsleyramos.dev' })
+    expect(mockPanoptly.cell.loadUrl).not.toHaveBeenCalled()
+  })
+
+  it('stores the proxy via setPlaceholder (no blank-browser launch), not launch', () => {
+    renderPlaceholder()
+    fireEvent.click(screen.getByRole('button', { name: 'Proxy for cell 1' }))
+    const input = screen.getByRole('textbox', { name: 'Proxy for cell 1' })
+    fireEvent.change(input, { target: { value: 'u:p@gw.io:8080' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockPanoptly.cell.setPlaceholder).toHaveBeenCalledWith({ slotIndex: 0, proxyLine: 'u:p@gw.io:8080' })
+    expect(mockPanoptly.cell.launch).not.toHaveBeenCalled()
   })
 })
 

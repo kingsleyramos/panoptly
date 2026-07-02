@@ -85,11 +85,10 @@ function copy(text: string): void {
 
 /**
  * An inline-editable table cell: shows `children` until clicked, then swaps to
- * an input. Esc always cancels. By default (Label) Enter OR blur commits; when
- * `commitOnBlur` is false (Proxy / URL — committing relaunches or navigates the
- * cell) only Enter commits, and blur reverts with a brief flash so a stray click
- * away can't silently relaunch a live cell (TBL-01). Click is stopped so
- * editing never doubles as a row-select.
+ * an input. Enter OR blur (clicking away) commits; Esc cancels. Committing an
+ * edited value fires `onCommit` — for Proxy / URL that launches or navigates the
+ * cell, so the caller is responsible for routing a placeholder vs a live cell
+ * correctly. Click is stopped so editing never doubles as a row-select.
  */
 function EditableCell({
   editValue,
@@ -98,7 +97,6 @@ function EditableCell({
   title,
   onCommit,
   children,
-  commitOnBlur = true,
 }: {
   editValue: string
   placeholder?: string
@@ -106,11 +104,9 @@ function EditableCell({
   title?: string
   onCommit: (v: string) => void
   children: React.ReactNode
-  commitOnBlur?: boolean
 }): JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(editValue)
-  const [reverted, setReverted] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (editing) inputRef.current?.select()
@@ -119,15 +115,6 @@ function EditableCell({
     setEditing(false)
     const v = draft.trim()
     if (v !== editValue.trim()) onCommit(v)
-  }
-  const revertOnBlur = (): void => {
-    setEditing(false)
-    const changed = draft.trim() !== editValue.trim()
-    setDraft(editValue)
-    if (changed) {
-      setReverted(true)
-      setTimeout(() => setReverted(false), 300)
-    }
   }
   if (editing) {
     return (
@@ -148,14 +135,14 @@ function EditableCell({
             setEditing(false)
           }
         }}
-        onBlur={commitOnBlur ? commit : revertOnBlur}
+        onBlur={commit}
       />
     )
   }
   return (
     <button
       type="button"
-      className={cx('table-view__edit-cell', reverted && 'table-view__edit-cell--reverted')}
+      className="table-view__edit-cell"
       title={title}
       aria-label={ariaLabel}
       onClick={(e) => {
@@ -497,8 +484,14 @@ export function TableView(props: TableViewProps): JSX.Element {
                             {r.parked
                               ? <span className="table-view__static-cell">{r.proxyText || '—'}</span>
                               : <EditableCell editValue={r.proxyText} placeholder="user:pass@host:port"
-                                  ariaLabel={`Proxy for cell ${r.pos}`} commitOnBlur={false}
-                                  onCommit={(v) => void c.launch(r.i, v, r.url || 'about:blank', false)}>
+                                  ariaLabel={`Proxy for cell ${r.pos}`}
+                                  onCommit={(v) => {
+                                    // A live cell relaunches through the new proxy; a not-yet-launched
+                                    // placeholder just stores it (setPlaceholder only launches on a URL),
+                                    // so setting a proxy first doesn't spawn a blank browser.
+                                    if (r.live) void c.launch(r.i, v, r.url || 'about:blank', false)
+                                    else void c.setPlaceholder({ slotIndex: r.i, proxyLine: v })
+                                  }}>
                                   {r.proxyText || '—'}
                                 </EditableCell>}
                           </td>
@@ -530,8 +523,16 @@ export function TableView(props: TableViewProps): JSX.Element {
                             {r.parked
                               ? <span className="table-view__static-cell">{r.host || '—'}</span>
                               : <EditableCell editValue={r.url} placeholder="https://…"
-                                  ariaLabel={`URL for cell ${r.pos}`} commitOnBlur={false}
-                                  onCommit={(v) => { const u = normalizeUrl(v); if (u) void c.loadUrl(r.i, u) }}>
+                                  ariaLabel={`URL for cell ${r.pos}`}
+                                  onCommit={(v) => {
+                                    const u = normalizeUrl(v)
+                                    if (!u) return
+                                    // A live cell navigates in place; a not-yet-launched placeholder
+                                    // needs setPlaceholder (which launches it) — loadUrl no-ops when
+                                    // there's no browser yet, which read as "typing a URL does nothing".
+                                    if (r.live) void c.loadUrl(r.i, u)
+                                    else void c.setPlaceholder({ slotIndex: r.i, url: u })
+                                  }}>
                                   {r.host || '—'}
                                 </EditableCell>}
                           </td>

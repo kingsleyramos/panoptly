@@ -55,10 +55,11 @@
   font: 12px/1.5 var(--font-ui);
 }
 
+/* A badge in normal flow at the top of the card. It used to be absolutely
+   positioned top-right, but in the 3-up layout the card is narrow enough that
+   the title wrapped under it and collided — so it now sits above the title. */
 .starter__recommended {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  align-self: flex-start;
   padding: 2px 6px;
   border-radius: 4px;
   background: rgba(51, 196, 107, 0.2);

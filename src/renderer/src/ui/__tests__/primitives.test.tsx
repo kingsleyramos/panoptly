@@ -11,6 +11,7 @@ import {
   Switch,
   Checkbox,
   RadioGroup,
+  Tooltip,
 } from '@/ui'
 
 // The custom component library replaces Fluent. These lock in the behavior the
@@ -132,5 +133,33 @@ describe('Spinner', () => {
   it('has a progressbar role with a default label', () => {
     render(<Spinner />)
     expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeInTheDocument()
+  })
+})
+
+describe('Tooltip', () => {
+  // A disabled trigger emits no pointer/focus events, so it's wrapped in a span.
+  // That wrapper MUST stay the asChild target — otherwise Radix renders its own
+  // native <button>, nesting a button in our button AND picking up the browser's
+  // default grey/beveled chrome, so the control looks unstyled (regression).
+  it('does not add a second (unstyled) native button around a disabled trigger', () => {
+    render(
+      <Tooltip content="Go back">
+        <IconButton aria-label="Go back" disabled>
+          x
+        </IconButton>
+      </Tooltip>,
+    )
+    const buttons = screen.getAllByRole('button', { name: 'Go back' })
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]).toHaveClass('icon-button')
+  })
+
+  it('renders an enabled trigger as the single button (asChild, no wrapper)', () => {
+    render(
+      <Tooltip content="Reload">
+        <IconButton aria-label="Reload">x</IconButton>
+      </Tooltip>,
+    )
+    expect(screen.getByRole('button', { name: 'Reload' })).toHaveClass('icon-button')
   })
 })
