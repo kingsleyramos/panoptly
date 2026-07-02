@@ -60,7 +60,6 @@ export interface AppOverlaysProps {
   // First-run starter
   starterOpen: boolean
   onDismissStarter: () => void
-  onStarterSameUrl: () => void
   onStarterImportList: () => void
   onStarterSetupProxies: () => void
 }
@@ -134,7 +133,6 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
       <StarterDialog
         open={props.starterOpen}
         onDismiss={props.onDismissStarter}
-        onSameUrl={props.onStarterSameUrl}
         onImportList={props.onStarterImportList}
         onSetupProxies={props.onStarterSetupProxies}
       />

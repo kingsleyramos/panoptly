@@ -234,17 +234,18 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     useEffect(() => {
         void window.panoptly.settings.getAll().then((s) => {
             setAppSettings(s);
-            // First ever launch: open on the grid (panel closed) and let the
-            // empty-grid hint guide the user to the Launch button — NO auto-modal.
-            // (Matches the prototype, whose firstRun starts false; the starter
-            // stays summonable from the workspace menu's "New session".) Mark seen
-            // so this one-time setup runs once.
+            // First ever launch: open on the grid (panel closed) and auto-open the
+            // Welcome starter once (ONB-01 — an in-grid hint was considered and
+            // rejected: grid space is scarce, and it would need a Table twin and
+            // double up in Split). The starter stays summonable afterwards from
+            // the workspace menu's "New session". Mark seen so this runs once.
             if (!s.onboardingSeen) {
                 setViewMode('grid');
                 persistViewMode('grid');
                 window.panoptly.panel.setHeight(0);
                 setAppSettings((p) => ({...p, onboardingSeen: true}));
                 void window.panoptly.settings.set({onboardingSeen: true});
+                void window.panoptly.hideCells().then(() => setStarterOpen(true));
             }
         });
     }, []);
@@ -594,17 +595,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         void window.panoptly.showCells();
     }, [markOnboardingSeen]);
 
-    const starterSameUrl = useCallback((): void => {
-        // Both starter cards open the Import sheet for now. A dedicated "same URL
-        // across all cells" broadcast has no home post-restructure — bodies are
-        // currently identical until that flow is wired separately.
-        markOnboardingSeen();
-        setStarterOpen(false);
-        setImportOpen(true); // cells already hidden by the starter
-    }, [markOnboardingSeen]);
-
-    const starterUrlList = useCallback((): void => {
-        // Currently identical to starterSameUrl (see above).
+    const starterLaunchList = useCallback((): void => {
+        // The starter's one launch card: open the Launch sheet directly.
         markOnboardingSeen();
         setStarterOpen(false);
         setImportOpen(true); // cells already hidden by the starter
@@ -1223,8 +1215,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onApplyImport={handleApplyGrid}
                     starterOpen={starterOpen}
                     onDismissStarter={dismissStarter}
-                    onStarterSameUrl={starterSameUrl}
-                    onStarterImportList={starterUrlList}
+                    onStarterImportList={starterLaunchList}
                     onStarterSetupProxies={starterSetupProxies}
                 />
         </div>

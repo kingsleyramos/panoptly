@@ -5,7 +5,6 @@ import { StarterDialog } from '../StarterDialog'
 function setup(over: Record<string, unknown> = {}) {
   const props = {
     open: true,
-    onSameUrl: vi.fn(),
     onImportList: vi.fn(),
     onSetupProxies: vi.fn(),
     onDismiss: vi.fn(),
@@ -15,26 +14,27 @@ function setup(over: Record<string, unknown> = {}) {
   return props
 }
 
-describe('StarterDialog (2×2 onboarding grid)', () => {
-  it('shows the four on-ramp cards + the subtitle', () => {
+// ONB-02/04: the old 2×2 grid had a "Same URL · all cells" card promising a
+// single-URL broadcast the Launch sheet didn't do, a near-duplicate "Import
+// list" card, and two competing "pick me" signals (accent border + RECOMMENDED
+// badge). Merged into one honest launch card + one recommended signal.
+describe('StarterDialog (onboarding on-ramps)', () => {
+  it('shows the three on-ramp cards + the subtitle', () => {
     setup()
-    expect(screen.getByText('Same URL · all cells')).toBeTruthy()
-    expect(screen.getByText('Import list')).toBeTruthy()
+    expect(screen.getByText('Launch from a list')).toBeTruthy()
     expect(screen.getByText('Set up proxies first')).toBeTruthy()
     expect(screen.getByText('Start blank')).toBeTruthy()
     expect(screen.getByText(/control room for isolated browsing/i)).toBeTruthy()
   })
 
-  it('flags "Set up proxies first" as the recommended on-ramp', () => {
+  it('flags "Set up proxies first" as the one recommended on-ramp', () => {
     setup()
-    expect(screen.getByText('RECOMMENDED')).toBeTruthy()
+    expect(screen.getAllByText('RECOMMENDED')).toHaveLength(1)
   })
 
   it('each card routes to its handler', () => {
     const p = setup()
-    fireEvent.click(screen.getByText('Same URL · all cells'))
-    expect(p.onSameUrl).toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Import list'))
+    fireEvent.click(screen.getByText('Launch from a list'))
     expect(p.onImportList).toHaveBeenCalled()
     fireEvent.click(screen.getByText('Set up proxies first'))
     expect(p.onSetupProxies).toHaveBeenCalled()
@@ -44,6 +44,6 @@ describe('StarterDialog (2×2 onboarding grid)', () => {
 
   it('renders nothing when closed', () => {
     setup({ open: false })
-    expect(screen.queryByText('Same URL · all cells')).toBeNull()
+    expect(screen.queryByText('Launch from a list')).toBeNull()
   })
 })

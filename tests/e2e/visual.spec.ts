@@ -85,10 +85,10 @@ test('visual: onboarding', async () => {
   for (const theme of THEMES) {
     const h = await launchA11y({ seedOnboarding: false, theme })
     try {
-      // First launch no longer auto-opens the starter (matches the prototype's
-      // firstRun=false). Summon it from the workspace menu's "New session".
-      await h.win.getByRole('button', { name: 'Workspace and application menu' }).click()
-      await h.win.getByRole('menuitem', { name: 'New session' }).click()
+      // First launch auto-opens the Welcome starter once (ONB-01) — an in-grid
+      // hint was considered and rejected (grid space is scarce; it would need a
+      // Table twin and double up in Split). Afterwards it's summonable from the
+      // workspace menu's "New session".
       await h.win.getByRole('dialog').waitFor({ state: 'visible', timeout: 10000 })
       await h.win.getByText('Welcome to Panoptly').waitFor({ timeout: 5000 }).catch(() => {})
       await hideStats(h)
