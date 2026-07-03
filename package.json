@@ -6,6 +6,7 @@
   "license": "MIT",
   "main": "out/main/index.js",
   "scripts": {
+    "postinstall": "node scripts/ensure-electron.mjs",
     "test": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test:run": "vitest run",
@@ -18,14 +19,14 @@
     "test:visual": "npm run build && playwright test visual",
     "test:visual:run": "playwright test visual",
     "test:visual:update": "npm run build && playwright test visual --update-snapshots",
-    "dev": "electron-vite dev",
-    "dev:devtools": "cross-env PANOPTLY_DEVTOOLS=1 electron-vite dev",
+    "dev": "node scripts/ensure-electron.mjs && electron-vite dev",
+    "dev:devtools": "node scripts/ensure-electron.mjs && cross-env PANOPTLY_DEVTOOLS=1 electron-vite dev",
     "build": "electron-vite build",
     "generate-icon": "node scripts/generate-icon.js",
     "probe:echo": "electron scripts/probe-echo.js",
     "build:win": "npm run generate-icon && npm run build && electron-builder --win",
     "build:mac": "npm run generate-icon && npm run build && electron-builder --mac",
-    "preview": "electron-vite preview"
+    "preview": "node scripts/ensure-electron.mjs && electron-vite preview"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",
