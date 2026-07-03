@@ -1452,6 +1452,28 @@ boundaries.
 
 ## Done (newest first)
 
+### feat/ux-controls-round2 — Selection, launch/reload controls, collapsible rail, Expand rename (2026-07-02)
+- **Shift-click range select + Ctrl/Cmd+A select-all (#10).** In Select mode, click a cell/row then
+  Shift-click another to select the whole contiguous range between them; Ctrl/Cmd+A selects every
+  non-empty cell. Pure `rangeInOrder` helper shared by the grid (display order) and table (visible
+  sorted/filtered order). Grid feeds it from BOTH paths — the DOM tile click and the native cell-body
+  press (the injected agent now sends Shift/Ctrl/Cmd, forwarded as `{slot, shift, meta}`). Tiles expose
+  `data-selected`. E2E covers table range, grid DOM range, grid native-body range, and Ctrl+A.
+- **Launch button becomes Stop during a batch launch (#9).** While a multi-wave launch is in flight the
+  primary button turns into a "Stop N/M" control (spinner + progress) that cancels the remaining waves;
+  the separate floating LaunchProgressBanner is gone (the button carries progress + cancel).
+- **Reload concurrency + inter-reload delay settings (#12).** Reloading all/many cells staggers in waves
+  of `reloadConcurrency`, pausing `reloadDelayMs` between them (mirrors staggered launch; default delay 0
+  = unchanged). New `CELLS_RELOAD_MANY` staggers a specific set (grid bulk-reload, table bulk-reload,
+  relaunch-failed). Under Settings → "Launch & reload". E2E times the awaited reload-all to prove it.
+- **Collapsible rail sections (#13).** Launch presets + Notifications fold via a chevron/label header,
+  state persisted per section in uiState (default open), with a count badge so a collapsed section still
+  signals content. Shared `RailSection`. Notifications only mark-read while open (collapsed keeps its badge).
+- **"Solo" → "Expand" (#11).** All user-facing copy (cell chrome, Table row, inspector, view-bar chip,
+  Help) renamed; internal identifiers (`cell.solo` IPC, `soloedSlot`, `getSoloViewBounds`, testids) unchanged.
+- **Coverage:** rangeInOrder + settingsSchema + RailSection + AppShell-Stop unit tests; range-select,
+  launch-cancel (rewritten to the Stop button), and reload-stagger E2E. typecheck + 610 unit green.
+
 ### feat/rail-notifications — Notifications move into the workspace rail (2026-07-02)
 - **Popup toasts → a rail Notifications list (#8).** The bottom-right `PanoptlyToaster` stack is
   gone; every `toast.*` call now records into a module-level notification store
