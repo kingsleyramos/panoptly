@@ -57,6 +57,9 @@ export interface AppSettings {
   /** Name shown in the inspector header for a live cell: 'hostname' = domain;
    *  'title' = page title reported by the browser. */
   activeCellNameMode: 'hostname' | 'title'
+  /** How many notifications the workspace-rail list keeps (most recent first);
+   *  older ones are evicted. */
+  notificationLimit: number
 }
 
 export type AppSettingsPatch = Partial<AppSettings>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { startupNoticeToasts } from '../lib/startupNotices'
-import { toast } from '../toast/Toaster'
+import { toast } from '../notifications/store'
 
 /**
  * Fire the one-time boot toasts on first mount (e.g. a settings file that had to

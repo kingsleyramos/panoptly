@@ -1,6 +1,6 @@
 import React, {useEffect, useState, useCallback, useRef, useMemo} from 'react';
 import './app.css';
-import {toast} from './toast/Toaster';
+import {toast, notifications} from './notifications/store';
 import {type ThemeMode} from './theme/tokens';
 import {densityVars} from '../../shared/density';
 import {
@@ -357,6 +357,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
             );
         }
     }), []);
+
+    // Keep the notification store's retained-history cap in sync with the setting.
+    useEffect(() => {
+        notifications.setLimit(appSettings.notificationLimit);
+    }, [appSettings.notificationLimit]);
+
     // ── Derived state ──────────────────────────────────────────────────────
 
     // Memoized — gridState.cells only changes on GRID_STATE_UPDATE, not on hover/resize

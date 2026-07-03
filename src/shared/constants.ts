@@ -150,4 +150,5 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   onboardingSeen: false,
   newCellLabelMode: 'number' as const,
   activeCellNameMode: 'hostname' as const,
+  notificationLimit: 10, // rail keeps the last 10 notifications by default
 };

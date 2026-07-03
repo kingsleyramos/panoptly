@@ -2,6 +2,7 @@ import { ChevronLeftIcon } from '../../ui/icons'
 import { IconButton } from '../../ui'
 import { WorkspaceSection } from './WorkspaceSection'
 import { LaunchPresetsSection } from './LaunchPresetsSection'
+import { NotificationsSection } from '../../notifications/NotificationsSection'
 import type { LaunchPreset } from '../../../../shared/types'
 import './workspacerail.css'
 
@@ -37,6 +38,7 @@ export function WorkspaceRail({
       </div>
       <WorkspaceSection workspaceName={workspaceName} onWorkspaceName={onWorkspaceName} onNewSession={onNewSession} />
       <LaunchPresetsSection onOpenPreset={onOpenPreset} canSaveCurrent={canSaveCurrentPreset} />
+      <NotificationsSection />
     </div>
   )
 }

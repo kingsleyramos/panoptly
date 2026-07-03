@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { toast } from '../toast/Toaster'
+import { toast } from '../notifications/store'
 import { parseProxyLine } from '../../../shared/proxyParser'
 import { buildExportRows, formatResults, type ResultsExportSpec } from '../lib/exportData'
 import type { CellInfo, CellNavStatePayload, CellProxyVerifiedPayload } from '../../../shared/types'

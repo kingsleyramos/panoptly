@@ -1,0 +1,141 @@
+/* Workspace-rail Notifications list (replaces the old bottom-right toast stack).
+   Rows live inside .workspace-rail__section, so they inherit its padding + the
+   section divider; only the list internals are styled here. */
+
+.notifications__clear {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--dim);
+  font: 11px/1 var(--font-ui);
+  cursor: pointer;
+}
+.notifications__clear:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.notifications__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notifications__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 6px 7px 8px;
+  border-radius: 7px;
+  /* A faint left strip carries the kind (like the old toast), doubled by the icon. */
+  border-left: 2px solid var(--border);
+  background: var(--btn);
+}
+.notifications__item--info {
+  border-left-color: var(--accent);
+}
+.notifications__item--success {
+  border-left-color: var(--status-live);
+}
+.notifications__item--error {
+  border-left-color: var(--status-dead);
+}
+.notifications__item--warning {
+  border-left-color: var(--status-loading);
+}
+.notifications__item--loading {
+  border-left-color: var(--accent);
+}
+
+.notifications__icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  margin-top: 1px;
+}
+.notifications__item--info .notifications__icon {
+  color: var(--accent);
+}
+.notifications__item--success .notifications__icon {
+  color: var(--status-live);
+}
+.notifications__item--error .notifications__icon {
+  color: var(--status-dead);
+}
+.notifications__item--warning .notifications__icon {
+  color: var(--status-loading);
+}
+
+.notifications__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.notifications__title {
+  color: var(--text);
+  font: 12.5px/1.35 var(--font-ui);
+  /* Long messages wrap rather than truncate — the rail is narrow but tall. */
+  overflow-wrap: anywhere;
+}
+.notifications__desc {
+  color: var(--dim);
+  font: 11.5px/1.35 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+.notifications__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 1px;
+}
+.notifications__time {
+  color: var(--faint);
+  font: 10.5px/1 var(--font-ui);
+}
+.notifications__action {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--accent);
+  font: 600 11.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.notifications__action:hover {
+  text-decoration: underline;
+}
+
+/* Per-row dismiss reveals on hover/focus, like the preset rows. */
+.notifications__dismiss {
+  flex-shrink: 0;
+  visibility: hidden;
+}
+.notifications__item:hover .notifications__dismiss,
+.notifications__item:focus-within .notifications__dismiss {
+  visibility: visible;
+}
+
+/* Unread badge on the collapsed-rail re-open strip so new activity (esp. errors)
+   isn't lost while the rail is closed. */
+.workspace-rail__collapsed-expand {
+  position: relative;
+}
+.workspace-rail__unread-badge {
+  position: absolute;
+  top: 8px;
+  right: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 9.5px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}

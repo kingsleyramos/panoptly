@@ -276,6 +276,15 @@ export function SettingsDialog({
               onChange={(v) => set('launchDelayMs', v)} />
           </section>
 
+          {/* ── NOTIFICATIONS ── */}
+          <section className="settings__section">
+            <div className="settings__section-head"><SectionLabel>Notifications</SectionLabel></div>
+            <SliderRow label="Notifications to keep"
+              info="How many recent notifications the workspace rail keeps (most recent first). Older ones drop off."
+              value={Math.min(100, Math.max(5, draft.notificationLimit))} min={5} max={100} step={5} format={(v) => String(v)}
+              onChange={(v) => set('notificationLimit', v)} />
+          </section>
+
           {/* ── PRIVACY ── */}
           <section className="settings__section">
             <div className="settings__section-head"><SectionLabel>Privacy</SectionLabel></div>

@@ -8,7 +8,6 @@ import { StarterDialog } from './surfaces/StarterDialog'
 import { ExportWorkspaceDialog } from './surfaces/ExportWorkspaceDialog'
 import { ExportResultsDialog } from './surfaces/ExportResultsDialog'
 import { ImportSheet } from './surfaces/ImportSheet'
-import { PanoptlyToaster } from './toast/Toaster'
 
 /** One existing-cell row handed to the Import sheet (name + proxy + current URL). */
 export interface ImportExistingCell {
@@ -124,9 +123,8 @@ export function AppOverlays(props: AppOverlaysProps): JSX.Element {
         onDismiss={props.onDismissStarter}
         onImportList={props.onStarterImportList}
       />
-
-      {/* ── Toasts — bottom-right stack ──────────────────────────── */}
-      <PanoptlyToaster />
+      {/* Notifications no longer pop up here — they land in the workspace rail's
+          Notifications list (NotificationsSection). */}
     </>
   )
 }

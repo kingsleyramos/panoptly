@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CloseIcon, PlusIcon } from '../../ui/icons'
 import { IconButton, Input, Button, Dot, SectionLabel } from '../../ui'
 import { useLaunchPresets, presetCellCount } from '../../lib/launchPresets'
-import { toast } from '../../toast/Toaster'
+import { toast } from '../../notifications/store'
 import type { LaunchPreset } from '../../../../shared/types'
 import './workspacerail.css'
 

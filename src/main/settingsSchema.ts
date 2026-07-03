@@ -50,6 +50,7 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (Number.isFinite(o.memRamBudgetMb)) out.memRamBudgetMb = clampInt(o.memRamBudgetMb as number, 0, 1000000)
   if (Number.isFinite(o.memSystemPct)) out.memSystemPct = clampInt(o.memSystemPct as number, 0, 100)
   if (typeof o.onboardingSeen === 'boolean') out.onboardingSeen = o.onboardingSeen
+  if (Number.isFinite(o.notificationLimit)) out.notificationLimit = clampInt(o.notificationLimit as number, 5, 100)
   return out
 }
 

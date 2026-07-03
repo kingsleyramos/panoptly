@@ -11,7 +11,7 @@ import {
   MenuLabel,
 } from '../../ui'
 import { useWorkspaces } from '../../lib/workspaces'
-import { toast } from '../../toast/Toaster'
+import { toast } from '../../notifications/store'
 import './workspacerail.css'
 
 /** The rail's workspace selector: the standard document menu (New / Save / Save

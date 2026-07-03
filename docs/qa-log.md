@@ -1452,6 +1452,50 @@ boundaries.
 
 ## Done (newest first)
 
+### feat/rail-notifications — Notifications move into the workspace rail (2026-07-02)
+- **Popup toasts → a rail Notifications list (#8).** The bottom-right `PanoptlyToaster` stack is
+  gone; every `toast.*` call now records into a module-level notification store
+  ([notifications/store.ts](src/renderer/src/notifications/store.ts)) rendered as a list in the
+  workspace rail **under Launch presets** ([NotificationsSection.tsx](src/renderer/src/notifications/NotificationsSection.tsx)),
+  most-recent first. The `toast` export keeps the sonner-shaped API (`.success/.error/.warning/
+  .info/.loading`, id-reuse for loading→result, an optional `action`) so all ~13 call sites moved
+  by import-path only — no call-site churn. Each row shows a kind icon, title/description, a
+  relative timestamp, an **Undo** link when the source provided one (e.g. a deleted preset), and a
+  hover dismiss; a **Clear** clears all.
+- **Retained-history cap is a setting.** `notificationLimit` (default **10**, range 5–100) in
+  Settings → Notifications; the store evicts oldest past the cap and App syncs the cap on change.
+  Sanitized/clamped in [settingsSchema.ts](src/main/settingsSchema.ts).
+- **No feedback lost when the rail is collapsed.** Being on screen marks the list read; the
+  collapsed re-open strip carries an **unread badge** so new activity (esp. errors) is still
+  visible while the rail is closed.
+- **Coverage:** store unit test (newest-first · cap · loading→result upsert · Undo · read flags),
+  NotificationsSection component test (empty · order · Undo removes · dismiss · clear), a
+  `notificationLimit` clamp case, and a real-app `rail-notifications.spec.ts` E2E (appear ·
+  stack newest-first · Undo restores a preset · Clear · popup stack gone). typecheck + 599 unit green.
+
+### feat/cell-launch-view-controls — Cell nav + launch controls + full-area solo (2026-07-02)
+- **Back/forward on the cell chrome (#1)** — nav buttons at the head of the chrome action row,
+  wired to `cell.navigateBack/Forward`, disabled off the nav state.
+- **Expanded cell is a full browser tab (#2 + #6).** Soloing now fills the whole content area in
+  **every** view (Grid/Split/Table), not just the grid band: `getSoloViewBounds` ignores the split
+  table pane + drag handle, App hides the table pane/divider while soloing (and lifts the overlay
+  above them), and the expanded cell gains its own editable **URL bar** (back/forward/reload + an
+  address input; [SoloUrlBar.tsx](src/renderer/src/cells/SoloUrlBar.tsx)) reserved in the native
+  bounds. E2E `solo-expand.spec.ts` asserts full-area geometry + URL-bar navigation across all three.
+- **Cancel a big batch launch (#3).** `CELLS_LAUNCH_BATCH` is abortable (module `activeBatch` +
+  `CELLS_LAUNCH_CANCEL`, interruptible inter-wave delay); a bottom-center **Launching N of M…
+  [Cancel]** banner shows only when a batch exceeds the concurrency. Cancel stops remaining waves,
+  keeps launched cells. E2E `launch-cancel.spec.ts`.
+- **Wider launch ranges (#4).** Concurrency 1–10 (was 1–16), inter-launch delay 0–5000ms (was
+  0–2000); slider + schema clamps updated.
+- **Standard Chrome shortcuts on the focused cell (#5).** Main-side `before-input-event`
+  (Ctrl/Cmd+R, F5, Alt/Cmd+←/→) plus a renderer keydown fallback on the focused tile (the
+  deterministically-testable path). E2E `chrome-shortcuts.spec.ts`.
+- **Preset Save/Load out of the Launch sheet, into the rail (#7).** Removed the sheet's Load/Save-as
+  footer; the rail's "Save current grid…" snapshots the live grid on MAIN (`currentGridPresetColumns`
+  via `proxyWithPassword`, so passwords survive the redacted renderer boundary). E2E asserts the
+  saved preset carries the canary password.
+
 ### feat/ux-audit-tier4 — Launch presets (NAV-01/RAIL-01) (2026-07-02)
 - **Launch presets replace the global proxy-pool store (flagship).** A preset is a named
   snapshot of the three Launch-sheet columns (labels · URLs · proxies), not just a proxy list.
