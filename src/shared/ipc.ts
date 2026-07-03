@@ -149,6 +149,8 @@ export const IPC = {
   // Launch presets (NAV-01): label+proxy+URL snapshots stored in the workspace file
   PRESET_LIST: 'preset:list',
   PRESET_SAVE: 'preset:save',
+  // Snapshot the current live grid into a preset (main embeds proxy passwords).
+  PRESET_SAVE_CURRENT: 'preset:save-current',
   PRESET_DELETE: 'preset:delete',
   // main -> renderer push after presets change (a workspace restore, or save/delete)
   PRESETS_UPDATE: 'preset:update',

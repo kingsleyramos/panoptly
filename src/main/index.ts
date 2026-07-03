@@ -78,7 +78,7 @@ import {
     reapplyProxyRulesToLiveCells, reapplyWebRtcPolicyToLiveCells,
     reloadOneCell,
 } from './cellHardening';
-import {buildSessionFile} from './workspaceSnapshot';
+import {buildSessionFile, currentGridPresetColumns} from './workspaceSnapshot';
 import {listPresets, savePreset, deletePreset, setPresets, migratePoolsToPresets} from './launchPresets';
 import {claimSlot, launchCell, remountCell, destroyAllActive} from './cellLaunch';
 import {startStatsPolling, stopStatsPolling, registerStatsGovernorActions} from './stats';
@@ -123,6 +123,7 @@ import type {
     WorkspaceDeleteArgs,
     LaunchPreset,
     PresetSaveArgs,
+    PresetSaveCurrentArgs,
     PresetDeleteArgs,
     ReloadAllArgs,
     ExportResultsArgs,
@@ -1350,6 +1351,14 @@ ipcMain.handle(IPC.PRESET_SAVE, (_e, a: PresetSaveArgs): LaunchPreset[] => {
     const next = savePreset(a.name, {labels: a.labels, urls: a.urls, proxies: a.proxies});
     persistLastSession();
     safeSend(IPC.PRESETS_UPDATE, next); // keep the rail + any open sheet in sync
+    return next;
+});
+// "Save current grid as preset" (workspace rail): main snapshots the live cells'
+// columns WITH proxy passwords (the renderer only ever sees redacted lines).
+ipcMain.handle(IPC.PRESET_SAVE_CURRENT, (_e, a: PresetSaveCurrentArgs): LaunchPreset[] => {
+    const next = savePreset(a.name, currentGridPresetColumns());
+    persistLastSession();
+    safeSend(IPC.PRESETS_UPDATE, next);
     return next;
 });
 ipcMain.handle(IPC.PRESET_DELETE, (_e, a: PresetDeleteArgs): LaunchPreset[] => {

@@ -9,6 +9,7 @@ function makeProps(over: Partial<WorkspaceRailProps> = {}): WorkspaceRailProps {
     onCollapse: vi.fn(),
     onNewSession: vi.fn(),
     onOpenPreset: vi.fn(),
+    canSaveCurrentPreset: true,
     ...over,
   }
 }
@@ -23,6 +24,20 @@ describe('WorkspaceRail', () => {
     expect(screen.queryByText(/Parked ·/)).toBeNull()
     // Credential-store status now lives in Settings, not the rail.
     expect(screen.queryByText('Credential store')).toBeNull()
+  })
+
+  it('saves the current grid as a preset from the rail (main snapshots it)', () => {
+    render(<WorkspaceRail {...makeProps({ canSaveCurrentPreset: true })} />)
+    fireEvent.click(screen.getByRole('button', { name: /Save current grid/ }))
+    const input = screen.getByRole('textbox', { name: 'Preset name' })
+    fireEvent.change(input, { target: { value: 'Nightly' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(window.panoptly.preset.saveCurrent).toHaveBeenCalledWith('Nightly')
+  })
+
+  it('disables "Save current grid" when the grid is empty', () => {
+    render(<WorkspaceRail {...makeProps({ canSaveCurrentPreset: false })} />)
+    expect(screen.getByRole('button', { name: /Save current grid/ })).toBeDisabled()
   })
 
   it('collapses via the chevron', () => {

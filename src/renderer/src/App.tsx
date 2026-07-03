@@ -938,6 +938,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                                 void openStarter();
                             }}
                             onOpenPreset={(preset) => void openImport(preset)}
+                            canSaveCurrentPreset={gridState.cells.length > 0}
                         />
                     </div>
                 )}

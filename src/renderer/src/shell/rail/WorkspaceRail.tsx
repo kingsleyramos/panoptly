@@ -13,6 +13,8 @@ export interface WorkspaceRailProps {
   onNewSession: () => void
   /** Open the Launch sheet pre-filled from a clicked preset (NAV-01). */
   onOpenPreset: (preset: LaunchPreset) => void
+  /** The live grid has ≥1 cell to snapshot into a preset (enables "Save current grid"). */
+  canSaveCurrentPreset: boolean
 }
 
 /** The left workspace rail: a header + the Workspace selector and Launch-presets
@@ -23,6 +25,7 @@ export function WorkspaceRail({
   onCollapse,
   onNewSession,
   onOpenPreset,
+  canSaveCurrentPreset,
 }: WorkspaceRailProps): JSX.Element {
   return (
     <div className="workspace-rail" data-testid="workspace-rail">
@@ -33,7 +36,7 @@ export function WorkspaceRail({
         </IconButton>
       </div>
       <WorkspaceSection workspaceName={workspaceName} onWorkspaceName={onWorkspaceName} onNewSession={onNewSession} />
-      <LaunchPresetsSection onOpenPreset={onOpenPreset} />
+      <LaunchPresetsSection onOpenPreset={onOpenPreset} canSaveCurrent={canSaveCurrentPreset} />
     </div>
   )
 }

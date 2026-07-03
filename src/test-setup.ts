@@ -120,6 +120,7 @@ const mockPanoptly = {
   preset: {
     list: vi.fn().mockResolvedValue([]),
     save: vi.fn().mockResolvedValue([]),
+    saveCurrent: vi.fn().mockResolvedValue([]),
     delete: vi.fn().mockResolvedValue([]),
   },
 

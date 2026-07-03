@@ -17,6 +17,7 @@ import { existsSync, readFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { credLine, leaksSecret, stubSaveDialog, delay } from './credential-helpers'
+import { setGrid, launchCell, waitForLive } from './perf-helpers'
 import { DEFAULT_EXPORT_SELECTION } from '../../src/shared/workspaceExport'
 import type { SessionFile, LaunchPreset } from '../../src/shared/types'
 
@@ -52,6 +53,23 @@ test('preset store round-trips: save is an upsert-by-name, delete removes', asyn
   expect((await mainWindow.evaluate(() => window.panoptly.preset.list())).some((x) => x.id === p.id)).toBe(true)
   const afterDelete: LaunchPreset[] = await mainWindow.evaluate((id) => window.panoptly.preset.delete(id), p.id)
   expect(afterDelete.some((x) => x.id === p.id)).toBe(false)
+})
+
+test('save-current snapshots the live grid WITH proxy passwords (rail Save current grid)', async ({ ipEcho, mainWindow }) => {
+  test.setTimeout(90_000)
+  await setGrid(mainWindow, 1, 2)
+  await delay(300)
+  const proxy = credLine('198.51.100.9', 8080) // creduser:<canary>@198.51.100.9:8080
+  await launchCell(mainWindow, 0, proxy, `${ipEcho.url}?sc0`)
+  await waitForLive(mainWindow, 1)
+
+  // The renderer only ever sees redacted proxy lines, so this MUST snapshot on the
+  // main side (which resolves the password from the session cred cache).
+  const saved: LaunchPreset[] = await mainWindow.evaluate(() => window.panoptly.preset.saveCurrent('Snap'))
+  const p = saved.find((x) => x.name === 'Snap')!
+  expect(p, 'preset saved from the grid').toBeTruthy()
+  expect(p.proxies, 'the proxy line kept its password').toContain('198.51.100.9')
+  expect(leaksSecret(p.proxies), 'password embedded (this is the credential-bearing store)').toBe(true)
 })
 
 test('a preset travels in the session snapshot and comes back on restore', async ({ mainWindow }) => {

@@ -47,9 +47,8 @@ describe('ImportSheet — broadcast (⇊)', () => {
   })
 })
 
-// NAV-01: the sheet is the one place presets are created (Save as preset…) and a
-// convenient place to reload one (Load preset ▾) mid-edit. A preset clicked in the
-// rail arrives as `initialPreset` and pre-fills the columns.
+// NAV-01: saving/loading presets moved to the workspace rail; the sheet only
+// pre-fills its columns from a preset clicked in the rail (initialPreset).
 describe('ImportSheet — launch presets', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -61,34 +60,9 @@ describe('ImportSheet — launch presets', () => {
     expect((screen.getByRole('textbox', { name: 'Proxies' }) as HTMLTextAreaElement).value).toBe('P1\nP2')
   })
 
-  it('disables "Save as preset…" until there is something to save', () => {
+  it('no longer renders the Save/Load preset controls (moved to the rail)', () => {
     renderSheet()
-    expect(screen.getByRole('button', { name: 'Save as preset…' })).toBeDisabled()
-    fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), { target: { value: 'a.com' } })
-    expect(screen.getByRole('button', { name: 'Save as preset…' })).not.toBeDisabled()
-  })
-
-  it('disables "Load preset" when no presets exist', () => {
-    renderSheet()
-    expect(screen.getByRole('button', { name: /Load preset/ })).toBeDisabled()
-  })
-
-  it('saving a preset forwards the current columns under the typed name', () => {
-    renderSheet()
-    fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), { target: { value: 'a.com\nb.com' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save as preset…' }))
-    // Now in name-entry mode: type a name and confirm.
-    fireEvent.change(screen.getByRole('textbox', { name: 'Preset name' }), { target: { value: 'Two sites' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save preset' }))
-    expect(window.panoptly.preset.save).toHaveBeenCalledWith('Two sites', '', 'a.com\nb.com', '')
-  })
-
-  it('does not save a blank preset name', () => {
-    renderSheet()
-    fireEvent.change(screen.getByRole('textbox', { name: 'URLs' }), { target: { value: 'a.com' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save as preset…' }))
-    // "Save preset" is disabled while the name is blank.
-    expect(screen.getByRole('button', { name: 'Save preset' })).toBeDisabled()
-    expect(window.panoptly.preset.save).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Save as preset…' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Load preset/ })).toBeNull()
   })
 })

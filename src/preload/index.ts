@@ -18,7 +18,7 @@ import type {
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs, WorkspaceUiState,
   WorkspaceSaveArgs, WorkspaceDeleteArgs,
-  LaunchPreset, PresetSaveArgs, PresetDeleteArgs,
+  LaunchPreset, PresetSaveArgs, PresetSaveCurrentArgs, PresetDeleteArgs,
   StartupNotices,
 } from '../shared/types'
 import type { ExportPreset, WorkspaceExportSelection } from '../shared/workspaceExport'
@@ -193,6 +193,8 @@ const api = {
     list: (): Promise<LaunchPreset[]> => ipcRenderer.invoke(IPC.PRESET_LIST),
     save: (name: string, labels: string, urls: string, proxies: string): Promise<LaunchPreset[]> =>
       ipcRenderer.invoke(IPC.PRESET_SAVE, { name, labels, urls, proxies } as PresetSaveArgs),
+    saveCurrent: (name: string): Promise<LaunchPreset[]> =>
+      ipcRenderer.invoke(IPC.PRESET_SAVE_CURRENT, { name } as PresetSaveCurrentArgs),
     delete: (id: string): Promise<LaunchPreset[]> =>
       ipcRenderer.invoke(IPC.PRESET_DELETE, { id } as PresetDeleteArgs),
   },

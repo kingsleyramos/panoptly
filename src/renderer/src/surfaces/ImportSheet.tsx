@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ChevronDownIcon, FillDownIcon, SpinnerIcon } from '../ui/icons'
-import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Textarea, Tooltip, Menu, MenuTrigger, MenuContent, MenuItem, cx } from '../ui'
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, FillDownIcon, SpinnerIcon } from '../ui/icons'
+import { Dialog, DialogContent, Button, Input, Pill, SegmentedControl, Textarea, Tooltip, cx } from '../ui'
 import {
   buildImportCells,
   broadcastFirstLine,
@@ -11,7 +11,6 @@ import {
   type ImportOptions,
   type ImportStatus,
 } from '../lib/launchPlan'
-import { useLaunchPresets } from '../lib/launchPresets'
 import type { ProxyTestResult, LaunchPreset } from '../../../shared/types'
 import './import.css'
 
@@ -175,10 +174,9 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
   const [labels, setLabels] = useState('')
   const [proxies, setProxies] = useState('')
   const [urls, setUrls] = useState('')
-  // Launch presets (NAV-01): Load ▾ fills the columns; Save as preset… snapshots them.
-  const { presets, save: savePreset } = useLaunchPresets()
-  const [presetSaveMode, setPresetSaveMode] = useState(false)
-  const [presetName, setPresetName] = useState('')
+  // Launch presets (NAV-01): saving/loading now lives in the workspace rail, not
+  // here. The sheet only *receives* a preset to pre-fill (initialPreset), from a
+  // rail click.
   const [gridMode, setGridMode] = useState<'auto' | 'manual'>('auto')
   const [manualRows, setManualRows] = useState(gridRows)
   const [manualCols, setManualCols] = useState(gridCols)
@@ -252,20 +250,8 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
     setManualRows(gridRows); setManualCols(gridCols)
     setResults(null); setVerifying(false); setHadVerified(false)
     setSortKey('index'); setSortDir('asc')
-    setPresetSaveMode(false); setPresetName('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
-
-  // Load a preset's three columns into the sheet (from the footer Load ▾ menu).
-  const loadPreset = (p: LaunchPreset): void => {
-    setLabels(p.labels); setUrls(p.urls); setProxies(p.proxies)
-  }
-  const doSavePreset = (): void => {
-    const nm = presetName.trim()
-    if (!nm) return
-    savePreset(nm, { labels, urls, proxies })
-    setPresetSaveMode(false); setPresetName('')
-  }
 
   const clearAll = (): void => {
     setLabels(''); setProxies(''); setUrls('')
@@ -362,42 +348,6 @@ export function ImportSheet({ open, onClose, gridRows, gridCols, existingCells, 
         className="import-sheet"
         footer={
           <>
-            {presetSaveMode ? (
-              <span className="import-sheet__preset-save">
-                <Input
-                  autoFocus
-                  className="import-sheet__preset-name"
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  placeholder="Preset name"
-                  aria-label="Preset name"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') doSavePreset()
-                    else if (e.key === 'Escape') { setPresetSaveMode(false); setPresetName('') }
-                  }}
-                />
-                <Button size="sm" variant="primary" disabled={!presetName.trim()} onClick={doSavePreset}>Save preset</Button>
-                <Button size="sm" variant="subtle" onClick={() => { setPresetSaveMode(false); setPresetName('') }}>Cancel</Button>
-              </span>
-            ) : (
-              <>
-                <Menu>
-                  <MenuTrigger asChild>
-                    <Button size="sm" variant="subtle" disabled={presets.length === 0} iconRight={<ChevronDownIcon size={13} />}>
-                      Load preset
-                    </Button>
-                  </MenuTrigger>
-                  <MenuContent align="start">
-                    {presets.map((p) => (
-                      <MenuItem key={p.id} onSelect={() => loadPreset(p)}>{p.name}</MenuItem>
-                    ))}
-                  </MenuContent>
-                </Menu>
-                <Button size="sm" variant="subtle" disabled={count === 0} onClick={() => setPresetSaveMode(true)}>
-                  Save as preset…
-                </Button>
-              </>
-            )}
             <span className="import-sheet__summary" title={summary}>{summary}</span>
             <Button variant="subtle" disabled={urlN === 0 && proxyN === 0 && labelN === 0} onClick={clearAll}>Clear all</Button>
             <Button

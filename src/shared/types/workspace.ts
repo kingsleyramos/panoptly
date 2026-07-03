@@ -53,4 +53,6 @@ export interface WorkspaceDeleteArgs { id: string }
 
 /** Save (add or overwrite-by-name) a Launch preset from the current sheet columns. */
 export interface PresetSaveArgs { name: string; labels: string; urls: string; proxies: string }
+/** Save the current live grid as a preset — main snapshots the columns (with proxy passwords). */
+export interface PresetSaveCurrentArgs { name: string }
 export interface PresetDeleteArgs { id: string }

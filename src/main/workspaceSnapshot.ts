@@ -36,6 +36,27 @@ function proxyWithPassword(proxy: ProxyConfig | undefined): ProxyConfig | undefi
     return {...p, raw: `${scheme}${auth}${p.host}:${p.port}`};
 }
 
+/**
+ * Snapshot the current ACTIVE grid (slot order) into the three launch-preset
+ * columns (labels · URLs · proxies), one line per cell. Proxy lines carry their
+ * password (embedded from the session cred cache like buildSessionFile), so a
+ * preset saved from the grid re-launches with working proxies. Parked cells are
+ * skipped (a preset captures the live arrangement). Used by "Save current grid as
+ * preset" in the workspace rail (NAV-01).
+ */
+export function currentGridPresetColumns(): { labels: string; urls: string; proxies: string } {
+    const cells = Array.from(activeCells.values()).sort((a, b) => a.slotIndex - b.slotIndex);
+    const labels: string[] = [];
+    const urls: string[] = [];
+    const proxies: string[] = [];
+    for (const c of cells) {
+        labels.push(labelBySlot.get(c.slotIndex) ?? defaultLabelBySlot.get(c.slotIndex) ?? '');
+        urls.push(c.view.webContents.getURL() || '');
+        proxies.push(proxyWithPassword(c.proxy)?.raw ?? '');
+    }
+    return {labels: labels.join('\n'), urls: urls.join('\n'), proxies: proxies.join('\n')};
+}
+
 // Serialize the current grid + cells into a SessionFile. Shared by file-based
 // Save (saveSession) and the in-app named workspaces.
 export function buildSessionFile(opts?: {includePasswords?: boolean}): SessionFile {

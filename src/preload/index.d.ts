@@ -116,6 +116,7 @@ export interface PanoptlyAPI {
   preset: {
     list: () => Promise<import('../shared/types').LaunchPreset[]>
     save: (name: string, labels: string, urls: string, proxies: string) => Promise<import('../shared/types').LaunchPreset[]>
+    saveCurrent: (name: string) => Promise<import('../shared/types').LaunchPreset[]>
     delete: (id: string) => Promise<import('../shared/types').LaunchPreset[]>
   }
   parked: {

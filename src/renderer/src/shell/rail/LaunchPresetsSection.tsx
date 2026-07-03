@@ -1,22 +1,41 @@
-import { CloseIcon } from '../../ui/icons'
-import { IconButton, Dot, SectionLabel } from '../../ui'
+import { useState } from 'react'
+import { CloseIcon, PlusIcon } from '../../ui/icons'
+import { IconButton, Input, Button, Dot, SectionLabel } from '../../ui'
 import { useLaunchPresets, presetCellCount } from '../../lib/launchPresets'
 import { toast } from '../../toast/Toaster'
 import type { LaunchPreset } from '../../../../shared/types'
 import './workspacerail.css'
 
 /**
- * The rail's Launch-preset list (NAV-01). Clicking a preset opens the Launch
- * sheet pre-filled from its three columns; the ✕ deletes it (with Undo). Presets
- * are created from the Launch sheet's "Save as preset…", and travel in the
- * workspace file — so this list is per-workspace, not a global pool store.
+ * The rail's Launch-preset list (NAV-01) — the one home for saving AND loading
+ * presets. "Save current grid…" snapshots the live cells into a preset (main
+ * embeds proxy passwords, so it re-launches intact); clicking a preset opens the
+ * Launch sheet pre-filled; the ✕ deletes it (with Undo). Presets travel in the
+ * workspace file, so this list is per-workspace, not a global pool store.
  */
 export function LaunchPresetsSection({
   onOpenPreset,
+  canSaveCurrent,
 }: {
   onOpenPreset: (preset: LaunchPreset) => void
+  /** True when the live grid has at least one cell to snapshot. */
+  canSaveCurrent: boolean
 }): JSX.Element {
   const { presets, save, remove } = useLaunchPresets()
+  const [name, setName] = useState('')
+  const [nameOpen, setNameOpen] = useState(false)
+  const collision = presets.some((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())
+
+  const saveCurrent = (): void => {
+    const nm = name.trim()
+    if (!nm) return
+    // Main snapshots the current grid columns WITH proxy passwords (the renderer
+    // only sees redacted lines). The PRESETS_UPDATE push refreshes this list.
+    void window.panoptly.preset.saveCurrent(nm)
+    setName('')
+    setNameOpen(false)
+    toast.success(`Saved preset "${nm}"`)
+  }
 
   return (
     <div className="workspace-rail__section">
@@ -24,7 +43,7 @@ export function LaunchPresetsSection({
         <SectionLabel>Launch presets</SectionLabel>
       </div>
       {presets.length === 0 && (
-        <div className="workspace-rail__empty">No presets yet. Save one from the Launch sheet.</div>
+        <div className="workspace-rail__empty">No presets yet. Save the current grid below.</div>
       )}
       {presets.map((p) => (
         <div
@@ -56,6 +75,39 @@ export function LaunchPresetsSection({
           </span>
         </div>
       ))}
+
+      {nameOpen ? (
+        <div className="workspace-rail__save-row-wrap">
+          <div className="workspace-rail__save-row">
+            <Input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Preset name"
+              aria-label="Preset name"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') saveCurrent()
+                else if (e.key === 'Escape') { setName(''); setNameOpen(false) }
+              }}
+            />
+            <Button size="sm" variant="primary" disabled={!name.trim()} onClick={saveCurrent}>
+              {collision ? 'Replace' : 'Save'}
+            </Button>
+          </div>
+          {collision && name.trim() && (
+            <span className="workspace-rail__collision-hint">Replaces existing &quot;{name.trim()}&quot;</span>
+          )}
+        </div>
+      ) : (
+        <button
+          className="workspace-rail__add-row"
+          disabled={!canSaveCurrent}
+          title={canSaveCurrent ? 'Save the current grid as a launch preset' : 'Launch some cells first'}
+          onClick={() => setNameOpen(true)}
+        >
+          <PlusIcon size={14} /> Save current grid…
+        </button>
+      )}
     </div>
   )
 }
