@@ -1478,9 +1478,10 @@ boundaries.
   StarterDialog tests, and a real-app `launch-presets.spec.ts` E2E (store round-trip · snapshot
   persistence · export-leak guard · rail push). typecheck + 585 unit + 4 E2E green.
 - **Follow-ups from a live-app review (INS-01 + VIS-06, owner-requested).** Demoted the inspector's
-  full-width primary *"Start mirror from this cell"* to a small bordered *"Mirror from here"* — it
-  dominated every live cell's inspector for a niche mode; Mirror is still one click and still in the
-  toolbar pill. Raised `--color-border-subtle` (dark `#262b33`→`#343b46` ~1.8:1, light `#dde0e8`→`#d0d4dc`,
+  full-width primary *"Start mirror from this cell"* — it dominated every live cell's inspector for a
+  niche mode — to a plain **icon** in the nav-action row (peer to solo/mute/park, "Mirror from here"
+  tooltip), shown only when not already mirroring; the leader/promote strips still take over once it's
+  on. Mirror is also still one click from the toolbar pill. Raised `--color-border-subtle` (dark `#262b33`→`#343b46` ~1.8:1, light `#dde0e8`→`#d0d4dc`,
   both still below `--border-default`) so section dividers (rail / inspector / settings / table rows)
   read again — they rendered at ~1.17:1, and the rail's structure vanished once DLG-08 dropped the
   bordered credential-store box and the section count fell from 4 to 2. Verified in-app (dark).

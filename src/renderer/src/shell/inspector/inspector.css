@@ -507,11 +507,6 @@
   margin-top: 8px;
   width: 100%;
 }
-/* INS-01: the demoted "Mirror from here" action — small + left-aligned (content
-   width), not the old full-width primary that dominated every live inspector. */
-.inspector__mirror-start {
-  margin-top: 8px;
-}
 .inspector__spacer-sm {
   margin-top: 6px;
 }

@@ -278,6 +278,24 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </Menu>
           </div>
           <div className="inspector__nav-sep" />
+          {/* INS-01: Mirror is a niche mode, so it's a peer icon here (not the old
+              full-width primary that dominated the panel). Only shown when not already
+              mirroring — the leader/promote strips below take over once it's on. */}
+          {!mirroring && (
+            <Tooltip content="Mirror from here">
+              <IconButton
+                size="sm"
+                aria-label="Mirror from here"
+                onClick={() => {
+                  void window.panoptly.mirror.setMode(true)
+                  void window.panoptly.mirror.setLeader(slotIndex)
+                }}
+                variant="bordered"
+              >
+                <MirrorLeaderIcon size={14} />
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
             <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} variant="bordered">
               {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
@@ -299,23 +317,9 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
             </IconButton>
           </Tooltip>
         </div>
-        {!mirroring ? (
-          // INS-01: demoted from a full-width primary (it dominated every live
-          // cell's inspector for a niche mode) to a small bordered action. Mirror
-          // is still one click here, and still available from the toolbar pill.
-          <Button
-            size="sm"
-            variant="default"
-            iconLeft={<MirrorLeaderIcon size={13} />}
-            className="inspector__mirror-start"
-            onClick={() => {
-              void window.panoptly.mirror.setMode(true)
-              void window.panoptly.mirror.setLeader(slotIndex)
-            }}
-          >
-            Mirror from here
-          </Button>
-        ) : isLeader ? (
+        {/* Mirror START is the nav-row icon above (INS-01). Once mirror is ON, this
+            shows the leader status strip, or a promote action for a follower cell. */}
+        {mirroring && (isLeader ? (
           <div className="inspector__mirror-strip">
             <span className="inspector__mirror-strip-label">
               <MirrorLeaderIcon size={12} /> Leading, live cells follow this one
@@ -328,7 +332,7 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
           <Button size="sm" variant="primary" iconLeft={<MirrorLeaderIcon size={14} />} className="inspector__action--full" onClick={() => void window.panoptly.mirror.setLeader(slotIndex)}>
             Lead from this cell
           </Button>
-        )}
+        ))}
       </div>
 
       {/* LIVE PAGE */}
