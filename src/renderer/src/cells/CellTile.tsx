@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { BlockedIcon, WarningIcon } from '../ui/icons'
 import CellChrome from './CellChrome'
+import { SoloUrlBar } from './SoloUrlBar'
 import { Button, cx, Tooltip } from '../ui'
 import { densityMetrics, type CellDensity } from '../../../shared/density'
 import type { CellNavStatePayload, CellProxyVerifiedPayload, CellStatus, ParkReason } from '../../../shared/types'
@@ -294,6 +295,16 @@ export function CellTile(props: CellTileProps): JSX.Element {
               proxyEnforce={proxyEnforce}
               newCellLabelMode={newCellLabelMode}
               defaultName={defaultName}
+            />
+          )}
+          {/* Expanded cell → an editable address bar under the chrome (its height is
+              reserved in the native view bounds, so the page sits right below it). */}
+          {chromeVisible && soloed && (
+            <SoloUrlBar
+              slotIndex={index}
+              url={navState?.url}
+              canGoBack={navState?.canGoBack}
+              canGoForward={navState?.canGoForward}
             />
           )}
           {chromeVisible && (

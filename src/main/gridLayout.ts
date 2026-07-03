@@ -29,6 +29,7 @@ import {
     CHROME_HEIGHT,
     GRID_DRAG_HANDLE_HEIGHT, GRID_TOP_PAD, GRID_OUTER_PAD, STATUS_BAR_HEIGHT,
     GRID_PAGER_THICKNESS, GRID_SCROLLBAR_THICKNESS, GRID_SCROLL_GAP,
+    SOLO_URL_BAR_HEIGHT,
 } from '../shared/constants';
 
 // ── Dependency injection ──────────────────────────────────────────────────
@@ -144,23 +145,26 @@ export function getCellViewBounds(slotIndex: number): Electron.Rectangle | null 
     };
 }
 
-/** Full grid-area bounds for the soloed (expanded) cell — one cell filling everything. */
+/** Full CONTENT-area bounds for the soloed (expanded) cell — it fills the whole
+ *  area between the top chrome and the status bar (minus the rail / inspector),
+ *  IGNORING the split table pane (`panelHeight`) and the grid drag handle. So a
+ *  solo covers the table pane too (Split) and the table itself (Table view), plus
+ *  a reserved URL bar under the cell chrome (INS — the expanded cell is navigable). */
 export function getSoloViewBounds(): Electron.Rectangle | null {
     // getContentSize() throws on a destroyed window (twin of getSlotRects).
     const win = getMainWindow();
     if (!win || win.isDestroyed()) return null;
     const [w, h] = win.getContentSize();
-    const gridTopOffset =
-        (panelHeight > 0 ? GRID_DRAG_HANDLE_HEIGHT : 0) + GRID_TOP_PAD;
+    const soloTop = GRID_TOP_PAD; // full-area: no split pane, no drag handle
     const dm = densityMetrics(getSettings().cellDensity);
     const cch = cellChromeVisible ? dm.chromeH : 0;
     const cfh = cellChromeVisible ? dm.footerH : 0;
     const areaW = w - GRID_OUTER_PAD * 2 - sideInsetLeft - sideInsetRight;
-    const areaH = h - CHROME_HEIGHT - panelHeight - gridTopOffset - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
-    const topOff = Math.max(cch, CELL_VIEW_INSET)
+    const areaH = h - CHROME_HEIGHT - soloTop - GRID_OUTER_PAD - STATUS_BAR_HEIGHT - sideInsetBottom;
+    const topOff = Math.max(cch, CELL_VIEW_INSET) + SOLO_URL_BAR_HEIGHT;
     return {
         x: GRID_OUTER_PAD + sideInsetLeft + CELL_VIEW_INSET,
-        y: CHROME_HEIGHT + panelHeight + gridTopOffset + topOff,
+        y: CHROME_HEIGHT + soloTop + topOff,
         width: Math.max(0, areaW - CELL_VIEW_INSET * 2),
         height: Math.max(0, areaH - topOff - cfh - CELL_VIEW_INSET),
     };

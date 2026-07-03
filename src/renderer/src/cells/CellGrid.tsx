@@ -3,6 +3,7 @@ import {computeGridLayout, scrollGutter} from '../../../shared/layout'
 import {
     CHROME_HEIGHT,
     GRID_OUTER_PAD,
+    GRID_TOP_PAD,
     GRID_PAGER_THICKNESS,
     GRID_SCROLLBAR_THICKNESS,
     GRID_SCROLL_GAP,
@@ -289,7 +290,15 @@ export function CellGrid({
     return (
         <div
             className="grid"
-            style={{top: CHROME_HEIGHT + currentPanelHeight, left: railWidth, right: inspectorWidth, bottom: bottomInset}}
+            style={{
+                // A soloed cell fills the whole content area (ignore the split table
+                // pane); otherwise the grid sits below the toolbar + any table pane.
+                top: soloedSlot !== null ? CHROME_HEIGHT : CHROME_HEIGHT + currentPanelHeight,
+                left: railWidth, right: inspectorWidth, bottom: bottomInset,
+                // While soloing, lift the overlay above the table pane (z-9) and
+                // split divider (z-11) so the solo chrome/URL bar can't be occluded.
+                zIndex: soloedSlot !== null ? 15 : undefined,
+            }}
             role="group"
             aria-label="Cell grid, use arrow keys to move between cells"
             onWheel={onGridWheel}
@@ -298,7 +307,9 @@ export function CellGrid({
                 ? cellTile(soloedSlot, {
                       position: 'absolute',
                       left: GRID_OUTER_PAD,
-                      top: gridTopOffset,
+                      // Full-area top pad (no split drag handle) so the DOM chrome
+                      // aligns with the native view's getSoloViewBounds.
+                      top: GRID_TOP_PAD,
                       right: GRID_OUTER_PAD,
                       bottom: GRID_OUTER_PAD,
                   })

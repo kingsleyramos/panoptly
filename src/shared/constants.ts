@@ -71,6 +71,11 @@ export const GRID_DRAG_HANDLE_HEIGHT = 10;
 /** Vertical padding above the first row of cells, after any resize handle (px). */
 export const GRID_TOP_PAD = GRID_OUTER_PAD;
 
+/** Height of the editable URL bar shown under the chrome ONLY on the expanded
+ *  (soloed) cell, so an expanded cell is navigable. Reserved in the native view
+ *  bounds (getSoloViewBounds) and rendered by the renderer's solo tile. */
+export const SOLO_URL_BAR_HEIGHT = 34;
+
 // IP-echo endpoint for proxy/direct verification. Returns
 // {ip, city, region, country(2-letter), country_code, …}, normalized by
 // parseEchoResponse. ipapi.co is behind Cloudflare and 403s browser-like

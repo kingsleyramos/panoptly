@@ -338,10 +338,12 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // Only Table mode hides the native cells (the full-area table can't be
     // occluded by them). Split keeps the cells live — they're the bottom pane.
     useEffect(() => {
-        if (!tableOpen) return;
+        // A soloed cell must stay attached so it can expand OVER the table (its
+        // full-area bounds ignore the table pane), so don't detach while soloing.
+        if (!tableOpen || soloedSlot !== null) return;
         void window.panoptly.hideCells();
         return () => void window.panoptly.showCells();
-    }, [tableOpen]);
+    }, [tableOpen, soloedSlot]);
 
     // RAM-usage alert. The memory governor's auto-park sends the same channel with a flag.
     useEffect(() => window.panoptly.on.memWarning((d) => {
@@ -1054,7 +1056,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 )}
 
                 {/* ── Table pane (Table + Split views) ────────────────────── */}
-                {panelVisible && (
+                {/* Hidden while a cell is soloed — the expanded cell covers the
+                    whole content area (table pane included), per the full-area
+                    getSoloViewBounds. Re-renders on un-solo. */}
+                {panelVisible && soloedSlot === null && (
                     <div
                         className="table-panel"
                         style={{
@@ -1097,7 +1102,8 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                 )}
 
                 {/* ── Split divider — drag (or arrow keys) to resize the panes ─ */}
-                {splitOpen && (
+                {/* Also hidden while soloing (the solo overlay covers the split). */}
+                {splitOpen && soloedSlot === null && (
                     <div
                         className="split-divider"
                         style={{
@@ -1218,7 +1224,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     (placeholders have no native view to hide) leak over the status
                     bar. Split view keeps the grid below the table, so only skip it
                     when the table is full-screen. */}
-                {!tableOpen && (
+                {(!tableOpen || soloedSlot !== null) && (
                     <CellGrid
                         width={width}
                         cellAreaHeight={cellAreaHeight}

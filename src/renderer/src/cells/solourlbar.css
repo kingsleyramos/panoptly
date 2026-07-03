@@ -1,0 +1,50 @@
+/* Expanded (solo) cell address bar — sits directly under the cell chrome. */
+.solo-urlbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--borders);
+  background: var(--chrome2);
+}
+.solo-urlbar__nav {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+.solo-urlbar__nav:hover:not(:disabled) {
+  background: var(--btn);
+  color: var(--text);
+}
+.solo-urlbar__nav:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.solo-urlbar__input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  margin-left: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--page);
+  color: var(--text);
+  font: 12px/1 var(--font-mono);
+  outline: none;
+}
+.solo-urlbar__input:focus {
+  border-color: var(--accent);
+}
+.solo-urlbar__input::placeholder {
+  color: var(--faint);
+}
