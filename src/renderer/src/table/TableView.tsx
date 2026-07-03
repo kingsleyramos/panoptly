@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { rangeInOrder } from '../lib/selectionRange'
 import { type TableColDef, TABLE_COL_DEFS } from './tableColumns'
 import { ActivateIcon, ArrowDownIcon, ArrowUpIcon, CloseIcon, DeleteIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, VerifyIcon } from '../ui/icons'
 import { Button, IconButton, Pill, ProgressMeter, Tooltip, cx } from '../ui'
@@ -324,6 +325,26 @@ export function TableView(props: TableViewProps): JSX.Element {
   const clearSelection = (): void => {
     if (controlled) { props.onSetSlots?.(new Set()) } else { setInternalSelected(new Set()) }
   }
+  const applySelected = (next: Set<number>): void => {
+    if (controlled) props.onSetSlots?.(next); else setInternalSelected(next)
+  }
+  // Range selection: Shift + an existing anchor selects the contiguous range in
+  // the CURRENT visible (sorted+filtered) order; a plain pick toggles + re-anchors.
+  const anchorRef = useRef<number | null>(null)
+  const onRowActivate = (i: number, e: { shiftKey: boolean }): void => {
+    if (!props.selectMode) { props.onSelectCell(i); return }
+    if (e.shiftKey && anchorRef.current !== null) {
+      const range = rangeInOrder(filteredSlots, anchorRef.current, i)
+      if (range.length > 0) {
+        const next = new Set(selected)
+        range.forEach((s) => next.add(s))
+        applySelected(next)
+        return
+      }
+    }
+    anchorRef.current = i
+    toggleOne(i)
+  }
 
   const filterActive = filterText.trim() !== '' || filterCount(filter) > 0
   // Filter-scoped bulk: only the rows matching the active filter (when no rows are
@@ -435,17 +456,20 @@ export function TableView(props: TableViewProps): JSX.Element {
                     onMouseEnter={() => props.onHoverSlot(r.i)}
                     onMouseLeave={() => props.onHoverSlot(null)}
                     // In select mode a click anywhere on the row toggles its
-                    // selection (matching the grid, and keeping table↔grid in
-                    // sync via the lifted selectedSlots); otherwise it focuses
-                    // the cell for the inspector.
-                    onClick={() => props.selectMode ? toggleOne(r.i) : props.onSelectCell(r.i)}
+                    // selection (Shift-click extends a range from the anchor row),
+                    // keeping table↔grid in sync via the lifted selectedSlots;
+                    // otherwise it focuses the cell for the inspector.
+                    onClick={(e) => onRowActivate(r.i, e)}
                   >
                     {visibleCols.map((col) => {
                       switch (col.id) {
                         case 'select': return (
                           // Leftmost sticky cell in select mode → it carries the status line.
-                          <td key="select" className={cx('table-view__td', 'table-view__sticky', 'table-view__select-col')} style={{ left: 0, boxShadow: statusLine }} onClick={(e) => e.stopPropagation()}>
-                            <input className="table-view__check" type="checkbox" checked={selected.has(r.i)} onChange={() => toggleOne(r.i)} aria-label={`Select cell ${r.pos}`} />
+                          <td key="select" className={cx('table-view__td', 'table-view__sticky', 'table-view__select-col')} style={{ left: 0, boxShadow: statusLine }}>
+                            {/* The checkbox routes through onRowActivate too, so a
+                                Shift-click on it (not just the row) range-selects.
+                                Controlled + readOnly: onRowActivate owns the toggle. */}
+                            <input className="table-view__check" type="checkbox" checked={selected.has(r.i)} readOnly onClick={(e) => { e.stopPropagation(); onRowActivate(r.i, e) }} aria-label={`Select cell ${r.pos}`} />
                           </td>
                         )
                         case 'num': return (

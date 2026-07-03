@@ -68,10 +68,11 @@ export function registerMirrorHandlers(): void {
         const slot = slotForWebContents(e.sender);
         if (slot !== null) setMirrorLeader(slot);
     });
-    // A press inside a cell's web body → select that cell in the renderer's inspector.
-    ipcMain.on(IPC.CELL_AGENT_CLICK, (e) => {
+    // A press inside a cell's web body → select that cell in the renderer's
+    // inspector (or extend the bulk selection when Shift/Ctrl/Cmd is held).
+    ipcMain.on(IPC.CELL_AGENT_CLICK, (e, mods?: {shift?: boolean; meta?: boolean}) => {
         const slot = slotForWebContents(e.sender);
-        if (slot !== null) safeSend(IPC.CELL_SELECTED, slot);
+        if (slot !== null) safeSend(IPC.CELL_SELECTED, {slot, shift: !!mods?.shift, meta: !!mods?.meta});
     });
     // A freshly (re)injected agent asks for its current role (after a navigation).
     ipcMain.on(IPC.MIRROR_AGENT_READY, (e) => {

@@ -110,6 +110,10 @@ export interface VerifyCellArgs { slotIndex: number }
 export interface ReloadAllArgs { mode: ReloadMode }
 export interface ReloadManyArgs { slots: number[]; mode: ReloadMode }
 
+/** A press inside a cell's web body (main → renderer). `shift`/`meta` carry the
+ *  modifier state so select mode can range-select from the anchor cell. */
+export interface CellSelectedPayload { slot: number; shift: boolean; meta: boolean }
+
 export interface BatchLaunchItem {
   slotIndex: number
   proxyLine: string

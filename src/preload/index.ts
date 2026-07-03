@@ -4,7 +4,7 @@ import { IPC } from '../shared/ipc'
 import type {
   CellLaunchArgs, CellLaunchResult, CellStatusUpdatePayload, LaunchProgressPayload,
   CellNavArgs, CellReloadArgs, CellLoadUrlArgs, CellCloseArgs,
-  CellNavStatePayload, CellProxyVerifiedPayload,
+  CellNavStatePayload, CellProxyVerifiedPayload, CellSelectedPayload,
   GridSetSizeArgs, GridSetSizingArgs, GridSetPageArgs, GridSetScrollArgs, GridStatePayload, ReloadMode,
   PanelHeightArgs, SetIpEchoUrlArgs, VerifyCellArgs,
   ParkedTrayPayload, ParkedRemountArgs, ParkedDestroyArgs,
@@ -221,8 +221,8 @@ const api = {
       const l = (_: IpcRendererEvent, d: CellProxyVerifiedPayload): void => cb(d)
       ipcRenderer.on(IPC.CELL_PROXY_VERIFIED, l); return () => ipcRenderer.removeListener(IPC.CELL_PROXY_VERIFIED, l)
     },
-    cellSelected: (cb: (slot: number) => void): (() => void) => {
-      const l = (_: IpcRendererEvent, slot: number): void => cb(slot)
+    cellSelected: (cb: (d: CellSelectedPayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: CellSelectedPayload): void => cb(d)
       ipcRenderer.on(IPC.CELL_SELECTED, l); return () => ipcRenderer.removeListener(IPC.CELL_SELECTED, l)
     },
     gridStateUpdate: (cb: (d: GridStatePayload) => void): (() => void) => {

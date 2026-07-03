@@ -464,12 +464,13 @@ ipcRenderer.on(CH.AGENT_STATE, (_e: unknown, next: MirrorAgentState) =>
 // Any genuine press inside the cell body selects this cell for the inspector
 // (independent of mirror). Capture + passive so the page still gets the click;
 // skip mirror-injected clicks (injectingUntil) so mirroring never hijacks the
-// inspector selection.
+// inspector selection. The modifier state rides along so a Shift/Ctrl/Cmd press
+// in select mode can range-select from the anchor cell (renderer decides).
 window.addEventListener(
     'pointerdown',
-    () => {
+    (e: PointerEvent) => {
         if (performance.now() < injectingUntil) return;
-        ipcRenderer.send(CH.AGENT_CLICK);
+        ipcRenderer.send(CH.AGENT_CLICK, {shift: e.shiftKey, meta: e.metaKey || e.ctrlKey});
     },
     {capture: true, passive: true},
 );

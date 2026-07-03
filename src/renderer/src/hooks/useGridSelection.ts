@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GridStatePayload } from '../../../shared/types'
 import type { SelectPick } from '../shell/statusbar/BulkActionBar'
+import { rangeInOrder } from '../lib/selectionRange'
 
 type Cells = GridStatePayload['cells']
 
@@ -11,6 +12,11 @@ export interface GridSelection {
   toggleSelectMode: () => void
   exitSelectMode: () => void
   toggleSelectSlot: (i: number) => void
+  /** Modifier-aware selection: Shift extends a range from the anchor cell,
+   *  otherwise toggles the cell (and moves the anchor). */
+  selectSlot: (slot: number, mods?: { shift?: boolean; meta?: boolean }) => void
+  /** Select every non-empty cell (enters select mode) — the Ctrl/Cmd+A action. */
+  selectAll: () => void
   setSelectSlots: (slots: Set<number>) => void
   applySelectPick: (key: SelectPick) => void
   bulkReload: () => void
@@ -45,24 +51,74 @@ export function useGridSelection(cells: Cells, onFocusCell: (slot: number) => vo
   useEffect(() => {
     onFocusRef.current = onFocusCell
   }, [onFocusCell])
+  // Latest cells (for range order) + the range anchor (last plainly-picked cell).
+  const cellsRef = useRef(cells)
+  useEffect(() => {
+    cellsRef.current = cells
+  }, [cells])
+  const anchorRef = useRef<number | null>(null)
+
+  // Modifier-aware pick: Shift + an existing anchor selects the whole range from
+  // the anchor to this cell (display order, unioned with the current selection);
+  // otherwise toggle the cell and make it the new anchor. Stable (reads via refs).
+  const selectSlot = useCallback((slot: number, mods?: { shift?: boolean; meta?: boolean }): void => {
+    setSelectPick(null)
+    if (mods?.shift && anchorRef.current !== null) {
+      const order = cellsRef.current.filter((c) => c.state !== 'empty').map((c) => c.slotIndex)
+      const range = rangeInOrder(order, anchorRef.current, slot)
+      if (range.length > 0) {
+        // Keep the anchor so a further Shift-click extends from the same origin.
+        setSelectedSlots((prev) => {
+          const next = new Set(prev)
+          range.forEach((s) => next.add(s))
+          return next
+        })
+        return
+      }
+    }
+    anchorRef.current = slot
+    setSelectedSlots((prev) => {
+      const next = new Set(prev)
+      if (next.has(slot)) next.delete(slot)
+      else next.add(slot)
+      return next
+    })
+  }, [])
 
   useEffect(
     () =>
-      window.panoptly.on.cellSelected((slot) => {
-        if (selectModeRef.current) {
-          setSelectPick(null)
-          setSelectedSlots((prev) => {
-            const next = new Set(prev)
-            if (next.has(slot)) next.delete(slot)
-            else next.add(slot)
-            return next
-          })
-        } else {
-          onFocusRef.current(slot)
-        }
+      window.panoptly.on.cellSelected((d) => {
+        if (selectModeRef.current) selectSlot(d.slot, { shift: d.shift, meta: d.meta })
+        else onFocusRef.current(d.slot)
       }),
-    [],
+    [selectSlot],
   )
+
+  // Select every non-empty cell (Ctrl/Cmd+A), entering select mode if needed.
+  const selectAll = useCallback((): void => {
+    const sel = new Set<number>()
+    for (const c of cellsRef.current) if (c.state !== 'empty') sel.add(c.slotIndex)
+    if (sel.size === 0) return
+    setSelectMode(true)
+    setSelectPick('all')
+    setSelectedSlots(sel)
+  }, [])
+
+  // Ctrl/Cmd+A selects all cells — but not while typing in a field, and only when
+  // the renderer (not a focused native cell view) has the keydown.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.key === 'a' || e.key === 'A') && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+        const t = e.target as HTMLElement | null
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+        if (cellsRef.current.filter((c) => c.state !== 'empty').length === 0) return
+        e.preventDefault()
+        selectAll()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectAll])
 
   const exitSelectMode = useCallback((): void => {
     setSelectMode(false)
@@ -80,15 +136,8 @@ export function useGridSelection(cells: Cells, onFocusCell: (slot: number) => vo
     })
   }, [])
 
-  const toggleSelectSlot = useCallback((i: number): void => {
-    setSelectPick(null)
-    setSelectedSlots((prev) => {
-      const next = new Set(prev)
-      if (next.has(i)) next.delete(i)
-      else next.add(i)
-      return next
-    })
-  }, [])
+  // Plain toggle (keyboard Enter/Space, table checkbox) — a modifier-free pick.
+  const toggleSelectSlot = useCallback((i: number): void => selectSlot(i), [selectSlot])
 
   const setSelectSlots = useCallback((slots: Set<number>): void => {
     setSelectPick(null)
@@ -143,6 +192,8 @@ export function useGridSelection(cells: Cells, onFocusCell: (slot: number) => vo
     toggleSelectMode,
     exitSelectMode,
     toggleSelectSlot,
+    selectSlot,
+    selectAll,
     setSelectSlots,
     applySelectPick,
     bulkReload,

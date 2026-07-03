@@ -218,7 +218,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
     // (via setFocusedSlot) unless we're selecting.
     const {
         selectMode, selectedSlots, selectPick,
-        toggleSelectMode, exitSelectMode, toggleSelectSlot, setSelectSlots, applySelectPick,
+        toggleSelectMode, exitSelectMode, toggleSelectSlot, selectSlot, setSelectSlots, applySelectPick,
         bulkReload, bulkMute, bulkAnyMuted, bulkVerify, bulkPark, bulkClose,
     } = useGridSelection(gridState.cells, setFocusedSlot);
     // Report the rail + inspector + bulk-bar footprints so the main process insets
@@ -1263,7 +1263,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                         handleCellKeyDown={handleCellKeyDown}
                         selectMode={selectMode}
                         selectedSlots={selectedSlots}
-                        toggleSelectSlot={toggleSelectSlot}
+                        onSelectSlot={selectSlot}
                         mirror={mirror}
                         chromeVisible={chromeVisible}
                         cellLabel={cellLabel}

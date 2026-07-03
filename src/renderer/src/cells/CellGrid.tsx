@@ -62,7 +62,7 @@ export interface CellGridProps {
     handleCellKeyDown: (e: React.KeyboardEvent) => void
     selectMode: boolean
     selectedSlots: Set<number>
-    toggleSelectSlot: (slot: number) => void
+    onSelectSlot: (slot: number, mods: { shift: boolean; meta: boolean }) => void
     mirror: MirrorStatePayload
     chromeVisible: boolean
     cellLabel: CellLabelMode
@@ -99,7 +99,7 @@ export function CellGrid({
     handleCellKeyDown,
     selectMode,
     selectedSlots,
-    toggleSelectSlot,
+    onSelectSlot,
     mirror,
     chromeVisible,
     cellLabel,
@@ -228,7 +228,7 @@ export function CellGrid({
                 onSelect={() => setFocusedSlot(i)}
                 selecting={selectMode}
                 isBulkSelected={selectedSlots.has(i)}
-                onToggleSelect={() => toggleSelectSlot(i)}
+                onToggleSelect={(e) => onSelectSlot(i, { shift: !!e?.shiftKey, meta: !!(e?.metaKey || e?.ctrlKey) })}
                 onKeyDown={handleCellKeyDown}
                 cellLabel={cellLabel}
                 mobile={(info?.override?.device ?? emulationMode) === 'mobile'}

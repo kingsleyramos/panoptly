@@ -82,10 +82,11 @@ export interface CellTileProps {
   defaultName?: string
   /** Select this cell for the inspector (click anywhere in the chrome). */
   onSelect?: () => void
-  /** Grid select mode — clicking the tile toggles its bulk selection. */
+  /** Grid select mode — clicking the tile toggles its bulk selection. Shift/Ctrl/
+   *  Cmd from the mouse event drive range selection, so the handler takes it. */
   selecting?: boolean
   isBulkSelected?: boolean
-  onToggleSelect?: () => void
+  onToggleSelect?: (e?: React.MouseEvent) => void
 }
 
 interface FooterProps {
@@ -229,11 +230,12 @@ export function CellTile(props: CellTileProps): JSX.Element {
       data-testid="cell-tile"
       data-slot={index}
       data-live={isLive ? 'true' : 'false'}
+      data-selected={selecting && isBulkSelected ? 'true' : 'false'}
       role="group"
       aria-label={`Cell ${index + 1}${isLive ? `, ${browserStatus ?? 'live'}` : isParked ? ', parked' : ', empty'}`}
       tabIndex={isFocused ? 0 : -1}
       onFocus={onFocus}
-      onClick={selecting ? onToggleSelect : onSelect}
+      onClick={selecting ? (e) => onToggleSelect?.(e) : onSelect}
       onKeyDown={(e) => {
         // A11Y-06: Enter/Space toggles bulk selection in Select mode — the tile
         // was only click-toggleable, a mouse-only path for a keyboard-focusable
