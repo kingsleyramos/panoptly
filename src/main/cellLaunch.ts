@@ -129,6 +129,38 @@ export function wireCellEvents(cell: ActiveCell): void {
     wireLoadErrorCapture(wc, cell);
     wireCrashDetection(wc, cell);
     wireEmulation(wc, slotIndex);
+    wireChromeShortcuts(wc);
+}
+
+/**
+ * Standard browser keyboard shortcuts on a focused cell's page (the cell you
+ * clicked into), intercepted before the page sees them so they act like Chrome:
+ *   reload            Ctrl/Cmd+R, F5
+ *   hard reload       Ctrl/Cmd+Shift+R, Ctrl+F5
+ *   back / forward    Alt+left/right (win/linux), Cmd+left/right (mac)
+ * Everything else falls through to the page untouched.
+ */
+function wireChromeShortcuts(wc: WebContents): void {
+    const backFwdIsMeta = process.platform === 'darwin';
+    wc.on('before-input-event', (event, input) => {
+        if (input.type !== 'keyDown' || wc.isDestroyed()) return;
+        const key = input.key.toLowerCase();
+        const mod = input.control || input.meta; // Ctrl (win/linux) or Cmd (mac)
+        if ((mod && key === 'r') || key === 'f5') {
+            event.preventDefault();
+            if (input.shift || (input.control && key === 'f5')) wc.reloadIgnoringCache();
+            else wc.reload();
+            return;
+        }
+        const navMod = backFwdIsMeta ? input.meta : input.alt;
+        if (navMod && key === 'arrowleft') {
+            event.preventDefault();
+            if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+        } else if (navMod && key === 'arrowright') {
+            event.preventDefault();
+            if (wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+        }
+    });
 }
 
 // Call once per freshly created cell WebContents: sets the initial UA and

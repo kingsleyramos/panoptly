@@ -580,6 +580,34 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         return () => window.removeEventListener('keydown', onKey);
     }, [addCell, addRow]);
 
+    // Standard browser shortcuts on the FOCUSED cell when its TILE has app focus
+    // (not typing in a field, not Select mode). The page-focused case — you clicked
+    // into the cell — is handled main-side (before-input-event in cellLaunch). These
+    // preventDefault so Ctrl+R / F5 reload the CELL, never the app window.
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent): void => {
+            const t = e.target as HTMLElement | null;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+            if (selectMode || focusedSlot === null) return;
+            const cell = cellMap.get(focusedSlot);
+            if (!cell || cell.state !== 'live') return;
+            const mod = e.ctrlKey || e.metaKey;
+            const k = e.key.toLowerCase();
+            if ((mod && k === 'r') || k === 'f5') {
+                e.preventDefault();
+                void window.panoptly.cell.reload(focusedSlot, e.shiftKey || (e.ctrlKey && k === 'f5') ? 'hard' : 'normal');
+            } else if (e.altKey && k === 'arrowleft') {
+                e.preventDefault();
+                void window.panoptly.cell.navigateBack(focusedSlot);
+            } else if (e.altKey && k === 'arrowright') {
+                e.preventDefault();
+                void window.panoptly.cell.navigateForward(focusedSlot);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [focusedSlot, selectMode, cellMap]);
+
     // Select mode acts on grid tiles (Grid + Split); entering Table exits it
     // (the table has its own row-checkbox selection).
     useEffect(() => {
