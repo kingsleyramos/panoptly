@@ -57,14 +57,14 @@ export function ViewBar(props: AppShellProps & { search: SearchData }): JSX.Elem
         ]}
       />
 
-      {/* Solo mode indicator (GRID-10). Native cell views composite above the
-          DOM, so a floating "you're in solo" chip over the grid isn't possible —
+      {/* Expand mode indicator (GRID-10). Native cell views composite above the
+          DOM, so a floating "you're expanded" chip over the grid isn't possible —
           this lives in chrome instead, right where the mode was entered from. */}
       {soloedSlot != null && (
         <span className="scope-chip" title="One cell is expanded to fill the grid. Press Esc, or click here, to exit.">
           <SoloIcon size={12} />
-          <span className="scope-chip__count">Solo</span>
-          <button type="button" className="scope-chip__clear" aria-label="Exit solo" onClick={onExitSolo}>
+          <span className="scope-chip__count">Expand</span>
+          <button type="button" className="scope-chip__clear" aria-label="Collapse" onClick={onExitSolo}>
             <CloseIcon size={11} />
           </button>
         </span>

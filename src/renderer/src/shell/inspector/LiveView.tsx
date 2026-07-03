@@ -296,8 +296,8 @@ export function LiveView({ cell, ...props }: InspectorProps & { cell: InspectorC
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip content={soloed ? 'Exit solo' : 'Solo'}>
-            <IconButton size="sm" aria-label={soloed ? 'Exit solo' : 'Solo'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} variant="bordered">
+          <Tooltip content={soloed ? 'Collapse' : 'Expand'}>
+            <IconButton size="sm" aria-label={soloed ? 'Collapse' : 'Expand'} active={soloed} onClick={() => void c.solo(soloed ? null : slotIndex)} variant="bordered">
               {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
             </IconButton>
           </Tooltip>

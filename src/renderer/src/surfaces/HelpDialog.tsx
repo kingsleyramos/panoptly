@@ -246,7 +246,7 @@ export function HelpDialog({ open, onClose }: HelpDialogProps): JSX.Element {
               <li>
                 Action buttons: <I icon={ReloadIcon} /> reload (hard reload,
                 clear-cookies, and relaunch live in the inspector's reload menu),{' '}
-                <I icon={SoloIcon} /> solo,{' '}
+                <I icon={SoloIcon} /> expand,{' '}
                 <I icon={MuteIcon} /> mute, <I icon={ParkIcon} /> park, and{' '}
                 <I icon={CloseIcon} /> close (destroys the cell and its session).
               </li>
@@ -372,8 +372,8 @@ https://host:port               http/https/socks5/socks4)`}
             is released — while a card <B>stays in its grid slot</B> showing why it was
             parked. Park a cell with the <I icon={ParkIcon} /> button in its chrome, its
             inspector, or its Table row; <B>Activate</B> it to remount into its slot, or{' '}
-            <B>Delete</B> it to discard the saved session. Solo
-            (<I icon={SoloIcon} />) temporarily expands one cell to fill the grid
+            <B>Delete</B> it to discard the saved session. Expand
+            (<I icon={SoloIcon} />) temporarily blows up one cell to fill the grid
             without parking the rest.
           </Section>
 

@@ -23,7 +23,7 @@ describe('CellChrome (realigned to the design)', () => {
     expect(screen.getByRole('img', { name: /browser status: live/i })).toBeTruthy()
     // No label / no frozen default → the slot number, unpadded ("1"), not the host.
     expect(screen.getByText('1')).toBeTruthy()
-    for (const name of ['Go back', 'Go forward', 'Reload', 'Solo cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
+    for (const name of ['Go back', 'Go forward', 'Reload', 'Expand cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
   })
@@ -50,7 +50,7 @@ describe('CellChrome (realigned to the design)', () => {
     expect(mockPanoptly.cell.reload).toHaveBeenCalledWith(2, 'normal')
     fireEvent.click(screen.getByRole('button', { name: 'Mute this cell' }))
     expect(mockPanoptly.cell.setMuted).toHaveBeenCalledWith(2, true)
-    fireEvent.click(screen.getByRole('button', { name: 'Solo cell' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Expand cell' }))
     expect(mockPanoptly.cell.solo).toHaveBeenCalledWith(2)
     fireEvent.click(screen.getByRole('button', { name: 'Park this cell' }))
     expect(mockPanoptly.cell.park).toHaveBeenCalledWith(2)

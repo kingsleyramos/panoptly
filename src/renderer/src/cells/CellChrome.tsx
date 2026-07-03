@@ -138,8 +138,8 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
                 <ReloadIcon size={14} />
               </button>
             </Tooltip>
-            <Tooltip content={soloed ? 'Exit solo' : 'Solo view'}>
-              <button className="cell-chrome__icon" aria-label={soloed ? 'Exit solo' : 'Solo cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
+            <Tooltip content={soloed ? 'Collapse' : 'Expand'}>
+              <button className="cell-chrome__icon" aria-label={soloed ? 'Collapse cell' : 'Expand cell'} onClick={() => void cell.solo(soloed ? null : slotIndex)}>
                 {soloed ? <UnsoloIcon size={14} /> : <SoloIcon size={14} />}
               </button>
             </Tooltip>
