@@ -118,7 +118,9 @@ export function useGridSelection(cells: Cells, onFocusCell: (slot: number) => vo
   )
 
   const bulkSelected = useCallback((fn: (i: number) => void): void => selectedSlots.forEach(fn), [selectedSlots])
-  const bulkReload = useCallback(() => bulkSelected((i) => void window.panoptly.cell.reload(i, 'normal')), [bulkSelected])
+  // Reload the selection through the staggered reload path (reload concurrency +
+  // delay settings) rather than firing every reload at once.
+  const bulkReload = useCallback(() => void window.panoptly.reloadMany([...selectedSlots], 'normal'), [selectedSlots])
   const bulkAnyMuted = [...selectedSlots].some((i) => cells.find((c) => c.slotIndex === i)?.muted)
   const bulkMute = useCallback(
     () => bulkSelected((i) => void window.panoptly.cell.setMuted(i, !bulkAnyMuted)),

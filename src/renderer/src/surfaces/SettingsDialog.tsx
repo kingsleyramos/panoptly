@@ -265,15 +265,21 @@ export function SettingsDialog({
               hint="Live cells reopen live and reconnect through their proxies at startup; parked cells stay parked." />
           </section>
 
-          {/* ── LAUNCH ── */}
+          {/* ── LAUNCH & RELOAD ── */}
           <section className="settings__section" ref={perfRef}>
-            <div className="settings__section-head"><SectionLabel>Launch</SectionLabel></div>
+            <div className="settings__section-head"><SectionLabel>Launch &amp; reload</SectionLabel></div>
             <SliderRow label="Concurrency" info="How many cells begin loading at the same time."
               value={Math.min(10, draft.launchConcurrency)} min={1} max={10} format={(v) => String(v)}
               onChange={(v) => set('launchConcurrency', v)} />
             <SliderRow label="Inter-launch delay" info="Pause inserted between each wave of launches."
               value={Math.min(5000, draft.launchDelayMs)} min={0} max={5000} step={50} format={(v) => `${v}ms`}
               onChange={(v) => set('launchDelayMs', v)} />
+            <SliderRow label="Reload concurrency" info="When reloading all or multiple cells, how many reload at the same time."
+              value={Math.min(10, Math.max(1, draft.reloadConcurrency))} min={1} max={10} format={(v) => String(v)}
+              onChange={(v) => set('reloadConcurrency', v)} />
+            <SliderRow label="Inter-reload delay" info="Pause inserted between each wave of reloads. 0 reloads them all at once."
+              value={Math.min(5000, draft.reloadDelayMs)} min={0} max={5000} step={50} format={(v) => `${v}ms`}
+              onChange={(v) => set('reloadDelayMs', v)} />
           </section>
 
           {/* ── NOTIFICATIONS ── */}

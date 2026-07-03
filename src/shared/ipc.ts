@@ -106,6 +106,9 @@ export const IPC = {
   // Batch operations across all live cells (renderer → main, invoke)
   CELLS_VERIFY_ALL: 'cells:verify-all',
   CELLS_RELOAD_ALL: 'cells:reload-all',
+  // Reload a specific set of cells (bulk-select / relaunch-failed), staggered by
+  // the reload concurrency + delay settings.
+  CELLS_RELOAD_MANY: 'cells:reload-many',
   CELLS_STOP_ALL:   'cells:stop-all',
   CELLS_CLOSE_ALL:  'cells:close-all',
 

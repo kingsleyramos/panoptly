@@ -1,15 +1,15 @@
 /**
  * Cancelling an in-progress batch launch. Launching many cells runs in waves of
- * `concurrency` with `delayMs` between them; the floating "Launching N of M…"
- * banner offers a Cancel that stops the remaining waves (already-launched cells
- * stay — cancel is non-destructive).
+ * `concurrency` with `delayMs` between them; while a multi-wave launch is in
+ * flight the toolbar Launch button becomes a "Stop N/M" control (#9) that stops
+ * the remaining waves (already-launched cells stay — cancel is non-destructive).
  *
  * Run: npx playwright test launch-cancel
  */
 import { test, expect } from './fixtures'
 import { liveCount, delay } from './perf-helpers'
 
-test('cancel stops the remaining waves of a multi-wave batch launch', async ({ ipEcho, mainWindow }) => {
+test('the Launch button becomes Stop and cancels the remaining waves', async ({ ipEcho, mainWindow }) => {
   test.setTimeout(90_000)
   // 5 cells, one per wave, 1s between waves — slow enough to cancel mid-flight.
   const items = Array.from({ length: 5 }, (_, i) => ({ slotIndex: i, proxyLine: '', url: `${ipEcho.url}?b${i}` }))
@@ -18,14 +18,16 @@ test('cancel stops the remaining waves of a multi-wave batch launch', async ({ i
     items,
   )
 
-  const banner = mainWindow.getByTestId('launch-progress')
-  await expect(banner).toBeVisible()
-  await expect(banner).toContainText('of 5')
+  // The primary button flips to a Stop control reporting progress.
+  const launchBtn = mainWindow.getByTestId('launch-button')
+  await expect(launchBtn).toContainText('Stop')
+  await expect(launchBtn).toContainText('/5')
 
-  // Let a wave or two land, then cancel.
+  // Let a wave or two land, then click Stop.
   await delay(1200)
-  await banner.getByRole('button', { name: 'Cancel' }).click()
-  await expect(banner).toBeHidden()
+  await launchBtn.click()
+  // It reverts to "Launch" once the batch is no longer active.
+  await expect(launchBtn).toHaveText('Launch')
 
   // The remaining waves never ran: fewer than all 5 cells are live.
   await delay(1200)

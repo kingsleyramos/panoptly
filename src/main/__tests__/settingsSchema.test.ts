@@ -96,6 +96,10 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ notificationLimit: 1 }).notificationLimit).toBe(5)
     expect(sanitizeSettings({ notificationLimit: 999 }).notificationLimit).toBe(100)
     expect(sanitizeSettings({ notificationLimit: 25 }).notificationLimit).toBe(25)
+    expect(sanitizeSettings({ reloadConcurrency: 0 }).reloadConcurrency).toBe(1)
+    expect(sanitizeSettings({ reloadConcurrency: 999 }).reloadConcurrency).toBe(10)
+    expect(sanitizeSettings({ reloadDelayMs: -5 }).reloadDelayMs).toBe(0)
+    expect(sanitizeSettings({ reloadDelayMs: 99999 }).reloadDelayMs).toBe(5000)
   })
 })
 

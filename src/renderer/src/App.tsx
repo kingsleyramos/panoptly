@@ -34,7 +34,7 @@ import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
 import {useTableColumns} from './hooks/useTableColumns';
 import {AppOverlays} from './AppOverlays';
-import {LaunchProgressBanner} from './shell/LaunchProgressBanner';
+import {useLaunchProgress} from './hooks/useLaunchProgress';
 import {ConfirmDialog} from './surfaces/ConfirmDialog';
 import {CellGrid} from './cells/CellGrid';
 import {
@@ -166,6 +166,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
         useEmulationState();
     // Expanded (solo) cell — main-owned, reflected via the hook (+ Esc to exit).
     const soloedSlot = useSoloState();
+    // Live progress of a multi-wave batch launch — drives the toolbar's Launch→Stop
+    // button (#9). Only a multi-wave launch reports `active`.
+    const launchProgress = useLaunchProgress();
     // Roving grid focus + keyboard navigation (arrows / Home / End / Alt+1–9),
     // extracted into a hook (it owns the focus state + its keydown effects).
     const {focusedSlot, setFocusedSlot, handleCellKeyDown} = useGridKeyboardNav(
@@ -876,6 +879,10 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     tableFilter={tableFilter}
                     onTableFilterChange={setTableFilter}
                     onOpenImport={() => void openImport()}
+                    launchActive={launchProgress.active}
+                    launchDone={launchProgress.done}
+                    launchTotal={launchProgress.total}
+                    onCancelLaunch={() => void window.panoptly.cancelLaunchBatch()}
                     onResetGrid={() => setResetConfirmOpen(true)}
                     onActivateAllParked={onActivateAllParked}
                     onDeleteAllParked={onDeleteAllParked}
@@ -1148,7 +1155,7 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     failClosed={!appSettings.proxyFallbackDirect}
                     webrtcGuard={appSettings.disableWebRtc}
                     ramBudgetMb={appSettings.memRamWarnMb}
-                    onRelaunchFailed={() => failedSlots.forEach((sl) => void window.panoptly.cell.reload(sl, 'normal'))}
+                    onRelaunchFailed={() => void window.panoptly.reloadMany(failedSlots, 'normal')}
                     expanded={govExpanded}
                     onToggle={() => setGovExpanded((v) => !v)}
                 />
@@ -1311,9 +1318,6 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onDismissStarter={dismissStarter}
                     onStarterImportList={starterLaunchList}
                 />
-
-                {/* Floating "Launching N of M… [Cancel]" banner for big batch launches. */}
-                <LaunchProgressBanner />
         </div>
     );
 }

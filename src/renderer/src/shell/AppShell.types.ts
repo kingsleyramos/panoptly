@@ -36,6 +36,14 @@ export interface AppShellProps {
    *  control, not a home for managing a list of URLs/proxies — that lives in the
    *  Import overlay. */
   onOpenImport: () => void
+  /** A multi-wave batch launch is in flight — the Launch button becomes a Stop
+   *  control (#3/#9) that cancels the remaining waves. */
+  launchActive: boolean
+  /** Progress of that batch (cells launched so far / total) for the Stop button. */
+  launchDone: number
+  launchTotal: number
+  /** Cancel the in-flight batch launch (stops the remaining waves). */
+  onCancelLaunch: () => void
   /** Reset the grid (closes all cells) — behind a confirm. */
   onResetGrid: () => void
   /** Activate every parked cell (remount each into its own slot). */

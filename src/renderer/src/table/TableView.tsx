@@ -360,7 +360,7 @@ export function TableView(props: TableViewProps): JSX.Element {
           <Button size="sm" variant="subtle" iconLeft={<VerifyIcon size={14} />} onClick={() => bulk((i) => void c.verify(i))}>
             Verify
           </Button>
-          <Button size="sm" variant="subtle" iconLeft={<ReloadIcon size={14} />} onClick={() => bulk((i) => void c.reload(i, 'normal'))}>
+          <Button size="sm" variant="subtle" iconLeft={<ReloadIcon size={14} />} onClick={() => { void window.panoptly.reloadMany(bulkTargets, 'normal'); if (uncontrolledSelected) clearSelection() }}>
             Reload
           </Button>
           <Button size="sm" variant="subtle" iconLeft={<MuteIcon size={14} />} onClick={() => bulk((i) => void c.setMuted(i, true))}>

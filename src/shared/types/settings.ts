@@ -18,6 +18,10 @@ export interface AppSettings {
   cellDensity: CellDensity
   launchConcurrency: number
   launchDelayMs: number
+  /** Reloading all/many cells staggers in waves of this size (mirrors launch). */
+  reloadConcurrency: number
+  /** Pause inserted between each wave of reloads (ms). 0 = reload all at once. */
+  reloadDelayMs: number
   /** Prevent WebRTC from leaking the real IP around the proxy (recommended). */
   disableWebRtc: boolean
   /** If a cell's proxy fails, fall back to a DIRECT connection.

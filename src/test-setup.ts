@@ -54,6 +54,7 @@ const mockPanoptly = {
   showCells:    vi.fn().mockResolvedValue(undefined),
   verifyAll:    vi.fn().mockResolvedValue(undefined),
   reloadAll:    vi.fn().mockResolvedValue(undefined),
+  reloadMany:   vi.fn().mockResolvedValue(undefined),
   closeAll:     vi.fn().mockResolvedValue(undefined),
   muteAll:      vi.fn().mockResolvedValue(undefined),
   unmuteAll:    vi.fn().mockResolvedValue(undefined),

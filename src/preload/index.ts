@@ -13,7 +13,7 @@ import type {
   SetLocationArgs, LocationStatePayload,
   ProxyTestResult, ProxiesTestArgs, CellOverridePatch,
   MirrorStatePayload, MirrorSetModeArgs, MirrorSetLeaderArgs, MirrorNavArgs,
-  ReloadAllArgs, ExportResultsArgs, CellSetMutedArgs, CellSetLabelArgs,
+  ReloadAllArgs, ReloadManyArgs, ExportResultsArgs, CellSetMutedArgs, CellSetLabelArgs,
   CellCreatePlaceholderArgs, CellPlaceholderSetArgs,
   CellsLaunchBatchArgs, AppSettings, AppSettingsPatch,
   SessionFile, WorkspaceRestoreArgs, WorkspaceExportArgs, WorkspaceExportSelectionArgs, WorkspaceUiState,
@@ -71,6 +71,7 @@ const api = {
   // Batch operations across all live cells
   verifyAll: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_VERIFY_ALL),
   reloadAll: (mode: ReloadMode): Promise<void> => ipcRenderer.invoke(IPC.CELLS_RELOAD_ALL, { mode } as ReloadAllArgs),
+  reloadMany: (slots: number[], mode: ReloadMode): Promise<void> => ipcRenderer.invoke(IPC.CELLS_RELOAD_MANY, { slots, mode } as ReloadManyArgs),
   stopAll:   (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_STOP_ALL),
   closeAll:  (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_CLOSE_ALL),
 

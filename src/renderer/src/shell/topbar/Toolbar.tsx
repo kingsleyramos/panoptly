@@ -16,6 +16,7 @@ import {
   Button,
   IconButton,
   Dot,
+  Spinner,
   Tooltip,
   Menu,
   MenuTrigger,
@@ -76,6 +77,10 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
     onCopyIps,
     openSettings,
     onNewSession,
+    launchActive,
+    launchDone,
+    launchTotal,
+    onCancelLaunch,
     search,
   } = props
 
@@ -135,16 +140,33 @@ export function Toolbar(props: AppShellProps & { search: SearchData }): JSX.Elem
           button is a launch control, not a list manager (that lives in the
           Import overlay). */}
       <div className="toolbar__launch-group" style={noDrag}>
-        <Tooltip content="Launch cells from a list of URLs + proxies">
-          <Button
-            variant="primary"
-            onClick={onOpenImport}
-            data-testid="launch-button"
-            aria-label="Launch from list"
-          >
-            Launch
-          </Button>
-        </Tooltip>
+        {/* While a multi-wave batch launch runs, the Launch button becomes a Stop
+            control that cancels the remaining waves (#9); already-opened cells
+            stay. It shows live progress so it doubles as the progress readout. */}
+        {launchActive ? (
+          <Tooltip content="Stop launching — cancel the cells that haven't opened yet">
+            <Button
+              variant="primary"
+              iconLeft={<Spinner size={13} />}
+              onClick={onCancelLaunch}
+              data-testid="launch-button"
+              aria-label={`Stop launching (${launchDone} of ${launchTotal} opened)`}
+            >
+              Stop {launchDone}/{launchTotal}
+            </Button>
+          </Tooltip>
+        ) : (
+          <Tooltip content="Launch cells from a list of URLs + proxies">
+            <Button
+              variant="primary"
+              onClick={onOpenImport}
+              data-testid="launch-button"
+              aria-label="Launch from list"
+            >
+              Launch
+            </Button>
+          </Tooltip>
+        )}
         <Menu onOpenChange={onOverlayOpenChange}>
           <MenuTrigger asChild>
             <IconButton variant="primary" aria-label="More launch actions" data-testid="launch-menu">

@@ -133,6 +133,8 @@ export const DEFAULT_APP_SETTINGS: import('./types').AppSettings = {
   cellDensity: 'cozy', // default look (== the pre-density metrics)
   launchConcurrency: DEFAULT_LAUNCH_CONCURRENCY,
   launchDelayMs: DEFAULT_LAUNCH_DELAY_MS,
+  reloadConcurrency: 6, // reload in waves of 6 by default
+  reloadDelayMs: 0, // 0 = reload all at once (no stagger) by default
   disableWebRtc: true,
   proxyFallbackDirect: false, // fail-closed by default; no direct fallback
   proxyEnforcementWarn: false, // off by default; loud red ⚠ DIRECT when on

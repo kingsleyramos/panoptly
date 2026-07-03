@@ -108,6 +108,7 @@ export interface SetBodyVisibleArgs { slotIndex: number; visible: boolean }
 export interface SetIpEchoUrlArgs { url: string }
 export interface VerifyCellArgs { slotIndex: number }
 export interface ReloadAllArgs { mode: ReloadMode }
+export interface ReloadManyArgs { slots: number[]; mode: ReloadMode }
 
 export interface BatchLaunchItem {
   slotIndex: number

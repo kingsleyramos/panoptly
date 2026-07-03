@@ -37,6 +37,7 @@ import {isValidSessionFile, normalizeParkReason} from '../shared/sessionFile';
 import {loadSettings, getSettings, setSettings, wasSettingsReset, flushSettings} from './settingsStore';
 import {
     type ParkedCell,
+    type ActiveCell,
     activeCells, errorHiddenSlots, parkedCells, placeholderCells,
     sessionCredentials, proxyAuth,
     rememberProxyCreds, bumpSlotGeneration,
@@ -126,12 +127,14 @@ import type {
     PresetSaveCurrentArgs,
     PresetDeleteArgs,
     ReloadAllArgs,
+    ReloadManyArgs,
     ExportResultsArgs,
     CellCreatePlaceholderArgs,
     CellPlaceholderSetArgs,
     CellsLaunchBatchArgs,
     BatchLaunchItem,
     StartupNotices,
+    ReloadMode,
 } from '../shared/types';
 
 // emulationMode, viewportWidth, locationId, cellOverrides, cellLocationOverride,
@@ -1094,14 +1097,40 @@ ipcMain.handle(IPC.CELLS_VERIFY_ALL, async (): Promise<void> => {
     await Promise.all(promises);
 });
 
+// Reload a set of cells in waves of `reloadConcurrency`, pausing `reloadDelayMs`
+// between waves (mirrors the staggered launch). Default delay 0 → all at once, so
+// existing behaviour is unchanged until the user opts into staggering. Each reload
+// re-checks its own cell is still live (CONC-7).
+async function reloadCellsStaggered(cells: ActiveCell[], mode: ReloadMode): Promise<void> {
+    const {reloadConcurrency, reloadDelayMs} = getSettings();
+    const conc = Math.max(1, reloadConcurrency);
+    for (let i = 0; i < cells.length; i += conc) {
+        const wave = cells.slice(i, i + conc);
+        await Promise.all(wave.map((cell) => reloadOneCell(cell, mode)));
+        if (i + conc < cells.length && reloadDelayMs > 0) {
+            await new Promise<void>((resolve) => setTimeout(resolve, reloadDelayMs));
+        }
+    }
+}
+
 ipcMain.handle(
     IPC.CELLS_RELOAD_ALL,
     async (_e, args: ReloadAllArgs): Promise<void> => {
         // Snapshot the cells (a close during a clear await must not mutate the map
-        // mid-iteration); each reload re-checks its own cell is still live (CONC-7).
-        await Promise.all(
-            Array.from(activeCells.values()).map((cell) => reloadOneCell(cell, args.mode)),
-        );
+        // mid-iteration).
+        await reloadCellsStaggered(Array.from(activeCells.values()), args.mode);
+    },
+);
+
+ipcMain.handle(
+    IPC.CELLS_RELOAD_MANY,
+    async (_e, args: ReloadManyArgs): Promise<void> => {
+        // Resolve the requested slots to their live cells (skip any already closed),
+        // then reload them staggered by the same reload settings.
+        const cells = args.slots
+            .map((slot) => activeCells.get(slot))
+            .filter((c): c is ActiveCell => c !== undefined);
+        await reloadCellsStaggered(cells, args.mode);
     },
 );
 

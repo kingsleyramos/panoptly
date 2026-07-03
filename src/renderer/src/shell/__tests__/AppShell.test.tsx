@@ -29,6 +29,10 @@ function makeProps(overrides: Partial<AppShellProps> = {}): AppShellProps {
     tableFilter: EMPTY_FILTER,
     onTableFilterChange: vi.fn(),
     onOpenImport: vi.fn(),
+    launchActive: false,
+    launchDone: 0,
+    launchTotal: 0,
+    onCancelLaunch: vi.fn(),
     onResetGrid: vi.fn(),
     activeCells: 0,
     selectMode: false,
@@ -90,6 +94,17 @@ describe('AppShell — Launch all stays in its fixed slot (M2)', () => {
     render(<AppShell {...makeProps({ onOpenImport })} />)
     fireEvent.click(screen.getByTestId('launch-button'))
     expect(onOpenImport).toHaveBeenCalled()
+  })
+
+  it('turns the Launch button into a Stop control during a batch launch (#9)', () => {
+    const onCancelLaunch = vi.fn()
+    const onOpenImport = vi.fn()
+    render(<AppShell {...makeProps({ launchActive: true, launchDone: 2, launchTotal: 5, onCancelLaunch, onOpenImport })} />)
+    const btn = screen.getByTestId('launch-button')
+    expect(btn.textContent).toContain('Stop 2/5')
+    fireEvent.click(btn)
+    expect(onCancelLaunch).toHaveBeenCalled()
+    expect(onOpenImport).not.toHaveBeenCalled() // launching, not opening the sheet
   })
 })
 
