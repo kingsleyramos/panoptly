@@ -18,12 +18,12 @@ function base(over: Record<string, unknown> = {}): React.ComponentProps<typeof C
 }
 
 describe('CellChrome (realigned to the design)', () => {
-  it('renders the status dot, cell name, and the 5 minimal actions', () => {
+  it('renders the status dot, cell name, and the action row incl. back/forward nav', () => {
     render(<CellChrome {...base({ browserStatus: 'live' })} />)
     expect(screen.getByRole('img', { name: /browser status: live/i })).toBeTruthy()
     // No label / no frozen default → the slot number, unpadded ("1"), not the host.
     expect(screen.getByText('1')).toBeTruthy()
-    for (const name of ['Reload', 'Solo cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
+    for (const name of ['Go back', 'Go forward', 'Reload', 'Solo cell', 'Mute this cell', 'Park this cell', 'Close cell']) {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     }
   })

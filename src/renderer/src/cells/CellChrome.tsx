@@ -1,4 +1,4 @@
-import { CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from '../ui/icons'
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, MuteIcon, ParkIcon, ReloadIcon, SoloIcon, UnmuteIcon, UnsoloIcon, WarningIcon } from '../ui/icons'
 import { Tooltip, cx } from '../ui'
 import { STATUS_VAR } from '../lib/cellStatus'
 import { cellName } from '../lib/cellName'
@@ -123,6 +123,16 @@ export default function CellChrome(props: CellChromeProps): JSX.Element {
       <span className="cell-chrome__actions">
         {!placeholder && (
           <>
+            <Tooltip content="Back">
+              <button className="cell-chrome__icon" aria-label="Go back" disabled={crashed || !navState?.canGoBack} onClick={() => void cell.navigateBack(slotIndex)}>
+                <ArrowLeftIcon size={14} />
+              </button>
+            </Tooltip>
+            <Tooltip content="Forward">
+              <button className="cell-chrome__icon" aria-label="Go forward" disabled={crashed || !navState?.canGoForward} onClick={() => void cell.navigateForward(slotIndex)}>
+                <ArrowRightIcon size={14} />
+              </button>
+            </Tooltip>
             <Tooltip content={navState?.isLoading ? 'Stop' : 'Reload'}>
               <button className="cell-chrome__icon" aria-label={navState?.isLoading ? 'Stop loading' : 'Reload'} disabled={crashed} onClick={() => reload('normal')}>
                 <ReloadIcon size={14} />
