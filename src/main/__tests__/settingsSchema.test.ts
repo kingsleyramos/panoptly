@@ -90,8 +90,9 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ defaultRows: 999 }).defaultRows).toBe(20)
     expect(sanitizeSettings({ defaultCols: 0 }).defaultCols).toBe(1)
     expect(sanitizeSettings({ launchConcurrency: 0 }).launchConcurrency).toBe(1)
+    expect(sanitizeSettings({ launchConcurrency: 999 }).launchConcurrency).toBe(10)
     expect(sanitizeSettings({ launchDelayMs: -5 }).launchDelayMs).toBe(0)
-    expect(sanitizeSettings({ launchDelayMs: 99999 }).launchDelayMs).toBe(10000)
+    expect(sanitizeSettings({ launchDelayMs: 99999 }).launchDelayMs).toBe(5000)
   })
 })
 

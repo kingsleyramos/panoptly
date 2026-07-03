@@ -269,10 +269,10 @@ export function SettingsDialog({
           <section className="settings__section" ref={perfRef}>
             <div className="settings__section-head"><SectionLabel>Launch</SectionLabel></div>
             <SliderRow label="Concurrency" info="How many cells begin loading at the same time."
-              value={Math.min(16, draft.launchConcurrency)} min={1} max={16} format={(v) => String(v)}
+              value={Math.min(10, draft.launchConcurrency)} min={1} max={10} format={(v) => String(v)}
               onChange={(v) => set('launchConcurrency', v)} />
             <SliderRow label="Inter-launch delay" info="Pause inserted between each wave of launches."
-              value={Math.min(2000, draft.launchDelayMs)} min={0} max={2000} step={50} format={(v) => `${v}ms`}
+              value={Math.min(5000, draft.launchDelayMs)} min={0} max={5000} step={50} format={(v) => `${v}ms`}
               onChange={(v) => set('launchDelayMs', v)} />
           </section>
 

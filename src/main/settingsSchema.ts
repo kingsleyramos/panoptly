@@ -34,8 +34,8 @@ export function sanitizeSettings(raw: unknown): AppSettingsPatch {
   if (o.cellDensity === 'compact' || o.cellDensity === 'cozy' || o.cellDensity === 'roomy')
     out.cellDensity = o.cellDensity
   if (typeof o.proxyEnforcementWarn === 'boolean') out.proxyEnforcementWarn = o.proxyEnforcementWarn
-  if (Number.isFinite(o.launchConcurrency)) out.launchConcurrency = clampInt(o.launchConcurrency as number, 1, 50)
-  if (Number.isFinite(o.launchDelayMs)) out.launchDelayMs = clampInt(o.launchDelayMs as number, 0, 10000)
+  if (Number.isFinite(o.launchConcurrency)) out.launchConcurrency = clampInt(o.launchConcurrency as number, 1, 10)
+  if (Number.isFinite(o.launchDelayMs)) out.launchDelayMs = clampInt(o.launchDelayMs as number, 0, 5000)
   if (typeof o.disableWebRtc === 'boolean') out.disableWebRtc = o.disableWebRtc
   if (typeof o.proxyFallbackDirect === 'boolean') out.proxyFallbackDirect = o.proxyFallbackDirect
   if (typeof o.clearCookiesOnLaunch === 'boolean') out.clearCookiesOnLaunch = o.clearCookiesOnLaunch
