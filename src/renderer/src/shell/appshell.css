@@ -9,7 +9,8 @@
   display: flex;
   flex-direction: column;
   background: var(--chrome);
-  border-bottom: 1px solid var(--border);
+  /* The chrome→content divider lives on the view bar's border-bottom (its last
+     row), so it matches the view bar's top border instead of a fainter token. */
   user-select: none;
 }
 
@@ -520,7 +521,10 @@
   flex-shrink: 0;
   padding: 0 10px;
   background: var(--chrome2);
+  /* Symmetric borders so the elevated view bar reads as its own band — the bottom
+     one also serves as the whole chrome → content divider (see .app-chrome). */
   border-top: 1px solid var(--borders);
+  border-bottom: 1px solid var(--borders);
 }
 .view-bar__dim-label {
   color: var(--faint);
