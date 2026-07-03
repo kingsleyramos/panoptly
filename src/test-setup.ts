@@ -1,6 +1,37 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
 
+// ── Deterministic localStorage across Node versions ───────────────────────────
+// Node >=22.4 ships an EXPERIMENTAL global `localStorage` that is inert (returns
+// undefined + warns) unless the process is started with `--localstorage-file`.
+// That global shadows the jsdom `localStorage` these tests rely on, so on those
+// Node builds `localStorage` is undefined and every `localStorage.clear()` /
+// round-trip test throws. Install a plain in-memory Storage on both globalThis
+// and window so the suite behaves identically on any Node version.
+class MemoryStorage {
+  private store = new Map<string, string>()
+  get length(): number { return this.store.size }
+  clear(): void { this.store.clear() }
+  getItem(key: string): string | null { return this.store.has(key) ? this.store.get(key)! : null }
+  setItem(key: string, value: string): void { this.store.set(String(key), String(value)) }
+  removeItem(key: string): void { this.store.delete(key) }
+  key(index: number): string | null { return Array.from(this.store.keys())[index] ?? null }
+}
+const installStorage = (target: object, name: 'localStorage' | 'sessionStorage'): void => {
+  const value = new MemoryStorage() as unknown as Storage
+  try {
+    Object.defineProperty(target, name, { value, configurable: true, writable: true })
+  } catch {
+    try { (target as Record<string, unknown>)[name] = value } catch { /* non-writable global — best effort */ }
+  }
+}
+installStorage(globalThis, 'localStorage')
+installStorage(globalThis, 'sessionStorage')
+if (typeof window !== 'undefined') {
+  installStorage(window, 'localStorage')
+  installStorage(window, 'sessionStorage')
+}
+
 // jsdom has no ResizeObserver; components that observe element size (e.g. the
 // proxy table measuring its width) need a no-op stub to mount in tests.
 if (typeof globalThis.ResizeObserver === 'undefined') {
