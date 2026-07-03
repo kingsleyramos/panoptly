@@ -1153,19 +1153,52 @@ ipcMain.handle(IPC.CELLS_CLOSE_ALL, (): void => {
 
 // launchCell (the single launch path for CELL_LAUNCH + CELLS_LAUNCH_BATCH) → cellLaunch.ts
 
+// A batch launch in progress, so CELLS_LAUNCH_CANCEL can stop the remaining
+// waves (already-launched cells stay — cancel is non-destructive). `wake` lets
+// cancel cut short the inter-wave delay instead of sitting it out.
+let activeBatch: {cancelled: boolean; wake?: () => void} | null = null;
+
+ipcMain.handle(IPC.CELLS_LAUNCH_CANCEL, (): void => {
+    if (activeBatch) {
+        activeBatch.cancelled = true;
+        activeBatch.wake?.();
+    }
+});
+
 ipcMain.handle(
     IPC.CELLS_LAUNCH_BATCH,
     async (_event, args: CellsLaunchBatchArgs): Promise<void> => {
         const {items, concurrency, delayMs} = args;
-        // Process in waves of `concurrency` items, waiting `delayMs` between waves
-        for (let i = 0; i < items.length; i += concurrency) {
-            const wave = items.slice(i, i + concurrency);
-            await Promise.all(wave.map((item) => launchCell(item)));
-            if (i + concurrency < items.length && delayMs > 0) {
-                await new Promise<void>((resolve) =>
-                    setTimeout(resolve, delayMs),
-                );
+        const batch: {cancelled: boolean; wake?: () => void} = {cancelled: false};
+        activeBatch = batch;
+        // Only a multi-wave launch is cancellable (a single wave all starts at
+        // once) — the renderer shows its Cancel banner on this signal.
+        const multiWave = items.length > concurrency;
+        let done = 0;
+        const pushProgress = (active: boolean): void => {
+            if (multiWave) safeSend(IPC.LAUNCH_PROGRESS, {total: items.length, done, active});
+        };
+        pushProgress(true);
+        try {
+            // Process in waves of `concurrency`, waiting `delayMs` between waves.
+            for (let i = 0; i < items.length; i += concurrency) {
+                if (batch.cancelled) break;
+                const wave = items.slice(i, i + concurrency);
+                await Promise.all(wave.map((item) => launchCell(item)));
+                done += wave.length;
+                pushProgress(true);
+                if (i + concurrency < items.length && delayMs > 0) {
+                    // Interruptible wait — cancel wakes it immediately.
+                    await new Promise<void>((resolve) => {
+                        const t = setTimeout(resolve, delayMs);
+                        batch.wake = () => { clearTimeout(t); resolve(); };
+                    });
+                    batch.wake = undefined;
+                }
             }
+        } finally {
+            if (activeBatch === batch) activeBatch = null;
+            pushProgress(false); // clear the banner
         }
         enforceMemGovernor(); // park the excess once the batch settles
     },

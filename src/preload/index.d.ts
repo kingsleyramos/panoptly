@@ -37,6 +37,7 @@ export interface PanoptlyAPI {
   setCellChromeVisible: (visible: boolean) => Promise<void>
   pushUiState: (ui: WorkspaceUiState) => void
   launchBatch: (args: CellsLaunchBatchArgs) => Promise<void>
+  cancelLaunchBatch: () => Promise<void>
   muteAll: () => Promise<void>
   unmuteAll: () => Promise<void>
   verifyAll: () => Promise<void>
@@ -134,6 +135,7 @@ export interface PanoptlyAPI {
     memWarning: (cb: (d: import('../shared/types').MemWarningPayload) => void) => () => void
     cellStatsUpdate: (cb: (d: CellStatsPayload) => void) => () => void
     presetsUpdate: (cb: (d: import('../shared/types').LaunchPreset[]) => void) => () => void
+    launchProgress: (cb: (d: import('../shared/types').LaunchProgressPayload) => void) => () => void
     emulationMode: (cb: (d: EmulationModeStatePayload) => void) => () => void
     viewportState: (cb: (d: ViewportStatePayload) => void) => () => void
     locationState: (cb: (d: LocationStatePayload) => void) => () => void

@@ -25,6 +25,13 @@ export interface CellNavStatePayload {
 
 export type ProxyErrorType = 'timeout' | 'network' | 'auth' | 'http'
 
+/** Progress of a staggered batch launch (main → renderer). `active` false clears the banner. */
+export interface LaunchProgressPayload {
+  total: number
+  done: number
+  active: boolean
+}
+
 export interface CellProxyVerifiedPayload {
   slotIndex: number
   ip: string

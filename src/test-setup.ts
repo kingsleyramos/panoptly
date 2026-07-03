@@ -59,6 +59,7 @@ const mockPanoptly = {
   unmuteAll:    vi.fn().mockResolvedValue(undefined),
   exportResults: vi.fn().mockResolvedValue(true),
   launchBatch:  vi.fn().mockResolvedValue(undefined),
+  cancelLaunchBatch: vi.fn().mockResolvedValue(undefined),
   testProxies:  vi.fn().mockResolvedValue([]),
 
   cell: {
@@ -142,6 +143,7 @@ const mockPanoptly = {
     gridStateUpdate:     vi.fn().mockReturnValue(vi.fn()),
     parkedTrayUpdate:    vi.fn().mockReturnValue(vi.fn()),
     presetsUpdate:       vi.fn().mockReturnValue(vi.fn()),
+    launchProgress:      vi.fn().mockReturnValue(vi.fn()),
     statsUpdate:         vi.fn().mockReturnValue(vi.fn()),
     cellStatsUpdate:     vi.fn().mockReturnValue(vi.fn()),
     emulationMode:       vi.fn().mockReturnValue(vi.fn()),

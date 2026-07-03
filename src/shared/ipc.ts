@@ -147,6 +147,10 @@ export const IPC = {
   WORKSPACE_SAVE: 'workspace:save',
   WORKSPACE_DELETE: 'workspace:delete',
   // Launch presets (NAV-01): label+proxy+URL snapshots stored in the workspace file
+  // Cancel an in-progress staggered batch launch (stops the remaining waves).
+  CELLS_LAUNCH_CANCEL: 'cells:launch-cancel',
+  // main -> renderer batch-launch progress ({ total, done, active }).
+  LAUNCH_PROGRESS: 'cells:launch-progress',
   PRESET_LIST: 'preset:list',
   PRESET_SAVE: 'preset:save',
   // Snapshot the current live grid into a preset (main embeds proxy passwords).

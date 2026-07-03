@@ -34,6 +34,7 @@ import {useGridSelection} from './hooks/useGridSelection';
 import {useSplitDivider} from './hooks/useSplitDivider';
 import {useTableColumns} from './hooks/useTableColumns';
 import {AppOverlays} from './AppOverlays';
+import {LaunchProgressBanner} from './shell/LaunchProgressBanner';
 import {ConfirmDialog} from './surfaces/ConfirmDialog';
 import {CellGrid} from './cells/CellGrid';
 import {
@@ -1298,6 +1299,9 @@ export default function App({themeMode, onToggleTheme}: AppProps): JSX.Element {
                     onDismissStarter={dismissStarter}
                     onStarterImportList={starterLaunchList}
                 />
+
+                {/* Floating "Launching N of M… [Cancel]" banner for big batch launches. */}
+                <LaunchProgressBanner />
         </div>
     );
 }

@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/ipc'
 import type {
-  CellLaunchArgs, CellLaunchResult, CellStatusUpdatePayload,
+  CellLaunchArgs, CellLaunchResult, CellStatusUpdatePayload, LaunchProgressPayload,
   CellNavArgs, CellReloadArgs, CellLoadUrlArgs, CellCloseArgs,
   CellNavStatePayload, CellProxyVerifiedPayload,
   GridSetSizeArgs, GridSetSizingArgs, GridSetPageArgs, GridSetScrollArgs, GridStatePayload, ReloadMode,
@@ -55,6 +55,7 @@ const api = {
 
   // Staggered batch launch
   launchBatch: (args: CellsLaunchBatchArgs): Promise<void> => ipcRenderer.invoke(IPC.CELLS_LAUNCH_BATCH, args),
+  cancelLaunchBatch: (): Promise<void> => ipcRenderer.invoke(IPC.CELLS_LAUNCH_CANCEL),
 
   // Cell chrome strip visibility
   setCellChromeVisible: (visible: boolean): Promise<void> =>
@@ -230,6 +231,10 @@ const api = {
     presetsUpdate: (cb: (d: LaunchPreset[]) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: LaunchPreset[]): void => cb(d)
       ipcRenderer.on(IPC.PRESETS_UPDATE, l); return () => ipcRenderer.removeListener(IPC.PRESETS_UPDATE, l)
+    },
+    launchProgress: (cb: (d: LaunchProgressPayload) => void): (() => void) => {
+      const l = (_: IpcRendererEvent, d: LaunchProgressPayload): void => cb(d)
+      ipcRenderer.on(IPC.LAUNCH_PROGRESS, l); return () => ipcRenderer.removeListener(IPC.LAUNCH_PROGRESS, l)
     },
     parkedTrayUpdate: (cb: (d: ParkedTrayPayload) => void): (() => void) => {
       const l = (_: IpcRendererEvent, d: ParkedTrayPayload): void => cb(d)
