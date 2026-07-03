@@ -29,6 +29,8 @@ const KEY = {
   showProxyLabels: 'panoptly.showProxyLabels',
   inspectorProxyOpen: 'panoptly.inspectorProxyOpen',
   exitIpFields: 'panoptly.exitIpFields',
+  railPresetsOpen: 'panoptly.railPresetsOpen',
+  railNotificationsOpen: 'panoptly.railNotificationsOpen',
 } as const
 
 /** Which Exit IP rows the inspector shows, by default just today's set (INS — the
@@ -103,6 +105,21 @@ export function getInspectorProxyOpen(): boolean | undefined {
 }
 export function setInspectorProxyOpen(v: boolean): void {
   write(KEY.inspectorProxyOpen, v)
+}
+
+/** Workspace-rail section collapse state (Launch presets + Notifications).
+ *  Default open — persisted so a user who collapses a section keeps it that way. */
+export function getRailPresetsOpen(): boolean {
+  return getBool(KEY.railPresetsOpen, true)
+}
+export function setRailPresetsOpen(v: boolean): void {
+  write(KEY.railPresetsOpen, v)
+}
+export function getRailNotificationsOpen(): boolean {
+  return getBool(KEY.railNotificationsOpen, true)
+}
+export function setRailNotificationsOpen(v: boolean): void {
+  write(KEY.railNotificationsOpen, v)
 }
 
 /** The chosen Exit IP field keys (order is fixed by the catalog, not this list). */

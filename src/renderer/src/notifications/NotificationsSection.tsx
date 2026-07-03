@@ -1,6 +1,8 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { CloseIcon, ErrorIcon, InfoIcon, SuccessIcon, WarningIcon } from '../ui/icons'
-import { IconButton, SectionLabel, Spinner } from '../ui'
+import { IconButton, Spinner } from '../ui'
+import { RailSection } from '../shell/rail/RailSection'
+import { getRailNotificationsOpen, setRailNotificationsOpen } from '../lib/uiState'
 import { useNotifications, notifications } from './store'
 import './notifications.css'
 
@@ -31,13 +33,17 @@ export function timeAgo(ts: number, now: number): string {
 }
 
 export function NotificationsSection(): JSX.Element {
-  const { items } = useNotifications()
+  const { items, unreadCount } = useNotifications()
+  const [open, setOpen] = useState(getRailNotificationsOpen)
+  const toggle = (): void => setOpen((o) => { setRailNotificationsOpen(!o); return !o })
 
-  // On screen = seen: clear the unread flags whenever the visible list changes.
-  // markAllRead no-ops once nothing is unread, so this settles in one extra pass.
+  // On screen = seen: clear the unread flags whenever the visible list changes,
+  // but only while the section is OPEN (a collapsed section keeps its unread
+  // count so the header badge still signals new activity). markAllRead no-ops
+  // once nothing is unread, so this settles in one extra pass.
   useEffect(() => {
-    notifications.markAllRead()
-  }, [items])
+    if (open) notifications.markAllRead()
+  }, [items, open])
 
   // Refresh the relative timestamps without a per-row timer.
   const [, tick] = useReducer((x: number) => x + 1, 0)
@@ -47,22 +53,20 @@ export function NotificationsSection(): JSX.Element {
   }, [])
   const now = Date.now()
 
-  return (
-    <div className="workspace-rail__section">
-      <div className="workspace-rail__section-head">
-        <SectionLabel>Notifications</SectionLabel>
-        {items.length > 0 && (
-          <button
-            type="button"
-            className="notifications__clear"
-            onClick={() => notifications.clear()}
-            title="Clear all notifications"
-          >
-            Clear
-          </button>
-        )}
-      </div>
+  const clearBtn =
+    items.length > 0 ? (
+      <button
+        type="button"
+        className="notifications__clear"
+        onClick={() => notifications.clear()}
+        title="Clear all notifications"
+      >
+        Clear
+      </button>
+    ) : undefined
 
+  return (
+    <RailSection title="Notifications" open={open} onToggle={toggle} count={unreadCount} headerAction={clearBtn}>
       {items.length === 0 ? (
         <div className="workspace-rail__empty">No notifications yet.</div>
       ) : (
@@ -103,6 +107,6 @@ export function NotificationsSection(): JSX.Element {
           })}
         </ul>
       )}
-    </div>
+    </RailSection>
   )
 }

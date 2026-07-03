@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { CloseIcon, PlusIcon } from '../../ui/icons'
-import { IconButton, Input, Button, Dot, SectionLabel } from '../../ui'
+import { IconButton, Input, Button, Dot } from '../../ui'
 import { useLaunchPresets, presetCellCount } from '../../lib/launchPresets'
 import { toast } from '../../notifications/store'
+import { getRailPresetsOpen, setRailPresetsOpen } from '../../lib/uiState'
+import { RailSection } from './RailSection'
 import type { LaunchPreset } from '../../../../shared/types'
 import './workspacerail.css'
 
@@ -24,6 +26,8 @@ export function LaunchPresetsSection({
   const { presets, save, remove } = useLaunchPresets()
   const [name, setName] = useState('')
   const [nameOpen, setNameOpen] = useState(false)
+  const [open, setOpen] = useState(getRailPresetsOpen)
+  const toggle = (): void => setOpen((o) => { setRailPresetsOpen(!o); return !o })
   const collision = presets.some((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())
 
   const saveCurrent = (): void => {
@@ -38,10 +42,7 @@ export function LaunchPresetsSection({
   }
 
   return (
-    <div className="workspace-rail__section">
-      <div className="workspace-rail__section-head">
-        <SectionLabel>Launch presets</SectionLabel>
-      </div>
+    <RailSection title="Launch presets" open={open} onToggle={toggle} count={presets.length}>
       {presets.length === 0 && (
         <div className="workspace-rail__empty">No presets yet. Save the current grid below.</div>
       )}
@@ -108,6 +109,6 @@ export function LaunchPresetsSection({
           <PlusIcon size={14} /> Save current grid…
         </button>
       )}
-    </div>
+    </RailSection>
   )
 }
