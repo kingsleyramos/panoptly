@@ -1,0 +1,184 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Panoptly E1</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0d0f13; color: #e7ebf2; font: 12px/1.4 system-ui, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  #bar { height: 40px; flex: none; display: flex; gap: 6px; align-items: center; padding: 0 10px; background: #20242c; }
+  #bar button { background: #2f3540; color: inherit; border: 0; border-radius: 5px; padding: 5px 9px; font: inherit; cursor: pointer; }
+  #stats { margin-left: auto; color: #9aa3b1; font-variant-numeric: tabular-nums; }
+  #vp { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; position: relative; }
+  #sizer { position: relative; overflow: hidden; }
+  #grid { position: absolute; left: 0; top: 0; display: grid; gap: 24px; transform-origin: 0 0; }
+  /* Magenta behind every surface: if it ever shows in a screenshot, the cell failed to draw.
+     Inset so the scaled cell's anti-aliased edge never blends magenta into a false hit. */
+  .cell { position: relative; background: #2a2f37; overflow: hidden; }
+  .cell::before { content: ''; position: absolute; inset: 24px; background: #ff00ff; }
+  .surface { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: flex; }
+  .label { position: absolute; left: 20px; bottom: 20px; font: 600 64px system-ui; background: rgba(13,15,19,.85); color: #e7ebf2; padding: 8px 20px; border-radius: 14px; pointer-events: none; }
+  #strip { height: 28px; flex: none; background: #123456; }
+  #modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; }
+  #modal.on { display: flex; }
+  #box { width: 420px; height: 220px; background: #f0c020; color: #111; border-radius: 12px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.6); font-size: 14px; }
+  #tip { position: fixed; display: none; width: 180px; height: 30px; background: #00c0a0; color: #062; border-radius: 6px; padding: 6px 10px; pointer-events: none; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <b id="title"></b>
+    <button data-act="fit">Fit</button>
+    <button data-act="out">Zoom −</button>
+    <button data-act="in">Zoom +</button>
+    <button data-act="modal">Modal</button>
+    <button data-act="tip">Tooltip</button>
+    <button data-act="crash">Crash cell 8</button>
+    <label id="bcastWrap"><input type="checkbox" id="bcast" /> Cell 1 drives all</label>
+    <span id="stats"></span>
+  </div>
+  <div id="vp"><div id="sizer"><div id="grid"></div></div></div>
+  <div id="strip"></div>
+  <div id="modal"><div id="box">A modal over live cells. Cells keep running underneath.<br /><br /><button id="ok">Close</button></div></div>
+  <div id="tip">Tooltip over a live cell</div>
+<script>
+const cfg = JSON.parse(new URLSearchParams(location.search).get('cfg'))
+const { mode, W, H, COLS } = cfg
+const GAP = 24
+const $ = (s) => document.querySelector(s)
+const vp = $('#vp'), sizer = $('#sizer'), grid = $('#grid'), strip = $('#strip'), modal = $('#modal'), tip = $('#tip')
+const plain = (r) => ({ x: r.x, y: r.y, width: r.width, height: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom })
+$('#title').textContent = `E1 · ${mode} · ${cfg.cells.length} cells`
+if (mode !== 'osr') $('#bcastWrap').title = 'Leader broadcast is wired for OSR only in this PoC'
+grid.style.gridTemplateColumns = `repeat(${COLS}, ${W}px)`
+
+let scale = 1, fit = true
+const ctxs = [], drawn = []
+
+const els = cfg.cells.map((c, i) => {
+  const cell = document.createElement('div')
+  cell.className = 'cell'
+  cell.style.width = W + 'px'; cell.style.height = H + 'px'
+  let el
+  if (mode === 'webview') {
+    el = document.createElement('webview')
+    el.setAttribute('partition', c.partition)
+    el.setAttribute('src', c.url)
+  } else if (mode === 'osr') {
+    el = document.createElement('canvas')
+    el.width = W; el.height = H; el.tabIndex = 0
+    ctxs[i] = el.getContext('2d'); drawn[i] = 0
+    wireOsrInput(el, i)
+  } else {
+    el = document.createElement('div') // wcv: native view is laid over this placeholder by main
+  }
+  el.className = 'surface'
+  const label = document.createElement('div')
+  label.className = 'label'
+  label.textContent = `${i + 1} · ${c.kind}`
+  cell.append(el, label)
+  grid.append(cell)
+  return cell
+})
+const surfaceOf = (i) => els[i].firstChild
+
+function layout() {
+  const gw = COLS * W + (COLS - 1) * GAP
+  const rows = Math.ceil(els.length / COLS)
+  if (fit) scale = (vp.clientWidth - 1) / gw
+  grid.style.transform = `scale(${scale})`
+  sizer.style.width = gw * scale + 'px'
+  sizer.style.height = (rows * H + (rows - 1) * GAP) * scale + 'px'
+}
+new ResizeObserver(layout).observe(vp)
+layout()
+
+// Approach B input: DOM events on the canvas → page coordinates → main → sendInputEvent.
+function wireOsrInput(cv, i) {
+  const pt = (e) => {
+    const r = cv.getBoundingClientRect()
+    return { x: Math.round((e.clientX - r.left) * W / r.width), y: Math.round((e.clientY - r.top) * H / r.height) }
+  }
+  const button = (e) => ['left', 'middle', 'right'][e.button]
+  const send = (ev) => e1ipc.send('input', i === 0 && $('#bcast').checked ? cfg.cells.map((_, j) => j) : [i], ev)
+  cv.addEventListener('mousedown', (e) => { send({ type: 'mouseDown', ...pt(e), button: button(e), clickCount: e.detail || 1 }); cv.focus({ preventScroll: true }) })
+  cv.addEventListener('mouseup', (e) => send({ type: 'mouseUp', ...pt(e), button: button(e), clickCount: e.detail || 1 }))
+  cv.addEventListener('mousemove', (e) => send({ type: 'mouseMove', ...pt(e) }))
+  cv.addEventListener('mouseleave', (e) => send({ type: 'mouseLeave', ...pt(e) }))
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); send({ type: 'mouseWheel', ...pt(e), deltaX: -e.deltaX, deltaY: -e.deltaY, canScroll: true }) }, { passive: false })
+  cv.addEventListener('keydown', (e) => { e.preventDefault(); send({ type: 'keyDown', keyCode: e.key }); if (e.key.length === 1) send({ type: 'char', keyCode: e.key }) })
+  cv.addEventListener('keyup', (e) => send({ type: 'keyUp', keyCode: e.key }))
+  cv.addEventListener('contextmenu', (e) => e.preventDefault())
+}
+e1ipc.on('cursor', (i, type) => { const s = surfaceOf(i); if (s) s.style.cursor = type === 'hand' ? 'pointer' : type })
+e1ipc.on('stats', (s) => { $('#stats').textContent = s })
+
+// Test hooks driven by main over executeJavaScript.
+const frameRec = { a: null }
+window.e1h = {
+  modalClicks: 0, stripClicks: 0,
+  draw(i, vf) { ctxs[i].drawImage(vf, 0, 0, W, H); vf.close(); drawn[i]++ },
+  drawn: () => drawn.slice(),
+  scale: () => scale,
+  rects: () => els.map((e) => plain(e.getBoundingClientRect())),
+  vpRect: () => { const r = vp.getBoundingClientRect(); return { x: r.x, y: r.y, width: vp.clientWidth, height: vp.clientHeight } },
+  hostPoint(i, px, py) { const r = els[i].getBoundingClientRect(); return { x: r.left + px * r.width / W, y: r.top + py * r.height / H } },
+  cellAt(x, y) { return els.findIndex((e) => { const r = e.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom }) },
+  fitMode() { fit = true; vp.scrollTop = 0; vp.scrollLeft = 0; layout() },
+  setScale(s) { fit = false; scale = s; layout() },
+  modal(on) { modal.classList.toggle('on', on); return plain($('#box').getBoundingClientRect()) },
+  tip(x, y) { tip.style.display = x == null ? 'none' : 'block'; tip.style.left = x + 'px'; tip.style.top = y + 'px'; return plain(tip.getBoundingClientRect()) },
+  startFrames() {
+    const a = []; frameRec.a = a; let last = performance.now()
+    const f = (t) => { if (frameRec.a !== a) return; a.push(t - last); last = t; requestAnimationFrame(f) }
+    requestAnimationFrame(f)
+  },
+  stopFrames() {
+    const a = frameRec.a.slice(1).sort((x, y) => x - y); frameRec.a = null
+    const q = (p) => +(a[Math.min(a.length - 1, Math.floor(p * a.length))] || 0).toFixed(1)
+    return { frames: a.length, p50: q(0.5), p95: q(0.95), max: q(1), over33ms: a.filter((x) => x > 33.4).length, over50ms: a.filter((x) => x > 50).length }
+  },
+  animateZoom(ms) {
+    const s0 = scale; fit = false
+    return new Promise((res) => {
+      const t0 = performance.now()
+      const f = (t) => {
+        const k = Math.min(1, (t - t0) / ms)
+        scale = s0 * (1 + 0.8 * Math.sin(Math.PI * k)); layout()
+        if (k < 1) requestAnimationFrame(f); else { e1h.fitMode(); res() }
+      }
+      requestAnimationFrame(f)
+    })
+  },
+  // Scale up so the grid overflows, then scroll so one cell is cut by the viewport's bottom edge.
+  clipSetup() {
+    e1h.setScale(0.3)
+    const rows = Math.ceil(els.length / COLS), ch = H * scale, g = GAP * scale
+    let r = 0
+    while (r < rows - 1 && r * (ch + g) + ch / 2 - vp.clientHeight < 0) r++
+    vp.scrollTop = Math.max(0, r * (ch + g) + ch / 2 - vp.clientHeight)
+    vp.scrollLeft = 0
+    const i = r * COLS
+    return { i, rect: plain(els[i].getBoundingClientRect()), vp: e1h.vpRect(), strip: plain(strip.getBoundingClientRect()) }
+  },
+  reorderCss(i, o) { els[i].style.order = o },
+  reparent(i) { grid.append(els[i]) },
+  restore(i) { grid.insertBefore(els[i], els[i + 1] || null) },
+  reloadCell(i) { const s = surfaceOf(i); if (s.reload) s.reload() },
+}
+$('#box').addEventListener('mousedown', () => e1h.modalClicks++)
+strip.addEventListener('mousedown', () => e1h.stripClicks++)
+$('#ok').addEventListener('click', () => e1h.modal(false))
+$('#bar').addEventListener('click', (e) => {
+  const act = e.target.dataset.act
+  if (act === 'fit') e1h.fitMode()
+  if (act === 'in' || act === 'out') e1h.setScale(scale * (act === 'in' ? 1.25 : 0.8))
+  if (act === 'modal') e1h.modal(true)
+  if (act === 'tip') { const r = els[Math.min(8, els.length - 1)].getBoundingClientRect(); tip.style.display === 'block' ? e1h.tip(null) : e1h.tip(r.left + 20, r.top + r.height / 2) }
+  if (act === 'crash') e1ipc.send('crash', Math.min(7, els.length - 1))
+})
+e1ipc.send('host-ready')
+</script>
+</body>
+</html>

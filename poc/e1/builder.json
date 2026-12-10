@@ -1,0 +1,23 @@
+{
+  "appId": "dev.panoptly.e1poc",
+  "productName": "PanoptlyE1",
+  "electronDist": "node_modules/electron/dist",
+  "electronVersion": "42.5.0",
+  "npmRebuild": false,
+  "electronLanguages": ["en-US"],
+  "asar": true,
+  "directories": { "output": "poc/e1/out/dist", "buildResources": "poc/e1/out/build" },
+  "files": [
+    "package.json",
+    "poc/e1/main.cjs",
+    "poc/e1/preload.cjs",
+    "poc/e1/proxies.cjs",
+    "poc/e1/index.html",
+    "poc/e1/out/servers.cjs",
+    "!node_modules/**"
+  ],
+  "extraMetadata": { "main": "poc/e1/main.cjs", "dependencies": {} },
+  "win": { "target": "nsis" },
+  "nsis": { "oneClick": true, "perMachine": false, "artifactName": "PanoptlyE1-setup.exe" },
+  "mac": { "target": "dmg" }
+}

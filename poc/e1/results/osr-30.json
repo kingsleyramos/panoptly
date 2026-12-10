@@ -1,0 +1,281 @@
+{
+  "mode": "osr",
+  "cells": 30,
+  "viewport": "1280x800",
+  "date": "2026-12-10T22:04:47.146Z",
+  "electron": "42.5.0",
+  "chrome": "148.0.7778.271",
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpu": "Intel(R) Core(TM) i7-6700K CPU @ 4.00GHz",
+    "cores": 8,
+    "ramGB": 32,
+    "displayScale": 1
+  },
+  "loadAllMs": 1659,
+  "allLoaded": true,
+  "proxy": {
+    "byKind": {
+      "http-auth": "10/10",
+      "socks5-auth": "10/10",
+      "http": "10/10"
+    },
+    "gate": {
+      "challenged": 10,
+      "authed": 20
+    },
+    "socksServer": {
+      "authOk": 21,
+      "authFail": 0,
+      "connects": 21
+    },
+    "relay": {
+      "tunnels": 21,
+      "upstreamAuthFail": 0
+    },
+    "failures": []
+  },
+  "idle": {
+    "seconds": 18.8,
+    "cpuPctOfOneCore": 0.7,
+    "cpuPctOfMachine": 0.1,
+    "cpuBy": {
+      "browser": 0.7,
+      "gpu": 0,
+      "other": 0,
+      "hostRenderer": 0,
+      "cellRenderers": 0
+    },
+    "gpu": {
+      "sharedMB": 1119.2
+    },
+    "memory": {
+      "processes": 34,
+      "distinctCellProcesses": 30,
+      "workingSetMB": 3267,
+      "privateMB": 1481,
+      "perCellPrivateMB": 25,
+      "by": {
+        "browser": {
+          "count": 1,
+          "workingSetMB": 153,
+          "privateMB": 88
+        },
+        "gpu": {
+          "count": 1,
+          "workingSetMB": 614,
+          "privateMB": 577
+        },
+        "other": {
+          "count": 1,
+          "workingSetMB": 59,
+          "privateMB": 26
+        },
+        "hostRenderer": {
+          "count": 1,
+          "workingSetMB": 83,
+          "privateMB": 35
+        },
+        "cellRenderers": {
+          "count": 30,
+          "workingSetMB": 2357,
+          "privateMB": 754
+        }
+      }
+    },
+    "osr": {
+      "paintFpsAvg": 0,
+      "paintFpsMin": 0,
+      "drawnFpsAvg": 0,
+      "drawnFpsMin": 0,
+      "droppedFrames": 0,
+      "sendErrors": 0,
+      "maxInflight": 43
+    }
+  },
+  "input": {
+    "scale": 0.175,
+    "cellsSampled": 5,
+    "clicks": 20,
+    "delivered": 20,
+    "meanErrorPagePx": 2.22,
+    "maxErrorPagePx": 4.24,
+    "oneHostPxInPagePx": 5.7,
+    "hoverOnButton": "5/5",
+    "clickButton": "5/5"
+  },
+  "overlay": {
+    "modal": {
+      "modalPixels": 0.9886,
+      "holesInGrid": 0,
+      "modalGotClick": true,
+      "cellUnderModalGotClick": false,
+      "cellsStillAnimating": "30/30",
+      "minCellRafFps": 14.7,
+      "minCellDrawnFpsUnderModal": 12.7
+    },
+    "tooltip": {
+      "tooltipPixels": 0.8452,
+      "clickThroughReachedCell": true
+    }
+  },
+  "clip": {
+    "cell": 18,
+    "visibleFraction": 0.5,
+    "stripStaysClean": 1,
+    "visiblePartClick": {
+      "ok": true,
+      "errPagePx": 0.3
+    },
+    "clickOnClippedPartWentToApp": true,
+    "clickOnClippedPartLeakedToCell": false
+  },
+  "reparent": {
+    "cssOrderKeepsCell": true,
+    "domMove": {
+      "sameWebContents": true,
+      "reloaded": false,
+      "stateKept": true
+    }
+  },
+  "resizeIdle": {
+    "windowResize": {
+      "frames": 223,
+      "p50": 16.7,
+      "p95": 16.8,
+      "max": 19.5,
+      "over33ms": 0,
+      "over50ms": 0,
+      "flickerFramesWithHoles": "0/16",
+      "worstHoleRatio": 0,
+      "worstHolePx": 0
+    },
+    "gridZoom": {
+      "frames": 120,
+      "p50": 16.7,
+      "p95": 16.8,
+      "max": 16.9,
+      "over33ms": 0,
+      "over50ms": 0,
+      "flickerFramesWithHoles": "0/10",
+      "worstHoleRatio": 0,
+      "worstHolePx": 0
+    }
+  },
+  "broadcast": {
+    "followers": 29,
+    "fanOutMs": 2,
+    "clickLatencyMs": {
+      "p50": 11,
+      "p95": 20,
+      "max": 21
+    },
+    "clicked": 29,
+    "typedHello": 29,
+    "scrolled": 29
+  },
+  "videosStarted": 30,
+  "video": {
+    "seconds": 29.9,
+    "cpuPctOfOneCore": 604.4,
+    "cpuPctOfMachine": 75.6,
+    "cpuBy": {
+      "browser": 48.3,
+      "gpu": 198.3,
+      "other": 0,
+      "hostRenderer": 38.8,
+      "cellRenderers": 319
+    },
+    "gpu": {
+      "engine_3d": 59.1,
+      "sharedMB": 34520.4
+    },
+    "memory": {
+      "processes": 34,
+      "distinctCellProcesses": 30,
+      "workingSetMB": 4514,
+      "privateMB": 2402,
+      "perCellPrivateMB": 40,
+      "by": {
+        "browser": {
+          "count": 1,
+          "workingSetMB": 201,
+          "privateMB": 131
+        },
+        "gpu": {
+          "count": 1,
+          "workingSetMB": 1102,
+          "privateMB": 982
+        },
+        "other": {
+          "count": 1,
+          "workingSetMB": 59,
+          "privateMB": 24
+        },
+        "hostRenderer": {
+          "count": 1,
+          "workingSetMB": 113,
+          "privateMB": 56
+        },
+        "cellRenderers": {
+          "count": 30,
+          "workingSetMB": 3038,
+          "privateMB": 1209
+        }
+      }
+    },
+    "osr": {
+      "paintFpsAvg": 12.6,
+      "paintFpsMin": 11.9,
+      "drawnFpsAvg": 12.6,
+      "drawnFpsMin": 11.9,
+      "droppedFrames": 9,
+      "sendErrors": 0,
+      "maxInflight": 121
+    },
+    "video": {
+      "decodedFpsAvg": 40,
+      "decodedFpsMin": 39.3,
+      "droppedFrames": 23331,
+      "playing": 30
+    }
+  },
+  "resizeVideo": {
+    "windowResize": {
+      "frames": 43,
+      "p50": 17.2,
+      "p95": 200.2,
+      "max": 283.5,
+      "over33ms": 21,
+      "over50ms": 21,
+      "flickerFramesWithHoles": "0/16",
+      "worstHoleRatio": 0,
+      "worstHolePx": 0
+    },
+    "gridZoom": {
+      "frames": 40,
+      "p50": 17,
+      "p95": 150,
+      "max": 150.1,
+      "over33ms": 19,
+      "over50ms": 19,
+      "flickerFramesWithHoles": "0/10",
+      "worstHoleRatio": 0,
+      "worstHolePx": 0
+    }
+  },
+  "texturePool": {
+    "framesDeliveredBeforeStarving": 11,
+    "heldCellFpsAfterPool": 0,
+    "otherCellsMinFpsDuringHold": 6.3,
+    "heldCellRecoveredFps": 8
+  },
+  "crash": {
+    "crashedCell": 7,
+    "reasonReported": "crashed",
+    "cellsSharingItsProcess": 0,
+    "otherCellsAlive": "29/29",
+    "hostAlive": true,
+    "reloadedAfterCrash": true
+  }
+}
