@@ -25,7 +25,9 @@
     "probe:echo": "electron scripts/probe-echo.js",
     "build:win": "npm run generate-icon && npm run build && electron-builder --win",
     "build:mac": "npm run generate-icon && npm run build && electron-builder --mac",
-    "preview": "electron-vite preview"
+    "preview": "electron-vite preview",
+    "poc:e1": "node poc/e1/run.cjs",
+    "poc:e1:pack": "node poc/e1/run.cjs --build-only && electron-builder --config poc/e1/builder.json"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.2.7",

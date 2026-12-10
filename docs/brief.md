@@ -60,7 +60,7 @@ First the client, for proxy and site QA work. Later, other QA engineers, proxy t
 ## Capabilities
 | Capability | Needed for | Covered by (tech lead fills in) |
 |---|---|---|
-| Embed many live browsers, drawn inside the app's own canvas | R1, R2, R3 | Electron `<webview>`, plan B offscreen rendering; proven in E1 |
+| Embed many live browsers, drawn inside the app's own canvas | R1, R2, R3 | Electron `<webview>`, proven at 30 cells in E1 ([ADR 0002](adr/0002-cell-rendering.md)) |
 | Per-cell proxy with login, per-cell isolated storage | E3 | Electron sessions per partition; local relay for SOCKS5 logins |
 | Replay input from one cell into others | R4, E4 | Electron `sendInputEvent` |
 | Look up exit IP and location | E3 | The client's own ip.kingsleyramos.dev (default), ipapi.co optional |
