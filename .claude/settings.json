@@ -11,7 +11,6 @@
       "Bash(git push -f *)",
       "Bash(git reset --hard *)",
       "Edit(/.claude/settings.json)",
-      "Bash(gh pr merge *)",
       "Bash(gh pr review *)",
       "Bash(gh secret *)",
       "Bash(gh repo edit *)",
@@ -32,7 +31,8 @@
       "Edit(/tests/acceptance/**)",
       "Edit(/.github/**)",
       "Edit(/.gitlab-ci.yml)",
-      "Edit(/.circleci/**)"
+      "Edit(/.circleci/**)",
+      "Bash(gh pr merge *)"
     ]
   },
   "hooks": {
