@@ -1,22 +1,32 @@
+<!-- Follow agency:write-pr. Short and specific. Delete any optional section that doesn't apply; never write "None". -->
+
 ## Summary
+<!-- 1–3 sentences: what this PR does, then why. Link the ticket, plus any QA finding IDs (e.g. B-2, C-1) it closes. -->
 
-<!-- What does this PR change and why? -->
+## Changes
+<!-- One line per change: `file` (added/modified/deleted/renamed): what specifically changed. -->
+-
 
-## Finding IDs / issue reference
+## Test plan
+**Automated**
+<!-- Each check or test that ran, with its result and a link. At minimum `npm run typecheck` and `npm run test:run` (note the test count before/after if tests were added). Name new or changed tests. -->
+-
 
-<!-- Link the QA finding IDs (e.g. B-2, C-1) or GitHub issues this closes. -->
+**Manual**
+<!-- One case per behavior: a "### Confirm ..." heading, numbered steps (one action each), then "Expected:" with bullets. Cover the golden path in the running app unless it's a pure-logic change. -->
 
-## Testing
+### Confirm
+1.
 
-- [ ] `npm run typecheck` passes
-- [ ] `npm run test:run` passes (note test count before/after if tests were added)
-- [ ] Manually verified the golden path in the running app (or N/A for pure-logic changes)
-- [ ] No change to security controls (proxy routing, leak detection, session isolation) — or if yes, described below
+Expected:
+-
 
-## Security / privacy impact
-
-<!-- Does this change proxy routing, leak detection, session isolation, credential handling, or the IPC trust boundary? If yes, describe the change and how you verified it doesn't introduce a regression. -->
-
-## Merge order
-
-<!-- If this is part of a numbered PR series (fix/1-1, fix/2-3, …), note which PR must land first. -->
+<!-- Optional, only when they apply:
+## Screenshots
+## Rollout and rollback
+## Notes
+  Use Notes for:
+  - Security / privacy impact: any change to proxy routing, leak detection, session isolation,
+    credential handling or the IPC trust boundary, and how you verified it doesn't regress.
+  - Merge order: if this is part of a PR series, which PR must land first.
+-->

@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 out/
 dist/
 .DS_Store
@@ -17,3 +17,9 @@ qa/
 FIX-PLAYBOOK.md
 FIX-VERIFICATION.md
 docs/FIX-VERIFICATION.md
+
+# Agency
+.agency/
+.env
+.env.*
+!.env.example
