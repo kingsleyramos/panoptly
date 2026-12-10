@@ -1,7 +1,7 @@
 {
   "project": "Panoptly",
   "client": "kingsleyramos",
-  "tier": "unsized",
+  "tier": "standard",
   "platform": {
     "code_host": "github",
     "tracker": "github",
