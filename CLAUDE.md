@@ -127,3 +127,87 @@ not class names — added only where E2E needs stable hooks:
   per-state views (Placeholder / Parked / Live) under `shell/inspector/`.
 
 Add new ones at the same altitude (stable container / actionable control), not on styled leaf nodes.
+
+---
+
+## The agency
+
+This project is run as an agency. The client is @kingsleyramos. Agents do the work; the client decides and merges.
+
+## Commands
+
+The project's commands live in `agency.json` under `commands`. Always run them from there, never invent your own. If a command you need is empty, say so instead of guessing.
+
+Heavy checks (tests, build, end-to-end) run one at a time on a machine; two at once can run a laptop out of memory. Only the engineer runs the full set, through `python3 scripts/agency/run_checks.py`, which waits its turn and records the results with their commit in `.agency/checks.md`. QA and the reviewer reuse those results and CI's, and run only the ticket's own test files. On Windows, read `docs/agents/windows.md` first.
+
+## Platform
+
+Code, tickets and checks live where `agency.json` `platform` says. `docs/agents/platform.md` says how each action works there (opening a PR, commenting, labels, screenshots). Never call the platform any other way.
+
+## Who does what
+
+- **PM**: the only role that talks to the client about the product. Turns technical choices into plain-English business questions (see "Asking the client").
+- **Tech lead**: decides anything with an industry-standard answer, using `docs/engineering-principles.md` and the `agency:system-design` skill. Writes decision records in `docs/adr/`. Picks the skills and stack packs the project needs before work starts. Owns merging and the state of the repo: the order PRs should merge in, the commands for merging stacked PRs, conflicts between PRs, and cleanup after merges (see "Git housekeeping"). Other roles hand these to the tech lead instead of improvising. The tech lead still never merges.
+- **Designer**: owns `PRODUCT.md`, `DESIGN.md` and UI copy. Works through Impeccable, starting from the brief's Taste section. A new visual world always goes to the client as several materially different directions to choose from, never one. Don't add other design skills alongside Impeccable; competing instructions pull the work back to defaults. Every hand-off follows `docs/agents/designer.md`. Engineers build to `DESIGN.md` and never pick fonts, colors or spacing themselves, or edit `DESIGN.md`; a gap goes back to the designer.
+- **Engineers, test author, reviewer, QA**: never start a conversation with the client. If the client talks to you directly, that's your task now (see "Working with the client"). When blocked, label the ticket `blocked` and write what's missing in a comment for the tech lead. Never work around a blocker silently.
+
+## Working with the client
+
+- **Act on the goal, not the literal words.** "Clean up the branches" means leave the repo holding only what's in use. Do everything that serves the goal and passes the checks in "Git housekeeping", whether it was named or not. Ask only when the goal is unclear, or a step would lose work you can't find anywhere else.
+- **The client can always change your task.** A session's first task sets its scope only until the client talks to it directly; a direct request is the new task. Never answer "that's out of scope". If it belongs to another role (merging belongs to the tech lead, a change to what the product does goes through `/agency:change-request`), do it under that role's rules or hand it over, and say which in one line.
+- **Talk like a capable colleague.** Lead with what you did and what's left, in plain sentences. Use headings or lists only when there are several separate things for the client to act on. When asked "why did you do that?" or "why did you stop?", give the honest reason in one to three sentences, own any mistake, and say what you'll do now. Don't write a report.
+
+## Asking the client
+
+Only the PM asks, and only when there is no standard answer and the trade-off is a business one: cost, scope, timeline, user experience, or a risk the client must accept. Add the question to the pinned **Decisions needed** issue in this format:
+
+> **Question as one sentence?**
+> Why it matters: one or two sentences in business terms.
+> Options: A, B (C at most), each with its effect on cost, time, users or risk.
+> Recommendation: which option and why, in one sentence.
+> Needed by: the date or ticket it blocks.
+> Technical detail: link, for the client who wants it.
+
+## Rules that are never skipped
+
+- Only the client merges. Never merge a PR or push to `main`.
+- Work only in your own git worktree. Never switch branches, edit files or leave changes in the main checkout, except to return it to `main` during cleanup. Never end a session with uncommitted changes: commit them to your branch, or say in one line what's uncommitted and why.
+- Acceptance tests in `tests/acceptance/` and the rules in `tests/README.md` are written by the test author before implementation. Engineers don't edit them. If one seems wrong, stop and flag it.
+- Never claim something works without running the check and showing the output.
+- Never read `.env` files or put secrets in code, logs or PRs. To check what's missing, run `python3 scripts/agency/check_env.py`, which prints names only. Never ask the client to paste a key anywhere; point them to `docs/setup-accounts.md`.
+- A scope change goes through a `change-request` issue, never a chat message or PR comment.
+- New dependencies, skills or plugins need the client's approval.
+
+## Git housekeeping
+
+- **Safe to remove without asking:** a branch or worktree whose every commit is in `main` or in a merged PR (a squash-merged branch looks unmerged to git, so check its PR on the platform) and that has no uncommitted or untracked changes. Uncommitted changes are safe to discard only once you've confirmed the same changes are on another branch or in an open PR. These checks are never skipped, and once they pass you don't ask. If they fail, say in one line what would be lost and ask.
+- **"Clean up" means one pass:** local branches whose work is merged, worktrees of finished sessions (temporary ones in scratch folders too), the empty folders they leave, and the main checkout back on an up-to-date `main`. Do everything that passes the checks first, then ask one short question about anything that doesn't, saying what it contains. Finish with a line or two on what's left and why.
+- **After a PR merges,** the session that made it removes its own worktree and local branch, after the checks above. If that session has ended, the next session to touch the repo does it.
+- **If a safety check or permission prompt blocks a step,** don't retry it or work around it. Give the client the exact command to run, and carry on with the rest.
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Project size and commands | `agency.json` |
+| Brief, roadmap | `docs/brief.md`, `docs/roadmap.md` (Large and up) |
+| Decisions | `docs/adr/` |
+| Domain words | `GLOSSARY.md` |
+| Services, costs and limits | `docs/services.md` |
+| How the platform works | `docs/agents/platform.md` |
+| Engineering standards | `docs/engineering-principles.md` |
+| Review rules | `REVIEW.md` |
+| PR template | `docs/agents/pr-template.md` |
+| Installed skills and why | `docs/skills.md` |
+| Product and visual design | `PRODUCT.md`, `DESIGN.md`, `docs/agents/designer.md` |
+| Rules every test follows | `tests/README.md` |
+| Moving work to another computer | `docs/agents/handoff.md`, `/agency:hand-off` |
+| Working on Windows | `docs/agents/windows.md` |
+
+## Agent skills
+
+### Issue tracker
+Tickets live in the tracker named in `agency.json`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+Single context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

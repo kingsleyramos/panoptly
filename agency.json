@@ -1,0 +1,25 @@
+{
+  "project": "Panoptly",
+  "client": "kingsleyramos",
+  "tier": "unsized",
+  "platform": {
+    "code_host": "github",
+    "tracker": "github",
+    "ci": "github-actions"
+  },
+  "stack_packs": [],
+  "commands": {
+    "install": "npm ci",
+    "lint": "",
+    "typecheck": "npm run typecheck",
+    "test": "npm run test:run",
+    "build": "npm run build",
+    "e2e": "npm run test:e2e",
+    "start": "npm run dev"
+  },
+  "environments": {
+    "production_url": "",
+    "staging_url": "",
+    "preview_url_pattern": ""
+  }
+}
