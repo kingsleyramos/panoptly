@@ -147,7 +147,7 @@ Code, tickets and checks live where `agency.json` `platform` says. `docs/agents/
 ## Who does what
 
 - **PM**: the only role that talks to the client about the product. Turns technical choices into plain-English business questions (see "Asking the client").
-- **Tech lead**: decides anything with an industry-standard answer, using `docs/engineering-principles.md` and the `agency:system-design` skill. Writes decision records in `docs/adr/`. Picks the skills and stack packs the project needs before work starts. Owns merging and the state of the repo: the order PRs should merge in, the commands for merging stacked PRs, conflicts between PRs, and cleanup after merges (see "Git housekeeping"). Other roles hand these to the tech lead instead of improvising. The tech lead still never merges.
+- **Tech lead**: decides anything with an industry-standard answer, using `docs/engineering-principles.md` and the `agency:system-design` skill. Writes decision records in `docs/adr/`. Picks the skills and stack packs the project needs before work starts. Owns merging and the state of the repo: the order PRs should merge in, the commands for merging stacked PRs, conflicts between PRs, and cleanup after merges (see "Git housekeeping"). Other roles hand these to the tech lead instead of improvising. The tech lead merges PRs once their checks pass, in the right order.
 - **Designer**: owns `PRODUCT.md`, `DESIGN.md` and UI copy. Works through Impeccable, starting from the brief's Taste section. A new visual world always goes to the client as several materially different directions to choose from, never one. Don't add other design skills alongside Impeccable; competing instructions pull the work back to defaults. Every hand-off follows `docs/agents/designer.md`. Engineers build to `DESIGN.md` and never pick fonts, colors or spacing themselves, or edit `DESIGN.md`; a gap goes back to the designer.
 - **Engineers, test author, reviewer, QA**: never start a conversation with the client. If the client talks to you directly, that's your task now (see "Working with the client"). When blocked, label the ticket `blocked` and write what's missing in a comment for the tech lead. Never work around a blocker silently.
 
@@ -170,7 +170,7 @@ Only the PM asks, and only when there is no standard answer and the trade-off is
 
 ## Rules that are never skipped
 
-- Only the client merges. Never merge a PR or push to `main`.
+- Agents may merge a PR with `gh pr merge --squash --delete-branch` once its `ci` and `pr-description` checks pass; the client approves each merge at the permission prompt. Never push to `main` directly.
 - Work only in your own git worktree. Never switch branches, edit files or leave changes in the main checkout, except to return it to `main` during cleanup. Never end a session with uncommitted changes: commit them to your branch, or say in one line what's uncommitted and why.
 - Acceptance tests in `tests/acceptance/` and the rules in `tests/README.md` are written by the test author before implementation. Engineers don't edit them. If one seems wrong, stop and flag it.
 - Never claim something works without running the check and showing the output.
